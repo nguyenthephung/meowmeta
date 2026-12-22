@@ -21,6 +21,8 @@ APPENDIX_A_RECIPE_ROW = re.compile(r"^\| (\d+) \| (.+?) \| `(.+?)` \+ `(.+?)`", 
 ENEMY_HIT_RIDER_ACTIONS = frozenset(
     {"APPLY_STATUS", "DESTROY_ENEMY_BLOCK", "DRAIN_ENEMY_STAMINA", "FREEZE_ITEM", "FREEZE_STAMINA", "STEAL_STATUS"}
 )
+SELF_HERO_ACTIONS = frozenset({"GAIN_STATUS", "HEAL", "STAMINA"})
+GDD_DANH_TRUNG_DAMAGE_ITEMS = frozenset({"EL_GATO"})
 
 
 def schema(name: str) -> Json:
@@ -215,6 +217,31 @@ def test_t1_hit_rider_enemy_actions_on_damage_items_live_under_on_hit() -> None:
         if deals_damage(item)
     }
     assert {code: types for code, types in misplaced.items() if types} == {}
+
+
+def test_t1_self_actions_on_damage_items_live_under_on_cooldown_unless_gdd_says_danh_trung() -> None:
+    misplaced = {
+        item["code"]: [
+            action["type"]
+            for trigger, action in actions_by_trigger(item)
+            if trigger != "ON_COOLDOWN" and action["type"] in SELF_HERO_ACTIONS
+        ]
+        for item in catalog("items")
+        if deals_damage(item) and item["code"] not in GDD_DANH_TRUNG_DAMAGE_ITEMS
+    }
+    assert {code: types for code, types in misplaced.items() if types} == {}
+
+
+def test_t1_el_gato_gains_vampirism_and_luck_on_hit() -> None:
+    el_gato = by_code("items")["EL_GATO"]
+
+    assert el_gato["cooldownMs"] == 2100
+    assert trigger_types(el_gato) == {"ON_COOLDOWN", "ON_HIT"}
+    assert actions_under(el_gato, "ON_HIT") == [
+        {"type": "GAIN_STATUS", "status": "VAMPIRISM", "stacks": 1},
+        {"type": "GAIN_STATUS", "status": "LUCK", "stacks": 1},
+    ]
+    assert actions_under(el_gato, "ON_COOLDOWN") == [{"type": "DAMAGE", "min": 6, "max": 9, "delivery": "MELEE"}]
 
 
 def test_t1_cooldown_items_have_on_cooldown_effect() -> None:
