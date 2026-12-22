@@ -73,7 +73,7 @@ Tiêu chí pass:
 - [x] jqwik P5: Star idempotency.
 - [x] jqwik P6: Recipe conservation (tiêu hủy đúng 2, sinh đúng 1).
 
-## [ ] T4: Tick loop lõi + `BattleEvent` + determinism
+## [x] T4: Tick loop lõi + `BattleEvent` + determinism
 
 - **Subagent:** `engine-dev`
 - **Bị chặn bởi:** T3
@@ -81,16 +81,16 @@ Tiêu chí pass:
   - `SeededRng`, tung xu ở Tick 0, thứ tự D1.
   - Hồi Stamina tính bằng milli-stamina. Cooldown giữ phần dư, mỗi món kích hoạt tối đa 1 lần/tick. Thiếu Stamina thì phát `OutOfStamina` và lùi progress 500.
   - Đòn `DAMAGE` đi qua chuỗi: độ chính xác, Crit ×1.5 làm tròn xuống, Block, HP.
-  - Fatigue từ tick 180. Chỉ kiểm tra kết thúc ở Bước 6, ra WIN/LOSS/DRAW.
+  - Fatigue từ tick 180. Chỉ kiểm tra kết thúc ở Bước 6, ra `winner` `LEFT`/`RIGHT`/`DRAW`.
   - `BattleEvent` là sealed interface, serialize JSON khớp `docs/API_CONTRACT.yaml`. Có thêm `CombatStatsSummary`.
 - **File dự kiến:** `engine/rng/SeededRng.java`, `engine/battle/{BattleSimulator,HeroState,ItemRuntime,TickPhase}.java`, `engine/event/*.java`, `engine/summary/CombatStatsSummary.java`, kèm test.
 - **Commit:** `feat(battle-engine): add fixed-point tick loop with D1 ordering and battle events`
 
 Tiêu chí pass:
-- [ ] jqwik P1: cùng input và seed cho ra JSON event giống hệt từng byte.
-- [ ] jqwik P2: mọi trận kết thúc trong `<= 600` tick.
-- [ ] JUnit cho thứ tự D1 (bên đi trước, `(y,x)`, tối đa 1 lần/tick).
-- [ ] JUnit cho DRAW khi 2 bên cùng `<= 0 HP` và DRAW khi hết tick 600.
+- [x] jqwik P1: cùng input và seed cho ra JSON event giống hệt từng byte.
+- [x] jqwik P2: mọi trận kết thúc trong `<= 600` tick.
+- [x] JUnit cho thứ tự D1 (bên đi trước, `(y,x)`, tối đa 1 lần/tick).
+- [x] JUnit cho DRAW khi 2 bên cùng về `0 HP` và DRAW khi hết tick 600.
 
 ## [ ] T5: Đủ 11 Status
 

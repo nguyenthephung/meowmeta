@@ -9,6 +9,7 @@ dependencies {
     testImplementation(libs.assertj.core)
     testImplementation(libs.archunit)
     testImplementation(libs.jqwik)
+    testImplementation(libs.jackson.dataformat.yaml)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
 
