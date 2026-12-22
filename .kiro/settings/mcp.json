@@ -13,7 +13,7 @@
     "postgres": {
       "command": "npx",
       "args": ["-y", "@modelcontextprotocol/server-postgres", "postgresql://meow:meow@localhost:5432/meowmeta"],
-      "disabled": true
+      "disabled": false
     },
     "github": {
       "command": "npx",
