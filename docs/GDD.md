@@ -60,7 +60,7 @@
 - Người chơi có thể bấm vào tia nối để **Khóa (Lock)** nếu muốn tạm giữ 2 món gốc.
 - **Giải xung đột tất định (D2):**
   1. Liệt kê mọi cặp kề cạnh khớp công thức. "Món chính" là **Nguyên Liệu 1**, "món phụ" là **Nguyên Liệu 2**.
-  2. Sắp các cặp theo `(y, x)` của anchor món chính, rồi theo thứ tự công thức trong mảng `catalog/recipes.json`.
+  2. Sắp các cặp theo `(y, x)` của anchor món chính, rồi theo thứ tự công thức trong mảng `catalog/recipes.json`, rồi theo `(y, x)` của anchor món phụ.
   3. Duyệt lần lượt (greedy): cặp có món chưa bị tiêu thụ, không bị Lock và có chỗ đặt món đích thì được dung hợp; mỗi món chỉ bị tiêu thụ tối đa **1 lần**.
   4. Chỉ ghép **1 lượt**: món vừa tạo ra không tham gia ghép tiếp trong cùng lượt (không ghép dây chuyền).
 - **Đặt món đích (D2):** Món đích đặt tại **anchor và góc xoay của món chính** (dù món đích lớn hơn, ví dụ `1×1 → 2×1`). Nếu không vừa trong Balo thì đặt vào Storage Box; nếu Storage Box đã đầy thì cặp đó không dung hợp và tia chuyển Xanh.

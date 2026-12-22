@@ -52,7 +52,7 @@ Tiêu chí pass:
 - [x] jqwik P3: lưới hợp lệ, không đè nhau, xoay 4 lần `90°` ra lại hình gốc.
 - [x] ArchUnit và source scan vẫn xanh (không float/double, không Spring/Jakarta).
 
-## [ ] T3: Star Solver, Food Combo, Recipe Crafter (D2)
+## [x] T3: Star Solver, Food Combo, Recipe Crafter (D2)
 
 - **Subagent:** `engine-dev`
 - **Bị chặn bởi:** T2
@@ -68,10 +68,10 @@ Tiêu chí pass:
   - `feat(battle-engine): add deterministic D2 recipe crafter`
 
 Tiêu chí pass:
-- [ ] Ca 2 Pop Cat cùng kề 1 Ớt cho ra 1 tia Vàng (Pop Cat có `(y,x)` nhỏ hơn) và 1 tia Xanh.
-- [ ] Beluga + Heo Đất ra Beluga Tỉ Phú `2×1` tại anchor của Beluga, hoặc vào Storage khi không vừa.
-- [ ] jqwik P5: Star idempotency.
-- [ ] jqwik P6: Recipe conservation (tiêu hủy đúng 2, sinh đúng 1).
+- [x] Ca 2 Pop Cat cùng kề 1 Ớt cho ra 1 tia Vàng (Pop Cat có `(y,x)` nhỏ hơn) và 1 tia Xanh.
+- [x] Beluga + Heo Đất ra Beluga Tỉ Phú `2×1` tại anchor của Beluga, hoặc vào Storage khi không vừa.
+- [x] jqwik P5: Star idempotency.
+- [x] jqwik P6: Recipe conservation (tiêu hủy đúng 2, sinh đúng 1).
 
 ## [ ] T4: Tick loop lõi + `BattleEvent` + determinism
 
