@@ -44,7 +44,7 @@ Stack: Pure Java 21 (`battle-engine`), Spring Boot 4 (`game-server`), PostgreSQL
 
 ## Subagents (`.kiro/agents/`, mirrored in `.agents/agents/`)
 - `architect` — contracts in `docs/` and `catalog/schema/`.
-- `engine-dev` — `backend/battle-engine`.
+- `engine-dev` — `backend/battle-engine`, `backend/gradle`, `catalog/` (schema changes need `architect` review), `tools/`.
 - `ui-dev` — `frontend/`.
 - `qa-slop-hunter` — read-only gate: verify, Playwright, `comment-sicko`, unslop.
 - Edit an agent or steering file in `.kiro/` and its mirror in `.agents/` together; `tools/check_agent_mirror.py` fails on drift.
