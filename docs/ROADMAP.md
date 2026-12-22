@@ -2,11 +2,11 @@
 
 Rule: Chỉ code trong phạm vi Phase đang Active. Mọi tính năng thuộc Phase sau là OUT OF SCOPE.
 
-## [ACTIVE] Phase 1: Foundation & Guardrails
+## [x] Phase 1: Foundation & Guardrails
 - Output: `AGENTS.md` (<80 dòng), `.kiro/` & `.agents/` (rules, 4 subagents, hooks cuối Phase 1), `docs/STATECHART.md`, `docs/FEATURE_MAP.md`, `docs/API_CONTRACT.yaml`, `catalog/` JSON schema, Docker Compose (Postgres, Redis), skeleton `backend/battle-engine` + `backend/game-server` + `frontend`, ArchUnit, ESLint instructive rules, `tools/pixelize.py`.
 - Out of scope: Combat simulation, Shop API, UI gameplay, nội dung 80 món.
 
-## [ ] Phase 2: Pure Java Data-Driven Tick Engine
+## [ACTIVE] Phase 2: Pure Java Data-Driven Tick Engine
 - Output: Grid `7×9` Polyomino, Rotate `90°` + normalize, Star `★` Solver, Recipe Crafter, Fixed-point Tick `100ms` (`MAX_TICKS = 600`), 11 Statuses, Stamina, Fatigue, `SeededRng`, `BattleEvent[]` + `CombatStatsSummary`. Nạp bộ MVP trong `catalog/`: 20 món lõi + 6 công thức + 4 Class. Pass 60+ JUnit 5 tests & 6 `jqwik` properties.
 - Out of scope: Spring Boot controllers, DB, Angular UI, Subclasses Round 8, 60 món mở rộng.
 

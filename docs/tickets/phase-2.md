@@ -1,0 +1,127 @@
+# Phase 2 Tickets: Pure Java Data-Driven Tick Engine
+
+Chỉ bắt đầu khi `docs/ROADMAP.md` đánh dấu Phase 2 là `[ACTIVE]`. Phase 2 không có flow trong `docs/FEATURE_MAP.md`, nên tiêu chí pass đo bằng `./scripts/verify.sh` và Gradle test.
+
+Thứ tự phụ thuộc: T1 → T2 → T3 → T4 → T5 → T6 (T6 cần cả T1 và T5).
+
+| # | Ticket | Subagent | Bị chặn bởi |
+|:-:|:--|:--|:--|
+| T1 | Dữ liệu catalog MVP (D4) | `architect` | Không |
+| T2 | Catalog typed model + lưới Balo 7×9 | `engine-dev` | T1 |
+| T3 | Star Solver, Food Combo, Recipe Crafter (D2) | `engine-dev` | T2 |
+| T4 | Tick loop lõi + `BattleEvent` + determinism | `engine-dev` | T3 |
+| T5 | Đủ 11 Status | `engine-dev` | T4 |
+| T6 | Effect DSL cho bộ MVP + trận golden của 4 Class | `engine-dev` | T1, T5 |
+
+## Quyết định còn mở
+
+- [ ] Cách `battle-engine` đọc JSON catalog: Jackson databind (đề xuất) hoặc engine chỉ nhận model đã parse. Chốt trước khi bắt đầu T2.
+
+## [ ] T1: Dữ liệu catalog MVP (D4)
+
+- **Subagent:** `architect`
+- **Bị chặn bởi:** Không
+- **Làm gì:** Viết `items.json` gồm 20 món gốc và 6 món đích (26 mục), `bags.json` gồm `STARTER_BACKPACK`, 4 Túi Class, Túi Da Thường và Túi Đai Lưng, `recipes.json` gồm 6 công thức theo đúng thứ tự Phụ lục A, và `classes.json` cho 4 Class. Mọi giá trị dùng đơn vị fixed-point. Gem khai báo đủ 4 ô Sao trực giao. Trong `recipes.json`, Pop Cat + Ớt nằm trước để test greedy.
+- **File dự kiến:** `catalog/items.json`, `catalog/bags.json`, `catalog/recipes.json`, `catalog/classes.json`, `tools/tests/test_mvp_catalog.py`
+- **Commit:** `feat(catalog): add Phase 2 MVP set of 20 items, 6 recipes, 4 classes`
+
+Tiêu chí pass:
+- [ ] `tools/.venv/bin/python tools/validate_catalog.py` exit 0.
+- [ ] Pytest mới kiểm tra đủ 6 tiêu chí D4: đủ 9 món khởi đầu, mỗi Class có 1 công thức dùng món khởi đầu, dùng đủ 11 status, có đủ shape `1×1`, `1×2`, `2×1`, `2×2`, `1×3`, có 1 công thức `1×1 → 2×1`, mỗi nguyên liệu chỉ thuộc 1 công thức.
+- [ ] `./scripts/verify.sh` exit 0.
+
+## [ ] T2: Catalog typed model + lưới Balo 7×9
+
+- **Subagent:** `engine-dev`
+- **Bị chặn bởi:** T1
+- **Làm gì:**
+  - Parse catalog thành record và sealed type lấy từ schema: `Trigger`, `Condition`, `Action`, cùng các kiểu brand `Millis`, `MilliStamina`, `Permille`, `ItemCode`.
+  - `Polyomino` có xoay `(dx,dy) → (-dy,dx)` và chuẩn hóa, ô Sao xoay theo món, anchor là ô có `(y,x)` nhỏ nhất.
+  - `Backpack` mở ô theo Túi và kiểm tra đặt đồ: trong lưới, trên ô mở, không đè nhau.
+  - Thêm jqwik vào version catalog.
+- **File dự kiến:** `backend/gradle/libs.versions.toml`, `backend/battle-engine/build.gradle.kts`, `engine/catalog/*`, `engine/grid/{Cell,Polyomino,Rotation,Backpack,Placement}.java`, kèm test tương ứng.
+- **Commit:**
+  - `feat(battle-engine): parse catalog into typed sealed models`
+  - `feat(battle-engine): add 7x9 polyomino grid with rotation and placement`
+
+Tiêu chí pass:
+- [ ] Load catalog MVP thật thành công.
+- [ ] Fixture trong `catalog/schema/fixtures/invalid` bị từ chối ngay khi parse.
+- [ ] jqwik P3: lưới hợp lệ, không đè nhau, xoay 4 lần `90°` ra lại hình gốc.
+- [ ] ArchUnit và source scan vẫn xanh (không float/double, không Spring/Jakarta).
+
+## [ ] T3: Star Solver, Food Combo, Recipe Crafter (D2)
+
+- **Subagent:** `engine-dev`
+- **Bị chặn bởi:** T2
+- **Làm gì:**
+  - Tính ma trận Sao: khớp theo tag (A1), bỏ ô Sao ngoài lưới hoặc trên ô khóa, một món lớn chỉ tính 1 liên kết.
+  - Gem tính 1 lần cho mỗi cặp (món đích, tag) (A2).
+  - Food Combo theo A3.
+  - Liệt kê tia nối Vàng/Xanh và chạy crafter greedy 1 lượt: đặt món đích ở anchor và góc xoay của món chính, không vừa thì đẩy vào Storage, Storage đủ 12 thì bỏ qua. Lock cũng làm cặp bị bỏ qua.
+- **File dự kiến:** `engine/layout/{StarSolver,StarMatrix,FoodCombo}.java`, `engine/craft/{RecipeLine,RecipeCrafter,StorageBox}.java`, kèm test.
+- **Commit:**
+  - `feat(battle-engine): add star solver and food combo adjacency`
+  - `feat(battle-engine): add deterministic D2 recipe crafter`
+
+Tiêu chí pass:
+- [ ] Ca 2 Pop Cat cùng kề 1 Ớt cho ra 1 tia Vàng (Pop Cat có `(y,x)` nhỏ hơn) và 1 tia Xanh.
+- [ ] Beluga + Heo Đất ra Beluga Tỉ Phú `2×1` tại anchor của Beluga, hoặc vào Storage khi không vừa.
+- [ ] jqwik P5: Star idempotency.
+- [ ] jqwik P6: Recipe conservation (tiêu hủy đúng 2, sinh đúng 1).
+
+## [ ] T4: Tick loop lõi + `BattleEvent` + determinism
+
+- **Subagent:** `engine-dev`
+- **Bị chặn bởi:** T3
+- **Làm gì:**
+  - `SeededRng`, tung xu ở Tick 0, thứ tự D1.
+  - Hồi Stamina tính bằng milli-stamina. Cooldown giữ phần dư, mỗi món kích hoạt tối đa 1 lần/tick. Thiếu Stamina thì phát `OutOfStamina` và lùi progress 500.
+  - Đòn `DAMAGE` đi qua chuỗi: độ chính xác, Crit ×1.5 làm tròn xuống, Block, HP.
+  - Fatigue từ tick 180. Chỉ kiểm tra kết thúc ở Bước 6, ra WIN/LOSS/DRAW.
+  - `BattleEvent` là sealed interface, serialize JSON khớp `docs/API_CONTRACT.yaml`. Có thêm `CombatStatsSummary`.
+- **File dự kiến:** `engine/rng/SeededRng.java`, `engine/battle/{BattleSimulator,HeroState,ItemRuntime,TickPhase}.java`, `engine/event/*.java`, `engine/summary/CombatStatsSummary.java`, kèm test.
+- **Commit:** `feat(battle-engine): add fixed-point tick loop with D1 ordering and battle events`
+
+Tiêu chí pass:
+- [ ] jqwik P1: cùng input và seed cho ra JSON event giống hệt từng byte.
+- [ ] jqwik P2: mọi trận kết thúc trong `<= 600` tick.
+- [ ] JUnit cho thứ tự D1 (bên đi trước, `(y,x)`, tối đa 1 lần/tick).
+- [ ] JUnit cho DRAW khi 2 bên cùng `<= 0 HP` và DRAW khi hết tick 600.
+
+## [ ] T5: Đủ 11 Status
+
+- **Subagent:** `engine-dev`
+- **Bị chặn bởi:** T4
+- **Làm gì:**
+  - `GAIN_STATUS` và `APPLY_STATUS`.
+  - Status tick theo thứ tự cố định BURN (`t%15`), POISON (`t%20`), REGEN (`t%20`), bên đi trước xử lý trước.
+  - Modifier: HASTE/COLD (sàn tốc độ 25%), LUCK/BLIND (sàn trúng 20%), EMPOWER, VAMPIRISM, THORNS (chỉ cận chiến), BURN giảm hồi máu, POISON xuyên Block.
+  - Phát `StatusChanged` và `StatusTicked`.
+  - Không làm hook Subclass (Abyssal Cry, Fatigue Monarch): ngoài scope Phase 2.
+- **File dự kiến:** `engine/status/{StatusType,StatusBook,StatusTicker,SpeedMath,AccuracyMath}.java`, kèm test.
+- **Commit:** `feat(battle-engine): implement 11 statuses with fixed tick order`
+
+Tiêu chí pass:
+- [ ] Mỗi status trong 11 status có ít nhất 1 test JUnit.
+- [ ] JUnit cho tick trùng chu kỳ (ví dụ `t = 60`) xử lý đúng thứ tự BURN → POISON → REGEN.
+- [ ] jqwik P4: HP, Block, Stamina và stack không bao giờ âm hoặc tràn số.
+
+## [ ] T6: Effect DSL cho bộ MVP + trận golden của 4 Class
+
+- **Subagent:** `engine-dev`
+- **Bị chặn bởi:** T1, T5
+- **Làm gì:**
+  - Interpreter cho các trigger và action mà 26 món và 7 Túi trong MVP thực sự dùng: BATTLE_START, EVERY_MS, ON_HIT, ON_HIT_TAKEN, ON_BLOCK_DEPLETED_FIRST, CHANCE, CLEANSE, NEGATE/REDUCE_INCOMING_STATUS, DESTROY_ENEMY_BLOCK, INCOMING_CRIT_REDUCTION, STAR_EFFECT_AMPLIFY, cùng `ignoreBlockPermille`.
+  - Trigger SHOP_START/SHOP_END và action GOLD chỉ parse, engine không chạy.
+  - Thêm 4 trận golden, mỗi trận dùng loadout khởi đầu của 1 Class.
+- **File dự kiến:** `engine/effect/{EffectInterpreter,TriggerDispatcher,ActionHandlers}.java`, `test/.../golden/*`.
+- **Commit:**
+  - `feat(battle-engine): interpret effect DSL for the MVP catalog`
+  - `test(battle-engine): add class starter golden battles`
+
+Tiêu chí pass:
+- [ ] Tổng `>= 60` test JUnit, đếm trong `backend/battle-engine/build/test-results`.
+- [ ] Đủ 6 property jqwik (P1–P6) xanh.
+- [ ] 4 trận golden khớp từng byte với snapshot đã commit.
+- [ ] `./scripts/verify.sh --full` exit 0.
