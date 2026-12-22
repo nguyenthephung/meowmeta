@@ -1,0 +1,38 @@
+@import 'tailwindcss';
+@import '@fontsource/chakra-petch/600.css';
+@import '@fontsource/chakra-petch/700.css';
+@import '@fontsource/be-vietnam-pro/400.css';
+@import '@fontsource/be-vietnam-pro/500.css';
+
+@theme {
+  --font-display: 'Chakra Petch', ui-sans-serif, system-ui, sans-serif;
+  --font-body: 'Be Vietnam Pro', ui-sans-serif, system-ui, sans-serif;
+
+  --color-wood: #1f1712;
+  --color-cell-open: #3a2a1e;
+  --color-cell-locked: #16100c;
+  --color-parchment: #ead4aa;
+  --color-ember: #feae34;
+
+  --color-rarity-common: #8b9bb4;
+  --color-rarity-rare: #0099db;
+  --color-rarity-epic: #b55088;
+  --color-rarity-legendary: #f77622;
+  --color-rarity-godly: #e43b44;
+  --color-rarity-unique: #2ce8f5;
+
+  --spacing-cell: 48px;
+  --radius-sm: 2px;
+}
+
+@utility pixelated {
+  image-rendering: pixelated;
+}
+
+html,
+body {
+  min-height: 100%;
+  background-color: var(--color-wood);
+  color: var(--color-parchment);
+  font-family: var(--font-body);
+}
