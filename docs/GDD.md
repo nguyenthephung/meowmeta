@@ -148,7 +148,7 @@ Tất cả các phép tính sử dụng **số nguyên cố định (fixed-point
 
 > **Quy ước bảng:** `Class`: `ALL` (dùng chung) hoặc độc quyền `CHAOS` / `RICH` / `EMO` / `TECH`. `CD`: Cooldown (giây); `—` là món không có Cooldown. `Sta`: Stamina tiêu hao mỗi đòn.
 >
-> **Trigger:** Hiệu ứng lên địch đi kèm đòn đánh chỉ chạy khi đòn trúng (`ON_HIT`); hiệu ứng lên bản thân chạy mỗi lần món kích hoạt (`ON_COOLDOWN`). Chi tiết ở mục 6.1, Bước 3.
+> **Hiệu ứng kèm đòn:** Hiệu ứng lên địch đi kèm đòn đánh là `ON_HIT` và chỉ chạy khi đòn trúng. Hiệu ứng lên bản thân là `ON_COOLDOWN` và chạy mỗi lần món kích hoạt. Chi tiết ở mục 6.1, Bước 3.
 
 ### 5.1. Túi Mở Rộng (Bags — 8 loại)
 
@@ -173,7 +173,7 @@ Tất cả các phép tính sử dụng **số nguyên cố định (fixed-point
 | 12 | **Beluga** | `1×1` | `5g` | `COMMON` | `RICH` | `3.5s / 0.0` | Cuối Shop tặng `+1g`; mỗi lần kích hoạt (`3.5s`) nhận `2 Luck` và `3 Block`. |
 | 13 | **Dép Tổ Ong** | `1×2` | `4g` | `COMMON` | `ALL` | `1.9s / 0.9` | Đánh cận chiến `4–6` dmg. Có `20%` tỉ lệ gây thêm `1 Blind`. |
 | 14 | **Chổi Lông Gà** | `1×2` | `4g` | `COMMON` | `ALL` | `1.6s / 0.7` | Quất `3–4` dmg tốc độ cao; nhận `1 Haste` mỗi 2 lần đánh. |
-| 15 | **Bongo Cat** | `2×1` | `6g` | `RARE` | `CHAOS` | `—` | Gõ bàn (nội tại, tính ở Tick `0`): các Vũ khí/Mèo ở ô `★` nhận `+1 Empower` và `+10%` tốc độ. |
+| 15 | **Bongo Cat** | `2×1` | `6g` | `RARE` | `CHAOS` | `—` | Gõ bàn (nội tại, tính ở Tick `0`): cộng `+1` sát thương và `+10%` tốc độ cho món ở ô `★` (nhận Vũ khí/Mèo). |
 | 16 | **Thumbs Up Cat** | `2×2` | `6g` | `RARE` | `EMO` | `3.0s / 0.0` | "Ổn mà": nhận `5 Block`, `2 Regen`; nếu HP < 50%, nhận gấp đôi. |
 | 17 | **Dev Cat** | `2×1` | `7g` | `RARE` | `TECH` | `3.0s / 0.0` | Kích hoạt lại hiệu ứng 1 món ngẫu nhiên ở ô `★` (không tốn Stamina). |
 | 18 | **Crying Cat** | `1×1` | `5g` | `RARE` | `EMO` | `2.4s / 0.5` | Ném nước mắt `3–4` dmg, áp `1 Poison` và `1 Blind`. |
@@ -226,7 +226,7 @@ Tất cả các phép tính sử dụng **số nguyên cố định (fixed-point
 | :-: | :--- | :---: | :-: | :---: | :---: | :--- |
 | 45 | **Bàn Phím Cơ** | `2×1` | `6g` | `RARE` | `TECH` | Vũ khí/Mèo ở `★` tăng `+2` dmg; khi bị đánh 4 lần, bắn `5` dmg phản đòn. |
 | 46 | **Chuột Gaming RGB** | `1×1` | `5g` | `RARE` | `TECH` | Tăng `+15%` tỉ lệ Crit và `+10%` tốc độ cho món ở ô `★`. |
-| 47 | **Pin Dự Phòng 20000mAh** | `1×2` | `6g` | `RARE` | `TECH` | Mỗi `3.0s` sạc `+0.8 Stamina` và tặng `1 Empower` cho món ở `★`. |
+| 47 | **Pin Dự Phòng 20000mAh** | `1×2` | `6g` | `RARE` | `TECH` | Mỗi `3.0s` sạc `+0.8 Stamina` và cộng `+1` sát thương cho món ở ô `★`. |
 | 48 | **Heo Đất Tiết Kiệm** | `2×1` | `4g` | `COMMON` | `RICH` | Đầu mỗi Shop Phase tặng `+1g` (+1g nữa nếu ở ô `★` có 2 món). Bán lại hoàn `100%` giá. |
 | 49 | **Cỏ 4 Lá** | `1×1` | `4g` | `COMMON` | `RICH` | Đầu trận tặng `2 Luck`; tăng `+10%` tỉ lệ đồ On Sale trong Shop. |
 | 50 | **Loa Kẹo Kéo** | `2×2` | `8g` | `EPIC` | `CHAOS` | Mỗi `3.5s` gây `3` dmg xuyên giáp và áp `2 Blind` lên địch. |
@@ -287,7 +287,7 @@ Mọi phép tính dùng số nguyên (`int`/`long`), mọi ngẫu nhiên lấy t
      - Kiểm tra Stamina → nếu thiếu: phát `OutOfStamina`, lùi `progress` `500ms`.
      - Kiểm tra Độ chính xác (`100% + 5%*Luck - 5%*Blind`, sàn `20%`) → nếu trượt: phát `AttackResolved` với `isMissed: true` (không có event `AttackMissed` riêng, N1).
      - Tính Crit (`3%*Luck + itemCritBonus`, `×1.5` làm tròn xuống) → trừ `Divine Shield` → trừ `Block` → trừ `HP` → kích hoạt `Vampirism` & `Thorns` & Đá Quý cạnh Vũ khí.
-     - **Hiệu ứng kèm đòn:** Hiệu ứng lên địch đi kèm đòn đánh (ví dụ `+ Burn`, `+ Poison`, `+ Blind`, đốt Block của Dép Tổ Ong, Pop Cat Phun Lửa, Dép Tổ Ong Lửa Thiêng) là `ON_HIT`: chỉ chạy khi đòn trúng, không chạy khi `isMissed: true`. Hiệu ứng lên bản thân không đi qua đòn đánh (nhận Block, Luck, hồi HP/Stamina, buff bản thân như Haste "mỗi đòn") là `ON_COOLDOWN`: chạy mỗi lần món kích hoạt, dù trúng hay trượt. Mô tả ghi rõ "đánh trúng" (ví dụ El Gato) giữ `ON_HIT`.
+     - **Hiệu ứng kèm đòn:** Hiệu ứng lên địch đi kèm đòn đánh là `ON_HIT`. Ví dụ: Dép Tổ Ong (`20%` gây `1 Blind`), Pop Cat Phun Lửa (`3 Burn`), Dép Tổ Ong Lửa Thiêng (`3 Burn`, đốt `2 Block`). Hiệu ứng kèm đòn chỉ chạy khi đòn trúng. Đòn trượt (`isMissed: true`) bỏ qua mọi effect `ON_HIT` của món đó. Hiệu ứng lên bản thân (nhận Block, Luck, hồi HP/Stamina, Haste "mỗi đòn") là `ON_COOLDOWN`. Hiệu ứng `ON_COOLDOWN` chạy mỗi lần món kích hoạt, dù đòn trúng hay trượt. Mô tả ghi rõ "đánh trúng" (ví dụ El Gato) vẫn là `ON_HIT`.
    - **Bước 4 — Status Ticks:**
      - `t % 15 == 0`: Xử lý `BURN` (gây dmg lên Block/HP, giảm `1` stack).
      - `t % 20 == 0` (hoặc `t % 15 == 0` nếu bên gây độc có Subclass *Abyssal Cry*): Xử lý `POISON` (xuyên Block).

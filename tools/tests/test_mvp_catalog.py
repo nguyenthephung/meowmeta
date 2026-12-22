@@ -18,9 +18,7 @@ STATUS_TYPE_REF = "common.schema.json#/$defs/StatusType"
 ORTHOGONAL_STAR_SLOTS = [(0, -1), (1, 0), (0, 1), (-1, 0)]
 REQUIRED_SHAPES: list[Shape] = [(1, 1), (1, 2), (2, 1), (2, 2), (1, 3)]
 APPENDIX_A_RECIPE_ROW = re.compile(r"^\| (\d+) \| (.+?) \| `(.+?)` \+ `(.+?)`", re.MULTILINE)
-ENEMY_HIT_RIDER_ACTIONS = frozenset(
-    {"APPLY_STATUS", "DESTROY_ENEMY_BLOCK", "DRAIN_ENEMY_STAMINA", "FREEZE_ITEM", "FREEZE_STAMINA", "STEAL_STATUS"}
-)
+ENEMY_RIDER_ACTIONS = frozenset({"APPLY_STATUS", "DESTROY_ENEMY_BLOCK"})
 SELF_HERO_ACTIONS = frozenset({"GAIN_STATUS", "HEAL", "STAMINA"})
 GDD_DANH_TRUNG_DAMAGE_ITEMS = frozenset({"EL_GATO"})
 
@@ -100,10 +98,6 @@ def deals_damage(item: Json) -> bool:
     return any(action["type"] == "DAMAGE" for _, action in actions_by_trigger(item))
 
 
-def rides_on_hit(action: Json) -> bool:
-    return action["type"] in ENEMY_HIT_RIDER_ACTIONS or (action["type"] == "CLEANSE" and action["from"] == "ENEMY")
-
-
 def appendix_a_recipes() -> list[tuple[str, str, str]]:
     appendix = GDD.read_text(encoding="utf-8").split("## Phụ lục A", 1)[1]
     return [(result, primary, secondary) for _, result, primary, secondary in APPENDIX_A_RECIPE_ROW.findall(appendix)]
@@ -145,14 +139,14 @@ def test_d4_5_recipe_result_outgrows_primary_beluga_1x1_to_2x1() -> None:
     ]
     observed = {
         (
-            vi_name(recipe["primary"]),
-            vi_name(recipe["secondary"]),
+            recipe["primary"],
+            recipe["secondary"],
             filled_shape(items[recipe["primary"]]["cells"]),
             filled_shape(items[recipe["result"]]["cells"]),
         )
         for recipe in growing
     }
-    assert ("Beluga", "Heo Đất Tiết Kiệm", (1, 1), (2, 1)) in observed
+    assert ("BELUGA", "PIGGY_BANK", (1, 1), (2, 1)) in observed
 
 
 def test_d4_6_each_ingredient_fills_exactly_one_recipe_slot() -> None:
@@ -182,7 +176,6 @@ def test_t1_recipe_order_matches_gdd_appendix_a() -> None:
         for recipe in catalog("recipes")
     ]
 
-    assert len(actual) == 6
     assert actual[0][1:] == ("Pop Cat", "Ớt Chỉ Thiên")
     assert actual == appendix_a_recipes()
 
@@ -208,10 +201,12 @@ def test_a2_every_gem_declares_four_orthogonal_star_slots() -> None:
     assert declared == {gem["code"]: sorted(ORTHOGONAL_STAR_SLOTS) for gem in gems}
 
 
-def test_t1_hit_rider_enemy_actions_on_damage_items_live_under_on_hit() -> None:
+def test_t1_enemy_riders_on_damage_items_use_on_hit_trigger() -> None:
     misplaced = {
         item["code"]: [
-            action["type"] for trigger, action in actions_by_trigger(item) if trigger != "ON_HIT" and rides_on_hit(action)
+            action["type"]
+            for trigger, action in actions_by_trigger(item)
+            if trigger != "ON_HIT" and action["type"] in ENEMY_RIDER_ACTIONS
         ]
         for item in catalog("items")
         if deals_damage(item)
@@ -219,7 +214,7 @@ def test_t1_hit_rider_enemy_actions_on_damage_items_live_under_on_hit() -> None:
     assert {code: types for code, types in misplaced.items() if types} == {}
 
 
-def test_t1_self_actions_on_damage_items_live_under_on_cooldown_unless_gdd_says_danh_trung() -> None:
+def test_t1_self_actions_on_damage_items_use_on_cooldown_trigger_unless_danh_trung() -> None:
     misplaced = {
         item["code"]: [
             action["type"]

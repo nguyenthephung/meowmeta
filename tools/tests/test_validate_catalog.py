@@ -36,7 +36,8 @@ def test_invalid_fixtures_fail_with_precise_location(case: str, location: str, m
 def test_gem_star_targets_split_by_tag() -> None:
     items = json.loads((FIXTURES / "valid" / "items.json").read_text(encoding="utf-8"))
     ruby = next(item for item in items if item["code"] == "RUBY_GEM")
-    assert {(slot["dx"], slot["dy"]) for slot in ruby["starSlots"]} == {(0, -1), (1, 0), (0, 1), (-1, 0)}
+    star_slots = {(slot["dx"], slot["dy"]) for slot in ruby["starSlots"]}
+    assert sorted(abs(dx) + abs(dy) for dx, dy in star_slots) == [1, 1, 1, 1]
     assert {effect["starTag"] for effect in ruby["effects"]} == {"WEAPON", "ARMOR"}
 
 
