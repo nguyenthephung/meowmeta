@@ -64,6 +64,7 @@
   3. Duyệt lần lượt (greedy): cặp có món chưa bị tiêu thụ, không bị Lock và có chỗ đặt món đích thì được dung hợp; mỗi món chỉ bị tiêu thụ tối đa **1 lần**.
   4. Chỉ ghép **1 lượt**: món vừa tạo ra không tham gia ghép tiếp trong cùng lượt (không ghép dây chuyền).
 - **Đặt món đích (D2):** Món đích đặt tại **anchor và góc xoay của món chính** (dù món đích lớn hơn, ví dụ `1×1 → 2×1`). Nếu không vừa trong Balo thì đặt vào Storage Box; nếu Storage Box đã đầy thì cặp đó không dung hợp và tia chuyển Xanh.
+- **Giá món đích:** Bằng tổng giá 2 nguyên liệu (ví dụ Beluga Tỉ Phú = `5g` + `4g` = `9g`). Đây là giá gốc dùng khi Bán.
 
 ### 2.4. Hệ thống 6 Độ Hiếm (Rarity) & Tỉ lệ Roll Shop theo Round
 
@@ -145,7 +146,9 @@ Tất cả các phép tính sử dụng **số nguyên cố định (fixed-point
 
 ## Phần 5: Kho 80 Món Đồ Hoàn Chỉnh (Full Roster + 26 Công Thức Ghép)
 
-> **Quy ước bảng:** `Class`: `ALL` (dùng chung) hoặc độc quyền `CHAOS` / `RICH` / `EMO` / `TECH`. `CD`: Cooldown (giây). `Sta`: Stamina tiêu hao mỗi đòn.
+> **Quy ước bảng:** `Class`: `ALL` (dùng chung) hoặc độc quyền `CHAOS` / `RICH` / `EMO` / `TECH`. `CD`: Cooldown (giây); `—` là món không có Cooldown. `Sta`: Stamina tiêu hao mỗi đòn.
+>
+> **Trigger:** Hiệu ứng lên địch đi kèm đòn đánh chỉ chạy khi đòn trúng (`ON_HIT`); hiệu ứng lên bản thân chạy mỗi lần món kích hoạt (`ON_COOLDOWN`). Chi tiết ở mục 6.1, Bước 3.
 
 ### 5.1. Túi Mở Rộng (Bags — 8 loại)
 
@@ -167,10 +170,10 @@ Tất cả các phép tính sử dụng **số nguyên cố định (fixed-point
 | 9 | **Pop Cat** | `1×2` | `4g` | `COMMON` | `CHAOS` | `2.0s / 0.8` | Bắn `3–5` dmg (tầm xa). Mỗi Đồ ăn ở `★` tăng `+10%` tốc độ. |
 | 10 | **Banana Cat** | `1×2` | `4g` | `COMMON` | `EMO` | `2.8s / 0.0` | Khóc lụt sàn: hồi `3 HP`, áp `2 Poison` lên địch. |
 | 11 | **Huh Cat** | `1×1` | `4g` | `COMMON` | `TECH` | `3.2s / 0.0` | "Hả?" áp `2 Blind` + `2 Cold` lên địch; xóa `1` Buff địch. |
-| 12 | **Beluga** | `1×1` | `5g` | `COMMON` | `RICH` | `3.5s / 0.0` | Cuối Shop tặng `+1g`; vào trận tặng `2 Luck` và `3 Block`. |
+| 12 | **Beluga** | `1×1` | `5g` | `COMMON` | `RICH` | `3.5s / 0.0` | Cuối Shop tặng `+1g`; mỗi lần kích hoạt (`3.5s`) nhận `2 Luck` và `3 Block`. |
 | 13 | **Dép Tổ Ong** | `1×2` | `4g` | `COMMON` | `ALL` | `1.9s / 0.9` | Đánh cận chiến `4–6` dmg. Có `20%` tỉ lệ gây thêm `1 Blind`. |
 | 14 | **Chổi Lông Gà** | `1×2` | `4g` | `COMMON` | `ALL` | `1.6s / 0.7` | Quất `3–4` dmg tốc độ cao; nhận `1 Haste` mỗi 2 lần đánh. |
-| 15 | **Bongo Cat** | `2×1` | `6g` | `RARE` | `CHAOS` | `2.5s / 0.0` | Gõ bàn: các Vũ khí/Mèo ở ô `★` nhận `+1 Empower` và `+10%` tốc độ. |
+| 15 | **Bongo Cat** | `2×1` | `6g` | `RARE` | `CHAOS` | `—` | Gõ bàn (nội tại, tính ở Tick `0`): các Vũ khí/Mèo ở ô `★` nhận `+1 Empower` và `+10%` tốc độ. |
 | 16 | **Thumbs Up Cat** | `2×2` | `6g` | `RARE` | `EMO` | `3.0s / 0.0` | "Ổn mà": nhận `5 Block`, `2 Regen`; nếu HP < 50%, nhận gấp đôi. |
 | 17 | **Dev Cat** | `2×1` | `7g` | `RARE` | `TECH` | `3.0s / 0.0` | Kích hoạt lại hiệu ứng 1 món ngẫu nhiên ở ô `★` (không tốn Stamina). |
 | 18 | **Crying Cat** | `1×1` | `5g` | `RARE` | `EMO` | `2.4s / 0.5` | Ném nước mắt `3–4` dmg, áp `1 Poison` và `1 Blind`. |
@@ -236,7 +239,7 @@ Tất cả các phép tính sử dụng **số nguyên cố định (fixed-point
 
 ### 5.6. 26 Công Thức Ghép Đồ Huyền Thoại (Recipes — 26 Crafted Items)
 
-Đặt 2 món nguyên liệu cạnh nhau trong Balo qua 1 trận đấu để dung hợp thành các món **Epic / Legendary / Godly / Unique** sau:
+Đặt 2 món nguyên liệu cạnh nhau trong Balo qua 1 trận đấu để dung hợp thành các món **Epic / Legendary / Godly / Unique** sau. Giá món đích bằng tổng giá 2 nguyên liệu (mục 2.3).
 
 | # | Món Sau Khi Ghép (Crafted) | Nguyên Liệu 1 + Nguyên Liệu 2 | Shape | Rarity | Hiệu ứng đột phá |
 | :-: | :--- | :--- | :---: | :---: | :--- |
@@ -284,6 +287,7 @@ Mọi phép tính dùng số nguyên (`int`/`long`), mọi ngẫu nhiên lấy t
      - Kiểm tra Stamina → nếu thiếu: phát `OutOfStamina`, lùi `progress` `500ms`.
      - Kiểm tra Độ chính xác (`100% + 5%*Luck - 5%*Blind`, sàn `20%`) → nếu trượt: phát `AttackResolved` với `isMissed: true` (không có event `AttackMissed` riêng, N1).
      - Tính Crit (`3%*Luck + itemCritBonus`, `×1.5` làm tròn xuống) → trừ `Divine Shield` → trừ `Block` → trừ `HP` → kích hoạt `Vampirism` & `Thorns` & Đá Quý cạnh Vũ khí.
+     - **Hiệu ứng kèm đòn:** Hiệu ứng lên địch đi kèm đòn đánh (ví dụ `+ Burn`, `+ Poison`, `+ Blind`, đốt Block của Dép Tổ Ong, Pop Cat Phun Lửa, Dép Tổ Ong Lửa Thiêng) là `ON_HIT`: chỉ chạy khi đòn trúng, không chạy khi `isMissed: true`. Hiệu ứng lên bản thân không đi qua đòn đánh (nhận Block, Luck, hồi HP/Stamina, buff bản thân như Haste "mỗi đòn") là `ON_COOLDOWN`: chạy mỗi lần món kích hoạt, dù trúng hay trượt. Mô tả ghi rõ "đánh trúng" (ví dụ El Gato) giữ `ON_HIT`.
    - **Bước 4 — Status Ticks:**
      - `t % 15 == 0`: Xử lý `BURN` (gây dmg lên Block/HP, giảm `1` stack).
      - `t % 20 == 0` (hoặc `t % 15 == 0` nếu bên gây độc có Subclass *Abyssal Cry*): Xử lý `POISON` (xuyên Block).

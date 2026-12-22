@@ -15,7 +15,7 @@ Thứ tự phụ thuộc: T1 → T2 → T3 → T4 → T5 → T6 (T6 cần cả T
 
 ## Quyết định còn mở
 
-- [ ] Cách `battle-engine` đọc JSON catalog: Jackson databind (đề xuất) hoặc engine chỉ nhận model đã parse. Chốt trước khi bắt đầu T2.
+- [x] Cách `battle-engine` đọc JSON catalog: dùng `jackson-databind` thuần (không Spring/Jakarta) trong `CatalogLoader`, parse thẳng `catalog/*.json` trong unit test và jqwik.
 
 ## [x] T1: Dữ liệu catalog MVP (D4)
 
@@ -35,11 +35,13 @@ Tiêu chí pass:
 - **Subagent:** `engine-dev`
 - **Bị chặn bởi:** T1
 - **Làm gì:**
+  - Trước tiên sửa fixture `catalog/schema/fixtures/valid/bags.json`: `CHAOS_POTTY_BAG.shopEligible` → `false` (bất biến schema: Túi khởi đầu có `shopEligible: false`).
   - Parse catalog thành record và sealed type lấy từ schema: `Trigger`, `Condition`, `Action`, cùng các kiểu brand `Millis`, `MilliStamina`, `Permille`, `ItemCode`.
+  - Bất biến parser: món có `cooldownMs` khi và chỉ khi có effect `ON_COOLDOWN`.
   - `Polyomino` có xoay `(dx,dy) → (-dy,dx)` và chuẩn hóa, ô Sao xoay theo món, anchor là ô có `(y,x)` nhỏ nhất.
   - `Backpack` mở ô theo Túi và kiểm tra đặt đồ: trong lưới, trên ô mở, không đè nhau.
-  - Thêm jqwik vào version catalog.
-- **File dự kiến:** `backend/gradle/libs.versions.toml`, `backend/battle-engine/build.gradle.kts`, `engine/catalog/*`, `engine/grid/{Cell,Polyomino,Rotation,Backpack,Placement}.java`, kèm test tương ứng.
+  - Thêm jqwik và `jackson-databind` vào version catalog.
+- **File dự kiến:** `catalog/schema/fixtures/valid/bags.json`, `backend/gradle/libs.versions.toml`, `backend/battle-engine/build.gradle.kts`, `engine/catalog/CatalogLoader.java`, `engine/catalog/*`, `engine/grid/{Cell,Polyomino,Rotation,Backpack,Placement}.java`, kèm test tương ứng.
 - **Commit:**
   - `feat(battle-engine): parse catalog into typed sealed models`
   - `feat(battle-engine): add 7x9 polyomino grid with rotation and placement`
@@ -57,9 +59,10 @@ Tiêu chí pass:
 - **Làm gì:**
   - Tính ma trận Sao: khớp theo tag (A1), bỏ ô Sao ngoài lưới hoặc trên ô khóa, một món lớn chỉ tính 1 liên kết.
   - Gem tính 1 lần cho mỗi cặp (món đích, tag) (A2).
-  - Food Combo theo A3.
+  - Tạo `catalog/rules.json` cùng `catalog/schema/rules.schema.json`, đăng ký `rules.json` → `rules.schema.json` trong `SCHEMA_FOR_FILE` của `tools/validate_catalog.py`. File khai báo luật Food Combo A3: mỗi Đồ ăn nhận `+100` permille tốc độ 1 lần cho mỗi `itemCode` Đồ ăn khác loại kề trực giao; hai bản sao cùng `itemCode` không tính.
+  - Food Combo theo A3, đọc từ `catalog/rules.json`.
   - Liệt kê tia nối Vàng/Xanh và chạy crafter greedy 1 lượt: đặt món đích ở anchor và góc xoay của món chính, không vừa thì đẩy vào Storage, Storage đủ 12 thì bỏ qua. Lock cũng làm cặp bị bỏ qua.
-- **File dự kiến:** `engine/layout/{StarSolver,StarMatrix,FoodCombo}.java`, `engine/craft/{RecipeLine,RecipeCrafter,StorageBox}.java`, kèm test.
+- **File dự kiến:** `catalog/rules.json`, `catalog/schema/rules.schema.json`, `tools/validate_catalog.py`, `engine/layout/{StarSolver,StarMatrix,FoodCombo}.java`, `engine/craft/{RecipeLine,RecipeCrafter,StorageBox}.java`, kèm test.
 - **Commit:**
   - `feat(battle-engine): add star solver and food combo adjacency`
   - `feat(battle-engine): add deterministic D2 recipe crafter`
@@ -114,8 +117,11 @@ Tiêu chí pass:
 - **Làm gì:**
   - Interpreter cho các trigger và action mà 26 món và 7 Túi trong MVP thực sự dùng: BATTLE_START, EVERY_MS, ON_HIT, ON_HIT_TAKEN, ON_BLOCK_DEPLETED_FIRST, CHANCE, CLEANSE, NEGATE/REDUCE_INCOMING_STATUS, DESTROY_ENEMY_BLOCK, INCOMING_CRIT_REDUCTION, STAR_EFFECT_AMPLIFY, cùng `ignoreBlockPermille`.
   - Trigger SHOP_START/SHOP_END và action GOLD chỉ parse, engine không chạy.
+  - Luật hiệu ứng kèm đòn (GDD mục 6.1, Bước 3): đòn trượt (`isMissed: true`) bỏ qua mọi effect `ON_HIT` của món đó.
+  - `effect.schema.json` ghi rõ `INCOMING_CRIT_REDUCTION` giảm sát thương của đòn Crit nhận vào (không giảm tỉ lệ Crit) và định nghĩa cách cộng dồn khi có nhiều nguồn.
+  - Tách rõ `EMPOWER` (status toàn Hero, 1 trong 11 `StatusType`) với `DAMAGE_BONUS` (cộng sát thương cục bộ cho từng món qua ô `★`/Đá Quý, ví dụ Bongo Cat, Pin Dự Phòng). `STAR_EFFECT_AMPLIFY` nhân giá trị nhận qua ô `★` với `(1000 + permille) / 1000`, làm tròn xuống.
   - Thêm 4 trận golden, mỗi trận dùng loadout khởi đầu của 1 Class.
-- **File dự kiến:** `engine/effect/{EffectInterpreter,TriggerDispatcher,ActionHandlers}.java`, `test/.../golden/*`.
+- **File dự kiến:** `catalog/schema/effect.schema.json`, `engine/effect/{EffectInterpreter,TriggerDispatcher,ActionHandlers}.java`, `test/.../golden/*`.
 - **Commit:**
   - `feat(battle-engine): interpret effect DSL for the MVP catalog`
   - `test(battle-engine): add class starter golden battles`

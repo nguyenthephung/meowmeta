@@ -18,6 +18,9 @@ STATUS_TYPE_REF = "common.schema.json#/$defs/StatusType"
 ORTHOGONAL_STAR_SLOTS = [(0, -1), (1, 0), (0, 1), (-1, 0)]
 REQUIRED_SHAPES: list[Shape] = [(1, 1), (1, 2), (2, 1), (2, 2), (1, 3)]
 APPENDIX_A_RECIPE_ROW = re.compile(r"^\| (\d+) \| (.+?) \| `(.+?)` \+ `(.+?)`", re.MULTILINE)
+ENEMY_HIT_RIDER_ACTIONS = frozenset(
+    {"APPLY_STATUS", "DESTROY_ENEMY_BLOCK", "DRAIN_ENEMY_STAMINA", "FREEZE_ITEM", "FREEZE_STAMINA", "STEAL_STATUS"}
+)
 
 
 def schema(name: str) -> Json:
@@ -77,6 +80,26 @@ def statuses_used(node: Any, fields: frozenset[str]) -> Iterator[str]:
     elif isinstance(node, list):
         for value in node:
             yield from statuses_used(value, fields)
+
+
+def trigger_types(item: Json) -> set[str]:
+    return {effect["trigger"]["type"] for effect in item["effects"]}
+
+
+def actions_by_trigger(item: Json) -> list[tuple[str, Json]]:
+    return [(effect["trigger"]["type"], action) for effect in item["effects"] for action in effect["actions"]]
+
+
+def actions_under(item: Json, trigger_type: str) -> list[Json]:
+    return [action for trigger, action in actions_by_trigger(item) if trigger == trigger_type]
+
+
+def deals_damage(item: Json) -> bool:
+    return any(action["type"] == "DAMAGE" for _, action in actions_by_trigger(item))
+
+
+def rides_on_hit(action: Json) -> bool:
+    return action["type"] in ENEMY_HIT_RIDER_ACTIONS or (action["type"] == "CLEANSE" and action["from"] == "ENEMY")
 
 
 def appendix_a_recipes() -> list[tuple[str, str, str]]:
@@ -181,6 +204,56 @@ def test_a2_every_gem_declares_four_orthogonal_star_slots() -> None:
 
     assert gems
     assert declared == {gem["code"]: sorted(ORTHOGONAL_STAR_SLOTS) for gem in gems}
+
+
+def test_t1_hit_rider_enemy_actions_on_damage_items_live_under_on_hit() -> None:
+    misplaced = {
+        item["code"]: [
+            action["type"] for trigger, action in actions_by_trigger(item) if trigger != "ON_HIT" and rides_on_hit(action)
+        ]
+        for item in catalog("items")
+        if deals_damage(item)
+    }
+    assert {code: types for code, types in misplaced.items() if types} == {}
+
+
+def test_t1_cooldown_items_have_on_cooldown_effect() -> None:
+    items = catalog("items")
+    assert [item["code"] for item in items if "cooldownMs" in item and "ON_COOLDOWN" not in trigger_types(item)] == []
+
+
+def test_t1_on_cooldown_effects_require_cooldown() -> None:
+    items = catalog("items")
+    assert [item["code"] for item in items if "ON_COOLDOWN" in trigger_types(item) and "cooldownMs" not in item] == []
+
+
+def test_t1_beluga_gains_luck_and_block_on_3500ms_cooldown() -> None:
+    beluga = by_code("items")["BELUGA"]
+
+    assert beluga["cooldownMs"] == 3500
+    assert trigger_types(beluga) == {"SHOP_END", "ON_COOLDOWN"}
+    assert actions_under(beluga, "ON_COOLDOWN") == [
+        {"type": "GAIN_STATUS", "status": "LUCK", "stacks": 2},
+        {"type": "GAIN_STATUS", "status": "BLOCK", "stacks": 3},
+    ]
+    assert actions_under(beluga, "SHOP_END") == [{"type": "GOLD", "amount": 1}]
+
+
+def test_t1_bongo_cat_star_buffs_are_passive_without_cooldown() -> None:
+    bongo = by_code("items")["BONGO_CAT"]
+
+    assert "cooldownMs" not in bongo
+    assert trigger_types(bongo) == {"PASSIVE"}
+    assert sorted(actions_under(bongo, "PASSIVE"), key=lambda action: action["type"]) == [
+        {"type": "DAMAGE_BONUS", "target": "STAR_TARGETS", "amount": 1},
+        {"type": "SPEED_MODIFIER", "target": "STAR_TARGETS", "permille": 100},
+    ]
+
+
+@pytest.mark.parametrize("recipe", catalog("recipes"), ids=lambda recipe: recipe["code"])
+def test_t1_crafted_price_is_sum_of_ingredient_prices(recipe: Json) -> None:
+    prices = {code: item["price"] for code, item in by_code("items").items()}
+    assert prices[recipe["result"]] == prices[recipe["primary"]] + prices[recipe["secondary"]]
 
 
 def test_t1_catalog_passes_schema_validator() -> None:

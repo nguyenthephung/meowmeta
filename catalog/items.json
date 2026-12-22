@@ -114,7 +114,7 @@
         "actions": [{ "type": "GOLD", "amount": 1 }]
       },
       {
-        "trigger": { "type": "BATTLE_START" },
+        "trigger": { "type": "ON_COOLDOWN" },
         "actions": [
           { "type": "GAIN_STATUS", "status": "LUCK", "stacks": 2 },
           { "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 3 }
@@ -428,10 +428,9 @@
       { "dx": 0, "dy": 1, "accepts": ["WEAPON", "CAT"] },
       { "dx": 1, "dy": 1, "accepts": ["WEAPON", "CAT"] }
     ],
-    "cooldownMs": 2500,
     "effects": [
       {
-        "trigger": { "type": "ON_COOLDOWN" },
+        "trigger": { "type": "PASSIVE" },
         "actions": [
           { "type": "DAMAGE_BONUS", "target": "STAR_TARGETS", "amount": 1 },
           { "type": "SPEED_MODIFIER", "target": "STAR_TARGETS", "permille": 100 }
@@ -478,9 +477,12 @@
       {
         "trigger": { "type": "ON_COOLDOWN" },
         "actions": [
-          { "type": "DAMAGE", "min": 6, "max": 8, "delivery": "RANGED" },
-          { "type": "APPLY_STATUS", "status": "BURN", "stacks": 3 }
+          { "type": "DAMAGE", "min": 6, "max": 8, "delivery": "RANGED" }
         ]
+      },
+      {
+        "trigger": { "type": "ON_HIT" },
+        "actions": [{ "type": "APPLY_STATUS", "status": "BURN", "stacks": 3 }]
       },
       {
         "trigger": { "type": "PASSIVE" },
@@ -503,7 +505,12 @@
       {
         "trigger": { "type": "ON_COOLDOWN" },
         "actions": [
-          { "type": "DAMAGE", "min": 7, "max": 10, "delivery": "MELEE" },
+          { "type": "DAMAGE", "min": 7, "max": 10, "delivery": "MELEE" }
+        ]
+      },
+      {
+        "trigger": { "type": "ON_HIT" },
+        "actions": [
           { "type": "APPLY_STATUS", "status": "BURN", "stacks": 3 },
           { "type": "DESTROY_ENEMY_BLOCK", "amount": 2 }
         ]
