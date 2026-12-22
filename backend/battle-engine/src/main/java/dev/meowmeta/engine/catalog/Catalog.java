@@ -10,7 +10,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /** The whole catalog; enforces the cross-file parser invariants of {@code catalog/schema/}. Recipes keep file order (D2). */
-public record Catalog(List<Item> items, List<Bag> bags, List<Recipe> recipes, List<HeroClass> classes) {
+public record Catalog(List<Item> items, List<Bag> bags, List<Recipe> recipes, List<HeroClass> classes, Rules rules) {
     public Catalog {
         items = List.copyOf(items);
         bags = List.copyOf(bags);

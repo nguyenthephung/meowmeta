@@ -73,6 +73,21 @@ class CatalogInvariantsTest {
     }
 
     @Test
+    void rulesSchema_zeroFoodComboBonus_isRejected() {
+        assertThatThrownBy(() -> CatalogLoader.parseRules(CatalogFiles.json("{'foodCombo':{'speedBonusPermille':0}}")))
+                .isInstanceOf(CatalogException.class)
+                .hasMessageContaining("$.foodCombo.speedBonusPermille");
+    }
+
+    @Test
+    void rulesSchema_unknownRule_isRejected() {
+        assertThatThrownBy(() -> CatalogLoader.parseRules(
+                        CatalogFiles.json("{'foodCombo':{'speedBonusPermille':100},'gemCombo':{}}")))
+                .isInstanceOf(CatalogException.class)
+                .hasMessageContaining("$.gemCombo");
+    }
+
+    @Test
     void itemSchema_codeNotUpperSnakeCase_isRejected() {
         assertThatThrownBy(() -> CatalogLoader.parseItems(CatalogFiles.json("[" + CAT.formatted("popCat") + "]")))
                 .isInstanceOf(CatalogException.class)
@@ -85,7 +100,8 @@ class CatalogInvariantsTest {
                 CatalogLoader.parseItems(CatalogFiles.json(items)),
                 CatalogLoader.parseBags(CatalogFiles.json("[" + String.join(",", bags) + "]")),
                 CatalogLoader.parseRecipes(CatalogFiles.json(recipes)),
-                CatalogLoader.parseClasses(CatalogFiles.json(classes)));
+                CatalogLoader.parseClasses(CatalogFiles.json(classes)),
+                CatalogLoader.parseRules(CatalogFiles.json("{'foodCombo':{'speedBonusPermille':100}}")));
     }
 
     private static String bag(String code, boolean shopEligible, boolean sellable) {

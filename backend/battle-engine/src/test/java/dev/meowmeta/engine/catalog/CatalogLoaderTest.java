@@ -42,6 +42,11 @@ class CatalogLoaderTest {
     }
 
     @Test
+    void a3_realRulesDeclareFoodComboOfOneHundredPermille() {
+        assertThat(mvp.rules()).isEqualTo(new Rules(new FoodComboRule(new Permille(100))));
+    }
+
+    @Test
     void popCatParsesBrandedUnitsStarSlotsAndSealedEffects() {
         Item popCat = item("POP_CAT");
 
@@ -111,7 +116,7 @@ class CatalogLoaderTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"items.json", "bags.json", "recipes.json", "classes.json"})
+    @CsvSource({"items.json", "bags.json", "recipes.json", "classes.json", "rules.json"})
     void validSchemaFixturesParseFileByFile(String file) {
         assertThat(CatalogLoader.parseFile(CatalogFiles.VALID_FIXTURES.resolve(file))).isNotEmpty();
     }

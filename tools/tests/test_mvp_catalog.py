@@ -281,5 +281,5 @@ def test_t1_crafted_price_is_sum_of_ingredient_prices(recipe: Json) -> None:
 def test_t1_catalog_passes_schema_validator() -> None:
     checked, findings = validate_catalog.validate([validate_catalog.CATALOG_DIR])
 
-    assert [path.name for path in checked] == ["bags.json", "classes.json", "items.json", "recipes.json"]
+    assert [path.name for path in checked] == ["bags.json", "classes.json", "items.json", "recipes.json", "rules.json"]
     assert findings == []

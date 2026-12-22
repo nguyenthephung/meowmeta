@@ -14,7 +14,7 @@ def test_schemas_conform_to_draft_2020_12() -> None:
 
 def test_valid_fixtures_pass() -> None:
     checked, findings = validate_catalog.validate([FIXTURES / "valid"])
-    assert [path.name for path in checked] == ["bags.json", "classes.json", "items.json", "recipes.json"]
+    assert [path.name for path in checked] == ["bags.json", "classes.json", "items.json", "recipes.json", "rules.json"]
     assert findings == []
 
 
@@ -56,6 +56,18 @@ def test_decimal_cooldown_is_rejected(tmp_path: Path) -> None:
     _, findings = validate_catalog.validate([tmp_path])
     assert {finding.location for finding in findings} == {"$[0].cooldownMs"}
     assert any("is not of type 'integer'" in finding.message for finding in findings)
+
+
+def test_mvp_rules_declare_a3_food_combo_of_100_permille() -> None:
+    rules = validate_catalog.load_json(validate_catalog.CATALOG_DIR / "rules.json")
+    assert rules == {"foodCombo": {"speedBonusPermille": 100}}
+
+
+@pytest.mark.parametrize("bonus", [0, 100.5])
+def test_food_combo_bonus_must_be_positive_integer_permille(tmp_path: Path, bonus: float) -> None:
+    (tmp_path / "rules.json").write_text(json.dumps({"foodCombo": {"speedBonusPermille": bonus}}), encoding="utf-8")
+    _, findings = validate_catalog.validate([tmp_path])
+    assert [finding.location for finding in findings] == ["$.foodCombo.speedBonusPermille"]
 
 
 def test_dangling_ref_is_reported_not_raised(tmp_path: Path) -> None:

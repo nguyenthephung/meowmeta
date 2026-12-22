@@ -58,6 +58,13 @@ public final class Backpack {
         return new PlacementResult.Placed(new Backpack(bags, append(items, item)));
     }
 
+    public Backpack removeItem(Placement item) {
+        if (!items.contains(item)) {
+            throw new IllegalArgumentException("no item is placed at " + item);
+        }
+        return new Backpack(bags, items.stream().filter(placed -> !placed.equals(item)).toList());
+    }
+
     public boolean isOpen(Cell cell) {
         return openCells.contains(cell);
     }

@@ -26,7 +26,8 @@ public final class CatalogLoader {
                 parseItems(read(catalogDir.resolve("items.json"))),
                 parseBags(read(catalogDir.resolve("bags.json"))),
                 parseRecipes(read(catalogDir.resolve("recipes.json"))),
-                parseClasses(read(catalogDir.resolve("classes.json"))));
+                parseClasses(read(catalogDir.resolve("classes.json"))),
+                parseRules(read(catalogDir.resolve("rules.json"))));
     }
 
     static List<?> parseFile(Path file) {
@@ -37,6 +38,7 @@ public final class CatalogLoader {
                 case "bags.json" -> parseBags(root);
                 case "recipes.json" -> parseRecipes(root);
                 case "classes.json" -> parseClasses(root);
+                case "rules.json" -> List.of(parseRules(root));
                 default -> throw new CatalogException(file.toString(), "not a catalog file");
             };
         } catch (CatalogException e) {
@@ -58,6 +60,11 @@ public final class CatalogLoader {
 
     static List<HeroClass> parseClasses(JsonNode root) {
         return JsonObject.listOf(root, ROOT, 0, UNBOUNDED, CatalogLoader::heroClass);
+    }
+
+    static Rules parseRules(JsonNode root) {
+        JsonObject json = JsonObject.of(root, ROOT);
+        return json.with(() -> new Rules(foodCombo(JsonObject.of(json.required("foodCombo"), json.at("foodCombo")))), "foodCombo");
     }
 
     private static JsonNode read(Path file) {
@@ -126,6 +133,10 @@ public final class CatalogLoader {
                 json.itemCode("starterBag"),
                 json.list("starterItems", 2, 3, (code, at) -> JsonObject.construct(at, () -> new ItemCode(JsonObject.textOf(code, at))))),
                 "code", "name", "starterBag", "starterItems");
+    }
+
+    private static FoodComboRule foodCombo(JsonObject json) {
+        return json.with(() -> new FoodComboRule(json.permille("speedBonusPermille")), "speedBonusPermille");
     }
 
     private static LocalizedName name(JsonObject owner) {
