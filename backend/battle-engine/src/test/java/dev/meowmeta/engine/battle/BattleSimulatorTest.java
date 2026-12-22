@@ -16,6 +16,7 @@ import dev.meowmeta.engine.EngineLimits;
 import dev.meowmeta.engine.catalog.ClassCode;
 import dev.meowmeta.engine.catalog.ItemCode;
 import dev.meowmeta.engine.catalog.MilliStamina;
+import dev.meowmeta.engine.catalog.StatusType;
 import dev.meowmeta.engine.event.AttackResolved;
 import dev.meowmeta.engine.event.BattleEnded;
 import dev.meowmeta.engine.event.BattleEvent;
@@ -26,13 +27,17 @@ import dev.meowmeta.engine.event.HeroInit;
 import dev.meowmeta.engine.event.Hp;
 import dev.meowmeta.engine.event.ItemTriggered;
 import dev.meowmeta.engine.event.OutOfStamina;
+import dev.meowmeta.engine.event.PeriodicStatus;
 import dev.meowmeta.engine.event.Side;
+import dev.meowmeta.engine.event.StatusChanged;
+import dev.meowmeta.engine.event.StatusTicked;
 import dev.meowmeta.engine.event.Tick;
 import dev.meowmeta.engine.layout.InstanceId;
 import dev.meowmeta.engine.layout.PlacedItem;
 import dev.meowmeta.engine.rng.SeededRng;
 import dev.meowmeta.engine.summary.ItemCombatStats;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -232,17 +237,79 @@ class BattleSimulatorTest {
 
     @Test
     void gdd62_combatStatsSummaryListsEveryGridItemByAnchorWithTriggersAndHpDamage() {
-        PlacedItem chili = placed("chili001", "BIRD_EYE_CHILI", 2, 0);
+        PlacedItem piggy = placed("piggy001", "PIGGY_BANK", 2, 0);
         PlacedItem elGato = placed("elgato01", "EL_GATO", 1, 0);
-        List<BattleEvent> events = simulate(LEFT_FIRST_SEED, loadout(HUGE_HP, elGato, chili), empty(30));
+        List<BattleEvent> events = simulate(LEFT_FIRST_SEED, loadout(HUGE_HP, elGato, piggy), empty(30));
         List<AttackResolved> attacks = eventsOf(AttackResolved.class, events);
 
         BattleEnded ended = (BattleEnded) events.getLast();
         assertThat(ended.winner()).isEqualTo(BattleWinner.LEFT);
         assertThat(ended.combatStatsSummary().left()).containsExactly(
                 new ItemCombatStats(elGato.id(), elGato.code(), attacks.size(), 30, 0, 0),
-                new ItemCombatStats(chili.id(), chili.code(), 0, 0, 0, 0));
+                new ItemCombatStats(piggy.id(), piggy.code(), 0, 0, 0, 0));
         assertThat(ended.combatStatsSummary().right()).isEmpty();
+    }
+
+    @Test
+    void gdd62_ownCooldownStatusActionsEmitStatusChangedInCatalogOrderBeforeTheSameTickStatusTicks() {
+        InstanceId chili = new InstanceId("chili001");
+        List<BattleEvent> events = simulate(LEFT_FIRST_SEED,
+                loadout(HUGE_HP, placed("chili001", "BIRD_EYE_CHILI", 0, 0)),
+                empty(HUGE_HP));
+
+        assertThat(atTick(30, events)).containsExactly(
+                new ItemTriggered(new Tick(30), Side.LEFT, chili, new ItemCode("BIRD_EYE_CHILI"), Side.RIGHT, 0),
+                new StatusChanged(new Tick(30), Side.RIGHT, StatusType.BURN, 2, 2, Optional.of(chili)),
+                new StatusChanged(new Tick(30), Side.LEFT, StatusType.HASTE, 1, 1, Optional.of(chili)),
+                new StatusTicked(new Tick(30), Side.RIGHT, PeriodicStatus.BURN, 2, 0, 2, 0),
+                new StatusChanged(new Tick(30), Side.RIGHT, StatusType.BURN, -1, 1, Optional.empty()));
+    }
+
+    @Test
+    void gdd62_selfOnlyEffectsTargetTheOwnSideAndGainedBlockIsCreditedToTheItem() {
+        PlacedItem beluga = placed("beluga01", "BELUGA", 0, 0);
+        List<BattleEvent> events = simulate(LEFT_FIRST_SEED, loadout(HUGE_HP, beluga), empty(HUGE_HP));
+
+        assertThat(atTick(35, events)).containsExactly(
+                new ItemTriggered(new Tick(35), Side.LEFT, beluga.id(), beluga.code(), Side.LEFT, 0),
+                new StatusChanged(new Tick(35), Side.LEFT, StatusType.LUCK, 2, 2, Optional.of(beluga.id())),
+                new StatusChanged(new Tick(35), Side.LEFT, StatusType.BLOCK, 3, 3, Optional.of(beluga.id())));
+        ItemCombatStats stats = ((BattleEnded) events.getLast()).combatStatsSummary().left().getFirst();
+        assertThat(stats.triggers()).isPositive();
+        assertThat(stats.blockGained()).isEqualTo(3 * stats.triggers());
+    }
+
+    @Test
+    void gdd4_hasteGainedOnEachActivationSpeedsUpTheNextCooldowns() {
+        List<BattleEvent> events = simulate(LEFT_FIRST_SEED,
+                loadout(HUGE_HP, placed("duster01", "ELECTRIC_FEATHER_DUSTER", 0, 0)),
+                empty(HUGE_HP));
+
+        assertThat(eventsOf(ItemTriggered.class, events)).extracting(triggered -> triggered.tick().value())
+                .startsWith(12, 24, 36, 47);
+        assertThat(atTick(12, events)).extracting(event -> event.getClass().getSimpleName())
+                .containsExactly("ItemTriggered", "AttackResolved", "StatusChanged");
+    }
+
+    @ParameterizedTest
+    @ValueSource(longs = {LEFT_FIRST_SEED, RIGHT_FIRST_SEED})
+    void d1_firstSideRunsItsWholeBurnPoisonRegenSequenceBeforeTheOtherSide(long seed) {
+        List<BattleEvent> events = simulate(seed,
+                loadout(HUGE_HP, placed("chili001", "BIRD_EYE_CHILI", 0, 0), placed("banana01", "BANANA_CAT", 1, 0)),
+                loadout(HUGE_HP, placed("chili002", "BIRD_EYE_CHILI", 0, 0), placed("banana02", "BANANA_CAT", 1, 0)));
+        Side first = eventsOf(BattleStarted.class, events).getFirst().firstSide();
+
+        assertThat(atTick(60, events)).extracting(BattleSimulatorTest::statusStep).filteredOn(step -> !step.isEmpty()).containsExactly(
+                first + " BURN ticked", first + " BURN decayed", first + " POISON ticked",
+                first.opponent() + " BURN ticked", first.opponent() + " BURN decayed", first.opponent() + " POISON ticked");
+    }
+
+    private static String statusStep(BattleEvent event) {
+        return switch (event) {
+            case StatusTicked ticked -> ticked.side() + " " + ticked.statusType() + " ticked";
+            case StatusChanged changed when changed.sourceItemId().isEmpty() -> changed.side() + " " + changed.statusType() + " decayed";
+            default -> "";
+        };
     }
 
     private static Side firstSide(long seed) {

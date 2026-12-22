@@ -6,12 +6,15 @@ import dev.meowmeta.engine.EngineLimits;
 import dev.meowmeta.engine.catalog.Bag;
 import dev.meowmeta.engine.catalog.ClassCode;
 import dev.meowmeta.engine.catalog.Item;
+import dev.meowmeta.engine.catalog.StatusType;
 import dev.meowmeta.engine.event.BattleEnded;
 import dev.meowmeta.engine.event.BattleEvent;
 import dev.meowmeta.engine.event.BattleEventJson;
 import dev.meowmeta.engine.event.Hp;
 import dev.meowmeta.engine.event.ItemTriggered;
 import dev.meowmeta.engine.event.OutOfStamina;
+import dev.meowmeta.engine.event.StatusChanged;
+import dev.meowmeta.engine.event.StatusTicked;
 import dev.meowmeta.engine.grid.Backpack;
 import dev.meowmeta.engine.grid.Cell;
 import dev.meowmeta.engine.grid.PlacementResult;
@@ -23,7 +26,9 @@ import dev.meowmeta.engine.layout.PlacedBag;
 import dev.meowmeta.engine.layout.PlacedItem;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Stream;
 import net.jqwik.api.Arbitraries;
 import net.jqwik.api.Arbitrary;
@@ -97,6 +102,30 @@ class BattleProperties {
                 .toList();
 
         assertThat(activations).doesNotHaveDuplicates();
+    }
+
+    @Property
+    void p4_statusEventsReplayToNonNegativeStackTotalsThatMatchEveryTick(@ForAll("battles") BattleSpec battle) {
+        Map<String, Integer> stacks = new HashMap<>();
+        for (BattleEvent event : battle.run()) {
+            switch (event) {
+                case StatusChanged changed -> {
+                    assertThat(changed.newTotal()).isNotNegative();
+                    if (changed.statusType() != StatusType.BLOCK) {
+                        String key = changed.side() + "/" + changed.statusType();
+                        assertThat(Math.addExact(stacks.getOrDefault(key, 0), changed.delta())).isEqualTo(changed.newTotal());
+                        stacks.put(key, changed.newTotal());
+                    }
+                }
+                case StatusTicked ticked -> {
+                    assertThat(List.of(ticked.amount(), ticked.blockAbsorbed(), ticked.hpLost(), ticked.hpHealed())).allMatch(value -> value >= 0);
+                    assertThat(ticked.amount()).isPositive()
+                            .isEqualTo(stacks.getOrDefault(ticked.side() + "/" + ticked.statusType().statusType(), 0));
+                }
+                default -> {
+                }
+            }
+        }
     }
 
     @Provide

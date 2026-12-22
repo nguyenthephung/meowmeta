@@ -29,7 +29,7 @@ class BattleEventContractTest {
 
     @Test
     void gdd62_everySerializedEventMatchesItsContractSchemaFieldsAndRequiredFields() {
-        JsonNode events = JsonMapper.builder().build().readTree(BattleEventJson.write(battleEmittingEveryT4Event()));
+        JsonNode events = JsonMapper.builder().build().readTree(BattleEventJson.write(battleEmittingEverySealedEvent()));
         List<String> violations = new ArrayList<>();
 
         for (JsonNode event : events) {
@@ -47,7 +47,7 @@ class BattleEventContractTest {
 
     @Test
     void gdd62_contractFixtureBattleEmitsEverySealedEventType() {
-        JsonNode events = JsonMapper.builder().build().readTree(BattleEventJson.write(battleEmittingEveryT4Event()));
+        JsonNode events = JsonMapper.builder().build().readTree(BattleEventJson.write(battleEmittingEverySealedEvent()));
         Set<String> emitted = new LinkedHashSet<>();
         events.forEach(event -> emitted.add(event.path("type").asString()));
 
@@ -55,13 +55,16 @@ class BattleEventContractTest {
                 Arrays.stream(BattleEvent.class.getPermittedSubclasses()).map(Class::getSimpleName).toList());
     }
 
-    private static List<BattleEvent> battleEmittingEveryT4Event() {
-        List<PlacedBag> bags = List.of(new PlacedBag(new InstanceId("bag00001"), bag("STARTER_BACKPACK"), Rotation.R90, new Cell(0, 0)));
+    private static List<BattleEvent> battleEmittingEverySealedEvent() {
+        List<PlacedBag> bags = List.of(
+                new PlacedBag(new InstanceId("bag00001"), bag("STARTER_BACKPACK"), Rotation.R90, new Cell(0, 0)),
+                new PlacedBag(new InstanceId("bag00002"), bag("STARTER_BACKPACK"), Rotation.R0, new Cell(3, 0)));
         Loadout left = Loadout.of(ClassCode.TECH, new Hp(Hp.MAX), bags, List.of(
                 placed("spear001", "PIXEL_PIG_SPEAR", 0, 0),
                 placed("spear002", "PIXEL_PIG_SPEAR", 1, 0),
                 placed("spear003", "PIXEL_PIG_SPEAR", 2, 0),
-                placed("spear004", "PIXEL_PIG_SPEAR", Rotation.R90, 0, 3)));
+                placed("spear004", "PIXEL_PIG_SPEAR", Rotation.R90, 0, 3),
+                placed("chili001", "BIRD_EYE_CHILI", 3, 0)));
         Loadout right = Loadout.of(ClassCode.RICH, new Hp(Hp.MAX), List.of(), List.of());
         return BattleSimulator.simulate(-7_046_029_254_386_353_131L, left, right);
     }

@@ -92,7 +92,7 @@ Tiêu chí pass:
 - [x] JUnit cho thứ tự D1 (bên đi trước, `(y,x)`, tối đa 1 lần/tick).
 - [x] JUnit cho DRAW khi 2 bên cùng về `0 HP` và DRAW khi hết tick 600.
 
-## [ ] T5: Đủ 11 Status
+## [x] T5: Đủ 11 Status
 
 - **Subagent:** `engine-dev`
 - **Bị chặn bởi:** T4
@@ -106,9 +106,9 @@ Tiêu chí pass:
 - **Commit:** `feat(battle-engine): implement 11 statuses with fixed tick order`
 
 Tiêu chí pass:
-- [ ] Mỗi status trong 11 status có ít nhất 1 test JUnit.
-- [ ] JUnit cho tick trùng chu kỳ (ví dụ `t = 60`) xử lý đúng thứ tự BURN → POISON → REGEN.
-- [ ] jqwik P4: HP, Block, Stamina và stack không bao giờ âm hoặc tràn số.
+- [x] Mỗi status trong 11 status có ít nhất 1 test JUnit.
+- [x] JUnit cho tick trùng chu kỳ (ví dụ `t = 60`) xử lý đúng thứ tự BURN → POISON → REGEN.
+- [x] jqwik P4: HP, Block, Stamina và stack không bao giờ âm hoặc tràn số.
 
 ## [ ] T6: Effect DSL cho bộ MVP + trận golden của 4 Class
 

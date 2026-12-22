@@ -1,0 +1,94 @@
+package dev.meowmeta.engine.battle;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import dev.meowmeta.engine.catalog.MilliStamina;
+import dev.meowmeta.engine.catalog.StatusType;
+import dev.meowmeta.engine.event.Hp;
+import org.junit.jupiter.api.Test;
+
+class HeroStateTest {
+    @Test
+    void gdd4_blockAbsorbsDamageBeforeHpAndIsConsumed() {
+        HeroState hero = hero(50);
+        hero.statuses().add(StatusType.BLOCK, 5);
+
+        assertThat(hero.takeDamage(7)).isEqualTo(new HeroState.DamageTaken(5, 2));
+        assertThat(hero.statuses().stacks(StatusType.BLOCK)).isZero();
+        assertThat(hero.hp()).isEqualTo(new Hp(48));
+    }
+
+    @Test
+    void gdd4_piercingDamageIgnoresBlockAndFloorsHpAtZero() {
+        HeroState hero = hero(3);
+        hero.statuses().add(StatusType.BLOCK, 10);
+
+        assertThat(hero.takePiercingDamage(5)).isEqualTo(3);
+        assertThat(hero.statuses().stacks(StatusType.BLOCK)).isEqualTo(10);
+        assertThat(hero.hp()).isEqualTo(new Hp(0));
+    }
+
+    @Test
+    void gdd4_healingIsCappedAtMaxHp() {
+        HeroState hero = hero(20);
+        hero.takePiercingDamage(2);
+
+        assertThat(hero.heal(5)).isEqualTo(2);
+        assertThat(hero.hp()).isEqualTo(new Hp(20));
+    }
+
+    @Test
+    void gdd4_burnReducesHealingByThirtyPermillePerStackRoundedDownBeforeTheMaxHpCap() {
+        HeroState hero = hero(100);
+        hero.takePiercingDamage(50);
+        hero.statuses().add(StatusType.BURN, 10);
+
+        assertThat(hero.heal(9)).isEqualTo(6);
+        assertThat(hero.hp()).isEqualTo(new Hp(56));
+    }
+
+    @Test
+    void gdd4_thirtyFourBurnStacksReduceHealingToZero() {
+        HeroState hero = hero(100);
+        hero.takePiercingDamage(50);
+        hero.statuses().add(StatusType.BURN, 34);
+
+        assertThat(hero.heal(999)).isZero();
+        assertThat(hero.hp()).isEqualTo(new Hp(50));
+    }
+
+    @Test
+    void d1_aHeroAtZeroHpHealsNothing() {
+        HeroState hero = hero(10);
+        hero.takePiercingDamage(10);
+
+        assertThat(hero.heal(5)).isZero();
+        assertThat(hero.hp()).isEqualTo(new Hp(0));
+    }
+
+    @Test
+    void gdd4_hasteSpeedsUpStaminaRegeneration() {
+        HeroState hero = hero(10);
+        hero.pay(new MilliStamina(1_000));
+        hero.statuses().add(StatusType.HASTE, 5);
+
+        hero.regenerateStamina();
+
+        assertThat(hero.milliStamina()).isEqualTo(new MilliStamina(4_000 + 110));
+    }
+
+    @Test
+    void gdd4_coldSlowsStaminaRegeneration() {
+        HeroState hero = hero(10);
+        hero.pay(new MilliStamina(1_000));
+        hero.statuses().add(StatusType.COLD, 10);
+
+        hero.regenerateStamina();
+
+        assertThat(hero.milliStamina()).isEqualTo(new MilliStamina(4_000 + 80));
+    }
+
+    static HeroState hero(int maxHp) {
+        return new HeroState(new Hp(maxHp));
+    }
+}

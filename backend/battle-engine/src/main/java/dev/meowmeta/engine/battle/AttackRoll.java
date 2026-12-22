@@ -8,6 +8,9 @@ public sealed interface AttackRoll {
 
     int dealtDamage();
 
+    /** Adds flat damage such as EMPOWER to {@code rawDamage} before Crit (GDD 6.1); a miss stays a miss. */
+    AttackRoll withFlatBonus(int bonus);
+
     record Miss() implements AttackRoll {
         @Override
         public int rawDamage() {
@@ -23,6 +26,11 @@ public sealed interface AttackRoll {
         public int dealtDamage() {
             return 0;
         }
+
+        @Override
+        public AttackRoll withFlatBonus(int bonus) {
+            return this;
+        }
     }
 
     record Hit(int rawDamage, boolean isCrit) implements AttackRoll {
@@ -34,7 +42,12 @@ public sealed interface AttackRoll {
 
         @Override
         public int dealtDamage() {
-            return isCrit ? rawDamage * 3 / 2 : rawDamage;
+            return isCrit ? Math.multiplyExact(rawDamage, 3) / 2 : rawDamage;
+        }
+
+        @Override
+        public AttackRoll withFlatBonus(int bonus) {
+            return new Hit(Math.addExact(rawDamage, bonus), isCrit);
         }
     }
 }

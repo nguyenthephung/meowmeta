@@ -2,29 +2,48 @@ package dev.meowmeta.engine.battle;
 
 import dev.meowmeta.engine.EngineLimits;
 import dev.meowmeta.engine.catalog.MilliStamina;
-import dev.meowmeta.engine.catalog.Permille;
+import dev.meowmeta.engine.catalog.StatusType;
 import dev.meowmeta.engine.event.Hp;
 
 final class HeroState {
     private static final MilliStamina STAMINA_CAP = new MilliStamina(EngineLimits.STAMINA_CAP_MILLI);
+    private static final long HEAL_SCALE = 1_000;
+    private static final long HEAL_LOSS_PER_BURN = 30;
 
     record DamageTaken(int blockAbsorbed, int hpLost) {
+        int total() {
+            return blockAbsorbed + hpLost;
+        }
     }
 
+    private final Hp maxHp;
+    private final StatusBook statuses = new StatusBook();
     private Hp hp;
     private MilliStamina milliStamina = STAMINA_CAP;
-    private int block;
 
     HeroState(Hp maxHp) {
+        this.maxHp = maxHp;
         this.hp = maxHp;
+    }
+
+    Hp hp() {
+        return hp;
+    }
+
+    Hp maxHp() {
+        return maxHp;
+    }
+
+    StatusBook statuses() {
+        return statuses;
     }
 
     MilliStamina milliStamina() {
         return milliStamina;
     }
 
-    void regenerateStamina(Permille speed) {
-        MilliStamina regenerated = milliStamina.plus(Speed.staminaPerTick(speed));
+    void regenerateStamina() {
+        MilliStamina regenerated = milliStamina.plus(Speed.staminaPerTick(Speed.of(statuses)));
         milliStamina = regenerated.value() < STAMINA_CAP.value() ? regenerated : STAMINA_CAP;
     }
 
@@ -40,13 +59,23 @@ final class HeroState {
     }
 
     DamageTaken takeDamage(int amount) {
-        int blockAbsorbed = Math.min(block, amount);
-        block -= blockAbsorbed;
+        int blockAbsorbed = statuses.remove(StatusType.BLOCK, amount);
         return new DamageTaken(blockAbsorbed, loseHp(amount - blockAbsorbed));
     }
 
-    int takeFatigue(int amount) {
+    int takePiercingDamage(int amount) {
         return loseHp(amount);
+    }
+
+    int heal(int amount) {
+        if (isDown()) {
+            return 0;
+        }
+        long keptPermille = Math.max(0, HEAL_SCALE - HEAL_LOSS_PER_BURN * statuses.stacks(StatusType.BURN));
+        int reduced = (int) (amount * keptPermille / HEAL_SCALE);
+        int healed = Math.min(reduced, maxHp.value() - hp.value());
+        hp = new Hp(hp.value() + healed);
+        return healed;
     }
 
     boolean isDown() {
