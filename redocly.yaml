@@ -1,0 +1,6 @@
+extends:
+  - recommended-strict
+
+apis:
+  meowmeta:
+    root: docs/API_CONTRACT.yaml

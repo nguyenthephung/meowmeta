@@ -1,0 +1,1229 @@
+openapi: 3.1.0
+info:
+  title: MeowMeta Game API
+  version: 0.1.0
+  summary: REST and battle replay contract between game-server and the Angular client.
+  description: |
+    Single source of truth for Angular DTOs. Shared enums (StatusType, Rarity, Tag, ClassCode, ItemCode)
+    are referenced from `catalog/schema/common.schema.json`.
+
+    Conventions:
+    - The requesting player is always `LEFT`; the ghost or bot opponent is `RIGHT`.
+    - Every mutation requires an `Idempotency-Key` header and runs under a per-run lock.
+      Replaying a key with the same body returns the stored response; a different body returns `409`.
+    - Errors use RFC 9457 Problem Details (`application/problem+json`).
+    - All quantities are integers in fixed-point units (ms, milli-stamina, permille).
+  license:
+    name: Proprietary
+    identifier: LicenseRef-MeowMeta-Proprietary
+servers:
+  - url: /
+    description: Same origin as the Angular app (dev server proxies /api to game-server on port 8080).
+security: []
+tags:
+  - name: Runs
+    description: Run lifecycle, class, subclass and victory choices.
+  - name: Shop
+    description: Buy, sell, roll and reserve during the Shop Phase.
+  - name: Grid
+    description: Backpack 7x9 placement, rotation, bags and Storage Box.
+  - name: Crafting
+    description: Recipe line locks.
+  - name: Battles
+    description: Ghost matchmaking, deterministic battle simulation and replays.
+
+paths:
+  /api/runs:
+    post:
+      tags: [Runs]
+      operationId: createRun
+      summary: Start a run with one of the 4 classes.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRunRequest'
+      responses:
+        '201':
+          description: Run created in the Shop Phase of Round 1.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunState'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/runs/{runId}:
+    get:
+      tags: [Runs]
+      operationId: getRun
+      summary: Current run state.
+      parameters:
+        - $ref: '#/components/parameters/RunIdPath'
+      responses:
+        '200':
+          description: Run state.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunState'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/runs/{runId}/shop/buy:
+    post:
+      tags: [Shop]
+      operationId: buyItem
+      summary: Buy a shop slot into the backpack grid or the Storage Box.
+      parameters:
+        - $ref: '#/components/parameters/RunIdPath'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BuyRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/RunStateOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/RuleViolation'
+
+  /api/runs/{runId}/shop/sell:
+    post:
+      tags: [Shop]
+      operationId: sellItem
+      summary: Sell an item or an empty sellable bag for its refund (default 50%, rounded down).
+      parameters:
+        - $ref: '#/components/parameters/RunIdPath'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SellRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/RunStateOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/RuleViolation'
+
+  /api/runs/{runId}/shop/roll:
+    post:
+      tags: [Shop]
+      operationId: rollShop
+      summary: Re-roll every unreserved shop slot for 2 gold.
+      parameters:
+        - $ref: '#/components/parameters/RunIdPath'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          $ref: '#/components/responses/RunStateOk'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/RuleViolation'
+
+  /api/runs/{runId}/shop/reserve:
+    post:
+      tags: [Shop]
+      operationId: reserveShopSlot
+      summary: Lock or unlock a shop slot so it survives rolls and rounds (free).
+      parameters:
+        - $ref: '#/components/parameters/RunIdPath'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReserveRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/RunStateOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/RuleViolation'
+
+  /api/runs/{runId}/grid/place:
+    post:
+      tags: [Grid]
+      operationId: placeItem
+      summary: Move an item from the grid or Storage Box to a grid anchor and rotation.
+      description: Placing onto exactly one item swaps it into the Storage Box hand (auto-swap); overlapping 2+ items or locked cells is rejected (snap-back).
+      parameters:
+        - $ref: '#/components/parameters/RunIdPath'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaceItemRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/RunStateOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/RuleViolation'
+
+  /api/runs/{runId}/grid/rotate:
+    post:
+      tags: [Grid]
+      operationId: rotateItem
+      summary: Rotate a placed item in place (D3 clockwise rotation, anchor kept).
+      parameters:
+        - $ref: '#/components/parameters/RunIdPath'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RotateItemRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/RunStateOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/RuleViolation'
+
+  /api/runs/{runId}/grid/storage:
+    post:
+      tags: [Grid]
+      operationId: storeItem
+      summary: Move a placed item into the Storage Box (max 12 items).
+      parameters:
+        - $ref: '#/components/parameters/RunIdPath'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreItemRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/RunStateOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/RuleViolation'
+
+  /api/runs/{runId}/grid/bags/place:
+    post:
+      tags: [Grid]
+      operationId: placeBag
+      summary: Move or rotate an empty movable bag in Bag Mode.
+      parameters:
+        - $ref: '#/components/parameters/RunIdPath'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaceBagRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/RunStateOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/RuleViolation'
+
+  /api/runs/{runId}/crafting/locks:
+    post:
+      tags: [Crafting]
+      operationId: setCraftingLock
+      summary: Lock or unlock a recipe line so its two ingredients are kept after battle.
+      parameters:
+        - $ref: '#/components/parameters/RunIdPath'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CraftingLockRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/RunStateOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/RuleViolation'
+
+  /api/runs/{runId}/subclass:
+    post:
+      tags: [Runs]
+      operationId: chooseSubclass
+      summary: Pick 1 of the 3 offered Subclass Relics at Round 8.
+      parameters:
+        - $ref: '#/components/parameters/RunIdPath'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChooseSubclassRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/RunStateOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/RuleViolation'
+
+  /api/runs/{runId}/victory-choice:
+    post:
+      tags: [Runs]
+      operationId: chooseVictoryPath
+      summary: After 10 trophies, stop and celebrate or continue into Survival (Rounds 11-18).
+      parameters:
+        - $ref: '#/components/parameters/RunIdPath'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VictoryChoiceRequest'
+      responses:
+        '200':
+          $ref: '#/components/responses/RunStateOk'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/RuleViolation'
+
+  /api/runs/{runId}/battles:
+    post:
+      tags: [Battles]
+      operationId: startBattle
+      summary: FIGHT. Snapshot the backpack as a ghost, match an opponent, simulate, auto-craft, return the replay.
+      parameters:
+        - $ref: '#/components/parameters/RunIdPath'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '201':
+          description: Battle simulated; the run has advanced to its next phase.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BattleReplay'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/RuleViolation'
+
+  /api/battles/{battleId}/replay:
+    get:
+      tags: [Battles]
+      operationId: getBattleReplay
+      summary: Fetch a stored replay (re-watch or share link).
+      parameters:
+        - name: battleId
+          in: path
+          required: true
+          schema:
+            $ref: '#/components/schemas/BattleId'
+      responses:
+        '200':
+          description: Stored replay.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/BattleReplay'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  parameters:
+    RunIdPath:
+      name: runId
+      in: path
+      required: true
+      schema:
+        $ref: '#/components/schemas/RunId'
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Client-generated unique key per logical mutation (UUID recommended).
+      schema:
+        type: string
+        minLength: 8
+        maxLength: 128
+        pattern: '^[A-Za-z0-9_-]+$'
+
+  responses:
+    RunStateOk:
+      description: Mutation applied; full run state after the change.
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/RunState'
+    BadRequest:
+      description: Malformed request body, path or header.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    NotFound:
+      description: Run, item instance or battle does not exist.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    Conflict:
+      description: Run lock held by a concurrent request, or Idempotency-Key reused with a different body.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+    RuleViolation:
+      description: Well-formed request that breaks a game rule (not enough gold, overlap, wrong phase...).
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+
+  schemas:
+    ItemCode:
+      $ref: '../catalog/schema/common.schema.json#/$defs/ItemCode'
+    RecipeCode:
+      $ref: '../catalog/schema/common.schema.json#/$defs/RecipeCode'
+    SubclassCode:
+      $ref: '../catalog/schema/common.schema.json#/$defs/SubclassCode'
+    ClassCode:
+      $ref: '../catalog/schema/common.schema.json#/$defs/ClassCode'
+    StatusType:
+      $ref: '../catalog/schema/common.schema.json#/$defs/StatusType'
+    Rarity:
+      $ref: '../catalog/schema/common.schema.json#/$defs/Rarity'
+    Gold:
+      $ref: '../catalog/schema/common.schema.json#/$defs/Gold'
+
+    RunId:
+      type: string
+      format: uuid
+    BattleId:
+      type: string
+      format: uuid
+    InstanceId:
+      description: Server-assigned id of one owned item or bag, stable across rounds.
+      type: string
+      pattern: '^[a-z0-9]{8,32}$'
+    Tick:
+      type: integer
+      minimum: 0
+      maximum: 600
+    Side:
+      type: string
+      enum: [LEFT, RIGHT]
+    Rotation:
+      description: Clockwise degrees (D3).
+      type: integer
+      enum: [0, 90, 180, 270]
+    GridPoint:
+      description: Grid cell; x is the column (0-8), y is the row (0-6).
+      type: object
+      required: [x, y]
+      properties:
+        x:
+          type: integer
+          minimum: 0
+          maximum: 8
+        y:
+          type: integer
+          minimum: 0
+          maximum: 6
+      additionalProperties: false
+    Round:
+      type: integer
+      minimum: 1
+      maximum: 18
+    Seed:
+      description: 64-bit battle seed as a decimal string (exceeds JS safe integers).
+      type: string
+      pattern: '^-?[0-9]{1,20}$'
+    NonNegative:
+      type: integer
+      minimum: 0
+    Hp:
+      type: integer
+      minimum: 0
+      maximum: 9999
+    MilliStamina:
+      type: integer
+      minimum: 0
+      maximum: 5000
+
+    Problem:
+      description: RFC 9457 Problem Details plus a stable machine code.
+      type: object
+      required: [type, title, status, code]
+      properties:
+        type:
+          type: string
+          format: uri-reference
+        title:
+          type: string
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri-reference
+        code:
+          $ref: '#/components/schemas/ErrorCode'
+    ErrorCode:
+      type: string
+      enum:
+        - VALIDATION_FAILED
+        - NOT_FOUND
+        - RUN_LOCKED
+        - IDEMPOTENCY_KEY_REUSED
+        - WRONG_PHASE
+        - NOT_ENOUGH_GOLD
+        - SHOP_SLOT_EMPTY
+        - PLACEMENT_OUT_OF_BOUNDS
+        - PLACEMENT_ON_LOCKED_CELL
+        - PLACEMENT_OVERLAPS_MULTIPLE
+        - STORAGE_FULL
+        - BAG_NOT_EMPTY
+        - NOT_SELLABLE
+        - NOT_MOVABLE
+        - RECIPE_LINK_NOT_FOUND
+        - SUBCLASS_NOT_OFFERED
+
+    CreateRunRequest:
+      type: object
+      required: [classCode]
+      properties:
+        classCode:
+          $ref: '#/components/schemas/ClassCode'
+      additionalProperties: false
+    BuyRequest:
+      type: object
+      required: [slotIndex, destination]
+      properties:
+        slotIndex:
+          $ref: '#/components/schemas/ShopSlotIndex'
+        destination:
+          $ref: '#/components/schemas/BuyDestination'
+      additionalProperties: false
+    BuyDestination:
+      oneOf:
+        - $ref: '#/components/schemas/GridDestination'
+        - $ref: '#/components/schemas/StorageDestination'
+      discriminator:
+        propertyName: type
+        mapping:
+          GRID: '#/components/schemas/GridDestination'
+          STORAGE: '#/components/schemas/StorageDestination'
+    GridDestination:
+      type: object
+      required: [type, anchor, rotation]
+      properties:
+        type:
+          const: GRID
+        anchor:
+          $ref: '#/components/schemas/GridPoint'
+        rotation:
+          $ref: '#/components/schemas/Rotation'
+      additionalProperties: false
+    StorageDestination:
+      type: object
+      required: [type]
+      properties:
+        type:
+          const: STORAGE
+      additionalProperties: false
+    SellRequest:
+      type: object
+      required: [instanceId]
+      properties:
+        instanceId:
+          $ref: '#/components/schemas/InstanceId'
+      additionalProperties: false
+    ReserveRequest:
+      type: object
+      required: [slotIndex, reserved]
+      properties:
+        slotIndex:
+          $ref: '#/components/schemas/ShopSlotIndex'
+        reserved:
+          type: boolean
+      additionalProperties: false
+    PlaceItemRequest:
+      type: object
+      required: [itemInstanceId, anchor, rotation]
+      properties:
+        itemInstanceId:
+          $ref: '#/components/schemas/InstanceId'
+        anchor:
+          $ref: '#/components/schemas/GridPoint'
+        rotation:
+          $ref: '#/components/schemas/Rotation'
+      additionalProperties: false
+    RotateItemRequest:
+      type: object
+      required: [itemInstanceId, rotation]
+      properties:
+        itemInstanceId:
+          $ref: '#/components/schemas/InstanceId'
+        rotation:
+          $ref: '#/components/schemas/Rotation'
+      additionalProperties: false
+    StoreItemRequest:
+      type: object
+      required: [itemInstanceId]
+      properties:
+        itemInstanceId:
+          $ref: '#/components/schemas/InstanceId'
+      additionalProperties: false
+    PlaceBagRequest:
+      type: object
+      required: [bagInstanceId, anchor, rotation]
+      properties:
+        bagInstanceId:
+          $ref: '#/components/schemas/InstanceId'
+        anchor:
+          $ref: '#/components/schemas/GridPoint'
+        rotation:
+          $ref: '#/components/schemas/Rotation'
+      additionalProperties: false
+    CraftingLockRequest:
+      type: object
+      required: [primaryInstanceId, secondaryInstanceId, locked]
+      properties:
+        primaryInstanceId:
+          $ref: '#/components/schemas/InstanceId'
+        secondaryInstanceId:
+          $ref: '#/components/schemas/InstanceId'
+        locked:
+          type: boolean
+      additionalProperties: false
+    ChooseSubclassRequest:
+      type: object
+      required: [subclassCode]
+      properties:
+        subclassCode:
+          $ref: '#/components/schemas/SubclassCode'
+      additionalProperties: false
+    VictoryChoiceRequest:
+      type: object
+      required: [choice]
+      properties:
+        choice:
+          type: string
+          enum: [STOP, SURVIVAL]
+      additionalProperties: false
+
+    RunState:
+      type: object
+      required: [runId, classCode, round, hearts, trophies, gold, status, phase, backpack, shop]
+      properties:
+        runId:
+          $ref: '#/components/schemas/RunId'
+        classCode:
+          $ref: '#/components/schemas/ClassCode'
+        subclassCode:
+          $ref: '#/components/schemas/SubclassCode'
+        round:
+          $ref: '#/components/schemas/Round'
+        hearts:
+          type: integer
+          minimum: 0
+          maximum: 5
+        trophies:
+          type: integer
+          minimum: 0
+          maximum: 18
+        gold:
+          $ref: '#/components/schemas/Gold'
+        status:
+          $ref: '#/components/schemas/RunStatus'
+        phase:
+          $ref: '#/components/schemas/RunPhase'
+        subclassOffer:
+          description: Present only while phase is SUBCLASS_SELECT.
+          type: array
+          minItems: 3
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/SubclassCode'
+        backpack:
+          $ref: '#/components/schemas/Backpack'
+        shop:
+          $ref: '#/components/schemas/ShopState'
+      additionalProperties: false
+    RunStatus:
+      description: N2 - Survival ends in VICTORY after Round 18 or when hearts reach 0.
+      type: string
+      enum: [IN_PROGRESS, SURVIVAL, VICTORY, GAME_OVER]
+    RunPhase:
+      type: string
+      enum: [SHOP, SUBCLASS_SELECT, VICTORY_CHOICE, ENDED]
+    Backpack:
+      type: object
+      required: [bags, items, storage, recipeLinks]
+      properties:
+        bags:
+          type: array
+          items:
+            $ref: '#/components/schemas/BagPlacement'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemPlacement'
+        storage:
+          type: array
+          maxItems: 12
+          items:
+            $ref: '#/components/schemas/StoredItem'
+        recipeLinks:
+          type: array
+          items:
+            $ref: '#/components/schemas/RecipeLink'
+      additionalProperties: false
+    BagPlacement:
+      type: object
+      required: [bagInstanceId, bagCode, anchor, rotation]
+      properties:
+        bagInstanceId:
+          $ref: '#/components/schemas/InstanceId'
+        bagCode:
+          $ref: '#/components/schemas/ItemCode'
+        anchor:
+          $ref: '#/components/schemas/GridPoint'
+        rotation:
+          $ref: '#/components/schemas/Rotation'
+      additionalProperties: false
+    ItemPlacement:
+      type: object
+      required: [itemInstanceId, itemCode, anchor, rotation]
+      properties:
+        itemInstanceId:
+          $ref: '#/components/schemas/InstanceId'
+        itemCode:
+          $ref: '#/components/schemas/ItemCode'
+        anchor:
+          $ref: '#/components/schemas/GridPoint'
+        rotation:
+          $ref: '#/components/schemas/Rotation'
+      additionalProperties: false
+    StoredItem:
+      type: object
+      required: [instanceId, itemCode]
+      properties:
+        instanceId:
+          $ref: '#/components/schemas/InstanceId'
+        itemCode:
+          $ref: '#/components/schemas/ItemCode'
+      additionalProperties: false
+    RecipeLink:
+      description: D2 - GOLD will craft after the battle; BLUE is valid but lost a conflict, is locked, or has no room.
+      type: object
+      required: [recipeCode, primaryInstanceId, secondaryInstanceId, color, locked]
+      properties:
+        recipeCode:
+          $ref: '#/components/schemas/RecipeCode'
+        primaryInstanceId:
+          $ref: '#/components/schemas/InstanceId'
+        secondaryInstanceId:
+          $ref: '#/components/schemas/InstanceId'
+        color:
+          type: string
+          enum: [GOLD, BLUE]
+        locked:
+          type: boolean
+      additionalProperties: false
+    ShopSlotIndex:
+      type: integer
+      minimum: 0
+      maximum: 4
+    ShopState:
+      type: object
+      required: [slots, rollCost]
+      properties:
+        slots:
+          type: array
+          minItems: 5
+          maxItems: 5
+          items:
+            $ref: '#/components/schemas/ShopSlot'
+        rollCost:
+          $ref: '#/components/schemas/Gold'
+      additionalProperties: false
+    ShopSlot:
+      type: object
+      required: [slotIndex, reserved]
+      properties:
+        slotIndex:
+          $ref: '#/components/schemas/ShopSlotIndex'
+        offer:
+          description: Absent when the slot was bought this round.
+          $ref: '#/components/schemas/ShopOffer'
+        reserved:
+          type: boolean
+      additionalProperties: false
+    ShopOffer:
+      type: object
+      required: [itemCode, rarity, price, onSale]
+      properties:
+        itemCode:
+          $ref: '#/components/schemas/ItemCode'
+        rarity:
+          $ref: '#/components/schemas/Rarity'
+        price:
+          $ref: '#/components/schemas/Gold'
+        onSale:
+          type: boolean
+      additionalProperties: false
+
+    BattleReplay:
+      type: object
+      required: [battleId, runId, round, seed, opponent, events, summary, crafted]
+      properties:
+        battleId:
+          $ref: '#/components/schemas/BattleId'
+        runId:
+          $ref: '#/components/schemas/RunId'
+        round:
+          $ref: '#/components/schemas/Round'
+        seed:
+          $ref: '#/components/schemas/Seed'
+        opponent:
+          $ref: '#/components/schemas/Opponent'
+        events:
+          type: array
+          minItems: 2
+          items:
+            $ref: '#/components/schemas/BattleEvent'
+        summary:
+          $ref: '#/components/schemas/CombatStatsSummary'
+        crafted:
+          description: Post-battle auto-craft results (D2), shown in the craft overlay.
+          type: array
+          items:
+            $ref: '#/components/schemas/CraftResult'
+      additionalProperties: false
+    Opponent:
+      type: object
+      required: [kind, classCode]
+      properties:
+        kind:
+          type: string
+          enum: [GHOST, BOT]
+        classCode:
+          $ref: '#/components/schemas/ClassCode'
+        subclassCode:
+          $ref: '#/components/schemas/SubclassCode'
+        displayName:
+          type: string
+          maxLength: 32
+      additionalProperties: false
+    CraftResult:
+      type: object
+      required: [recipeCode, resultInstanceId, resultItemCode, placedIn]
+      properties:
+        recipeCode:
+          $ref: '#/components/schemas/RecipeCode'
+        resultInstanceId:
+          $ref: '#/components/schemas/InstanceId'
+        resultItemCode:
+          $ref: '#/components/schemas/ItemCode'
+        placedIn:
+          type: string
+          enum: [GRID, STORAGE]
+      additionalProperties: false
+    HeroInit:
+      type: object
+      required: [classCode, maxHp, milliStamina]
+      properties:
+        classCode:
+          $ref: '#/components/schemas/ClassCode'
+        subclassCode:
+          $ref: '#/components/schemas/SubclassCode'
+        maxHp:
+          $ref: '#/components/schemas/Hp'
+        milliStamina:
+          $ref: '#/components/schemas/MilliStamina'
+      additionalProperties: false
+    GridSnapshot:
+      type: object
+      required: [bags, items]
+      properties:
+        bags:
+          type: array
+          items:
+            $ref: '#/components/schemas/BagPlacement'
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemPlacement'
+      additionalProperties: false
+    ItemCombatStats:
+      type: object
+      required: [itemInstanceId, itemCode, triggers, damageDealt, blockGained, hpHealed]
+      properties:
+        itemInstanceId:
+          $ref: '#/components/schemas/InstanceId'
+        itemCode:
+          $ref: '#/components/schemas/ItemCode'
+        triggers:
+          $ref: '#/components/schemas/NonNegative'
+        damageDealt:
+          $ref: '#/components/schemas/NonNegative'
+        blockGained:
+          $ref: '#/components/schemas/NonNegative'
+        hpHealed:
+          $ref: '#/components/schemas/NonNegative'
+      additionalProperties: false
+    CombatStatsSummary:
+      type: object
+      required: [left, right]
+      properties:
+        left:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemCombatStats'
+        right:
+          type: array
+          items:
+            $ref: '#/components/schemas/ItemCombatStats'
+      additionalProperties: false
+
+    BattleEvent:
+      description: |
+        Ordered exactly as the engine emits them (D1). `side` is the side whose item or hero the event concerns.
+        A missed attack is `AttackResolved` with `isMissed: true` (N1).
+      oneOf:
+        - $ref: '#/components/schemas/BattleStarted'
+        - $ref: '#/components/schemas/ItemTriggered'
+        - $ref: '#/components/schemas/AttackResolved'
+        - $ref: '#/components/schemas/OutOfStamina'
+        - $ref: '#/components/schemas/StatusChanged'
+        - $ref: '#/components/schemas/StatusTicked'
+        - $ref: '#/components/schemas/FatigueTicked'
+        - $ref: '#/components/schemas/HeroRevived'
+        - $ref: '#/components/schemas/BattleEnded'
+        - $ref: '#/components/schemas/DivineShieldChanged'
+        - $ref: '#/components/schemas/ItemFrozen'
+        - $ref: '#/components/schemas/StaminaFrozen'
+      discriminator:
+        propertyName: type
+        mapping:
+          BattleStarted: '#/components/schemas/BattleStarted'
+          ItemTriggered: '#/components/schemas/ItemTriggered'
+          AttackResolved: '#/components/schemas/AttackResolved'
+          OutOfStamina: '#/components/schemas/OutOfStamina'
+          StatusChanged: '#/components/schemas/StatusChanged'
+          StatusTicked: '#/components/schemas/StatusTicked'
+          FatigueTicked: '#/components/schemas/FatigueTicked'
+          HeroRevived: '#/components/schemas/HeroRevived'
+          BattleEnded: '#/components/schemas/BattleEnded'
+          DivineShieldChanged: '#/components/schemas/DivineShieldChanged'
+          ItemFrozen: '#/components/schemas/ItemFrozen'
+          StaminaFrozen: '#/components/schemas/StaminaFrozen'
+    BattleStarted:
+      type: object
+      required: [type, tick, seed, firstSide, leftHero, rightHero, leftGrid, rightGrid]
+      properties:
+        type:
+          const: BattleStarted
+        tick:
+          const: 0
+        seed:
+          $ref: '#/components/schemas/Seed'
+        firstSide:
+          description: D1 coin toss winner; acts first in step 3 and in status ticks every tick.
+          $ref: '#/components/schemas/Side'
+        leftHero:
+          $ref: '#/components/schemas/HeroInit'
+        rightHero:
+          $ref: '#/components/schemas/HeroInit'
+        leftGrid:
+          $ref: '#/components/schemas/GridSnapshot'
+        rightGrid:
+          $ref: '#/components/schemas/GridSnapshot'
+      additionalProperties: false
+    ItemTriggered:
+      type: object
+      required: [type, tick, side, itemInstanceId, itemCode, targetSide, triggeredStarCount]
+      properties:
+        type:
+          const: ItemTriggered
+        tick:
+          $ref: '#/components/schemas/Tick'
+        side:
+          $ref: '#/components/schemas/Side'
+        itemInstanceId:
+          $ref: '#/components/schemas/InstanceId'
+        itemCode:
+          $ref: '#/components/schemas/ItemCode'
+        targetSide:
+          $ref: '#/components/schemas/Side'
+        triggeredStarCount:
+          type: integer
+          minimum: 0
+          maximum: 8
+      additionalProperties: false
+    AttackResolved:
+      type: object
+      required: [type, tick, side, itemInstanceId, rawDamage, isCrit, isMissed, divineShieldBroken, blockAbsorbed, hpLost, vampirismHealed, thornsReflected]
+      properties:
+        type:
+          const: AttackResolved
+        tick:
+          $ref: '#/components/schemas/Tick'
+        side:
+          $ref: '#/components/schemas/Side'
+        itemInstanceId:
+          $ref: '#/components/schemas/InstanceId'
+        rawDamage:
+          $ref: '#/components/schemas/NonNegative'
+        isCrit:
+          type: boolean
+        isMissed:
+          type: boolean
+        divineShieldBroken:
+          type: boolean
+        blockAbsorbed:
+          $ref: '#/components/schemas/NonNegative'
+        hpLost:
+          $ref: '#/components/schemas/NonNegative'
+        vampirismHealed:
+          $ref: '#/components/schemas/NonNegative'
+        thornsReflected:
+          $ref: '#/components/schemas/NonNegative'
+      additionalProperties: false
+    OutOfStamina:
+      type: object
+      required: [type, tick, side, itemInstanceId]
+      properties:
+        type:
+          const: OutOfStamina
+        tick:
+          $ref: '#/components/schemas/Tick'
+        side:
+          $ref: '#/components/schemas/Side'
+        itemInstanceId:
+          $ref: '#/components/schemas/InstanceId'
+      additionalProperties: false
+    StatusChanged:
+      type: object
+      required: [type, tick, side, statusType, delta, newTotal]
+      properties:
+        type:
+          const: StatusChanged
+        tick:
+          $ref: '#/components/schemas/Tick'
+        side:
+          $ref: '#/components/schemas/Side'
+        statusType:
+          $ref: '#/components/schemas/StatusType'
+        delta:
+          type: integer
+          not:
+            const: 0
+        newTotal:
+          $ref: '#/components/schemas/NonNegative'
+        sourceItemId:
+          $ref: '#/components/schemas/InstanceId'
+      additionalProperties: false
+    StatusTicked:
+      type: object
+      required: [type, tick, side, statusType, amount, blockAbsorbed, hpLost, hpHealed]
+      properties:
+        type:
+          const: StatusTicked
+        tick:
+          $ref: '#/components/schemas/Tick'
+        side:
+          $ref: '#/components/schemas/Side'
+        statusType:
+          description: Only periodic statuses tick, in the D1 order BURN, POISON, REGEN.
+          type: string
+          enum: [BURN, POISON, REGEN]
+        amount:
+          $ref: '#/components/schemas/NonNegative'
+        blockAbsorbed:
+          $ref: '#/components/schemas/NonNegative'
+        hpLost:
+          $ref: '#/components/schemas/NonNegative'
+        hpHealed:
+          $ref: '#/components/schemas/NonNegative'
+      additionalProperties: false
+    FatigueTicked:
+      type: object
+      required: [type, tick, leftDamage, rightDamage]
+      properties:
+        type:
+          const: FatigueTicked
+        tick:
+          type: integer
+          minimum: 180
+          maximum: 600
+        leftDamage:
+          $ref: '#/components/schemas/NonNegative'
+        rightDamage:
+          $ref: '#/components/schemas/NonNegative'
+      additionalProperties: false
+    HeroRevived:
+      type: object
+      required: [type, tick, side, sourceItemId, restoredHp]
+      properties:
+        type:
+          const: HeroRevived
+        tick:
+          $ref: '#/components/schemas/Tick'
+        side:
+          $ref: '#/components/schemas/Side'
+        sourceItemId:
+          $ref: '#/components/schemas/InstanceId'
+        restoredHp:
+          $ref: '#/components/schemas/Hp'
+      additionalProperties: false
+    BattleEnded:
+      type: object
+      required: [type, tick, outcome, totalTicks, trophyDelta, heartsRemaining, runStatus, combatStatsSummary]
+      properties:
+        type:
+          const: BattleEnded
+        tick:
+          $ref: '#/components/schemas/Tick'
+        outcome:
+          description: From the LEFT (requesting) player's perspective. Both heroes at 0 HP or tick 600 reached is DRAW (D1).
+          type: string
+          enum: [WIN, LOSS, DRAW]
+        totalTicks:
+          $ref: '#/components/schemas/Tick'
+        trophyDelta:
+          type: integer
+          enum: [0, 1]
+        heartsRemaining:
+          type: integer
+          minimum: 0
+          maximum: 5
+        runStatus:
+          $ref: '#/components/schemas/RunStatus'
+        combatStatsSummary:
+          $ref: '#/components/schemas/CombatStatsSummary'
+      additionalProperties: false
+    DivineShieldChanged:
+      type: object
+      required: [type, tick, side, delta, newTotal]
+      properties:
+        type:
+          const: DivineShieldChanged
+        tick:
+          $ref: '#/components/schemas/Tick'
+        side:
+          $ref: '#/components/schemas/Side'
+        delta:
+          type: integer
+          not:
+            const: 0
+        newTotal:
+          $ref: '#/components/schemas/NonNegative'
+      additionalProperties: false
+    ItemFrozen:
+      type: object
+      required: [type, tick, side, itemInstanceId, untilTick]
+      properties:
+        type:
+          const: ItemFrozen
+        tick:
+          $ref: '#/components/schemas/Tick'
+        side:
+          $ref: '#/components/schemas/Side'
+        itemInstanceId:
+          $ref: '#/components/schemas/InstanceId'
+        untilTick:
+          description: The item gains no cooldown progress on ticks t < untilTick.
+          type: integer
+          minimum: 1
+          maximum: 601
+      additionalProperties: false
+    StaminaFrozen:
+      type: object
+      required: [type, tick, side, untilTick]
+      properties:
+        type:
+          const: StaminaFrozen
+        tick:
+          $ref: '#/components/schemas/Tick'
+        side:
+          $ref: '#/components/schemas/Side'
+        untilTick:
+          description: The hero regenerates no stamina on ticks t < untilTick.
+          type: integer
+          minimum: 1
+          maximum: 601
+      additionalProperties: false
