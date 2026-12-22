@@ -38,7 +38,7 @@ public final class BattleSimulator {
     private final long seed;
     private final Map<Side, Loadout> loadouts = new EnumMap<>(Side.class);
     private final Map<Side, HeroState> heroes = new EnumMap<>(Side.class);
-    private final Map<Side, List<ItemRuntime>> attackers = new EnumMap<>(Side.class);
+    private final Map<Side, List<CooldownAttacker>> attackers = new EnumMap<>(Side.class);
     private final List<BattleEvent> events = new ArrayList<>();
 
     private BattleSimulator(long seed, Loadout left, Loadout right) {
@@ -83,7 +83,7 @@ public final class BattleSimulator {
 
     private void triggerReadyItems(Tick tick, Side firstSide) {
         for (Side side : List.of(firstSide, firstSide.opponent())) {
-            for (ItemRuntime item : attackers.get(side)) {
+            for (CooldownAttacker item : attackers.get(side)) {
                 if (item.isReady()) {
                     activate(tick, side, item);
                 }
@@ -91,7 +91,7 @@ public final class BattleSimulator {
         }
     }
 
-    private void activate(Tick tick, Side side, ItemRuntime item) {
+    private void activate(Tick tick, Side side, CooldownAttacker item) {
         HeroState hero = heroes.get(side);
         InstanceId id = item.item().id();
         if (!hero.canPay(item.staminaCost())) {
@@ -151,7 +151,7 @@ public final class BattleSimulator {
     }
 
     private List<ItemCombatStats> itemStats(Side side) {
-        Map<InstanceId, ItemRuntime> runtimes = attackers.get(side).stream()
+        Map<InstanceId, CooldownAttacker> runtimes = attackers.get(side).stream()
                 .collect(Collectors.toMap(runtime -> runtime.item().id(), Function.identity()));
         return loadouts.get(side).items().stream()
                 .map(item -> Optional.ofNullable(runtimes.get(item.id()))
@@ -160,11 +160,11 @@ public final class BattleSimulator {
                 .toList();
     }
 
-    private static List<ItemRuntime> attackersOf(Loadout loadout) {
+    private static List<CooldownAttacker> attackersOf(Loadout loadout) {
         StarMatrix stars = StarSolver.solve(loadout.layout());
-        List<ItemRuntime> runtimes = new ArrayList<>();
+        List<CooldownAttacker> runtimes = new ArrayList<>();
         for (PlacedItem item : loadout.items()) {
-            ItemRuntime.attacker(item, stars.linksFrom(item.id()).size()).ifPresent(runtimes::add);
+            CooldownAttacker.attacker(item, stars.linksFrom(item.id()).size()).ifPresent(runtimes::add);
         }
         return List.copyOf(runtimes);
     }

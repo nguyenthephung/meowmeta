@@ -10,28 +10,27 @@ import dev.meowmeta.engine.layout.PlacedItem;
 import java.util.List;
 import java.util.Optional;
 
-/** Cooldown and counters of one grid item whose own ON_COOLDOWN effect deals DAMAGE. */
-final class ItemRuntime {
-    static final int OUT_OF_STAMINA_BACKOFF_MS = 500;
+final class CooldownAttacker {
+    static final Millis OUT_OF_STAMINA_BACKOFF = new Millis(500);
 
     private final PlacedItem item;
     private final Action.Damage damage;
     private final Millis cooldown;
     private final int starCount;
-    private int progress;
+    private Millis progress = new Millis(0);
     private int triggers;
     private int damageDealt;
 
-    private ItemRuntime(PlacedItem item, Action.Damage damage, Millis cooldown, int starCount) {
+    private CooldownAttacker(PlacedItem item, Action.Damage damage, Millis cooldown, int starCount) {
         this.item = item;
         this.damage = damage;
         this.cooldown = cooldown;
         this.starCount = starCount;
     }
 
-    static Optional<ItemRuntime> attacker(PlacedItem item, int starCount) {
+    static Optional<CooldownAttacker> attacker(PlacedItem item, int starCount) {
         List<Action.Damage> damages = item.item().effects().stream()
-                .filter(ItemRuntime::firesOnOwnCooldown)
+                .filter(CooldownAttacker::firesOnOwnCooldown)
                 .flatMap(effect -> effect.actions().stream())
                 .flatMap(action -> action instanceof Action.Damage damage ? Optional.of(damage).stream() : Optional.<Action.Damage>empty().stream())
                 .toList();
@@ -39,7 +38,7 @@ final class ItemRuntime {
             throw new IllegalArgumentException(item.code() + " declares more than one ON_COOLDOWN DAMAGE action");
         }
         return item.item().cooldown().flatMap(cooldown -> damages.stream().findFirst()
-                .map(damage -> new ItemRuntime(item, damage, cooldown, starCount)));
+                .map(damage -> new CooldownAttacker(item, damage, cooldown, starCount)));
     }
 
     PlacedItem item() {
@@ -62,7 +61,7 @@ final class ItemRuntime {
         return starCount;
     }
 
-    int progress() {
+    Millis progress() {
         return progress;
     }
 
@@ -75,20 +74,20 @@ final class ItemRuntime {
     }
 
     void advance(Permille speed) {
-        progress += Speed.perTick(speed);
+        progress = progress.plus(Speed.cooldownPerTick(speed));
     }
 
     boolean isReady() {
-        return progress >= cooldown.value();
+        return progress.value() >= cooldown.value();
     }
 
     void fire() {
-        progress -= cooldown.value();
+        progress = progress.minus(cooldown);
         triggers++;
     }
 
     void backOffForStamina() {
-        progress -= OUT_OF_STAMINA_BACKOFF_MS;
+        progress = progress.minus(OUT_OF_STAMINA_BACKOFF);
     }
 
     void recordDamage(int hpLost) {

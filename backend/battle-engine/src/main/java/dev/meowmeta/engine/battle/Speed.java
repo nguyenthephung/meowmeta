@@ -1,6 +1,8 @@
 package dev.meowmeta.engine.battle;
 
 import dev.meowmeta.engine.EngineLimits;
+import dev.meowmeta.engine.catalog.MilliStamina;
+import dev.meowmeta.engine.catalog.Millis;
 import dev.meowmeta.engine.catalog.Permille;
 
 final class Speed {
@@ -9,8 +11,15 @@ final class Speed {
     private Speed() {
     }
 
-    /** GDD 6.1 steps 1-2: {@code TICK_MS * speedMultiplier / 1000}. */
-    static int perTick(Permille speed) {
+    static MilliStamina staminaPerTick(Permille speed) {
+        return new MilliStamina(scaledTick(speed));
+    }
+
+    static Millis cooldownPerTick(Permille speed) {
+        return new Millis(scaledTick(speed));
+    }
+
+    private static int scaledTick(Permille speed) {
         return EngineLimits.TICK_MS * speed.value() / 1_000;
     }
 }

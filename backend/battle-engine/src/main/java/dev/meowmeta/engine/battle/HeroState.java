@@ -6,34 +6,37 @@ import dev.meowmeta.engine.catalog.Permille;
 import dev.meowmeta.engine.event.Hp;
 
 final class HeroState {
+    private static final MilliStamina STAMINA_CAP = new MilliStamina(EngineLimits.STAMINA_CAP_MILLI);
+
     record DamageTaken(int blockAbsorbed, int hpLost) {
     }
 
-    private int hp;
-    private int milliStamina = EngineLimits.STAMINA_CAP_MILLI;
+    private Hp hp;
+    private MilliStamina milliStamina = STAMINA_CAP;
     private int block;
 
     HeroState(Hp maxHp) {
-        this.hp = maxHp.value();
+        this.hp = maxHp;
     }
 
     MilliStamina milliStamina() {
-        return new MilliStamina(milliStamina);
+        return milliStamina;
     }
 
     void regenerateStamina(Permille speed) {
-        milliStamina = Math.min(EngineLimits.STAMINA_CAP_MILLI, milliStamina + Speed.perTick(speed));
+        MilliStamina regenerated = milliStamina.plus(Speed.staminaPerTick(speed));
+        milliStamina = regenerated.value() < STAMINA_CAP.value() ? regenerated : STAMINA_CAP;
     }
 
     boolean canPay(MilliStamina cost) {
-        return milliStamina >= cost.value();
+        return milliStamina.value() >= cost.value();
     }
 
     void pay(MilliStamina cost) {
         if (!canPay(cost)) {
-            throw new IllegalStateException("cannot pay " + cost.value() + " milli-stamina from " + milliStamina);
+            throw new IllegalStateException("cannot pay " + cost.value() + " milli-stamina from " + milliStamina.value());
         }
-        milliStamina -= cost.value();
+        milliStamina = milliStamina.minus(cost);
     }
 
     DamageTaken takeDamage(int amount) {
@@ -47,12 +50,12 @@ final class HeroState {
     }
 
     boolean isDown() {
-        return hp == 0;
+        return hp.value() == 0;
     }
 
     private int loseHp(int amount) {
-        int removed = Math.min(hp, amount);
-        hp -= removed;
+        int removed = Math.min(hp.value(), amount);
+        hp = new Hp(hp.value() - removed);
         return removed;
     }
 }

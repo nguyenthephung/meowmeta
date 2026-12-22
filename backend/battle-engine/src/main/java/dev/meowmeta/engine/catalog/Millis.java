@@ -7,4 +7,12 @@ public record Millis(int value) {
             throw new IllegalArgumentException("Millis must be non-negative: " + value);
         }
     }
+
+    public Millis plus(Millis other) {
+        return new Millis(value + other.value);
+    }
+
+    public Millis minus(Millis other) {
+        return new Millis(value - other.value);
+    }
 }

@@ -7,4 +7,12 @@ public record MilliStamina(int value) {
             throw new IllegalArgumentException("MilliStamina must be non-negative: " + value);
         }
     }
+
+    public MilliStamina plus(MilliStamina other) {
+        return new MilliStamina(value + other.value);
+    }
+
+    public MilliStamina minus(MilliStamina other) {
+        return new MilliStamina(value - other.value);
+    }
 }
