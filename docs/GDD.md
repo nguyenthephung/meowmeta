@@ -315,7 +315,7 @@ Mọi phép tính dùng số nguyên (`int`/`long`), mọi ngẫu nhiên lấy t
 
 ### 6.2. Hợp đồng `BattleEvent` (Java `sealed interface` → JSON → Angular)
 - `BattleStarted(tick = 0, seed, firstSide, leftHero, rightHero, leftGrid, rightGrid)` *(`firstSide` = bên thắng tung xu, D1)*
-- `ItemTriggered(tick, side, itemInstanceId, itemCode, targetSide, triggeredStarCount)`
+- `ItemTriggered(tick, side, itemInstanceId, itemCode, targetSide, triggeredStarCount)` *(`triggeredStarCount` `0..8` = số liên kết Sao từ món kích hoạt: số món đích khác nhau nằm trên các ô `★` đang sáng của nó, món lớn chạm nhiều ô `★` chỉ tính 1 (mục 2.2); bằng số liên kết của món trong ma trận Ô Sao ở Tick `0` và số mà `STAR_TARGET_COUNT_AT_LEAST` đếm)*
 - `AttackResolved(tick, side, itemInstanceId, rawDamage, isCrit, isMissed, divineShieldBroken, blockAbsorbed, hpLost, vampirismHealed, thornsReflected)`
 - `OutOfStamina(tick, side, itemInstanceId)`
 - `StatusChanged(tick, side, statusType, delta, newTotal, sourceItemId?)`
@@ -334,6 +334,8 @@ Mọi phép tính dùng số nguyên (`int`/`long`), mọi ngẫu nhiên lấy t
 Schema JSON chính thức của 12 event nằm trong `docs/API_CONTRACT.yaml`.
 
 *(Trường `combatStatsSummary` tổng hợp sẵn tổng sát thương vào HP (`damageDealt`, theo luật HP sàn ở `0`), tổng Block, tổng hồi máu của **từng món đồ** để Angular hiển thị bảng **Combat Log Breakdown** sau trận!)*
+
+**`combatStatsSummary.left` / `right`:** Mỗi bên liệt kê mọi món đang đặt trong lưới Balo của bên đó, sắp theo `(y, x)` của anchor (hàng trước, cột sau). Món trong Storage Box không tham chiến nên không có mặt.
 
 ---
 

@@ -974,10 +974,12 @@ components:
       required: [left, right]
       properties:
         left:
+          description: One entry per item placed in the LEFT backpack grid, ordered by anchor (y, x). Storage Box items do not fight and are excluded.
           type: array
           items:
             $ref: '#/components/schemas/ItemCombatStats'
         right:
+          description: One entry per item placed in the RIGHT backpack grid, ordered by anchor (y, x). Storage Box items do not fight and are excluded.
           type: array
           items:
             $ref: '#/components/schemas/ItemCombatStats'
@@ -1054,6 +1056,7 @@ components:
         targetSide:
           $ref: '#/components/schemas/Side'
         triggeredStarCount:
+          description: Star links from the firing item, i.e. the number of distinct target items on its lit star slots; a large item touching several of its star slots counts once (GDD 2.2). Same value as the item's links-from count in the Tick 0 star matrix and the count read by STAR_TARGET_COUNT_AT_LEAST.
           type: integer
           minimum: 0
           maximum: 8
