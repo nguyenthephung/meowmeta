@@ -30,7 +30,7 @@ Tiêu chí pass:
 - [x] Pytest mới kiểm tra đủ 6 tiêu chí D4: đủ 9 món khởi đầu, mỗi Class có 1 công thức dùng món khởi đầu, dùng đủ 11 status, có đủ shape `1×1`, `1×2`, `2×1`, `2×2`, `1×3`, có 1 công thức `1×1 → 2×1`, mỗi nguyên liệu chỉ thuộc 1 công thức.
 - [x] `./scripts/verify.sh` exit 0.
 
-## [ ] T2: Catalog typed model + lưới Balo 7×9
+## [x] T2: Catalog typed model + lưới Balo 7×9
 
 - **Subagent:** `engine-dev`
 - **Bị chặn bởi:** T1
@@ -47,10 +47,10 @@ Tiêu chí pass:
   - `feat(battle-engine): add 7x9 polyomino grid with rotation and placement`
 
 Tiêu chí pass:
-- [ ] Load catalog MVP thật thành công.
-- [ ] Fixture trong `catalog/schema/fixtures/invalid` bị từ chối ngay khi parse.
-- [ ] jqwik P3: lưới hợp lệ, không đè nhau, xoay 4 lần `90°` ra lại hình gốc.
-- [ ] ArchUnit và source scan vẫn xanh (không float/double, không Spring/Jakarta).
+- [x] Load catalog MVP thật thành công.
+- [x] Fixture trong `catalog/schema/fixtures/invalid` bị từ chối ngay khi parse.
+- [x] jqwik P3: lưới hợp lệ, không đè nhau, xoay 4 lần `90°` ra lại hình gốc.
+- [x] ArchUnit và source scan vẫn xanh (không float/double, không Spring/Jakarta).
 
 ## [ ] T3: Star Solver, Food Combo, Recipe Crafter (D2)
 
