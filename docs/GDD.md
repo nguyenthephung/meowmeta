@@ -126,7 +126,7 @@ Tất cả các phép tính sử dụng **số nguyên cố định (fixed-point
 | :-: | :--- | :---: | :--- |
 | 1 | **`BLOCK`** | Giáp | Hấp thụ sát thương từ Vũ khí, Mèo, `BURN`, `THORNS`, Laser. **Không chặn** `POISON` và `FATIGUE`. |
 | 2 | **`HASTE`** | Buff | Mỗi stack tăng **`+2%`** tốc độ Cooldown & tốc độ hồi Stamina. Hệ số tốc độ ròng với `COLD`: `clamp(1000 + 20·HASTE − 20·COLD, 250, 3000)` permille. |
-| 3 | **`EMPOWER`** | Buff | Mỗi stack cộng thẳng **`+1`** sát thương cho mọi đòn đánh từ Vũ khí & Mèo. |
+| 3 | **`EMPOWER`** | Buff | Mỗi stack cộng thẳng **`+1`** sát thương cho mọi đòn đánh từ Vũ khí/Mèo. |
 | 4 | **`REGEN`** | Buff | Mỗi **`2.0s` (20 ticks)** hồi HP bằng đúng số stack `REGEN`, giảm bởi `BURN` (không vượt Max HP). Stack giữ nguyên sau mỗi lần tick. |
 | 5 | **`LUCK`** | Buff | Mỗi stack tăng **`+5%`** độ chính xác (triệt tiêu `BLIND`) và **`+3%`** tỉ lệ Bạo kích (`Crit = 1.5× dmg`, làm tròn xuống). |
 | 6 | **`VAMPIRISM`** | Buff | Khi đòn đánh Vũ khí/Mèo gây sát thương lên HP hoặc Block địch, hồi HP bằng `min(sát thương thực, stacks)`, giảm bởi `BURN`. Chạy trước `THORNS`. |
@@ -135,6 +135,8 @@ Tất cả các phép tính sử dụng **số nguyên cố định (fixed-point
 | 9 | **`BURN`** | Debuff | Mỗi **`1.5s` (15 ticks)** gây sát thương (bị chặn bởi Block) bằng số stack `BURN`, sau đó giảm `1` stack. Giảm hồi máu nhận vào: `healed = heal × max(0, 1000 − 30·BURN) / 1000`, làm tròn xuống (từ `34 BURN` hồi `0`). Áp cho `REGEN`, `VAMPIRISM` và action `HEAL`, trước khi chặn ở Max HP. |
 | 10 | **`BLIND`** | Debuff | Mỗi stack giảm **`-5%`** độ chính xác của địch (tỉ lệ trúng tối thiểu `20%`). |
 | 11 | **`COLD`** | Debuff | Mỗi stack làm chậm **`-2%`** tốc độ Cooldown & hồi Stamina của địch; kẹp chung với `HASTE` trên kết quả ròng (xem `HASTE`). |
+
+**Vũ khí/Mèo:** `EMPOWER`, `VAMPIRISM`, `THORNS` chỉ áp cho đòn `DAMAGE` của món có tag `WEAPON` hoặc `CAT` (mục 2.2).
 
 **Trạng thái ngoài enum (D5):** `StatusType` giữ đúng 11 giá trị trên. Các cơ chế sau là kiểu riêng, không phải stack status:
 - **`DivineShield`:** Bộ đếm riêng của Hero (Nón Lá). Mỗi điểm chặn hoàn toàn 1 đòn `≥ 8` dmg trước khi trừ `BLOCK`. Thay đổi phát event `DivineShieldChanged`; đòn bị chặn ghi `divineShieldBroken: true` trong `AttackResolved`.
@@ -301,7 +303,9 @@ Mọi phép tính dùng số nguyên (`int`/`long`), mọi ngẫu nhiên lấy t
 **Thứ tự xử lý trong 1 tick (D1, bắt buộc cho engine và Replay):**
 - **Bên đi trước:** Bên thắng tung xu ở Tick `0` luôn xử lý trước trong Bước 3 ở **mọi** tick; trong mỗi bên, các món quét theo `(y, x)` của anchor.
 - **Tối đa 1 lần/tick:** Mỗi món kích hoạt tối đa **1 lần** mỗi tick, kể cả khi `HASTE` cao. Phần dư được giữ: `progress -= cooldownMs` (không reset về `0`).
-- **Status:** Bên đi trước chạy đủ `BURN → POISON → REGEN` của mình (theo chu kỳ ở Bước 4), rồi mới tới bên kia. Áp cả khi nhiều status trùng tick (ví dụ `t = 60`, hoặc `BURN` và `POISON` cùng chu kỳ `15` với *Abyssal Cry*). Hero có HP bằng `0` khi tới lượt `REGEN` (do Bước 3, hoặc do `BURN`/`POISON` của chính nó trong tick đó) thì bỏ qua `REGEN` (không hồi từ `0 HP`).
+- **Thứ tự event trong 1 lần kích hoạt:** `ItemTriggered` trước, sau đó event của từng action theo đúng thứ tự action khai báo trong catalog. Effect của chính món chạy trước; effect mà món khác cấp qua ô `★` chạy sau, theo `(y, x)` anchor của món nguồn, mỗi effect giữ thứ tự action trong catalog của món nguồn.
+- **Status:** Bên đi trước chạy đủ `BURN → POISON → REGEN` của mình (theo chu kỳ ở Bước 4), rồi mới tới bên kia. Áp cả khi nhiều status trùng tick (ví dụ `t = 60`, hoặc `BURN` và `POISON` cùng chu kỳ `15` với *Abyssal Cry*).
+- **Không hồi máu từ `0 HP`:** Hero đang ở `0 HP` (kể cả khi vừa về `0` trước đó trong cùng tick, do Bước 3 hoặc do `BURN`/`POISON` của chính nó) không được hồi từ nguồn nào: `REGEN` tới lượt thì bị bỏ qua (không phát `StatusTicked`), `VAMPIRISM` và action `HEAL` hồi `0`; lượng hồi ghi nhận là `0`. Chỉ hồi sinh ở Bước 6 được đưa Hero từ `0 HP` lên trên `0`.
 - **HP sàn ở `0`:** HP không bao giờ âm. `hpLost`, `damageDealt` và sát thương Fatigue chỉ tính phần HP thực sự bị trừ (phần vượt quá HP còn lại không được tính).
 - **Chỉ kiểm tra chết ở Bước 6:** HP có thể về `0` giữa tick mà trận vẫn chạy hết tick đó. Ở Bước 6: chỉ 1 bên `0 HP` → bên kia thắng; cả hai `0 HP` trong cùng tick → `DRAW`.
 - **Hết giờ:** Kết thúc tick `600` mà chưa ai về `0 HP` → `DRAW`.
@@ -315,11 +319,11 @@ Mọi phép tính dùng số nguyên (`int`/`long`), mọi ngẫu nhiên lấy t
 
 ### 6.2. Hợp đồng `BattleEvent` (Java `sealed interface` → JSON → Angular)
 - `BattleStarted(tick = 0, seed, firstSide, leftHero, rightHero, leftGrid, rightGrid)` *(`firstSide` = bên thắng tung xu, D1)*
-- `ItemTriggered(tick, side, itemInstanceId, itemCode, targetSide, triggeredStarCount)` *(`triggeredStarCount` `0..8` = số liên kết Sao từ món kích hoạt: số món đích khác nhau nằm trên các ô `★` đang sáng của nó, món lớn chạm nhiều ô `★` chỉ tính 1 (mục 2.2); bằng số liên kết của món trong ma trận Ô Sao ở Tick `0` và số mà `STAR_TARGET_COUNT_AT_LEAST` đếm)*
+- `ItemTriggered(tick, side, itemInstanceId, itemCode, targetSide, triggeredStarCount)` *(`targetSide` = bên địch nếu effect được kích hoạt có ít nhất 1 action nhắm địch (`DAMAGE`, `APPLY_STATUS`, `DESTROY_ENEMY_BLOCK`, `DRAIN_ENEMY_STAMINA`, `FREEZE_ITEM`, `FREEZE_STAMINA`, `STEAL_STATUS`, `CLEANSE` với `from: ENEMY`), ngược lại = `side`; món vừa nhắm địch vừa tự buff lấy bên địch. `triggeredStarCount` `0..8` = số liên kết Sao từ món kích hoạt: số món đích khác nhau nằm trên các ô `★` đang sáng của nó, món lớn chạm nhiều ô `★` chỉ tính 1 (mục 2.2); bằng số liên kết của món trong ma trận Ô Sao ở Tick `0` và số mà `STAR_TARGET_COUNT_AT_LEAST` đếm)*
 - `AttackResolved(tick, side, itemInstanceId, rawDamage, isCrit, isMissed, divineShieldBroken, blockAbsorbed, hpLost, vampirismHealed, thornsReflected)`
 - `OutOfStamina(tick, side, itemInstanceId)`
 - `StatusChanged(tick, side, statusType, delta, newTotal, sourceItemId?)` *(phát khi `GAIN_STATUS`, `APPLY_STATUS`, khi `BURN` giảm `1` stack sau mỗi lần tick (ngay sau `StatusTicked` tương ứng), và khi `CLEANSE` xóa stack. Không phát khi Block bị trừ; phần đó đã nằm trong `AttackResolved.blockAbsorbed` / `StatusTicked.blockAbsorbed`)*
-- `StatusTicked(tick, side, statusType, amount, blockAbsorbed, hpLost, hpHealed)`
+- `StatusTicked(tick, side, statusType, amount, blockAbsorbed, hpLost, hpHealed)` *(`amount` = số stack của status lúc tick: `BURN` lấy trước khi giảm stack, là sát thương trước Block; `REGEN` là lượng hồi trước giảm bởi `BURN` và trước chặn Max HP. Số thực tế nằm ở `blockAbsorbed` / `hpLost` / `hpHealed`)*
 - `FatigueTicked(tick, leftDamage, rightDamage)`
 - `HeroRevived(tick, side, sourceItemId, restoredHp)`
 - `BattleEnded(tick, winner, totalTicks, combatStatsSummary)` *(`winner` = `LEFT` / `RIGHT` / `DRAW`)*
@@ -338,6 +342,8 @@ Schema JSON chính thức của 12 event nằm trong `docs/API_CONTRACT.yaml`.
 *(Trường `combatStatsSummary` tổng hợp sẵn tổng sát thương vào HP (`damageDealt`, theo luật HP sàn ở `0`), tổng Block, tổng hồi máu của **từng món đồ** để Angular hiển thị bảng **Combat Log Breakdown** sau trận!)*
 
 **`combatStatsSummary.left` / `right`:** Mỗi bên liệt kê mọi món đang đặt trong lưới Balo của bên đó, sắp theo `(y, x)` của anchor (hàng trước, cột sau). Món trong Storage Box không tham chiến nên không có mặt.
+
+**Ghi công theo món:** `blockGained` cộng Block mà action `GAIN_STATUS BLOCK` của món thực sự tạo ra. `hpHealed` của món đánh cộng cả `vampirismHealed` từ các đòn của nó. Sát thương và hồi máu từ status tick (`BURN`, `POISON`, `REGEN`) và sát thương phản `THORNS` không ghi cho món nào.
 
 ---
 

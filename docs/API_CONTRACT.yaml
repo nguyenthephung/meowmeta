@@ -965,12 +965,14 @@ components:
           description: HP actually removed from the enemy (HP floors at 0; overkill is not counted).
           $ref: '#/components/schemas/NonNegative'
         blockGained:
+          description: Block actually created by this item's GAIN_STATUS BLOCK actions.
           $ref: '#/components/schemas/NonNegative'
         hpHealed:
-          description: HP actually healed, after BURN heal reduction and the Max HP cap.
+          description: HP actually healed by this item, after BURN heal reduction and the Max HP cap; 0 for heals on a hero at 0 HP. Includes the vampirismHealed of this item's attacks.
           $ref: '#/components/schemas/NonNegative'
       additionalProperties: false
     CombatStatsSummary:
+      description: Per-item attribution. Damage and healing from status ticks (BURN, POISON, REGEN) and THORNS reflected damage are not credited to any item.
       type: object
       required: [left, right]
       properties:
@@ -1041,6 +1043,7 @@ components:
           $ref: '#/components/schemas/GridSnapshot'
       additionalProperties: false
     ItemTriggered:
+      description: Emitted first for an activation; the events of each action follow in the action order declared in the catalog. The item's own effects run first, then effects granted through star cells ordered by the source item's anchor (y, x).
       type: object
       required: [type, tick, side, itemInstanceId, itemCode, targetSide, triggeredStarCount]
       properties:
@@ -1055,6 +1058,7 @@ components:
         itemCode:
           $ref: '#/components/schemas/ItemCode'
         targetSide:
+          description: The enemy side when the triggered effect has at least one enemy-targeting action (DAMAGE, APPLY_STATUS, DESTROY_ENEMY_BLOCK, DRAIN_ENEMY_STAMINA, FREEZE_ITEM, FREEZE_STAMINA, STEAL_STATUS, CLEANSE with from ENEMY); otherwise equal to `side`. An item that both targets the enemy and buffs itself reports the enemy side.
           $ref: '#/components/schemas/Side'
         triggeredStarCount:
           description: Star links from the firing item, i.e. the number of distinct target items on its lit star slots; a large item touching several of its star slots counts once (GDD 2.2). Same value as the item's links-from count in the Tick 0 star matrix and the count read by STAR_TARGET_COUNT_AT_LEAST.
@@ -1091,7 +1095,7 @@ components:
           description: HP actually removed (HP floors at 0; overkill is not counted).
           $ref: '#/components/schemas/NonNegative'
         vampirismHealed:
-          description: HP actually healed by the attacker's VAMPIRISM, after BURN heal reduction and the Max HP cap. Resolved before THORNS.
+          description: HP actually healed by the attacker's VAMPIRISM, after BURN heal reduction and the Max HP cap; 0 when the attacker is at 0 HP. Resolved before THORNS.
           $ref: '#/components/schemas/NonNegative'
         thornsReflected:
           description: Defender THORNS damage min(blockAbsorbed + hpLost, stacks) on a melee hit, before the attacker's Block absorbs it. Does not trigger VAMPIRISM or THORNS.
@@ -1144,10 +1148,11 @@ components:
         side:
           $ref: '#/components/schemas/Side'
         statusType:
-          description: Only periodic statuses tick (D1). The first side runs BURN, POISON, REGEN, then the other side. REGEN is skipped for a hero at 0 HP when its REGEN would run. Only BURN loses a stack per tick.
+          description: Only periodic statuses tick (D1). The first side runs BURN, POISON, REGEN, then the other side. REGEN is skipped, with no StatusTicked event, for a hero at 0 HP when its REGEN would run (no healing from 0 HP). Only BURN loses a stack per tick.
           type: string
           enum: [BURN, POISON, REGEN]
         amount:
+          description: Stacks of the status at tick time. BURN is read before its 1-stack decay and is the damage before Block; REGEN is the heal before BURN reduction and the Max HP cap. Actual results are in blockAbsorbed, hpLost and hpHealed.
           $ref: '#/components/schemas/NonNegative'
         blockAbsorbed:
           $ref: '#/components/schemas/NonNegative'
