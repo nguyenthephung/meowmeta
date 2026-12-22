@@ -11,6 +11,7 @@ import dev.meowmeta.engine.layout.InstanceId;
 import dev.meowmeta.engine.layout.LayoutFixtures;
 import dev.meowmeta.engine.layout.PlacedBag;
 import dev.meowmeta.engine.layout.PlacedItem;
+import dev.meowmeta.engine.rng.SeededRng;
 import java.util.List;
 
 final class BattleFixtures {
@@ -34,11 +35,19 @@ final class BattleFixtures {
     }
 
     static PlacedBag starterBackpack(String id, int x, int y) {
-        return new PlacedBag(new InstanceId(id), bag("STARTER_BACKPACK"), Rotation.R0, new Cell(x, y));
+        return bagAt(id, "STARTER_BACKPACK", x, y);
+    }
+
+    static PlacedBag bagAt(String id, String code, int x, int y) {
+        return new PlacedBag(new InstanceId(id), bag(code), Rotation.R0, new Cell(x, y));
     }
 
     static Loadout loadout(int maxHp, PlacedItem... items) {
         return Loadout.of(ClassCode.CHAOS, new Hp(maxHp), openBags(), List.of(items));
+    }
+
+    static Loadout loadout(List<PlacedBag> bags, PlacedItem... items) {
+        return Loadout.of(ClassCode.TECH, new Hp(HUGE_HP), bags, List.of(items));
     }
 
     static Loadout empty(int maxHp) {
@@ -46,7 +55,13 @@ final class BattleFixtures {
     }
 
     static List<BattleEvent> simulate(long seed, Loadout left, Loadout right) {
-        return BattleSimulator.simulate(seed, left, right);
+        return BattleSimulator.simulate(LayoutFixtures.MVP.rules(), seed, left, right);
+    }
+
+    static SeededRng afterCoinToss(long seed) {
+        SeededRng rng = new SeededRng(seed);
+        rng.next();
+        return rng;
     }
 
     static <T extends BattleEvent> List<T> eventsOf(Class<T> type, List<BattleEvent> events) {

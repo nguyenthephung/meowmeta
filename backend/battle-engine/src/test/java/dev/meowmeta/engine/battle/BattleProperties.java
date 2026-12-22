@@ -13,6 +13,7 @@ import dev.meowmeta.engine.event.BattleEventJson;
 import dev.meowmeta.engine.event.Hp;
 import dev.meowmeta.engine.event.ItemTriggered;
 import dev.meowmeta.engine.event.OutOfStamina;
+import dev.meowmeta.engine.event.Side;
 import dev.meowmeta.engine.event.StatusChanged;
 import dev.meowmeta.engine.event.StatusTicked;
 import dev.meowmeta.engine.grid.Backpack;
@@ -27,8 +28,10 @@ import dev.meowmeta.engine.layout.PlacedItem;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Stream;
 import net.jqwik.api.Arbitraries;
 import net.jqwik.api.Arbitrary;
@@ -69,7 +72,15 @@ class BattleProperties {
 
     record BattleSpec(long seed, LoadoutSpec left, LoadoutSpec right) {
         List<BattleEvent> run() {
-            return BattleSimulator.simulate(seed, left.build(), right.build());
+            return BattleSimulator.simulate(LayoutFixtures.MVP.rules(), seed, left.build(), right.build());
+        }
+
+        Set<String> cooldownActivationKeys() {
+            Set<String> keys = new HashSet<>();
+            Map.of(Side.LEFT, left.build(), Side.RIGHT, right.build()).forEach((side, loadout) -> loadout.items().stream()
+                    .filter(item -> item.item().cooldown().isPresent())
+                    .forEach(item -> keys.add(side + "/" + item.id())));
+            return keys;
         }
     }
 
@@ -92,10 +103,12 @@ class BattleProperties {
     }
 
     @Property
-    void d1_eachItemActivatesAtMostOncePerTick(@ForAll("battles") BattleSpec battle) {
+    void d1_eachCooldownItemActivatesAtMostOncePerTick(@ForAll("battles") BattleSpec battle) {
+        Set<String> cooldownItems = battle.cooldownActivationKeys();
         List<String> activations = battle.run().stream()
                 .flatMap(event -> switch (event) {
-                    case ItemTriggered triggered -> Stream.of(triggered.tick().value() + "/" + triggered.side() + "/" + triggered.itemInstanceId());
+                    case ItemTriggered triggered when cooldownItems.contains(triggered.side() + "/" + triggered.itemInstanceId()) && triggered.tick().value() > 0 ->
+                            Stream.of(triggered.tick().value() + "/" + triggered.side() + "/" + triggered.itemInstanceId());
                     case OutOfStamina outOfStamina -> Stream.of(outOfStamina.tick().value() + "/" + outOfStamina.side() + "/" + outOfStamina.itemInstanceId());
                     default -> Stream.<String>empty();
                 })

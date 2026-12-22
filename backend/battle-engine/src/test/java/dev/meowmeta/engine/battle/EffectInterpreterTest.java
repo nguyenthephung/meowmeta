@@ -1,0 +1,78 @@
+package dev.meowmeta.engine.battle;
+
+import static dev.meowmeta.engine.battle.BattleFixtures.bagAt;
+import static dev.meowmeta.engine.battle.BattleFixtures.loadout;
+import static dev.meowmeta.engine.layout.LayoutFixtures.MVP;
+import static dev.meowmeta.engine.layout.LayoutFixtures.placed;
+import static org.assertj.core.api.Assertions.assertThat;
+
+import dev.meowmeta.engine.catalog.Permille;
+import dev.meowmeta.engine.catalog.StatusType;
+import dev.meowmeta.engine.catalog.Trigger;
+import dev.meowmeta.engine.event.Side;
+import dev.meowmeta.engine.layout.FoodCombo;
+import dev.meowmeta.engine.layout.PlacedItem;
+import dev.meowmeta.engine.rng.SeededRng;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+
+class EffectInterpreterTest {
+    private static final FoodCombo FOOD_COMBO = new FoodCombo(MVP.rules().foodCombo());
+    private final EffectInterpreter interpreter = new EffectInterpreter(new SeededRng(1L));
+
+    @Test
+    void gdd63_starTargetCountAtLeastReadsTheSourceStarLinks() {
+        PlacedItem piggy = placed("piggy001", "PIGGY_BANK", 1, 1);
+        SideRuntime twoLinks = side(BattleFixtures.loadout(1, piggy, placed("fish0001", "DRIED_FISH", 1, 0), placed("chili001", "BIRD_EYE_CHILI", 1, 2)));
+        SideRuntime oneLink = side(BattleFixtures.loadout(1, piggy, placed("fish0001", "DRIED_FISH", 1, 0)));
+        assertThat(shopStartConditions(twoLinks, new Source.OfItem(piggy))).containsExactly(true, true);
+        assertThat(shopStartConditions(oneLink, new Source.OfItem(piggy))).containsExactly(true, false);
+    }
+
+    @Test
+    void gdd63_bagItemCountAtLeastCountsItemsWhoseAnchorLiesOnTheBag() {
+        var suitcase = bagAt("suitcas1", "RICH_CASH_SUITCASE", 0, 0);
+        SideRuntime three = side(loadout(List.of(suitcase),
+                placed("fish0001", "DRIED_FISH", 0, 0), placed("chili001", "BIRD_EYE_CHILI", 1, 0), placed("beluga01", "BELUGA", 0, 1)));
+        SideRuntime two = side(loadout(List.of(suitcase), placed("fish0001", "DRIED_FISH", 0, 0), placed("chili001", "BIRD_EYE_CHILI", 1, 0)));
+        assertThat(shopStartConditions(three, new Source.OfBag(suitcase))).containsExactly(true);
+        assertThat(shopStartConditions(two, new Source.OfBag(suitcase))).containsExactly(false);
+    }
+
+    @Test
+    void gdd63_incomingCritReductionSumsEveryPassiveSourceOfTheHero() {
+        SideRuntime side = side(BattleFixtures.loadout(1,
+                placed("helmet01", "MOTORBIKE_HELMET", 0, 0), placed("spiked01", "SPIKED_HELMET", 2, 0)));
+        assertThat(side.defense().critReduction()).isEqualTo(new Permille(550));
+    }
+
+    @Test
+    void gdd63_incomingCritReductionIsClampedAtOneThousandPermille() {
+        DefenseModifiers defense = new DefenseModifiers();
+        defense.addCritReduction(700);
+        defense.addCritReduction(700);
+        assertThat(defense.critReduction()).isEqualTo(new Permille(1_000));
+    }
+
+    @Test
+    void gdd63_negatePoolsAreSharedByTheirStatusesAndDrainedInScanOrderAfterTheReduction() {
+        DefenseModifiers defense = new DefenseModifiers();
+        defense.addStatusReduction(List.of(StatusType.POISON), 500);
+        defense.addNegatePool(List.of(StatusType.POISON, StatusType.BLIND), 2);
+        defense.addNegatePool(List.of(StatusType.POISON), 1);
+        assertThat(defense.incoming(StatusType.BLIND, 1)).isZero();
+        assertThat(defense.incoming(StatusType.POISON, 5)).isZero();
+        assertThat(defense.incoming(StatusType.POISON, 5)).isEqualTo(2);
+        assertThat(defense.incoming(StatusType.BLIND, 3)).isEqualTo(3);
+    }
+
+    private List<Boolean> shopStartConditions(SideRuntime side, Source source) {
+        return side.instances(source, effect -> effect.trigger() instanceof Trigger.ShopStart).stream()
+                .map(instance -> interpreter.conditionsHold(side, instance))
+                .toList();
+    }
+
+    private static SideRuntime side(Loadout loadout) {
+        return SideRuntime.of(Side.LEFT, loadout, FOOD_COMBO);
+    }
+}

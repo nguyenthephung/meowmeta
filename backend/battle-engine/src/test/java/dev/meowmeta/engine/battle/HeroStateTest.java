@@ -13,7 +13,7 @@ class HeroStateTest {
         HeroState hero = hero(50);
         hero.statuses().add(StatusType.BLOCK, 5);
 
-        assertThat(hero.takeDamage(7)).isEqualTo(new HeroState.DamageTaken(5, 2));
+        assertThat(hero.takeDamage(7)).isEqualTo(new HeroState.DamageTaken(5, 2, true));
         assertThat(hero.statuses().stacks(StatusType.BLOCK)).isZero();
         assertThat(hero.hp()).isEqualTo(new Hp(48));
     }
@@ -86,6 +86,23 @@ class HeroStateTest {
         hero.regenerateStamina();
 
         assertThat(hero.milliStamina()).isEqualTo(new MilliStamina(4_000 + 80));
+    }
+
+    @Test
+    void gdd63_staminaActionIsCappedAtFiveThousandAndReportsWhatWasAdded() {
+        HeroState hero = hero(10);
+        hero.pay(new MilliStamina(300));
+        assertThat(hero.addStamina(new MilliStamina(800))).isEqualTo(300);
+        assertThat(hero.milliStamina()).isEqualTo(new MilliStamina(5_000));
+        assertThat(hero.addStamina(new MilliStamina(800))).isZero();
+    }
+
+    @Test
+    void gdd63_drainEnemyStaminaRemovesAtMostWhatTheHeroHas() {
+        HeroState hero = hero(10);
+        hero.pay(new MilliStamina(4_700));
+        assertThat(hero.drainStamina(new MilliStamina(400))).isEqualTo(300);
+        assertThat(hero.milliStamina()).isEqualTo(new MilliStamina(0));
     }
 
     static HeroState hero(int maxHp) {

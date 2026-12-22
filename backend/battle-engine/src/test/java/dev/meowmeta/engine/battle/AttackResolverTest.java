@@ -35,7 +35,7 @@ class AttackResolverTest {
         assertThat(roll).isEqualTo(new AttackRoll.Miss());
         assertThat(roll.rawDamage()).isZero();
         assertThat(roll.isCrit()).isFalse();
-        assertThat(roll.dealtDamage()).isZero();
+        assertThat(roll.dealtDamage(NEVER)).isZero();
         assertThat(rng.next()).isEqualTo(drawAfter(3));
     }
 
@@ -50,7 +50,7 @@ class AttackResolverTest {
         AttackRoll roll = AttackResolver.roll(damage(3, 5), ALWAYS, NEVER, rng);
 
         assertThat(roll).isEqualTo(new AttackRoll.Hit(expectedDamage, false));
-        assertThat(roll.dealtDamage()).isEqualTo(expectedDamage);
+        assertThat(roll.dealtDamage(NEVER)).isEqualTo(expectedDamage);
         assertThat(rng.next()).isEqualTo(drawAfter(3));
     }
 
@@ -75,7 +75,7 @@ class AttackResolverTest {
 
         assertThat(roll.rawDamage()).isEqualTo(5);
         assertThat(roll.isCrit()).isTrue();
-        assertThat(roll.dealtDamage()).isEqualTo(7);
+        assertThat(roll.dealtDamage(NEVER)).isEqualTo(7);
     }
 
     @Test
@@ -242,8 +242,88 @@ class AttackResolverTest {
         assertThat(attacker.hp()).isEqualTo(new Hp(46));
     }
 
+    @Test
+    void gdd63_damageBonusAddsToRawDamageOfAnyItemWhileEmpowerNeedsWeaponOrCat() {
+        HeroState attacker = hero(50);
+        attacker.statuses().add(StatusType.EMPOWER, 3);
+        AttackResolved food = strike(new AttackResolver.Swing(FOOD, melee(4), 2, NEVER, () -> 0), attacker, hero(50)).event();
+        AttackResolved cat = strike(new AttackResolver.Swing(CAT, melee(4), 2, NEVER, () -> 0), attacker, hero(50)).event();
+        assertThat(food.rawDamage()).isEqualTo(6);
+        assertThat(cat.rawDamage()).isEqualTo(9);
+    }
+
+    @Test
+    void gdd63_incomingCritReductionLowersCritDamageAfterTheOnePointFiveMultiplier() {
+        AttackRoll crit = new AttackRoll.Hit(11, true);
+        assertThat(crit.dealtDamage(new Permille(200))).isEqualTo(12);
+        assertThat(crit.dealtDamage(new Permille(1_000))).isZero();
+        assertThat(new AttackRoll.Hit(11, false).dealtDamage(new Permille(200))).isEqualTo(11);
+    }
+
+    @Test
+    void gdd63_ignoreBlockPermilleLetsOnlyTheUsableBlockAbsorbAndKeepsTheRest() {
+        HeroState defender = hero(50);
+        defender.statuses().add(StatusType.BLOCK, 5);
+        Action.Damage piercing = new Action.Damage(8, 8, Delivery.MELEE, Optional.of(new Permille(500)), false);
+        AttackResolved attack = strike(new AttackResolver.Swing(WEAPON, piercing, 0, NEVER, () -> 0), hero(50), defender).event();
+        assertThat(attack.blockAbsorbed()).isEqualTo(2);
+        assertThat(attack.hpLost()).isEqualTo(6);
+        assertThat(defender.statuses().stacks(StatusType.BLOCK)).isEqualTo(3);
+    }
+
+    @Test
+    void gdd63_onHitTakenReductionAppliesAfterCritAndBeforeBlockAndFloorsAtZero() {
+        HeroState defender = hero(50);
+        defender.statuses().add(StatusType.BLOCK, 1);
+        AttackResolver.Strike reduced = strike(new AttackResolver.Swing(WEAPON, melee(7), 0, NEVER, () -> 5), hero(50), defender);
+        AttackResolver.Strike absorbed = strike(new AttackResolver.Swing(WEAPON, melee(3), 0, NEVER, () -> 5), hero(50), hero(50));
+        assertThat(reduced.event().blockAbsorbed()).isEqualTo(1);
+        assertThat(reduced.event().hpLost()).isEqualTo(1);
+        assertThat(reduced.defenderBlockDepleted()).isTrue();
+        assertThat(absorbed.event().hpLost()).isZero();
+    }
+
+    @Test
+    void gdd63_missedAttackDoesNotReachOnHitTaken() {
+        HeroState blinded = hero(50);
+        blinded.statuses().add(StatusType.BLIND, 30);
+        int[] onHitTakenCalls = new int[1];
+        SeededRng rng = new SeededRng(SEED);
+        int landed = 0;
+        int missed = 0;
+        for (int attempt = 0; attempt < 20; attempt++) {
+            AttackResolved attack = AttackResolver.resolve(TICK, Side.LEFT,
+                    new AttackResolver.Swing(WEAPON, melee(4), 0, NEVER, () -> {
+                        onHitTakenCalls[0]++;
+                        return 0;
+                    }), blinded, hero(50), rng).event();
+            if (attack.isMissed()) {
+                missed++;
+            } else {
+                landed++;
+            }
+        }
+        assertThat(missed).isPositive();
+        assertThat(onHitTakenCalls[0]).isEqualTo(landed);
+    }
+
+    @Test
+    void gdd63_thornsThatEmptyTheAttackersBlockReportAttackerDepletion() {
+        HeroState attacker = hero(50);
+        attacker.statuses().add(StatusType.BLOCK, 2);
+        HeroState defender = hero(50);
+        defender.statuses().add(StatusType.THORNS, 4);
+        AttackResolver.Strike strike = strike(new AttackResolver.Swing(WEAPON, melee(7), 0, NEVER, () -> 0), attacker, defender);
+        assertThat(strike.attackerBlockDepleted()).isTrue();
+        assertThat(strike.defenderBlockDepleted()).isFalse();
+    }
+
     private static AttackResolved strike(PlacedItem source, Action.Damage damage, HeroState attacker, HeroState defender) {
-        return AttackResolver.resolve(TICK, Side.LEFT, source, damage, attacker, defender, new SeededRng(SEED));
+        return strike(new AttackResolver.Swing(source, damage, 0, NEVER, () -> 0), attacker, defender).event();
+    }
+
+    private static AttackResolver.Strike strike(AttackResolver.Swing swing, HeroState attacker, HeroState defender) {
+        return AttackResolver.resolve(TICK, Side.LEFT, swing, attacker, defender, new SeededRng(SEED));
     }
 
     private static Action.Damage melee(int amount) {

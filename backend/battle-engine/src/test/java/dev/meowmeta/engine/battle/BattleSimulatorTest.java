@@ -117,14 +117,14 @@ class BattleSimulatorTest {
     @Test
     void gdd61_landedDamageWithoutStatusesIsTheRolledRangeTakenFromHp() {
         List<BattleEvent> events = simulate(LEFT_FIRST_SEED,
-                loadout(HUGE_HP, placed("elgato01", "EL_GATO", 0, 0)),
+                loadout(HUGE_HP, placed("popcat01", "POP_CAT", 0, 0)),
                 empty(HUGE_HP));
         List<AttackResolved> attacks = eventsOf(AttackResolved.class, events);
 
         assertThat(attacks).isNotEmpty().allSatisfy(attack -> {
             assertThat(attack.isMissed()).isFalse();
             assertThat(attack.isCrit()).isFalse();
-            assertThat(attack.rawDamage()).isBetween(6, 9);
+            assertThat(attack.rawDamage()).isBetween(3, 5);
             assertThat(attack.blockAbsorbed()).isZero();
             assertThat(attack.hpLost()).isEqualTo(attack.rawDamage());
             assertThat(attack.divineShieldBroken()).isFalse();
@@ -223,7 +223,7 @@ class BattleSimulatorTest {
     }
 
     @Test
-    void gdd62_itemTriggeredCountsDistinctStarLinksFromTheFiringItem() {
+    void gdd62_itemTriggeredCountsDistinctStarLinksFromTheFiringItemAndPerStarMatchSpeedsItUp() {
         List<BattleEvent> events = simulate(LEFT_FIRST_SEED,
                 loadout(HUGE_HP,
                         placed("popcat01", "POP_CAT", 1, 0),
@@ -232,7 +232,7 @@ class BattleSimulatorTest {
                 empty(HUGE_HP));
 
         assertThat(eventsOf(ItemTriggered.class, events)).first()
-                .isEqualTo(new ItemTriggered(new Tick(20), Side.LEFT, new InstanceId("popcat01"), new ItemCode("POP_CAT"), Side.RIGHT, 2));
+                .isEqualTo(new ItemTriggered(new Tick(17), Side.LEFT, new InstanceId("popcat01"), new ItemCode("POP_CAT"), Side.RIGHT, 2));
     }
 
     @Test

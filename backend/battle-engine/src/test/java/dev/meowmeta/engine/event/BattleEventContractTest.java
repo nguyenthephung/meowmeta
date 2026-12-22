@@ -64,9 +64,10 @@ class BattleEventContractTest {
                 placed("spear002", "PIXEL_PIG_SPEAR", 1, 0),
                 placed("spear003", "PIXEL_PIG_SPEAR", 2, 0),
                 placed("spear004", "PIXEL_PIG_SPEAR", Rotation.R90, 0, 3),
-                placed("chili001", "BIRD_EYE_CHILI", 3, 0)));
+                placed("chili001", "BIRD_EYE_CHILI", 3, 0),
+                placed("milktea1", "BUBBLE_MILK_TEA", 4, 0)));
         Loadout right = Loadout.of(ClassCode.RICH, new Hp(Hp.MAX), List.of(), List.of());
-        return BattleSimulator.simulate(-7_046_029_254_386_353_131L, left, right);
+        return BattleSimulator.simulate(MVP.rules(), -7_046_029_254_386_353_131L, left, right);
     }
 
     private static dev.meowmeta.engine.catalog.Bag bag(String code) {

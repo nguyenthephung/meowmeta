@@ -7,7 +7,6 @@ import dev.meowmeta.engine.event.Side;
 import dev.meowmeta.engine.event.StatusChanged;
 import dev.meowmeta.engine.event.StatusTicked;
 import dev.meowmeta.engine.event.Tick;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -20,26 +19,28 @@ final class StatusTicker {
     private StatusTicker() {
     }
 
-    static List<BattleEvent> tick(Tick tick, Side side, HeroState hero) {
-        List<BattleEvent> events = new ArrayList<>();
+    /** Appends this side's BURN, POISON, REGEN ticks to {@code events}; {@code onBurnEmptiedBlock} runs right after the BURN decay that follows a tick emptying Block. */
+    static void tick(Tick tick, Side side, HeroState hero, List<BattleEvent> events, Runnable onBurnEmptiedBlock) {
         for (PeriodicStatus status : PeriodicStatus.values()) {
             int stacks = hero.statuses().stacks(status.statusType());
             if (stacks > 0 && tick.value() % periodTicks(status) == 0) {
                 switch (status) {
-                    case BURN -> burn(tick, side, hero, stacks, events);
+                    case BURN -> burn(tick, side, hero, stacks, events, onBurnEmptiedBlock);
                     case POISON -> events.add(new StatusTicked(tick, side, status, stacks, 0, hero.takePiercingDamage(stacks), 0));
                     case REGEN -> regen(tick, side, hero, stacks, events);
                 }
             }
         }
-        return events;
     }
 
-    private static void burn(Tick tick, Side side, HeroState hero, int stacks, List<BattleEvent> events) {
+    private static void burn(Tick tick, Side side, HeroState hero, int stacks, List<BattleEvent> events, Runnable onBurnEmptiedBlock) {
         HeroState.DamageTaken taken = hero.takeDamage(stacks);
         events.add(new StatusTicked(tick, side, PeriodicStatus.BURN, stacks, taken.blockAbsorbed(), taken.hpLost(), 0));
         hero.statuses().remove(StatusType.BURN, BURN_DECAY);
         events.add(new StatusChanged(tick, side, StatusType.BURN, -BURN_DECAY, hero.statuses().stacks(StatusType.BURN), Optional.empty()));
+        if (taken.blockDepleted()) {
+            onBurnEmptiedBlock.run();
+        }
     }
 
     private static void regen(Tick tick, Side side, HeroState hero, int stacks, List<BattleEvent> events) {

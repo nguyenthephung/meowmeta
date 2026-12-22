@@ -8,6 +8,7 @@ import dev.meowmeta.engine.catalog.StatusType;
 
 final class Speed {
     static final Permille NEUTRAL = new Permille(1_000);
+    private static final long PERMILLE_SCALE = 1_000;
     private static final long PERMILLE_PER_STACK = 20;
     private static final long MIN_SPEED = 250;
     private static final long MAX_SPEED = 3_000;
@@ -26,11 +27,13 @@ final class Speed {
         return new MilliStamina(scaledTick(speed));
     }
 
-    static Millis cooldownPerTick(Permille speed) {
-        return new Millis(scaledTick(speed));
+    /** GDD 6.1 step 2: {@code floor(itemSpeed x heroSpeed / 1000)} scales one tick, each division rounding down. */
+    static Millis cooldownPerTick(Permille itemSpeed, Permille heroSpeed) {
+        long combined = (long) itemSpeed.value() * heroSpeed.value() / PERMILLE_SCALE;
+        return new Millis(Math.toIntExact(EngineLimits.TICK_MS * combined / PERMILLE_SCALE));
     }
 
     private static int scaledTick(Permille speed) {
-        return EngineLimits.TICK_MS * speed.value() / 1_000;
+        return (int) (EngineLimits.TICK_MS * (long) speed.value() / PERMILLE_SCALE);
     }
 }

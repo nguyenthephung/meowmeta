@@ -8,12 +8,14 @@ import dev.meowmeta.engine.EngineLimits;
 import dev.meowmeta.engine.catalog.Action;
 import dev.meowmeta.engine.catalog.Delivery;
 import dev.meowmeta.engine.catalog.MilliStamina;
+import dev.meowmeta.engine.catalog.Permille;
 import dev.meowmeta.engine.catalog.StatusType;
 import dev.meowmeta.engine.event.Hp;
 import dev.meowmeta.engine.event.Side;
 import dev.meowmeta.engine.event.Tick;
 import dev.meowmeta.engine.layout.PlacedItem;
 import dev.meowmeta.engine.rng.SeededRng;
+import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -87,14 +89,16 @@ class StatusProperties {
     private static void apply(Step step, Map<Side, HeroState> heroes, SeededRng rng) {
         switch (step) {
             case Gain gain -> heroes.get(gain.side()).statuses().add(gain.status(), gain.stacks());
-            case Strike strike -> AttackResolver.resolve(new Tick(1), strike.attacker(), strike.source(),
-                    new Action.Damage(strike.damage(), strike.damage(), strike.delivery(), Optional.empty(), false),
+            case Strike strike -> AttackResolver.resolve(new Tick(1), strike.attacker(), new AttackResolver.Swing(strike.source(),
+                            new Action.Damage(strike.damage(), strike.damage(), strike.delivery(), Optional.empty(), false), 0,
+                            new Permille(0), () -> 0),
                     heroes.get(strike.attacker()), heroes.get(strike.attacker().opponent()), rng);
             case Pierce pierce -> heroes.get(pierce.side()).takePiercingDamage(pierce.amount());
             case Heal heal -> heroes.get(heal.side()).heal(heal.amount());
             case PeriodicTick periodic -> {
                 for (Side side : Side.values()) {
-                    StatusTicker.tick(new Tick(periodic.tick()), side, heroes.get(side));
+                    StatusTicker.tick(new Tick(periodic.tick()), side, heroes.get(side), new ArrayList<>(), () -> {
+                    });
                 }
             }
             case Stamina stamina -> {

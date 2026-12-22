@@ -74,6 +74,18 @@ public final class BattleEventJson {
                 node.put("hpLost", ticked.hpLost());
                 node.put("hpHealed", ticked.hpHealed());
             }
+            case HeroHealed healed -> {
+                node.put("side", healed.side().name());
+                node.put("sourceItemId", healed.sourceItemId().value());
+                node.put("amount", healed.amount());
+                node.put("hpHealed", healed.hpHealed());
+            }
+            case StaminaChanged changed -> {
+                node.put("side", changed.side().name());
+                node.put("delta", changed.delta());
+                node.put("newTotal", changed.newTotal().value());
+                node.put("sourceItemId", changed.sourceItemId().value());
+            }
             case FatigueTicked fatigue -> {
                 node.put("leftDamage", fatigue.leftDamage());
                 node.put("rightDamage", fatigue.rightDamage());

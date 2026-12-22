@@ -2,15 +2,19 @@ package dev.meowmeta.engine.battle;
 
 import dev.meowmeta.engine.EngineLimits;
 import dev.meowmeta.engine.catalog.MilliStamina;
+import dev.meowmeta.engine.catalog.Permille;
 import dev.meowmeta.engine.catalog.StatusType;
 import dev.meowmeta.engine.event.Hp;
 
 final class HeroState {
     private static final MilliStamina STAMINA_CAP = new MilliStamina(EngineLimits.STAMINA_CAP_MILLI);
     private static final long HEAL_SCALE = 1_000;
+    private static final long PERMILLE_SCALE = 1_000;
+    private static final Permille NO_IGNORED_BLOCK = new Permille(0);
     private static final long HEAL_LOSS_PER_BURN = 30;
 
-    record DamageTaken(int blockAbsorbed, int hpLost) {
+    /** {@code blockDepleted}: this damage took Block from above 0 to 0 (GDD 6.3, {@code ON_BLOCK_DEPLETED_FIRST}). */
+    record DamageTaken(int blockAbsorbed, int hpLost, boolean blockDepleted) {
         int total() {
             return blockAbsorbed + hpLost;
         }
@@ -59,8 +63,27 @@ final class HeroState {
     }
 
     DamageTaken takeDamage(int amount) {
-        int blockAbsorbed = statuses.remove(StatusType.BLOCK, amount);
-        return new DamageTaken(blockAbsorbed, loseHp(amount - blockAbsorbed));
+        return takeDamage(amount, NO_IGNORED_BLOCK);
+    }
+
+    /** GDD 6.3 step 6: only {@code floor(Block x (1000 - ignoreBlock) / 1000)} can absorb; the ignored Block is kept. */
+    DamageTaken takeDamage(int amount, Permille ignoreBlock) {
+        long usableBlock = (long) statuses.stacks(StatusType.BLOCK) * (PERMILLE_SCALE - ignoreBlock.value()) / PERMILLE_SCALE;
+        int blockAbsorbed = statuses.remove(StatusType.BLOCK, (int) Math.min(amount, usableBlock));
+        boolean blockDepleted = blockAbsorbed > 0 && statuses.stacks(StatusType.BLOCK) == 0;
+        return new DamageTaken(blockAbsorbed, loseHp(amount - blockAbsorbed), blockDepleted);
+    }
+
+    int addStamina(MilliStamina amount) {
+        int added = Math.min(amount.value(), STAMINA_CAP.value() - milliStamina.value());
+        milliStamina = new MilliStamina(milliStamina.value() + added);
+        return added;
+    }
+
+    int drainStamina(MilliStamina amount) {
+        int removed = Math.min(amount.value(), milliStamina.value());
+        milliStamina = new MilliStamina(milliStamina.value() - removed);
+        return removed;
     }
 
     int takePiercingDamage(int amount) {
