@@ -156,7 +156,7 @@ Tất cả các phép tính sử dụng **số nguyên cố định (fixed-point
 | :-: | :--- | :---: | :-: | :---: | :---: | :--- |
 | 1 | **Túi Da Thường** | `2×2` | `4g` | `COMMON` | `ALL` | Mở thêm 4 ô Balo. |
 | 2 | **Túi Dài Ba Lô** | `1×3` | `4g` | `COMMON` | `ALL` | Mở thêm 3 ô dọc/ngang, tiện nhét vũ khí dài. |
-| 3 | **Túi Đai Lưng** | `1×2` | `3g` | `COMMON` | `ALL` | Mở thêm 2 ô, đầu trận tặng `+0.5 Stamina`. |
+| 3 | **Túi Đai Lưng** | `1×2` | `3g` | `COMMON` | `ALL` | Mở thêm 2 ô, `+0.5 Stamina` mỗi 5 giây. |
 | 4 | **Túi Tăng Tốc** | `1×2` | `5g` | `RARE` | `ALL` | Món bên trong tăng `+10%` tốc độ kích hoạt. |
 | 5 | **Túi Bô Độ** | `2×2` | `6g` | `RARE` | `CHAOS` | Món bên trong tăng `+10%` tốc độ; đầu trận tặng `1 Haste`. |
 | 6 | **Vali Tiền Mặt** | `2×2` | `6g` | `RARE` | `RICH` | Đầu Shop tặng `+1g` (nếu chứa ≥ 3 món); đầu trận tặng `6 Block`. |
@@ -311,6 +311,7 @@ Mọi phép tính dùng số nguyên (`int`/`long`), mọi ngẫu nhiên lấy t
 - Lần rút đầu tiên là tung xu ở Tick `0`.
 - Mỗi đòn đã qua kiểm tra Stamina luôn rút đúng **3 lần** theo thứ tự cố định `accuracy → crit → damage`, kể cả khi tỉ lệ là `0` hoặc `1000` permille và kể cả khi đòn trượt (khi trượt, 2 giá trị sau bị bỏ, `isCrit: false`, `rawDamage: 0`).
 - Thứ tự rút này thuộc hợp đồng determinism và được khóa bởi các trận golden; đổi thứ tự là đổi hợp đồng.
+- **Ánh xạ giá trị:** Một lần rút `draw` đổi sang `[0, n)` bằng phần dư không dấu `Long.remainderUnsigned(draw, n)` (ghi tắt `draw mod n`). Trúng khi `draw mod 1000 < hitPermille`; Crit khi `draw mod 1000 < critPermille`; sát thương `= min + draw mod (max - min + 1)`. Độ lệch modulo khoảng `10⁻¹⁶` và được chấp nhận.
 
 ### 6.2. Hợp đồng `BattleEvent` (Java `sealed interface` → JSON → Angular)
 - `BattleStarted(tick = 0, seed, firstSide, leftHero, rightHero, leftGrid, rightGrid)` *(`firstSide` = bên thắng tung xu, D1)*
@@ -332,7 +333,7 @@ Mọi phép tính dùng số nguyên (`int`/`long`), mọi ngẫu nhiên lấy t
 
 Schema JSON chính thức của 12 event nằm trong `docs/API_CONTRACT.yaml`.
 
-*(Trường `combatStatsSummary` tổng hợp sẵn tổng sát thương, tổng Block, tổng hồi máu của **từng món đồ** để Angular hiển thị bảng **Combat Log Breakdown** sau trận!)*
+*(Trường `combatStatsSummary` tổng hợp sẵn tổng sát thương vào HP (`damageDealt`, theo luật HP sàn ở `0`), tổng Block, tổng hồi máu của **từng món đồ** để Angular hiển thị bảng **Combat Log Breakdown** sau trận!)*
 
 ---
 
