@@ -110,7 +110,7 @@ stateDiagram-v2
 stateDiagram-v2
     [*] --> CollectPairs
     state "Collect adjacent pairs matching a recipe (primary = Nguyen Lieu 1)" as CollectPairs
-    state "Sort by primary anchor (y,x), then recipes.json index" as Sort
+    state "Sort by primary anchor (y,x), then recipes.json index, then secondary anchor (y,x)" as Sort
     state "Next pair" as Next
     state Eligible <<choice>>
     state "Craft: consume both, place result at primary anchor + rotation" as Craft
