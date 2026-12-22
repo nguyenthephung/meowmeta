@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "catalog/bags.json",
+  "description": "Bags unlock backpack cells. Modifiers for items inside a bag are effects targeting BAG_CONTENTS. Parser invariants: unique codes across items and bags; starter bags are shopEligible false.",
+  "type": "array",
+  "items": { "$ref": "#/$defs/Bag" },
+  "$defs": {
+    "Bag": {
+      "type": "object",
+      "required": ["code", "name", "rarity", "classPool", "price", "shopEligible", "sellable", "movable", "cells", "effects"],
+      "properties": {
+        "code": { "$ref": "common.schema.json#/$defs/ItemCode" },
+        "name": { "$ref": "common.schema.json#/$defs/LocalizedName" },
+        "rarity": { "$ref": "common.schema.json#/$defs/Rarity" },
+        "classPool": { "$ref": "common.schema.json#/$defs/ClassPool" },
+        "price": { "$ref": "common.schema.json#/$defs/Gold" },
+        "shopEligible": { "type": "boolean" },
+        "sellable": {
+          "description": "D3: false for STARTER_BACKPACK and class starter bags. A sellable bag sells only while empty.",
+          "type": "boolean"
+        },
+        "movable": {
+          "description": "D3: movable bags can be moved and rotated in Bag Mode while empty.",
+          "type": "boolean"
+        },
+        "cells": { "$ref": "common.schema.json#/$defs/Cells" },
+        "effects": { "$ref": "effect.schema.json#/$defs/Effects" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

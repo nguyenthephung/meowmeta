@@ -1,0 +1,486 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MeowMeta effect DSL",
+  "description": "An effect is: when `trigger` fires and every `conditions` entry holds, run `actions` in order. When `starTag` is set, the effect is granted once to each star target carrying that tag (A2), and item-relative triggers (ON_COOLDOWN, ON_HIT) refer to that target.",
+  "$defs": {
+    "Effect": {
+      "type": "object",
+      "required": ["trigger", "actions"],
+      "properties": {
+        "trigger": { "$ref": "#/$defs/Trigger" },
+        "conditions": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/Condition" }
+        },
+        "starTag": { "$ref": "common.schema.json#/$defs/Tag" },
+        "actions": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/Action" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "Effects": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/Effect" }
+    },
+    "Trigger": {
+      "type": "object",
+      "required": ["type"],
+      "oneOf": [
+        { "$ref": "#/$defs/PassiveTrigger" },
+        { "$ref": "#/$defs/BattleStartTrigger" },
+        { "$ref": "#/$defs/OnCooldownTrigger" },
+        { "$ref": "#/$defs/EveryMsTrigger" },
+        { "$ref": "#/$defs/OnHitTrigger" },
+        { "$ref": "#/$defs/OnHitTakenTrigger" },
+        { "$ref": "#/$defs/OnHpBelowTrigger" },
+        { "$ref": "#/$defs/OnBlockDepletedFirstTrigger" },
+        { "$ref": "#/$defs/OnFatigueStartTrigger" },
+        { "$ref": "#/$defs/ShopStartTrigger" },
+        { "$ref": "#/$defs/ShopEndTrigger" }
+      ]
+    },
+    "PassiveTrigger": {
+      "description": "Static modifier applied while the item is placed in the backpack.",
+      "type": "object",
+      "properties": { "type": { "const": "PASSIVE" } },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    "BattleStartTrigger": {
+      "type": "object",
+      "properties": { "type": { "const": "BATTLE_START" } },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    "OnCooldownTrigger": {
+      "description": "Fires when the item's cooldownMs completes. Parser invariant: the owning item declares cooldownMs.",
+      "type": "object",
+      "properties": { "type": { "const": "ON_COOLDOWN" } },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    "EveryMsTrigger": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "EVERY_MS" },
+        "intervalMs": { "$ref": "common.schema.json#/$defs/Millis" }
+      },
+      "required": ["type", "intervalMs"],
+      "additionalProperties": false
+    },
+    "OnHitTrigger": {
+      "description": "Fires after an attack from this item lands (not missed).",
+      "type": "object",
+      "properties": { "type": { "const": "ON_HIT" } },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    "OnHitTakenTrigger": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "ON_HIT_TAKEN" },
+        "meleeOnly": { "type": "boolean", "default": false }
+      },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    "OnHpBelowTrigger": {
+      "description": "Fires once per battle the first time own HP drops below the threshold.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "ON_HP_BELOW" },
+        "permille": { "$ref": "common.schema.json#/$defs/Chance" }
+      },
+      "required": ["type", "permille"],
+      "additionalProperties": false
+    },
+    "OnBlockDepletedFirstTrigger": {
+      "type": "object",
+      "properties": { "type": { "const": "ON_BLOCK_DEPLETED_FIRST" } },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    "OnFatigueStartTrigger": {
+      "type": "object",
+      "properties": { "type": { "const": "ON_FATIGUE_START" } },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    "ShopStartTrigger": {
+      "type": "object",
+      "properties": { "type": { "const": "SHOP_START" } },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    "ShopEndTrigger": {
+      "type": "object",
+      "properties": { "type": { "const": "SHOP_END" } },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    "Condition": {
+      "type": "object",
+      "required": ["type"],
+      "oneOf": [
+        {
+          "properties": {
+            "type": { "const": "HP_BELOW" },
+            "permille": { "$ref": "common.schema.json#/$defs/Chance" }
+          },
+          "required": ["type", "permille"],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "type": { "const": "ENEMY_HAS_STATUS" },
+            "status": { "$ref": "common.schema.json#/$defs/StatusType" },
+            "atLeast": { "$ref": "common.schema.json#/$defs/Amount" }
+          },
+          "required": ["type", "status", "atLeast"],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "type": { "const": "ENEMY_DEBUFF_COUNT_AT_LEAST" },
+            "count": { "$ref": "common.schema.json#/$defs/Amount" }
+          },
+          "required": ["type", "count"],
+          "additionalProperties": false
+        },
+        {
+          "description": "Holds on every n-th firing of the trigger (n, 2n, 3n...).",
+          "properties": {
+            "type": { "const": "EVERY_NTH_TRIGGER" },
+            "n": { "type": "integer", "minimum": 2, "maximum": 20 }
+          },
+          "required": ["type", "n"],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "type": { "const": "CHANCE" },
+            "permille": { "$ref": "common.schema.json#/$defs/Chance" }
+          },
+          "required": ["type", "permille"],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "type": { "const": "BAG_ITEM_COUNT_AT_LEAST" },
+            "count": { "$ref": "common.schema.json#/$defs/Amount" }
+          },
+          "required": ["type", "count"],
+          "additionalProperties": false
+        },
+        {
+          "properties": {
+            "type": { "const": "STAR_TARGET_COUNT_AT_LEAST" },
+            "count": { "$ref": "common.schema.json#/$defs/Amount" }
+          },
+          "required": ["type", "count"],
+          "additionalProperties": false
+        }
+      ]
+    },
+    "ModifierTarget": {
+      "description": "THIS_ITEM: the owning item. STAR_TARGETS: items matched by its star slots. BAG_CONTENTS: items inside the owning bag.",
+      "type": "string",
+      "enum": ["THIS_ITEM", "STAR_TARGETS", "BAG_CONTENTS"]
+    },
+    "Hero": {
+      "type": "string",
+      "enum": ["SELF", "ENEMY"]
+    },
+    "Action": {
+      "type": "object",
+      "required": ["type"],
+      "oneOf": [
+        { "$ref": "#/$defs/DamageAction" },
+        { "$ref": "#/$defs/GainStatusAction" },
+        { "$ref": "#/$defs/ApplyStatusAction" },
+        { "$ref": "#/$defs/HealAction" },
+        { "$ref": "#/$defs/StaminaAction" },
+        { "$ref": "#/$defs/DrainEnemyStaminaAction" },
+        { "$ref": "#/$defs/SpeedModifierAction" },
+        { "$ref": "#/$defs/CritBonusAction" },
+        { "$ref": "#/$defs/DamageBonusAction" },
+        { "$ref": "#/$defs/StarEffectAmplifyAction" },
+        { "$ref": "#/$defs/ReduceIncomingDamageAction" },
+        { "$ref": "#/$defs/IncomingCritReductionAction" },
+        { "$ref": "#/$defs/NegateIncomingStatusAction" },
+        { "$ref": "#/$defs/ReduceIncomingStatusAction" },
+        { "$ref": "#/$defs/DestroyEnemyBlockAction" },
+        { "$ref": "#/$defs/DivineShieldAction" },
+        { "$ref": "#/$defs/FreezeItemAction" },
+        { "$ref": "#/$defs/FreezeStaminaAction" },
+        { "$ref": "#/$defs/CleanseAction" },
+        { "$ref": "#/$defs/StealStatusAction" },
+        { "$ref": "#/$defs/RetriggerAction" },
+        { "$ref": "#/$defs/GoldAction" },
+        { "$ref": "#/$defs/ReviveAction" }
+      ]
+    },
+    "DamageAction": {
+      "description": "Parser invariant: min <= max. Damage is rolled with SeededRng in [min, max].",
+      "type": "object",
+      "properties": {
+        "type": { "const": "DAMAGE" },
+        "min": { "$ref": "common.schema.json#/$defs/Amount" },
+        "max": { "$ref": "common.schema.json#/$defs/Amount" },
+        "delivery": { "enum": ["MELEE", "RANGED"] },
+        "ignoreBlockPermille": { "$ref": "common.schema.json#/$defs/Chance" },
+        "cannotMiss": { "type": "boolean", "default": false }
+      },
+      "required": ["type", "min", "max", "delivery"],
+      "additionalProperties": false
+    },
+    "GainStatusAction": {
+      "description": "Adds stacks to the owning hero.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "GAIN_STATUS" },
+        "status": { "$ref": "common.schema.json#/$defs/StatusType" },
+        "stacks": { "$ref": "common.schema.json#/$defs/Amount" }
+      },
+      "required": ["type", "status", "stacks"],
+      "additionalProperties": false
+    },
+    "ApplyStatusAction": {
+      "description": "Adds stacks to the enemy hero.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "APPLY_STATUS" },
+        "status": { "$ref": "common.schema.json#/$defs/StatusType" },
+        "stacks": { "$ref": "common.schema.json#/$defs/Amount" }
+      },
+      "required": ["type", "status", "stacks"],
+      "additionalProperties": false
+    },
+    "HealAction": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "HEAL" },
+        "amount": { "$ref": "common.schema.json#/$defs/Amount" }
+      },
+      "required": ["type", "amount"],
+      "additionalProperties": false
+    },
+    "StaminaAction": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "STAMINA" },
+        "milliStamina": { "$ref": "common.schema.json#/$defs/MilliStamina" }
+      },
+      "required": ["type", "milliStamina"],
+      "additionalProperties": false
+    },
+    "DrainEnemyStaminaAction": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "DRAIN_ENEMY_STAMINA" },
+        "milliStamina": { "$ref": "common.schema.json#/$defs/MilliStamina" }
+      },
+      "required": ["type", "milliStamina"],
+      "additionalProperties": false
+    },
+    "SpeedModifierAction": {
+      "description": "Raises trigger speed of the target items. perStarMatch multiplies by the number of matched star targets (2.2 dedup rule applies). Under PASSIVE it holds while placed; under any other trigger it lasts durationMs, or accumulates for the rest of the battle when durationMs is absent.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "SPEED_MODIFIER" },
+        "target": { "$ref": "#/$defs/ModifierTarget" },
+        "permille": { "$ref": "common.schema.json#/$defs/Permille" },
+        "perStarMatch": { "type": "boolean", "default": false },
+        "durationMs": { "$ref": "common.schema.json#/$defs/Millis" }
+      },
+      "required": ["type", "target", "permille"],
+      "additionalProperties": false
+    },
+    "CritBonusAction": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "CRIT_BONUS" },
+        "target": { "$ref": "#/$defs/ModifierTarget" },
+        "permille": { "$ref": "common.schema.json#/$defs/Chance" },
+        "perStarMatch": { "type": "boolean", "default": false }
+      },
+      "required": ["type", "target", "permille"],
+      "additionalProperties": false
+    },
+    "DamageBonusAction": {
+      "description": "Flat damage bonus for attacks from the target items. Applied by a non-PASSIVE trigger it accumulates for the rest of the battle.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "DAMAGE_BONUS" },
+        "target": { "$ref": "#/$defs/ModifierTarget" },
+        "amount": { "$ref": "common.schema.json#/$defs/Amount" },
+        "perStarMatch": { "type": "boolean", "default": false }
+      },
+      "required": ["type", "target", "amount"],
+      "additionalProperties": false
+    },
+    "StarEffectAmplifyAction": {
+      "description": "Strengthens star-slot effects received by the target items (Balo Cap Sac +30%).",
+      "type": "object",
+      "properties": {
+        "type": { "const": "STAR_EFFECT_AMPLIFY" },
+        "target": { "$ref": "#/$defs/ModifierTarget" },
+        "permille": { "$ref": "common.schema.json#/$defs/Permille" }
+      },
+      "required": ["type", "target", "permille"],
+      "additionalProperties": false
+    },
+    "ReduceIncomingDamageAction": {
+      "description": "Only valid under ON_HIT_TAKEN: lowers the damage of the hit being resolved.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "REDUCE_INCOMING_DAMAGE" },
+        "amount": { "$ref": "common.schema.json#/$defs/Amount" }
+      },
+      "required": ["type", "amount"],
+      "additionalProperties": false
+    },
+    "IncomingCritReductionAction": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "INCOMING_CRIT_REDUCTION" },
+        "permille": { "$ref": "common.schema.json#/$defs/Chance" }
+      },
+      "required": ["type", "permille"],
+      "additionalProperties": false
+    },
+    "NegateIncomingStatusAction": {
+      "description": "Absorbs the first `stacks` incoming stacks of the listed statuses this battle.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "NEGATE_INCOMING_STATUS" },
+        "statuses": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "common.schema.json#/$defs/StatusType" }
+        },
+        "stacks": { "$ref": "common.schema.json#/$defs/Amount" }
+      },
+      "required": ["type", "statuses", "stacks"],
+      "additionalProperties": false
+    },
+    "ReduceIncomingStatusAction": {
+      "description": "Reduces every incoming application of the listed statuses by permille, rounded down (Emerald armor side: 200 = -20% Poison).",
+      "type": "object",
+      "properties": {
+        "type": { "const": "REDUCE_INCOMING_STATUS" },
+        "statuses": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "common.schema.json#/$defs/StatusType" }
+        },
+        "permille": { "$ref": "common.schema.json#/$defs/Chance" }
+      },
+      "required": ["type", "statuses", "permille"],
+      "additionalProperties": false
+    },
+    "DestroyEnemyBlockAction": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "DESTROY_ENEMY_BLOCK" },
+        "amount": { "$ref": "common.schema.json#/$defs/Amount" }
+      },
+      "required": ["type", "amount"],
+      "additionalProperties": false
+    },
+    "DivineShieldAction": {
+      "description": "D5: adds DivineShield charges to the owning hero. Each charge fully blocks one hit of at least minDamage.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "DIVINE_SHIELD" },
+        "charges": { "$ref": "common.schema.json#/$defs/Amount" },
+        "minDamage": { "$ref": "common.schema.json#/$defs/Amount" }
+      },
+      "required": ["type", "charges", "minDamage"],
+      "additionalProperties": false
+    },
+    "FreezeItemAction": {
+      "description": "D5: sets FrozenUntilTick on one enemy item; emits ItemFrozen.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "FREEZE_ITEM" },
+        "selector": { "enum": ["MOST_EXPENSIVE_ENEMY_ITEM", "RANDOM_ENEMY_ITEM"] },
+        "durationMs": { "$ref": "common.schema.json#/$defs/Millis" }
+      },
+      "required": ["type", "selector", "durationMs"],
+      "additionalProperties": false
+    },
+    "FreezeStaminaAction": {
+      "description": "D5: sets FrozenUntilTick on the enemy hero's stamina regen; emits StaminaFrozen.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "FREEZE_STAMINA" },
+        "durationMs": { "$ref": "common.schema.json#/$defs/Millis" }
+      },
+      "required": ["type", "durationMs"],
+      "additionalProperties": false
+    },
+    "CleanseAction": {
+      "description": "Removes `count` random stacks-groups of the given kind from `from` hero; ALL removes every one.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "CLEANSE" },
+        "from": { "$ref": "#/$defs/Hero" },
+        "kind": { "$ref": "common.schema.json#/$defs/StatusKind" },
+        "count": {
+          "oneOf": [
+            { "$ref": "common.schema.json#/$defs/Amount" },
+            { "const": "ALL" }
+          ]
+        }
+      },
+      "required": ["type", "from", "kind", "count"],
+      "additionalProperties": false
+    },
+    "StealStatusAction": {
+      "type": "object",
+      "properties": {
+        "type": { "const": "STEAL_STATUS" },
+        "kind": { "const": "BUFF" },
+        "stacks": { "$ref": "common.schema.json#/$defs/Amount" }
+      },
+      "required": ["type", "kind", "stacks"],
+      "additionalProperties": false
+    },
+    "RetriggerAction": {
+      "description": "Re-runs the ON_COOLDOWN effects of `count` random star targets without stamina cost.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "RETRIGGER" },
+        "count": { "$ref": "common.schema.json#/$defs/Amount" }
+      },
+      "required": ["type", "count"],
+      "additionalProperties": false
+    },
+    "GoldAction": {
+      "description": "Only valid under SHOP_START or SHOP_END.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "GOLD" },
+        "amount": { "$ref": "common.schema.json#/$defs/Amount" }
+      },
+      "required": ["type", "amount"],
+      "additionalProperties": false
+    },
+    "ReviveAction": {
+      "description": "Once per battle: when own HP is <= 0 at step 6, restore hpPermille of Max HP and emit HeroRevived.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "REVIVE" },
+        "hpPermille": { "$ref": "common.schema.json#/$defs/Chance" }
+      },
+      "required": ["type", "hpPermille"],
+      "additionalProperties": false
+    }
+  }
+}

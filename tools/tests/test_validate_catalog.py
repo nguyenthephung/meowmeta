@@ -1,0 +1,76 @@
+import json
+from pathlib import Path
+
+import pytest
+
+import validate_catalog
+
+FIXTURES = validate_catalog.SCHEMA_DIR / "fixtures"
+
+
+def test_schemas_conform_to_draft_2020_12() -> None:
+    assert validate_catalog.schema_findings(validate_catalog.SCHEMA_DIR) == []
+
+
+def test_valid_fixtures_pass() -> None:
+    checked, findings = validate_catalog.validate([FIXTURES / "valid"])
+    assert [path.name for path in checked] == ["bags.json", "classes.json", "items.json", "recipes.json"]
+    assert findings == []
+
+
+@pytest.mark.parametrize(
+    ("case", "location", "message_fragment"),
+    [
+        ("unknown-status", "$[0].effects[0].actions[0].status", "'FREEZE' is not one of"),
+        ("empty-cells", "$[0].cells", "should be non-empty"),
+        ("recipe-missing-result", "$[0]", "'result' is a required property"),
+    ],
+)
+def test_invalid_fixtures_fail_with_precise_location(case: str, location: str, message_fragment: str) -> None:
+    _, findings = validate_catalog.validate([FIXTURES / "invalid" / case])
+    assert len(findings) == 1
+    assert findings[0].location == location
+    assert message_fragment in findings[0].message
+
+
+def test_gem_star_targets_split_by_tag() -> None:
+    items = json.loads((FIXTURES / "valid" / "items.json").read_text(encoding="utf-8"))
+    ruby = next(item for item in items if item["code"] == "RUBY_GEM")
+    assert {(slot["dx"], slot["dy"]) for slot in ruby["starSlots"]} == {(0, -1), (1, 0), (0, 1), (-1, 0)}
+    assert {effect["starTag"] for effect in ruby["effects"]} == {"WEAPON", "ARMOR"}
+
+
+def test_bag_tag_is_rejected_on_items(tmp_path: Path) -> None:
+    items = json.loads((FIXTURES / "valid" / "items.json").read_text(encoding="utf-8"))
+    items[0]["tags"].append("BAG")
+    (tmp_path / "items.json").write_text(json.dumps(items), encoding="utf-8")
+    _, findings = validate_catalog.validate([tmp_path])
+    assert [finding.location for finding in findings] == ["$[0].tags"]
+
+
+def test_decimal_cooldown_is_rejected(tmp_path: Path) -> None:
+    items = json.loads((FIXTURES / "valid" / "items.json").read_text(encoding="utf-8"))
+    items[0]["cooldownMs"] = 2000.5
+    (tmp_path / "items.json").write_text(json.dumps(items), encoding="utf-8")
+    _, findings = validate_catalog.validate([tmp_path])
+    assert {finding.location for finding in findings} == {"$[0].cooldownMs"}
+    assert any("is not of type 'integer'" in finding.message for finding in findings)
+
+
+def test_dangling_ref_is_reported_not_raised(tmp_path: Path) -> None:
+    for schema in validate_catalog.SCHEMA_DIR.glob("*.schema.json"):
+        (tmp_path / schema.name).write_text(schema.read_text(encoding="utf-8"), encoding="utf-8")
+    effect = tmp_path / "effect.schema.json"
+    effect.write_text(
+        effect.read_text(encoding="utf-8").replace("#/$defs/GoldAction", "#/$defs/MissingAction", 1), encoding="utf-8"
+    )
+
+    checked, findings = validate_catalog.validate([FIXTURES / "valid"], schema_dir=tmp_path)
+
+    assert checked == []
+    assert [(f.file.name, f.message) for f in findings] == [("effect.schema.json", "unresolvable $ref '#/$defs/MissingAction'")]
+
+
+def test_cli_reports_zero_data_files_for_empty_catalog(capsys: pytest.CaptureFixture[str]) -> None:
+    assert validate_catalog.main([str(validate_catalog.CATALOG_DIR)]) == 0
+    assert "0 data file(s) valid" in capsys.readouterr().out

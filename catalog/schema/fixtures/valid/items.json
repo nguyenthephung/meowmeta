@@ -1,0 +1,109 @@
+[
+  {
+    "code": "POP_CAT",
+    "name": { "vi": "Pop Cat", "en": "Pop Cat" },
+    "tags": ["CAT", "WEAPON"],
+    "rarity": "COMMON",
+    "classPool": "CHAOS",
+    "price": 4,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 0, "dy": 1 }],
+    "starSlots": [
+      { "dx": -1, "dy": 0, "accepts": ["FOOD"] },
+      { "dx": 1, "dy": 0, "accepts": ["FOOD"] },
+      { "dx": -1, "dy": 1, "accepts": ["FOOD"] },
+      { "dx": 1, "dy": 1, "accepts": ["FOOD"] }
+    ],
+    "cooldownMs": 2000,
+    "staminaCostMilli": 800,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [{ "type": "DAMAGE", "min": 3, "max": 5, "delivery": "RANGED" }]
+      },
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "SPEED_MODIFIER", "target": "THIS_ITEM", "permille": 100, "perStarMatch": true }]
+      }
+    ]
+  },
+  {
+    "code": "RUBY_GEM",
+    "name": { "vi": "Đá Ruby Cháy", "en": "Burning Ruby" },
+    "tags": ["GEM"],
+    "rarity": "RARE",
+    "classPool": "ALL",
+    "price": 5,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "starSlots": [
+      { "dx": 0, "dy": -1, "accepts": ["WEAPON", "ARMOR"] },
+      { "dx": 1, "dy": 0, "accepts": ["WEAPON", "ARMOR"] },
+      { "dx": 0, "dy": 1, "accepts": ["WEAPON", "ARMOR"] },
+      { "dx": -1, "dy": 0, "accepts": ["WEAPON", "ARMOR"] }
+    ],
+    "effects": [
+      {
+        "starTag": "WEAPON",
+        "trigger": { "type": "ON_HIT" },
+        "actions": [{ "type": "APPLY_STATUS", "status": "BURN", "stacks": 1 }]
+      },
+      {
+        "starTag": "ARMOR",
+        "trigger": { "type": "EVERY_MS", "intervalMs": 4000 },
+        "actions": [{ "type": "HEAL", "amount": 3 }]
+      }
+    ]
+  },
+  {
+    "code": "EMERALD_GEM",
+    "name": { "vi": "Đá Emerald Độc", "en": "Venom Emerald" },
+    "tags": ["GEM"],
+    "rarity": "RARE",
+    "classPool": "ALL",
+    "price": 5,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "starSlots": [
+      { "dx": 0, "dy": -1, "accepts": ["WEAPON", "ARMOR"] },
+      { "dx": 1, "dy": 0, "accepts": ["WEAPON", "ARMOR"] },
+      { "dx": 0, "dy": 1, "accepts": ["WEAPON", "ARMOR"] },
+      { "dx": -1, "dy": 0, "accepts": ["WEAPON", "ARMOR"] }
+    ],
+    "effects": [
+      {
+        "starTag": "WEAPON",
+        "trigger": { "type": "ON_HIT" },
+        "actions": [{ "type": "APPLY_STATUS", "status": "POISON", "stacks": 1 }]
+      },
+      {
+        "starTag": "ARMOR",
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "REDUCE_INCOMING_STATUS", "statuses": ["POISON"], "permille": 200 }]
+      }
+    ]
+  },
+  {
+    "code": "HONEYCOMB_SANDAL",
+    "name": { "vi": "Dép Tổ Ong", "en": "Honeycomb Sandal" },
+    "tags": ["WEAPON"],
+    "rarity": "COMMON",
+    "classPool": "ALL",
+    "price": 4,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 0, "dy": 1 }],
+    "cooldownMs": 1900,
+    "staminaCostMilli": 900,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [{ "type": "DAMAGE", "min": 4, "max": 6, "delivery": "MELEE" }]
+      },
+      {
+        "trigger": { "type": "ON_HIT" },
+        "conditions": [{ "type": "CHANCE", "permille": 200 }],
+        "actions": [{ "type": "APPLY_STATUS", "status": "BLIND", "stacks": 1 }]
+      }
+    ]
+  }
+]

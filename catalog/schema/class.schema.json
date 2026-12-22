@@ -1,0 +1,25 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "catalog/classes.json",
+  "description": "Parser invariants: one entry per ClassCode; starterBag references a bag with sellable false; starterItems reference existing items.",
+  "type": "array",
+  "items": { "$ref": "#/$defs/HeroClass" },
+  "$defs": {
+    "HeroClass": {
+      "type": "object",
+      "required": ["code", "name", "starterBag", "starterItems"],
+      "properties": {
+        "code": { "$ref": "common.schema.json#/$defs/ClassCode" },
+        "name": { "$ref": "common.schema.json#/$defs/LocalizedName" },
+        "starterBag": { "$ref": "common.schema.json#/$defs/ItemCode" },
+        "starterItems": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 3,
+          "items": { "$ref": "common.schema.json#/$defs/ItemCode" }
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

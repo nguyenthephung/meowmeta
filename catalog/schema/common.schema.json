@@ -1,0 +1,135 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "MeowMeta shared catalog definitions",
+  "description": "Single source of truth for enums and fixed-point units. docs/API_CONTRACT.yaml references these $defs.",
+  "$defs": {
+    "ItemCode": {
+      "description": "Stable identifier of an item, bag, or relic. UPPER_SNAKE_CASE.",
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]*$",
+      "maxLength": 48
+    },
+    "RecipeCode": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]*$",
+      "maxLength": 48
+    },
+    "SubclassCode": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]*$",
+      "maxLength": 48
+    },
+    "Rarity": {
+      "type": "string",
+      "enum": ["COMMON", "RARE", "EPIC", "LEGENDARY", "GODLY", "UNIQUE"]
+    },
+    "Tag": {
+      "description": "A1: damage-dealing cats carry both CAT and WEAPON. Star slots match by tag.",
+      "type": "string",
+      "enum": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY", "BAG"]
+    },
+    "StatusType": {
+      "description": "D5: exactly 11 stackable statuses. DivineShield, item freeze, stamina freeze, energy and revive flags are not statuses.",
+      "type": "string",
+      "enum": ["BLOCK", "HASTE", "EMPOWER", "REGEN", "LUCK", "VAMPIRISM", "THORNS", "POISON", "BURN", "BLIND", "COLD"]
+    },
+    "StatusKind": {
+      "type": "string",
+      "enum": ["BUFF", "DEBUFF"]
+    },
+    "ClassCode": {
+      "type": "string",
+      "enum": ["CHAOS", "RICH", "EMO", "TECH"]
+    },
+    "ClassPool": {
+      "description": "ALL means the item appears in every class's shop pool.",
+      "type": "string",
+      "enum": ["ALL", "CHAOS", "RICH", "EMO", "TECH"]
+    },
+    "LocalizedName": {
+      "type": "object",
+      "required": ["vi"],
+      "properties": {
+        "vi": { "type": "string", "minLength": 1 },
+        "en": { "type": "string", "minLength": 1 }
+      },
+      "additionalProperties": false
+    },
+    "Gold": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 999
+    },
+    "Millis": {
+      "description": "Duration in milliseconds. Multiples of the 100 ms tick.",
+      "type": "integer",
+      "minimum": 100,
+      "maximum": 60000,
+      "multipleOf": 100
+    },
+    "MilliStamina": {
+      "description": "Stamina in thousandths; hero cap is 5000.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 5000
+    },
+    "Permille": {
+      "description": "Fraction in thousandths: 100 = +10%, 1000 = 100%.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 10000
+    },
+    "Chance": {
+      "description": "Probability in thousandths, rolled with SeededRng.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 1000
+    },
+    "Amount": {
+      "description": "Flat whole-number quantity (damage, HP, stacks, charges).",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 999
+    },
+    "Cell": {
+      "description": "Item cell offset in a normalized polyomino (D3): min dx = min dy = 0 across the list.",
+      "type": "object",
+      "required": ["dx", "dy"],
+      "properties": {
+        "dx": { "type": "integer", "minimum": 0, "maximum": 8 },
+        "dy": { "type": "integer", "minimum": 0, "maximum": 6 }
+      },
+      "additionalProperties": false
+    },
+    "Cells": {
+      "description": "Normalized polyomino (D3). Parser invariants: no duplicate cells, min dx = min dy = 0, 4-connected.",
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 63,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/Cell" }
+    },
+    "StarSlot": {
+      "description": "Star cell relative to the item's normalized origin; may be negative. Parser invariant: never overlaps the item's own cells. Off-grid or locked-cell stars are ignored at runtime (D3).",
+      "type": "object",
+      "required": ["dx", "dy", "accepts"],
+      "properties": {
+        "dx": { "type": "integer", "minimum": -9, "maximum": 9 },
+        "dy": { "type": "integer", "minimum": -7, "maximum": 7 },
+        "accepts": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/Tag" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "StarSlots": {
+      "type": "array",
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/StarSlot" }
+    }
+  }
+}

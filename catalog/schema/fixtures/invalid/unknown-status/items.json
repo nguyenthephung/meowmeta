@@ -1,0 +1,19 @@
+[
+  {
+    "code": "BAD_CHILI",
+    "name": { "vi": "Ớt Lỗi" },
+    "tags": ["FOOD"],
+    "rarity": "COMMON",
+    "classPool": "CHAOS",
+    "price": 4,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "cooldownMs": 3000,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [{ "type": "APPLY_STATUS", "status": "FREEZE", "stacks": 2 }]
+      }
+    ]
+  }
+]

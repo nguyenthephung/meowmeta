@@ -1,0 +1,39 @@
+[
+  {
+    "code": "STARTER_BACKPACK",
+    "name": { "vi": "Balo Khởi Đầu", "en": "Starter Backpack" },
+    "rarity": "COMMON",
+    "classPool": "ALL",
+    "price": 0,
+    "shopEligible": false,
+    "sellable": false,
+    "movable": true,
+    "cells": [
+      { "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 2, "dy": 0 }, { "dx": 3, "dy": 0 },
+      { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }, { "dx": 2, "dy": 1 }, { "dx": 3, "dy": 1 },
+      { "dx": 0, "dy": 2 }, { "dx": 1, "dy": 2 }, { "dx": 2, "dy": 2 }, { "dx": 3, "dy": 2 }
+    ],
+    "effects": []
+  },
+  {
+    "code": "CHAOS_POTTY_BAG",
+    "name": { "vi": "Túi Bô Độ", "en": "Modded Exhaust Bag" },
+    "rarity": "RARE",
+    "classPool": "CHAOS",
+    "price": 6,
+    "shopEligible": true,
+    "sellable": false,
+    "movable": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "effects": [
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "SPEED_MODIFIER", "target": "BAG_CONTENTS", "permille": 100 }]
+      },
+      {
+        "trigger": { "type": "BATTLE_START" },
+        "actions": [{ "type": "GAIN_STATUS", "status": "HASTE", "stacks": 1 }]
+      }
+    ]
+  }
+]

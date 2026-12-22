@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "catalog/items.json",
+  "description": "Every non-bag item: cats, weapons, food, armor, gems, accessories, crafted results, and subclass relics. Parser invariants: unique codes; star slots never overlap own cells; ON_COOLDOWN effects require cooldownMs; GEM items declare the 4 orthogonal star slots (A2).",
+  "type": "array",
+  "items": { "$ref": "#/$defs/Item" },
+  "$defs": {
+    "Item": {
+      "type": "object",
+      "required": ["code", "name", "tags", "rarity", "classPool", "price", "shopEligible", "cells", "effects"],
+      "properties": {
+        "code": { "$ref": "common.schema.json#/$defs/ItemCode" },
+        "name": { "$ref": "common.schema.json#/$defs/LocalizedName" },
+        "tags": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "common.schema.json#/$defs/Tag" },
+          "not": { "contains": { "const": "BAG" } }
+        },
+        "rarity": { "$ref": "common.schema.json#/$defs/Rarity" },
+        "classPool": { "$ref": "common.schema.json#/$defs/ClassPool" },
+        "price": { "$ref": "common.schema.json#/$defs/Gold" },
+        "shopEligible": {
+          "description": "false for crafted results and relics, which never roll in the shop.",
+          "type": "boolean"
+        },
+        "sellRefundPermille": {
+          "description": "Share of price refunded on sale, rounded down. Default 500 (50%).",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 1000,
+          "default": 500
+        },
+        "cells": { "$ref": "common.schema.json#/$defs/Cells" },
+        "starSlots": { "$ref": "common.schema.json#/$defs/StarSlots" },
+        "cooldownMs": { "$ref": "common.schema.json#/$defs/Millis" },
+        "staminaCostMilli": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 5000,
+          "default": 0
+        },
+        "critBonusPermille": { "$ref": "common.schema.json#/$defs/Chance" },
+        "effects": { "$ref": "effect.schema.json#/$defs/Effects" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

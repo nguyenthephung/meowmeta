@@ -1,0 +1,8 @@
+[
+  {
+    "code": "CHAOS",
+    "name": { "vi": "Tổ Lái", "en": "Chaos" },
+    "starterBag": "CHAOS_POTTY_BAG",
+    "starterItems": ["POP_CAT", "HONEYCOMB_SANDAL"]
+  }
+]

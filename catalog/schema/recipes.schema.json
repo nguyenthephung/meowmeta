@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "catalog/recipes.json",
+  "description": "Ordered array; index order is the D2 tie-break after the primary ingredient's (y, x). Each recipe consumes exactly primary + secondary and yields exactly result. Parser invariants: unique codes; primary, secondary and result reference existing items; primary differs from secondary.",
+  "type": "array",
+  "items": { "$ref": "#/$defs/Recipe" },
+  "$defs": {
+    "Recipe": {
+      "type": "object",
+      "required": ["code", "primary", "secondary", "result"],
+      "properties": {
+        "code": { "$ref": "common.schema.json#/$defs/RecipeCode" },
+        "primary": {
+          "description": "Ingredient 1 (GDD: Nguyên Liệu 1). The result inherits its anchor and rotation.",
+          "$ref": "common.schema.json#/$defs/ItemCode"
+        },
+        "secondary": { "$ref": "common.schema.json#/$defs/ItemCode" },
+        "result": { "$ref": "common.schema.json#/$defs/ItemCode" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

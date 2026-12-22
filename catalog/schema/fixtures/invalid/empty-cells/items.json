@@ -1,0 +1,13 @@
+[
+  {
+    "code": "GHOST_ITEM",
+    "name": { "vi": "Món Rỗng" },
+    "tags": ["ACCESSORY"],
+    "rarity": "COMMON",
+    "classPool": "ALL",
+    "price": 1,
+    "shopEligible": true,
+    "cells": [],
+    "effects": []
+  }
+]
