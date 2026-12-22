@@ -1,0 +1,25 @@
+# MeowMeta Roadmap & Scope Boundaries
+
+Rule: Chỉ code trong phạm vi Phase đang Active. Mọi tính năng thuộc Phase sau là OUT OF SCOPE.
+
+## [ACTIVE] Phase 1: Foundation & Guardrails
+- Output: `AGENTS.md` (<80 dòng), `.kiro/` & `.agents/` (rules, 4 subagents, hooks cuối Phase 1), `docs/STATECHART.md`, `docs/FEATURE_MAP.md`, `docs/API_CONTRACT.yaml`, `catalog/` JSON schema, Docker Compose (Postgres, Redis), skeleton `backend/battle-engine` + `backend/game-server` + `frontend`, ArchUnit, ESLint instructive rules, `tools/pixelize.py`.
+- Out of scope: Combat simulation, Shop API, UI gameplay, nội dung 80 món.
+
+## [ ] Phase 2: Pure Java Data-Driven Tick Engine
+- Output: Grid `7×9` Polyomino, Rotate `90°` + normalize, Star `★` Solver, Recipe Crafter, Fixed-point Tick `100ms` (`MAX_TICKS = 600`), 11 Statuses, Stamina, Fatigue, `SeededRng`, `BattleEvent[]` + `CombatStatsSummary`. Nạp bộ MVP trong `catalog/`: 20 món lõi + 6 công thức + 4 Class. Pass 60+ JUnit 5 tests & 6 `jqwik` properties.
+- Out of scope: Spring Boot controllers, DB, Angular UI, Subclasses Round 8, 60 món mở rộng.
+
+## [ ] Phase 3: Shop Backend & 2D Backpack UI
+- Output: Shop & Grid API (mua/bán/roll/reserve/đặt/xoay/Storage Box/auto-craft sau trận) + Redisson Lock & Idempotency + Ghost Matchmaking (kèm Bot Fallback) + Testcontainers. Frontend: Pure TS Grid Geometry (tested), Angular 21 Balo `7×9` Drag-Drop-Rotate, ô Sao `★` sáng live, tia nối Recipe (Xanh/Vàng + Lock), Stamina/DPS meter, gen DTO từ OpenAPI.
+- Out of scope: Battle Replay animation, SFX, Kafka.
+
+## [ ] Phase 4: Tick Replay Player & MVP v0.1
+- Output: Angular Tick Replay Player (vòng Cooldown, hitstop `60ms`, Crit flash, `1x/2x/4x`, Skip, Post-Battle Combat Log Breakdown), nạp 20 sprite pixel qua `pixelize.py`, Playwright E2E chơi trọn 1 Run, dọn `/unslop` & `/no-comments`.
+- Exit gate: Tag `v0.1-playable`.
+
+## [ ] Phase 5: Full 80 Items, 12 Subclasses & Game Feel
+- Output: Mở rộng trọn bộ 80 món + 26 công thức + 12 Subclass Relic (Round 8) + Survival Mode (Round 11–18), nạp đủ 80 sprite pixel, Web Audio API SFX, hiệu ứng hạt & Share Replay Link.
+
+## [ ] Phase 6: Meta Analytics & Deploy
+- Output: Kafka event pipeline, Prometheus + Grafana Meta Winrate Dashboard (Class, Subclass, Crafted Item), multi-stage Docker deploy.

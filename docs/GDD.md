@@ -1,0 +1,402 @@
+# MeowMeta — Game Design Document (GDD) & Technical Master Plan
+### *Backpack Battles 2D Edition — Full Game Specification*
+
+> **Phiên bản:** Full Game v1.0 (Thiết kế hoàn chỉnh ngay từ đầu)  
+> **Thể loại:** Async PvP 2D Inventory-Management Meme-Cat Auto-Battler (Web Browser)  
+> **Cảm hứng cốt lõi:** *Backpack Battles* (Balo lưới 2D, xoay đồ, ô Sao kích hoạt `★`, ghép công thức chế tạo, chiến đấu Real-time Tick + Buff/Debuff & Fatigue) kết hợp vũ trụ **Mèo Meme & Văn hóa Việt Nam**.  
+> **Tech Stack:** Pure Java 21 (`battle-engine`) · Spring Boot 4 (`game-server`) · PostgreSQL + Flyway · Redis + Redisson · Kafka + Prometheus/Grafana · Angular 21 (Standalone, Signals, OnPush, Tailwind CSS)
+
+---
+
+## Phần 1: Tổng quan & Vòng lặp cốt lõi (Core Loop)
+
+### 1.1. Điều kiện Thắng / Thua & Chế độ Chơi
+- **Lượt chơi chuẩn (Standard Run):** Bắt đầu với **5 Tim (Hearts)** và **0 Cúp (Trophies)**.
+  - **Thắng 1 trận:** `+1 Cúp` | **Thua 1 trận:** `-1 Tim` | **Hòa:** giữ nguyên.
+  - Đạt **10 Cúp** → **Victory** (lưu Balo vào **Hall of Fame**).
+  - Sau khi đạt 10 Cúp, người chơi được chọn **Dừng ăn mừng** hoặc tiếp tục **Survival Mode (Round 11 → 18)** để săn điểm Rank cao và hoàn thiện các công thức Thần Thoại.
+  - Mất hết **5 Tim** → **Game Over**.
+  - **Kết thúc Survival (N2):** Survival kết thúc khi xong Round 18 hoặc khi mất hết Tim. Cả hai trường hợp giữ nguyên trạng thái **Victory** đã đạt ở 10 Cúp (không chuyển thành Game Over).
+- **Chỉ số Hero theo Round:**
+  - **Max HP Hero:** `25 + (Round - 1) × 5` (Round 1 = `25 HP`, Round 10 = `70 HP`, Round 18 = `110 HP`).
+  - **Thể lực (Stamina):** Tối đa `5.0`, tốc độ hồi cơ bản `1.0 / giây` (tăng thêm bởi `HASTE`, Nước uống và Phụ kiện). Nếu Vũ khí/Mèo hết Stamina khi hồi chiêu xong → đòn đánh bị **Hụt Stamina (Out of Stamina)** và mất `0.5s` hồi lại trước khi thử lại.
+
+### 1.2. Cấu trúc 1 Round (2 Pha)
+1. **Shop Phase (Mua sắm, Xếp Balo 2D & Ghép Công Thức):**
+   - Nhận Vàng đầu Round: `10 + min(Round, 6)` Vàng (`11g` ở Round 1 → tối đa `16g` từ Round 6+, **Vàng dư được cộng dồn** sang Round sau giống Backpack Battles, kích thích chiến thuật tích tiền của hệ Tư Bản!).
+   - Shop có **5 ô hiển thị** (kèm tỉ lệ xuất hiện **Giảm giá 50% — On Sale** ở 10% mỗi ô).
+   - Thao tác: Mua đồ kéo thẳng vào **Balo 2D** hoặc **Storage Box (Hộp chứa tạm)**, Xoay 90° (`R` / chuột phải), Roll Shop (`2g`), Khóa ô (**Reserve**, `0g`), Bán đồ (hoàn **50% giá gốc**, làm tròn xuống; Túi mở rộng cũng bán được nếu đang trống).
+   - **Chọn Subclass (Round 8):** Đầu Round 8, Shop tặng miễn phí lựa chọn **1 trong 3 Thánh Vật Chuyển Chức (Subclass Relic)** độc quyền theo Class của bạn.
+2. **Battle Phase (Chiến đấu Real-Time Deterministic Tick):**
+   - Bấm **FIGHT!** → Server lưu **Ghost Snapshot** của Balo hiện tại, ghép với 1 Ghost người chơi khác cùng Round (hoặc **Bot Ghost Fallback** theo Round khi cold-start).
+   - Chạy mô phỏng trên `battle-engine` (Pure Java 21, `100ms/tick`, tối đa `600 ticks = 60s`), trả về `BattleEvent[]` và `CombatStatsSummary` để Angular diễn hoạt mượt mà ở tốc độ `1x / 2x / 4x` hoặc **Skip**.
+   - Sau trận: Toàn bộ các cặp đồ đang kích hoạt **tia nối Vàng kim** sẽ tự động **Dung hợp (Craft)** thành món mới trong Balo (nếu thiếu ô tự đẩy ra Storage Box).
+
+---
+
+## Phần 2: Cơ chế Balo Lưới 2D, Ô Sao (`★`) & Ghép Công Thức
+
+### 2.1. Lưới Balo 2D & Quy tắc Đặt Đồ
+- **Kích thước tối đa:** Lưới **`7 hàng × 9 cột`** (63 ô).
+- **Hệ tọa độ (D3):** Ô lưới là `(x, y)` với `x ∈ 0..8` (cột, trái → phải) và `y ∈ 0..6` (hàng, trên → dưới). Một ô chỉ **mở** khi có Túi phủ lên.
+- **Khởi đầu trận (D3):** Mở khóa sẵn **1 Balo Khởi Đầu `STARTER_BACKPACK` (`4×3` = 4 cột × 3 hàng = 12 ô)** đặt tại `(x=2, y=2)` + **1 Túi Class độc quyền (`2×2` = 4 ô)** đặt tại `(x=6, y=2)`. Cả hai có `sellable: false` (không bán được) và `movable: true` (di chuyển/xoay được trong **Bag Mode** khi túi đang trống đồ). Người chơi mua thêm **Túi Mở Rộng (Bags)** để lắp ghép mở rộng dần lên tối đa 63 ô.
+- **Quy ước Shape (D3):** Shape ghi theo `W×H` (**cột × hàng**, khớp `tools/pixelize.py`: `1×2 → 32×64`), nên `1×2` là món dựng đứng và `2×1` là món nằm ngang. Mỗi món/túi khai báo hình khối là một **polyomino tổng quát**: danh sách ô `(dx, dy)` đã chuẩn hóa (min `dx` = min `dy` = `0`). Không có enum hình khối cố định; thêm hình mới (L, T, ...) chỉ cần sửa `catalog/`, không sửa engine.
+- **Quy tắc đặt đồ:** Mọi ô của món phải nằm trên ô **mở**, không đè ô của món khác, không vượt lưới `7 hàng × 9 cột`. *(Tên gọi "lưới 7×9" là hàng × cột; riêng shape món/túi ghi theo `W×H`.)*
+- **Xoay 90° (D3):** Hỗ trợ 4 góc xoay (`0°, 90°, 180°, 270°`) theo chiều kim đồng hồ. Mỗi bước xoay áp `(dx, dy) → (-dy, dx)` lên từng ô đồ **và** từng ô Sao, sau đó dịch toàn bộ để min `dx` = min `dy` = `0` (chuẩn hóa). Xoay 4 lần luôn trả về hình ban đầu. **Anchor** của món là ô có `(y, x)` nhỏ nhất sau chuẩn hóa.
+- **Khu vực cất tạm (Storage Box):** Chứa tối đa 12 món ngoài Balo. Đồ nằm trong Storage Box **không tham chiến, không tạo vàng, không ghép công thức**, nhưng không bị mất khi qua Round.
+
+### 2.2. Hệ thống Ô Sao Liên Kết (`★` Star Adjacency)
+- Nhiều Mèo, Đồ ăn và Phụ kiện có các **ô Sao (`★`)** ở các tọa độ xung quanh chúng (tối đa 4–8 sao).
+- Khi đặt **đúng loại mục tiêu** (ví dụ: *Đồ ăn*, *Vũ khí*, *Mèo*, hoặc *Bất kỳ*) chạm vào ô Sao → ô Sao phát sáng **Vàng kim** và kích hoạt hiệu ứng cộng dồn (ví dụ: *"Mỗi Đồ ăn ở ô `★` tăng `+10%` tốc độ kích hoạt"*).
+- **Quy tắc chống đếm trùng:** Một món đồ lớn (`2×2`) chạm vào 2 ô Sao của cùng 1 món chỉ tính là **1 liên kết** (tránh exploit).
+- **Khớp theo Tag (A1):** Mỗi món mang một tập tag `CAT`, `WEAPON`, `FOOD`, `ARMOR`, `GEM`, `ACCESSORY`, `BAG`. Mỗi ô Sao khai báo tập tag chấp nhận (`accepts`); một món ở ô Sao khớp khi có ít nhất 1 tag trong `accepts`. Mèo gây sát thương mang cả `CAT` và `WEAPON`, nên mục tiêu "Vũ khí/Mèo" khớp với mọi món có `WEAPON` hoặc `CAT`.
+- **Ô Sao ngoài lưới (D3):** Ô Sao xoay cùng món. Ô Sao rơi ra ngoài lưới `7 hàng × 9 cột` hoặc rơi vào ô **khóa** bị bỏ qua (không sáng, không tính liên kết).
+- **Đá Quý (A2):** Mỗi Đá Quý (`GEM`) khai báo sẵn 4 ô Sao trực giao (trên/dưới/trái/phải) trong catalog và đi qua đúng cơ chế ô Sao chung (không có nhánh logic riêng). Hiệu ứng tính **1 lần cho mỗi cặp (món đích, loại tag)**: món đích có cả `WEAPON` và `ARMOR` nhận cả hiệu ứng Tấn công lẫn Phòng thủ, mỗi loại đúng 1 lần, dù chạm bao nhiêu cạnh.
+
+### 2.3. Hệ thống Ghép Công Thức (Recipe Crafting)
+- Đặt **2 món nguyên liệu** cạnh nhau (chạm ít nhất 1 cạnh ngang/dọc) trong Balo → hệ thống vẽ **tia nối**:
+  - **Tia Vàng kim:** Cặp **sẽ được dung hợp** ngay sau Battle Phase theo quy tắc giải xung đột bên dưới.
+  - **Tia Xanh dương:** Cặp kề cạnh hợp lệ theo công thức nhưng **không** được dung hợp: thua xung đột, đang bị **Lock**, hoặc không còn chỗ đặt món đích (Balo không vừa và Storage Box đã đầy 12 món).
+- Người chơi có thể bấm vào tia nối để **Khóa (Lock)** nếu muốn tạm giữ 2 món gốc.
+- **Giải xung đột tất định (D2):**
+  1. Liệt kê mọi cặp kề cạnh khớp công thức. "Món chính" là **Nguyên Liệu 1**, "món phụ" là **Nguyên Liệu 2**.
+  2. Sắp các cặp theo `(y, x)` của anchor món chính, rồi theo thứ tự công thức trong mảng `catalog/recipes.json`.
+  3. Duyệt lần lượt (greedy): cặp có món chưa bị tiêu thụ, không bị Lock và có chỗ đặt món đích thì được dung hợp; mỗi món chỉ bị tiêu thụ tối đa **1 lần**.
+  4. Chỉ ghép **1 lượt**: món vừa tạo ra không tham gia ghép tiếp trong cùng lượt (không ghép dây chuyền).
+- **Đặt món đích (D2):** Món đích đặt tại **anchor và góc xoay của món chính** (dù món đích lớn hơn, ví dụ `1×1 → 2×1`). Nếu không vừa trong Balo thì đặt vào Storage Box; nếu Storage Box đã đầy thì cặp đó không dung hợp và tia chuyển Xanh.
+
+### 2.4. Hệ thống 6 Độ Hiếm (Rarity) & Tỉ lệ Roll Shop theo Round
+
+| Round | `COMMON` | `RARE` | `EPIC` | `LEGENDARY` | `GODLY` |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| **1 – 2** | 80% | 20% | 0% | 0% | 0% |
+| **3 – 4** | 55% | 35% | 10% | 0% | 0% |
+| **5 – 7** | 35% | 35% | 22% | 8% | 0% |
+| **8 – 11** | 20% | 30% | 28% | 17% | 5% |
+| **12 – 18** | 10% | 22% | 30% | 25% | 13% |
+
+*(Độ hiếm thứ 6: **`UNIQUE`** — chỉ nhận từ Subclass Relic ở Round 8 hoặc một số Công thức Thần Thoại).*
+
+---
+
+## Phần 3: 4 Đại Sư Mèo (Classes) & 12 Chuyển Chức (Subclasses)
+
+Mỗi Run bắt đầu bằng việc chọn **1 trong 4 Class**. Class quyết định **Túi khởi đầu**, **2–3 món khởi đầu**, và **Pool đồ độc quyền** xuất hiện trong Shop. Đến **Round 8**, chọn **1 trong 3 Subclass Relic (`1×1`, `UNIQUE`, `0g`)** để định hình lối chơi late-game.
+
+### 3.1. Tổ Lái (`CHAOS`) — *Tốc đánh, Bạo kích, Cháy (Burn) & Nổ sát thương*
+- **Túi khởi đầu:** **Túi Bô Độ (`2×2`)** — Món đặt bên trong tăng `+10%` tốc độ kích hoạt.
+- **Đồ khởi đầu:** `Pop Cat` (`1×2`) + `Dép Tổ Ong` (`1×2`).
+- **3 Subclasses (Round 8):**
+  1. **Vua Bão Đêm (Drift King):** Mỗi `3.0s` nhận `2 Haste`; mỗi món ở ô `★` tăng `+15%` tốc độ kích hoạt và gây `2` sát thương khi kích hoạt.
+  2. **Pháo Thủ Đường Phố (Pyro Cat):** Mọi đòn Crit áp thêm `2 Burn`; mỗi `5 Burn` trên địch tăng `+10%` sát thương cho toàn bộ Vũ khí/Mèo.
+  3. **Xăng Pha Nhớt (Nitro Chaos):** Giảm `25%` tiêu hao Stamina cho Vũ khí ở ô `★`; mỗi `4.0s` kích hoạt quá tải `+40%` tốc độ trong `3s` cho 1 món ngẫu nhiên.
+
+### 3.2. Tư Bản (`RICH`) — *Khiên (Block), Vàng, May mắn (Luck) & Phản đòn (Thorns)*
+- **Túi khởi đầu:** **Vali Tiền Mặt (`2×2`)** — Đầu mỗi Shop Phase tặng `+1 Vàng` nếu chứa từ 3 món trở lên; đầu trận tặng `6 Block`.
+- **Đồ khởi đầu:** `Beluga` (`1×1`) + `Mũ Bảo Hiểm` (`2×2`).
+- **3 Subclasses (Round 8):**
+  1. **Cá Mập Phố Wall (Shark Tycoon):** Đầu trận nhận `Block = 1.5 × Vàng đang giữ` (tối đa `45 Block`); mỗi `4.0s` nhận `2 Luck`.
+  2. **Ông Trùm Bảo Kê (Godfather):** Mỗi khi nhận đủ `10 Block`, tự nhận `2 Thorns` và bắn `4` sát thương vào địch.
+  3. **Tỉ Phú Kim Cương (Gem Mogul):** Các Đá Quý & Phụ kiện ở ô `★` tăng `+100%` hiệu lực; đầu trận đánh cắp `30% Block` của địch về mình.
+
+### 3.3. Trầm Cảm (`EMO`) — *Độc (Poison), Hồi máu (Regen), Hút máu (Vampirism), Mù (Blind) & Fatigue*
+- **Túi khởi đầu:** **Túi Đựng Nước Mắt (`2×2`)** — Mỗi `4.0s` áp `1 Poison` lên địch và hồi `2 HP` cho bản thân.
+- **Đồ khởi đầu:** `Banana Cat` (`1×2`) + `Khẩu Trang Y Tế` (`1×1`).
+- **3 Subclasses (Round 8):**
+  1. **Chúa Tể Ưu Tư (Abyssal Cry):** Độc (`Poison`) trên địch gây sát thương nhanh hơn `25%` (`1.5s/lần` thay vì `2.0s`); khi địch đạt `15+ Poison`, tự động áp `3 Blind`.
+  2. **Ma Cà Rồng Khuya (Night Owl):** Đầu trận nhận `4 Vampirism`; mỗi `3 Vampirism` bạn đang có tăng `+1` sát thương cho mọi đòn đánh Vũ khí/Mèo.
+  3. **Bất Tử Trầm Luân (Fatigue Monarch):** Khi vào giai đoạn **Fatigue (`18.0s`)**, bạn chịu ít hơn `50%` sát thương Fatigue, đồng thời nhận ngay `6 Regen` và `18 Block`.
+
+### 3.4. Chế Đạo (`TECH`) — *Cường hóa (Empower), Lạnh (Cold), Combo Ô Sao (`★`) & Đồ Ăn/Thức Uống*
+- **Túi khởi đầu:** **Balo Cáp Sạc (`2×2`)** — Đầu trận nhận `2 Empower`; các món trong túi nhận hiệu ứng từ ô `★` mạnh hơn `+30%`.
+- **Đồ khởi đầu:** `Huh Cat` (`1×1`) + `Cá Khô` (`1×1`) + `Chổi Lông Gà` (`1×2`).
+- **3 Subclasses (Round 8):**
+  1. **Kiến Trúc Sư Quá Xung (Overclocker):** Toàn bộ Đồ ăn & Mèo kích hoạt nhanh hơn `+20%`; mỗi lần bất kỳ món nào kích hoạt, nạp `1` năng lượng — đủ `10` năng lượng bắn tia Laser `12` sát thương.
+  2. **Hacker Mũ Mèo (Zero-Day Cat):** Đầu trận khóa (đóng băng Cooldown `3.5s`) món đắt tiền nhất của địch; mỗi `4.5s` đánh cắp `2` stack Buff ngẫu nhiên từ địch.
+  3. **Kỹ Sư Cơ Khí (Mecha Forger):** Toàn bộ đồ chế tạo từ **Công thức (Crafted Items)** tăng `+35%` sát thương và `+35%` Block; đầu trận tạo `20 Block`.
+
+---
+
+## Phần 4: Hệ thống 11 Trạng thái (Buffs, Debuffs & Block)
+
+Tất cả các phép tính sử dụng **số nguyên cố định (fixed-point integer)** trong Java để đảm bảo 100% deterministic.
+
+| # | Trạng thái | Loại | Cơ chế chính xác trong Battle Engine |
+| :-: | :--- | :---: | :--- |
+| 1 | **`BLOCK`** | Giáp | Hấp thụ sát thương từ Vũ khí, Mèo, `BURN`, `THORNS`, Laser. **Không chặn** `POISON` và `FATIGUE`. |
+| 2 | **`HASTE`** | Buff | Mỗi stack tăng **`+2%`** tốc độ Cooldown & tốc độ hồi Stamina (tối đa `+200%` hiệu lực thực). |
+| 3 | **`EMPOWER`** | Buff | Mỗi stack cộng thẳng **`+1`** sát thương cho mọi đòn đánh từ Vũ khí & Mèo. |
+| 4 | **`REGEN`** | Buff | Mỗi **`2.0s` (20 ticks)** hồi HP bằng đúng số stack `REGEN` (không vượt Max HP). |
+| 5 | **`LUCK`** | Buff | Mỗi stack tăng **`+5%`** độ chính xác (triệt tiêu `BLIND`) và **`+3%`** tỉ lệ Bạo kích (`Crit = 1.5× dmg`, làm tròn xuống). |
+| 6 | **`VAMPIRISM`** | Buff | Khi đòn đánh Vũ khí/Mèo gây sát thương lên HP hoặc Block địch, hồi HP bằng `min(sát thương thực, stacks)`. |
+| 7 | **`THORNS`** | Buff | Khi bị đánh bởi Vũ khí/Mèo cận chiến, phản lại `min(sát thương nhận, stacks)` sát thương lên địch (tối đa bằng số stack). |
+| 8 | **`POISON`** | Debuff | Mỗi **`2.0s` (20 ticks)** gây sát thương **xuyên Block** bằng đúng số stack `POISON`. |
+| 9 | **`BURN`** | Debuff | Mỗi **`1.5s` (15 ticks)** gây sát thương (bị chặn bởi Block) bằng số stack `BURN`, sau đó giảm `1` stack. Mỗi stack giảm `-3%` lượng hồi máu nhận vào. |
+| 10 | **`BLIND`** | Debuff | Mỗi stack giảm **`-5%`** độ chính xác của địch (tỉ lệ trúng tối thiểu `20%`). |
+| 11 | **`COLD`** | Debuff | Mỗi stack làm chậm **`-2%`** tốc độ Cooldown & hồi Stamina của địch (cộng trừ trực tiếp với `HASTE`, sàn tốc độ tối thiểu `25%`). |
+
+**Trạng thái ngoài enum (D5):** `StatusType` giữ đúng 11 giá trị trên. Các cơ chế sau là kiểu riêng, không phải stack status:
+- **`DivineShield`:** Bộ đếm riêng của Hero (Nón Lá). Mỗi điểm chặn hoàn toàn 1 đòn `≥ 8` dmg trước khi trừ `BLOCK`. Thay đổi phát event `DivineShieldChanged`; đòn bị chặn ghi `divineShieldBroken: true` trong `AttackResolved`.
+- **Đóng băng món (Stun):** Timer `FrozenUntilTick` gắn với từng món (Hacker Mũ Mèo). Món không cộng tiến trình Cooldown ở mọi tick `t < untilTick`. Phát event `ItemFrozen`.
+- **Đóng băng hồi Stamina:** Timer `FrozenUntilTick` gắn với Hero (Pop Cat Băng Giá). Hero không hồi Stamina ở mọi tick `t < untilTick`. Phát event `StaminaFrozen`.
+- **State nội bộ:** Năng lượng Overclocker và cờ hồi sinh 1 lần/trận là state riêng của Subclass/món, không xuất hiện như status.
+
+---
+
+## Phần 5: Kho 80 Món Đồ Hoàn Chỉnh (Full Roster + 26 Công Thức Ghép)
+
+> **Quy ước bảng:** `Class`: `ALL` (dùng chung) hoặc độc quyền `CHAOS` / `RICH` / `EMO` / `TECH`. `CD`: Cooldown (giây). `Sta`: Stamina tiêu hao mỗi đòn.
+
+### 5.1. Túi Mở Rộng (Bags — 8 loại)
+
+| # | Tên Túi | Shape | Giá | Rarity | Class | Hiệu ứng nội tại |
+| :-: | :--- | :---: | :-: | :---: | :---: | :--- |
+| 1 | **Túi Da Thường** | `2×2` | `4g` | `COMMON` | `ALL` | Mở thêm 4 ô Balo. |
+| 2 | **Túi Dài Ba Lô** | `1×3` | `4g` | `COMMON` | `ALL` | Mở thêm 3 ô dọc/ngang, tiện nhét vũ khí dài. |
+| 3 | **Túi Đai Lưng** | `1×2` | `3g` | `COMMON` | `ALL` | Mở thêm 2 ô, đầu trận tặng `+0.5 Stamina`. |
+| 4 | **Túi Tăng Tốc** | `1×2` | `5g` | `RARE` | `ALL` | Món bên trong tăng `+10%` tốc độ kích hoạt. |
+| 5 | **Túi Bô Độ** | `2×2` | `6g` | `RARE` | `CHAOS` | Món bên trong tăng `+10%` tốc độ; đầu trận tặng `1 Haste`. |
+| 6 | **Vali Tiền Mặt** | `2×2` | `6g` | `RARE` | `RICH` | Đầu Shop tặng `+1g` (nếu chứa ≥ 3 món); đầu trận tặng `6 Block`. |
+| 7 | **Túi Đựng Nước Mắt** | `2×2` | `6g` | `RARE` | `EMO` | Mỗi `4.0s` áp `1 Poison` và hồi `2 HP`. |
+| 8 | **Balo Cáp Sạc** | `2×2` | `6g` | `RARE` | `TECH` | Đầu trận tặng `2 Empower`; ô `★` trong túi mạnh thêm `+30%`. |
+
+### 5.2. Mèo Chiến & Vũ Khí Meme (Cats & Weapons — 18 loại gốc)
+
+| # | Tên Mèo / Vũ Khí | Shape | Giá | Rarity | Class | CD / Sta | Hiệu ứng & Ô Sao (`★`) |
+| :-: | :--- | :---: | :-: | :---: | :---: | :---: | :--- |
+| 9 | **Pop Cat** | `1×2` | `4g` | `COMMON` | `CHAOS` | `2.0s / 0.8` | Bắn `3–5` dmg (tầm xa). Mỗi Đồ ăn ở `★` tăng `+10%` tốc độ. |
+| 10 | **Banana Cat** | `1×2` | `4g` | `COMMON` | `EMO` | `2.8s / 0.0` | Khóc lụt sàn: hồi `3 HP`, áp `2 Poison` lên địch. |
+| 11 | **Huh Cat** | `1×1` | `4g` | `COMMON` | `TECH` | `3.2s / 0.0` | "Hả?" áp `2 Blind` + `2 Cold` lên địch; xóa `1` Buff địch. |
+| 12 | **Beluga** | `1×1` | `5g` | `COMMON` | `RICH` | `3.5s / 0.0` | Cuối Shop tặng `+1g`; vào trận tặng `2 Luck` và `3 Block`. |
+| 13 | **Dép Tổ Ong** | `1×2` | `4g` | `COMMON` | `ALL` | `1.9s / 0.9` | Đánh cận chiến `4–6` dmg. Có `20%` tỉ lệ gây thêm `1 Blind`. |
+| 14 | **Chổi Lông Gà** | `1×2` | `4g` | `COMMON` | `ALL` | `1.6s / 0.7` | Quất `3–4` dmg tốc độ cao; nhận `1 Haste` mỗi 2 lần đánh. |
+| 15 | **Bongo Cat** | `2×1` | `6g` | `RARE` | `CHAOS` | `2.5s / 0.0` | Gõ bàn: các Vũ khí/Mèo ở ô `★` nhận `+1 Empower` và `+10%` tốc độ. |
+| 16 | **Thumbs Up Cat** | `2×2` | `6g` | `RARE` | `EMO` | `3.0s / 0.0` | "Ổn mà": nhận `5 Block`, `2 Regen`; nếu HP < 50%, nhận gấp đôi. |
+| 17 | **Dev Cat** | `2×1` | `7g` | `RARE` | `TECH` | `3.0s / 0.0` | Kích hoạt lại hiệu ứng 1 món ngẫu nhiên ở ô `★` (không tốn Stamina). |
+| 18 | **Crying Cat** | `1×1` | `5g` | `RARE` | `EMO` | `2.4s / 0.5` | Ném nước mắt `3–4` dmg, áp `1 Poison` và `1 Blind`. |
+| 19 | **Smudge Cat** | `1×2` | `6g` | `RARE` | `RICH` | `2.6s / 0.8` | Khịa địch `5–7` dmg; nếu địch có ≥ 5 Debuff, nhận `2 Thorns`. |
+| 20 | **Phóng Lợn Pixel** | `1×3` | `7g` | `RARE` | `CHAOS` | `2.4s / 1.4` | Đâm `8–11` dmg; bỏ qua `50% Block` của địch. |
+| 21 | **Mafia Cat** | `2×2` | `9g` | `EPIC` | `RICH` | `3.2s / 1.0` | Bắn `7–10` dmg; đầu trận tạo `14 Block`; cứ mỗi `10g` đang giữ cộng `+2` dmg. |
+| 22 | **Maxwell Cat** | `2×2` | `9g` | `EPIC` | `CHAOS` | `2.8s / 0.0` | Xoay vòng phát nhạc: áp `3 Burn`, tăng `+15%` tốc độ cho các món ở `★`. |
+| 23 | **El Gato** | `1×2` | `8g` | `EPIC` | `ALL` | `2.1s / 1.0` | Chém `6–9` dmg; đánh trúng kích hoạt `1 Vampirism` + `1 Luck`. |
+| 24 | **Nyan Cat** | `2×1` | `11g` | `LEGENDARY` | `TECH` | `2.2s / 0.0` | Cầu vồng: tặng `2 Haste`, `2 Luck`, `2 Regen` và bắn `5` dmg Laser. |
+| 25 | **Keyboard Cat** | `2×2` | `12g` | `LEGENDARY` | `TECH` | `3.0s / 0.0` | Chơi đàn: hồi `6 HP`, tặng `2 Empower` + `2 Haste`; khi bạn tụt xuống `0 HP` lần đầu, hồi sinh với `20% Max HP` (1 lần/trận). |
+| 26 | **Gigachad Cat** | `2×2` | `14g` | `GODLY` | `ALL` | `2.5s / 1.5` | Đấm `14–18` dmg; miễn nhiễm `BLIND`, đầu trận nhận `4 Empower` + `12 Block`. |
+
+### 5.3. Đồ Ăn & Thức Uống (Food & Drinks — 10 loại)
+*(Mọi Đồ ăn kích hoạt theo Cooldown, không tốn Stamina; đặt 2 loại Đồ ăn khác nhau cạnh nhau tăng `+10%` tốc độ kích hoạt cho cả hai!)*
+
+**Combo Đồ ăn (A3):** Đây là luật kề cạnh toàn cục khai báo trong catalog, không dùng ô `★`. "Cạnh nhau" là chạm ít nhất 1 cạnh ngang/dọc (kề trực giao, không tính chéo góc). Mỗi Đồ ăn nhận `+10%` tốc độ **1 lần cho mỗi `itemCode` Đồ ăn khác loại** đang kề nó; hai bản sao cùng `itemCode` không tính.
+
+| # | Tên Món Ăn | Shape | Giá | Rarity | Class | CD | Hiệu ứng |
+| :-: | :--- | :---: | :-: | :---: | :---: | :-: | :--- |
+| 27 | **Cá Khô** | `1×1` | `3g` | `COMMON` | `ALL` | `3.5s` | Tặng `1 Empower` và hồi `2 HP`. |
+| 28 | **Trà Sữa Full Topping** | `1×2` | `5g` | `COMMON` | `ALL` | `4.0s` | Hồi `4 HP`, tặng `1 Regen` và `+0.6 Stamina`. |
+| 29 | **Ớt Chỉ Thiên** | `1×1` | `4g` | `COMMON` | `CHAOS` | `3.0s` | Áp `2 Burn` lên địch và tặng `1 Haste` cho bản thân. |
+| 30 | **Mì Tôm Hảo Hảo** | `1×1` | `3g` | `COMMON` | `EMO` | `3.2s` | Hồi `3 HP`; nếu đang có `POISON` trên địch thì áp thêm `1 Poison`. |
+| 31 | **Cà Phê Sữa Đá** | `1×2` | `6g` | `RARE` | `TECH` | `3.5s` | Hồi `+1.2 Stamina` và tặng `2 Haste`. |
+| 32 | **Bánh Mì Chảo** | `2×1` | `6g` | `RARE` | `ALL` | `4.2s` | Tặng `2 Empower`, `4 Block` và hồi `3 HP`. |
+| 33 | **Kem Chuối** | `1×1` | `4g` | `RARE` | `TECH` | `3.2s` | Áp `3 Cold` lên địch và hồi `2 HP`. |
+| 34 | **Nước Tăng Lực Bò Húc** | `1×1` | `5g` | `RARE` | `CHAOS` | `3.8s` | Hồi `+1.0 Stamina`, tặng `2 Haste` và `1 Empower`. |
+| 35 | **Sữa Chua Trân Châu** | `1×1` | `5g` | `EPIC` | `EMO` | `3.5s` | Xóa `2` Debuff ngẫu nhiên trên bản thân và nhận `2 Regen`. |
+| 36 | **Phở Bò Tái Lăn** | `2×2` | `9g` | `EPIC` | `ALL` | `4.5s` | Hồi `8 HP`, `+1.2 Stamina`, tặng `2 Empower` + `2 Regen` + `2 Luck`. |
+
+### 5.4. Giáp, Khiên & Phòng Thủ (Armor & Shields — 8 loại)
+
+| # | Tên Giáp / Khiên | Shape | Giá | Rarity | Class | Cơ chế |
+| :-: | :--- | :---: | :-: | :---: | :---: | :--- |
+| 37 | **Mũ Bảo Hiểm** | `2×2` | `5g` | `COMMON` | `ALL` | Đầu trận nhận `12 Block`; giảm `20%` sát thương Bạo kích địch. |
+| 38 | **Khẩu Trang Y Tế** | `1×1` | `3g` | `COMMON` | `EMO` | Đầu trận nhận `4 Block`; chặn `2` stack `POISON` hoặc `BLIND` đầu tiên. |
+| 39 | **Khiên Nắp Nồi** | `2×2` | `6g` | `COMMON` | `ALL` | Khi bị đánh: `35%` tỉ lệ chặn `5` dmg và trừ `0.4 Stamina` của địch. |
+| 40 | **Áo Giáp Bìa Carton** | `2×2` | `6g` | `RARE` | `ALL` | Đầu trận nhận `16 Block`; khi hết Block lần đầu, nhận `3 Thorns`. |
+| 41 | **Kính Râm Ngầu Lòi** | `2×1` | `6g` | `RARE` | `RICH` | Kháng `50%` hiệu ứng `BLIND`; đầu trận nhận `3 Luck`. |
+| 42 | **Gối Ôm Chống Sốc** | `1×2` | `5g` | `RARE` | `EMO` | Đầu trận nhận `8 Block` + `2 Regen`; mỗi `4.0s` nhận thêm `3 Block`. |
+| 43 | **Áo Khoác Grab** | `2×2` | `8g` | `EPIC` | `CHAOS` | Đầu trận nhận `14 Block` + `3 Haste`; mỗi `3.5s` tăng `+1 Haste`. |
+| 44 | **Nón Lá Thần Thánh** | `2×2` | `11g` | `LEGENDARY` | `ALL` | Đầu trận nhận `20 Block` + `1 Divine Shield` (chặn hoàn toàn 1 đòn lớn ≥ 8 dmg) + xóa `3` Debuff khi HP < 50%. |
+
+### 5.5. Phụ Kiện, Đá Quý & Thánh Vật (Accessories & Gems — 10 loại)
+*(4 viên Đá Quý `1×1` có hiệu ứng kép: gắn cạnh Vũ khí ở ô `★` cho hiệu ứng Tấn công; gắn cạnh Giáp ở ô `★` cho hiệu ứng Phòng thủ!)*
+
+**Đá Quý (A2):** Mỗi Đá Quý khai báo 4 ô `★` trực giao `(0,-1)`, `(1,0)`, `(0,1)`, `(-1,0)` tương đối với ô của nó, với 2 nhóm hiệu ứng gắn theo tag đích (`WEAPON` → Tấn công, `ARMOR` → Phòng thủ). Mỗi nhóm áp đúng 1 lần cho mỗi món đích (xem mục 2.2).
+
+| # | Tên Phụ kiện / Đá Quý | Shape | Giá | Rarity | Class | Hiệu ứng |
+| :-: | :--- | :---: | :-: | :---: | :---: | :--- |
+| 45 | **Bàn Phím Cơ** | `2×1` | `6g` | `RARE` | `TECH` | Vũ khí/Mèo ở `★` tăng `+2` dmg; khi bị đánh 4 lần, bắn `5` dmg phản đòn. |
+| 46 | **Chuột Gaming RGB** | `1×1` | `5g` | `RARE` | `TECH` | Tăng `+15%` tỉ lệ Crit và `+10%` tốc độ cho món ở ô `★`. |
+| 47 | **Pin Dự Phòng 20000mAh** | `1×2` | `6g` | `RARE` | `TECH` | Mỗi `3.0s` sạc `+0.8 Stamina` và tặng `1 Empower` cho món ở `★`. |
+| 48 | **Heo Đất Tiết Kiệm** | `2×1` | `4g` | `COMMON` | `RICH` | Đầu mỗi Shop Phase tặng `+1g` (+1g nữa nếu ở ô `★` có 2 món). Bán lại hoàn `100%` giá. |
+| 49 | **Cỏ 4 Lá** | `1×1` | `4g` | `COMMON` | `RICH` | Đầu trận tặng `2 Luck`; tăng `+10%` tỉ lệ đồ On Sale trong Shop. |
+| 50 | **Loa Kẹo Kéo** | `2×2` | `8g` | `EPIC` | `CHAOS` | Mỗi `3.5s` gây `3` dmg xuyên giáp và áp `2 Blind` lên địch. |
+| 51 | **Đá Ruby Cháy** | `1×1` | `5g` | `RARE` | `ALL` | Cạnh Vũ khí: đánh trúng áp `1 Burn`. Cạnh Giáp: mỗi `4s` hồi `3 HP`. |
+| 52 | **Đá Emerald Độc** | `1×1` | `5g` | `RARE` | `ALL` | Cạnh Vũ khí: đánh trúng áp `1 Poison`. Cạnh Giáp: giảm `20%` Poison nhận vào. |
+| 53 | **Đá Sapphire Lạnh** | `1×1` | `5g` | `RARE` | `ALL` | Cạnh Vũ khí: đánh trúng áp `2 Cold`. Cạnh Giáp: mỗi `3.5s` nhận `4 Block`. |
+| 54 | **Đá Topaz Tốc Độ** | `1×1` | `5g` | `RARE` | `ALL` | Cạnh Vũ khí: tăng `+15%` tốc độ. Cạnh Giáp: `20%` né đòn Crit. |
+
+---
+
+### 5.6. 26 Công Thức Ghép Đồ Huyền Thoại (Recipes — 26 Crafted Items)
+
+Đặt 2 món nguyên liệu cạnh nhau trong Balo qua 1 trận đấu để dung hợp thành các món **Epic / Legendary / Godly / Unique** sau:
+
+| # | Món Sau Khi Ghép (Crafted) | Nguyên Liệu 1 + Nguyên Liệu 2 | Shape | Rarity | Hiệu ứng đột phá |
+| :-: | :--- | :--- | :---: | :---: | :--- |
+| 55 | **Pop Cat Phun Lửa** | `Pop Cat` + `Ớt Chỉ Thiên` | `1×2` | `EPIC` | `1.8s / 0.8`: Bắn `6–8` dmg + áp `3 Burn`; mỗi `★` Đồ ăn tăng `+15%` tốc độ. |
+| 56 | **Pop Cat Băng Giá** | `Pop Cat` + `Kem Chuối` | `1×2` | `EPIC` | `1.9s / 0.8`: Bắn `5–7` dmg + áp `4 Cold`; đóng băng hồi Stamina địch `0.5s`. |
+| 57 | **Dép Tổ Ong Huyền Thoại** | `Dép Tổ Ong` + `Đá Topaz Tốc Độ` | `1×2` | `EPIC` | `1.4s / 0.7`: Đánh siêu tốc `6–9` dmg + `2 Blind`; không bao giờ trượt. |
+| 58 | **Dép Tổ Ong Lửa Thiêng** | `Dép Tổ Ong` + `Đá Ruby Cháy` | `1×2` | `EPIC` | `1.8s / 0.9`: Đánh `7–10` dmg + `3 Burn`; đốt `2 Block` của địch mỗi đòn. |
+| 59 | **Chổi Lông Gà Điện Quang** | `Chổi Lông Gà` + `Pin Dự Phòng` | `1×2` | `EPIC` | `1.2s / 0.5`: Quất `5–6` dmg cực nhanh; mỗi đòn tặng `1 Haste`. |
+| 60 | **Anh Hùng Bàn Phím** | `Crying Cat` + `Bàn Phím Cơ` | `2×1` | `LEGENDARY` | `2.0s / 0.6`: Gõ phím `7–10` dmg + `2 Poison` + `2 Blind`; phản `6` dmg khi bị đánh. |
+| 61 | **Dev Cat Full-Stack** | `Dev Cat` + `Cà Phê Sữa Đá` | `2×1` | `LEGENDARY` | `2.4s / 0.0`: Kích hoạt lại 2 món ở `★`, hồi `+1.2 Stamina` và tặng `2 Haste`. |
+| 62 | **Banana Cat Độc Hoàng** | `Banana Cat` + `Đá Emerald Độc` | `1×2` | `EPIC` | `2.4s / 0.0`: Khóc độc áp `4 Poison`, hồi `5 HP` và tặng `1 Regen`. |
+| 63 | **Thumbs Up Bất Bại** | `Thumbs Up Cat` + `Sữa Chua Trân Châu` | `2×2` | `LEGENDARY` | `2.6s / 0.0`: Nhận `9 Block`, `3 Regen`, xóa `2` Debuff; HP < 50% kích hoạt gấp đôi. |
+| 64 | **Bongo Cat DJ Quẩy** | `Bongo Cat` + `Loa Kẹo Kéo` | `2×2` | `LEGENDARY` | `2.2s / 0.0`: Buff `+2 Empower`, `+20%` tốc độ cho `★`, đồng thời gây `5` dmg + `2 Blind`. |
+| 65 | **Beluga Tỉ Phú** | `Beluga` + `Heo Đất Tiết Kiệm` | `2×1` | `EPIC` | Đầu Shop tặng `+3g`; đầu trận nhận `4 Luck` + `10 Block`. |
+| 66 | **Mafia Bố Già** | `Mafia Cat` + `Kính Râm Ngầu Lòi` | `2×2` | `GODLY` | `2.8s / 1.0`: Bắn `12–16` dmg, kháng `100% Blind`, đầu trận nhận `24 Block` + `5 Luck`. |
+| 67 | **Maxwell Nổ Vũ Trụ** | `Maxwell Cat` + `Nước Tăng Lực Bò Húc` | `2×2` | `GODLY` | `2.2s / 0.0`: Áp `5 Burn`, buff `+25%` tốc độ toàn `★`, sau `12s` phát nổ `20` dmg. |
+| 68 | **El Gato Ma Cà Rồng** | `El Gato` + `Đá Ruby Cháy` | `1×2` | `LEGENDARY` | `1.9s / 0.9`: Chém `10–13` dmg + `3 Vampirism` + `2 Burn`. |
+| 69 | **Phóng Lợn Độc Dược** | `Phóng Lợn Pixel` + `Đá Emerald Độc` | `1×3` | `LEGENDARY` | `2.2s / 1.3`: Đâm `12–16` dmg xuyên `60% Block` + áp `4 Poison`. |
+| 70 | **Cà Phê Trân Châu Hoàng Gia** | `Cà Phê Sữa Đá` + `Trà Sữa Full Topping` | `1×2` | `LEGENDARY` | `3.0s`: Hồi `+2.0 Stamina`, `7 HP`, tặng `3 Haste` + `2 Regen`. |
+| 71 | **Bánh Mì Siêu Cay** | `Bánh Mì Chảo` + `Ớt Chỉ Thiên` | `2×1` | `EPIC` | `3.5s`: Tặng `3 Empower`, `6 Block`, áp `3 Burn` lên địch. |
+| 72 | **Mì Tôm Phở Đặc Biệt** | `Mì Tôm Hảo Hảo` + `Phở Bò Tái Lăn` | `2×2` | `GODLY` | `3.8s`: Hồi `14 HP`, `+1.8 Stamina`, tặng `3 Empower`, `3 Regen`, `3 Luck`, `2 Poison` lên địch. |
+| 73 | **Mũ Bảo Hiểm Gai Nhọn** | `Mũ Bảo Hiểm` + `Áo Giáp Bìa Carton` | `2×2` | `EPIC` | Đầu trận nhận `28 Block` + `4 Thorns`; giảm `35%` sát thương Crit. |
+| 74 | **Khiên Nắp Nồi Băng Giá** | `Khiên Nắp Nồi` + `Đá Sapphire Lạnh` | `2×2` | `EPIC` | `45%` chặn `8` dmg, áp `3 Cold` và trừ `0.6 Stamina` của địch khi bị đánh. |
+| 75 | **Áo Khoác Grab Siêu Tốc** | `Áo Khoác Grab` + `Đá Topaz Tốc Độ` | `2×2` | `LEGENDARY` | Đầu trận nhận `22 Block` + `6 Haste`; cứ `3.0s` tăng `+2 Haste`. |
+| 76 | **Nón Lá Bất Tử** | `Nón Lá Thần Thánh` + `Cỏ 4 Lá` | `2×2` | `GODLY` | Đầu trận `30 Block` + `5 Luck` + `2 Divine Shield`; HP < 50% hồi `15 HP` & xóa hết Debuff. |
+| 77 | **Gaming Gear Thần Thánh** | `Bàn Phím Cơ` + `Chuột Gaming RGB` | `2×1` | `LEGENDARY` | Món ở `★` tăng `+4` dmg, `+25%` Crit, `+20%` tốc độ; phản `8` dmg mỗi 3 đòn nhận. |
+| 78 | **Huh Cat Hack Não** | `Huh Cat` + `Khẩu Trang Y Tế` | `1×1` | `EPIC` | `2.6s`: Áp `4 Blind` + `3 Cold`, xóa `2` Buff địch và nhận `6 Block`. |
+| 79 | **Nyan Cat Thiên Hà** | `Nyan Cat` + `Phở Bò Tái Lăn` | `2×2` | `GODLY` | `2.0s`: Tặng `3 Haste`, `3 Luck`, `3 Regen`, `2 Empower`, hồi `6 HP` và bắn `10` dmg Laser. |
+| 80 | **Gigachad Tối Thượng** | `Gigachad Cat` + `Keyboard Cat` | `2×2` | `UNIQUE` | `2.2s / 1.2`: Đấm `22–28` dmg không thể né, `6 Empower`, `20 Block`, hồi sinh `35% HP` 1 lần/trận. |
+
+---
+
+## Phần 6: Đặc tả Java Deterministic Tick Battle Engine (`backend/battle-engine`)
+
+### 6.1. Chu trình Tick Cố Định (`TICK_MS = 100ms`, `MAX_TICKS = 600`)
+Mọi phép tính dùng số nguyên (`int`/`long`), mọi ngẫu nhiên lấy từ `SeededRng(battleSeed)`.
+
+1. **Tick `0` (`START_OF_BATTLE`):**
+   - Tính ma trận liên kết **Ô Sao (`★`)** và hiệu ứng **Túi (Bags)** của cả 2 Balo.
+   - Kích hoạt toàn bộ hiệu ứng đầu trận (Giáp, Vali Tiền, Subclass, Hacker Stun...) theo thứ tự: tung đồng xu chọn bên đi trước bằng `SeededRng`, trong cùng Balo quét từ trên xuống dưới, trái sang phải `(y, x)`.
+2. **Mỗi Tick `t = 1 .. 600` (`0.1s` → `60.0s`):**
+   - **Bước 1 — Hồi Stamina:** `stamina += 100 * speedMultiplier(hero) / 1000` (milli-stamina, trần `5000`).
+   - **Bước 2 — Tiến trình Cooldown:** Mỗi món có `CD > 0` (không bị Stun) cộng `progress += 100 * itemSpeedMultiplier / 1000`.
+   - **Bước 3 — Kích hoạt Món Sẵn Sàng:** Các món có `progress >= cooldownMs` kích hoạt theo thứ tự `(y, x)`:
+     - Kiểm tra Stamina → nếu thiếu: phát `OutOfStamina`, lùi `progress` `500ms`.
+     - Kiểm tra Độ chính xác (`100% + 5%*Luck - 5%*Blind`, sàn `20%`) → nếu trượt: phát `AttackResolved` với `isMissed: true` (không có event `AttackMissed` riêng, N1).
+     - Tính Crit (`3%*Luck + itemCritBonus`, `×1.5` làm tròn xuống) → trừ `Divine Shield` → trừ `Block` → trừ `HP` → kích hoạt `Vampirism` & `Thorns` & Đá Quý cạnh Vũ khí.
+   - **Bước 4 — Status Ticks:**
+     - `t % 15 == 0`: Xử lý `BURN` (gây dmg lên Block/HP, giảm `1` stack).
+     - `t % 20 == 0` (hoặc `t % 15 == 0` nếu bên gây độc có Subclass *Abyssal Cry*): Xử lý `POISON` (xuyên Block).
+     - `t % 20 == 0`: Xử lý `REGEN` (hồi HP, giảm bởi `BURN`).
+   - **Bước 5 — Fatigue (`t >= 180`, tức `18.0s`):**
+     - Cứ mỗi `10 ticks` (`1.0s`), cả 2 Hero chịu sát thương **Fatigue xuyên Block** tăng dần: `1, 2, 3, 4...` (`(t - 170) / 10`, giảm 50% nếu có Subclass *Fatigue Monarch*).
+   - **Bước 6 — Kiểm tra Kết thúc:**
+     - Nếu 1 Hero về `<= 0 HP` → kiểm tra hồi sinh (`Keyboard Cat` / `Gigachad Tối Thượng`). Nếu vẫn `<= 0 HP` → kết thúc trận (`WIN` / `LOSS` / `DRAW`).
+
+**Thứ tự xử lý trong 1 tick (D1, bắt buộc cho engine và Replay):**
+- **Bên đi trước:** Bên thắng tung xu ở Tick `0` luôn xử lý trước trong Bước 3 ở **mọi** tick; trong mỗi bên, các món quét theo `(y, x)` của anchor.
+- **Tối đa 1 lần/tick:** Mỗi món kích hoạt tối đa **1 lần** mỗi tick, kể cả khi `HASTE` cao. Phần dư được giữ: `progress -= cooldownMs` (không reset về `0`).
+- **Status:** Khi nhiều status trùng tick (ví dụ `t = 60`, hoặc `BURN` và `POISON` cùng chu kỳ `15` với *Abyssal Cry*), thứ tự cố định là `BURN → POISON → REGEN`, bên đi trước xử lý trước.
+- **Chỉ kiểm tra chết ở Bước 6:** HP có thể xuống `<= 0` giữa tick mà trận vẫn chạy hết tick đó. Ở Bước 6: chỉ 1 bên `<= 0 HP` → bên kia `WIN`; cả hai `<= 0 HP` → `DRAW`.
+- **Hết giờ:** Kết thúc tick `600` mà chưa ai `<= 0 HP` → `DRAW`.
+
+### 6.2. Hợp đồng `BattleEvent` (Java `sealed interface` → JSON → Angular)
+- `BattleStarted(tick = 0, seed, firstSide, leftHero, rightHero, leftGrid, rightGrid)` *(`firstSide` = bên thắng tung xu, D1)*
+- `ItemTriggered(tick, side, itemInstanceId, itemCode, targetSide, triggeredStarCount)`
+- `AttackResolved(tick, side, itemInstanceId, rawDamage, isCrit, isMissed, divineShieldBroken, blockAbsorbed, hpLost, vampirismHealed, thornsReflected)`
+- `OutOfStamina(tick, side, itemInstanceId)`
+- `StatusChanged(tick, side, statusType, delta, newTotal, sourceItemId?)`
+- `StatusTicked(tick, side, statusType, amount, blockAbsorbed, hpLost, hpHealed)`
+- `FatigueTicked(tick, leftDamage, rightDamage)`
+- `HeroRevived(tick, side, sourceItemId, restoredHp)`
+- `BattleEnded(tick, outcome, totalTicks, trophyDelta, heartsRemaining, runStatus, combatStatsSummary)`
+- `DivineShieldChanged(tick, side, delta, newTotal)` *(D5)*
+- `ItemFrozen(tick, side, itemInstanceId, untilTick)` *(D5)*
+- `StaminaFrozen(tick, side, untilTick)` *(D5)*
+
+Đòn trượt dùng `AttackResolved` với `isMissed: true`; không có event `AttackMissed` (N1). Schema JSON chính thức của 12 event nằm trong `docs/API_CONTRACT.yaml`.
+
+*(Trường `combatStatsSummary` tổng hợp sẵn tổng sát thương, tổng Block, tổng hồi máu của **từng món đồ** để Angular hiển thị bảng **Combat Log Breakdown** sau trận!)*
+
+---
+
+## Phần 7: Giao diện Angular 21, Quy chuẩn Đồ họa & Kiến trúc Kỹ thuật
+
+### 7.1. Màn hình Chơi chính Angular 21 (Backpack Battles UX)
+- **HUD Top Bar:** Tim (`5/5`), Cúp (`0/10` hoặc `Survival 11–18`), Round, Class & Subclass badge, Vàng hiện có, nút `1x / 2x / 4x`, nút **Skip**, nút Âm thanh (SFX).
+- **Center Dual-Arena:**
+  - **Shop Phase:**
+    - **Balo Lưới 2D (`7×9`):** Kéo thả mượt (*optimistic UI*), xoay 90° (`R` / chuột phải), hiện bóng hình khối (xanh = đặt được, đỏ = vướng), ô Sao `★` sáng vàng tức thời khi khớp loại, **tia nối Recipe (Xanh/Vàng)** kèm nút khóa ghép.
+    - **Live Build Stats Bar:** Tự động tính `DPS ước tính`, `Stamina tiêu thụ / giây` vs `Stamina hồi / giây` (cảnh báo đỏ nếu quá tải Stamina!).
+    - **Storage Box (Bên cạnh):** Khu cất đồ tạm ngoài Balo.
+  - **Battle Phase:**
+    - Hai Balo đứng đối diện nhau, thanh HP + Block + Stamina + hàng icon Buff/Debuff stacks của 2 Hero ở giữa.
+    - Mỗi món trong Balo có **vòng/lớp phủ Cooldown** chạy mượt theo `BattleReplayScheduler`, giật nảy khi kích hoạt, bắn đạn/pháo hoa/laser sang Hero địch, số damage bật nảy, hitstop `60ms` & screen shake khi Crit lớn.
+    - **Post-Battle Combat Log:** Biểu đồ ngang thống kê từng món gây bao nhiêu dmg / tạo bao nhiêu Block / hồi bao nhiêu HP.
+- **Shop Dock (Phía dưới):** 5 ô Shop (hiện badge `-50% SALE`, nút **Reserve** khóa ô), khu vực **Bán đồ (Sell)** hiện giá hoàn 50%, nút **Roll (`2g`)**, nút **Công thức (Recipe Book)** tra cứu nhanh 26 công thức và nút **FIGHT!**.
+
+### 7.2. Quy chuẩn Đồ họa 0 đồng (`tools/pixelize.py`)
+- Ảnh gốc sinh từ AI lưu vào `raw-assets/` (gitignored), chạy `tools/pixelize.py` xuất ra `frontend/public/assets/sprites/`.
+- Tự động scale theo đúng kích thước ô lưới (`1×1 → 32×32`, `1×2 → 32×64`, `1×3 → 32×96`, `2×2 → 64×64`) bằng **Nearest Neighbor**, xóa nền `rembg`, ép bảng màu **Endesga 32**, viền đen `1px`.
+- Angular render bằng `image-rendering: pixelated;`.
+
+### 7.3. Kiến trúc Backend, 4 Chốt chặn Lauren Tan & An toàn Tài khoản Kiro
+- **Cấu trúc Monorepo:**
+  - `AGENTS.md` (<80 dòng — quy tắc làm việc cho AI agents).
+  - `docs/GDD.md`, `docs/STATECHART.md`, `docs/API_CONTRACT.yaml` (sinh TypeScript DTO cho Angular), `docs/FEATURE_MAP.md`.
+  - `catalog/` (Data-Driven JSON/YAML cho 80 món đồ, 26 công thức, 4 Class & 12 Subclass).
+  - `tools/pixelize.py` (pipeline chuẩn hóa pixel art Endesga 32).
+  - `backend/battle-engine`: Pure Java 21 (zero Spring/JPA, fixed-point integer math).
+  - `backend/game-server`: Spring Boot 4, PostgreSQL + Flyway, Redis + Redisson (Distributed Lock & Idempotency cho Shop/Grid API, Ghost Matchmaking cache + Bot Fallback).
+  - Phase 6: Kafka + Prometheus/Grafana dựng **Meta Winrate Dashboard** (Winrate theo Class, Subclass, Crafted Item).
+  - `frontend`: Angular 21 (Standalone, Signals, OnPush, Tailwind CSS).
+- **4 Chốt chặn Deterministic (Shift Left theo Lauren Tan):**
+  1. **ArchUnit (Java):** Khóa cứng `battle-engine` không import `org.springframework..`, `jakarta..`, cấm `Math.random()`, `new Random()`, `System.currentTimeMillis()`, cấm dùng `double`/`float` trong công thức combat cốt lõi.
+  2. **ESLint Custom / Instructive Rules (Angular):** Cấm `setTimeout`/`setInterval` tự phát và lạm dụng `effect()` trong `arena/` (trỏ sang `BattleReplayScheduler` & `computed()`); chặn comment biện minh (`hack`, `workaround`, `temporary`, `for now`). **N3:** chỉ `frontend/src/app/arena/replay/battle-replay-scheduler.ts` được gọi `requestAnimationFrame`; mọi file khác trong `arena/` bị chặn timer và `effect()`.
+  3. **Property-Based Testing (`jqwik`):** Khóa **6 bất biến sống còn** trên hàng nghìn Balo 2D ngẫu nhiên:
+     - *Determinism:* Cùng 2 Balo + `battleSeed` → `BattleEvent[]` giống hệt từng byte.
+     - *Termination:* Mọi trận đấu luôn kết thúc trong `<= 600 ticks` (nhờ Fatigue).
+     - *Grid Validity:* Không bao giờ có 2 món đè ô nhau hoặc nằm ngoài ô Balo đã mở khóa; xoay 4 lần `90°` luôn trở về ma trận ban đầu.
+     - *No Invalid Numbers:* HP, Block, Stamina, Buff/Debuff stacks, Vàng không bao giờ âm hoặc tràn số.
+     - *Star Idempotency:* Một món lớn chạm nhiều ô `★` của cùng 1 món chỉ kích hoạt đúng 1 liên kết.
+     - *Recipe Conservation:* Dung hợp công thức luôn tiêu hủy đúng 2 nguyên liệu và sinh đúng 1 món đích.
+  4. **Playwright Verification Loop:** AI chỉ được báo **"Xong"** khi tự mở trình duyệt test luồng tương ứng qua `docs/FEATURE_MAP.md`, xác nhận **0 console error** và đính kèm bằng chứng.
+- **Quy tắc An toàn Tài khoản Kiro:**
+  - Chỉ dùng Kiro gọi ra **4 MCP server bên ngoài** (`playwright`, `context7`, `postgres`, `github`); tuyệt đối không cài công cụ/agent ngoài gọi MCP ngược vào Kiro.
+  - Khi chạy song song ở Phase 3, dùng **Kiro Crew** hoặc **Orca**; đánh chéo model sang Google Antigravity chỉ làm thủ công qua Git / copy diff.
+  - Xóa hoặc bỏ qua skill `/arena` (nếu có) để tránh gọi CLI chéo giữa các tool AI.
+
+### 7.1.1. Đặc tả Kỹ thuật UI, Thẩm mỹ & Luồng Màn hình (Bắt buộc cho Frontend)
+- **Target Viewport:** Desktop-first (`>= 1280×720`), KHÔNG làm responsive mobile cho lưới `7×9`.
+- **Visual Direction (Chống phong cách SaaS mặc định):** Cozy Retro Pixel / Bàn gỗ ấm (`#1F1712`), ô Balo mở (`#3A2A1E`), ô khóa (`#16100C`), viền sắc `2px` (`rounded-sm`), phân màu viền theo 6 Rarity (`COMMON` xám, `RARE` xanh lam, `EPIC` tím, `LEGENDARY` cam vàng, `GODLY` đỏ, `UNIQUE` ngọc/vàng kim).
+- **Typography hỗ trợ tiếng Việt:** `Chakra Petch` (tiêu đề, HUD, số damage) + `Be Vietnam Pro` (mô tả tooltip).
+- **Cơ chế Kéo–Thả–Xoay (CẤM HTML5 Native Drag & CDK Drag):**
+  - Bắt buộc xây bằng **Pointer Events (`pointerdown/move/up`)** trên CSS Grid cố định (`48px/ô`) + Floating Layer bám chuột để hỗ trợ xoay `90°` tức thì bằng phím `R` hoặc **chuột phải** (có `preventDefault()` chặn context menu).
+  - Tách riêng chế độ kéo **Túi (`Bag Mode`)** để tránh kéo nhầm Túi khi đang xếp đồ; khi thả đồ đè lên đúng 1 món thì **Auto-Swap** (nhấc món cũ lên tay), đè ≥ 2 món hoặc ra ngoài ô mở thì **Snap-back**.
+- **Phân tầng 4 Layers của Balo:** `L1` Lưới `7×9` & Túi → `L2` Sprite đồ & lớp phủ Cooldown → `L3` SVG Overlay (Ô Sao `★` xám/vàng + Tia nối Recipe Xanh/Vàng + nút Lock) → `L4` Món đang kéo + Ghost Preview xanh/đỏ + Tooltip + VFX/Damage số.
+- **Đầy đủ luồng Màn hình & Modal:** (1) Màn chọn 1/4 Class khởi đầu; (2) Màn chơi chính Shop/Battle kèm **Rich Hover Tooltip** (hiện chỉ số, `X/Y ★ active`, gợi ý công thức); (3) Overlay báo kết quả Auto-Craft sau trận; (4) Modal chọn 1/3 Subclass ở Round 8; (5) Modal Victory 10 Cúp (Dừng / Survival 11–18) & Game Over Summary.
+
+---
+
+## Phụ lục A: Bộ MVP Phase 2 (D4)
+
+Phase 2 chỉ nạp vào `catalog/` đúng bộ dưới đây. 60 món còn lại thuộc Phase 5.
+
+**Tiêu chí chọn:** (1) đủ 9 món khởi đầu của 4 Class; (2) mỗi Class có ít nhất 1 công thức dùng món khởi đầu của mình; (3) dùng tới đủ 11 status; (4) có đủ shape `1×1`, `1×2`, `2×1`, `2×2`, `1×3`; (5) có 1 công thức mà món đích lớn hơn món chính; (6) mỗi nguyên liệu chỉ thuộc 1 công thức.
+
+**6 công thức:**
+
+| # | Món đích | Nguyên Liệu 1 (món chính) + Nguyên Liệu 2 |
+| :-: | :--- | :--- |
+| 55 | Pop Cat Phun Lửa | `Pop Cat` + `Ớt Chỉ Thiên` |
+| 58 | Dép Tổ Ong Lửa Thiêng | `Dép Tổ Ong` + `Đá Ruby Cháy` |
+| 65 | Beluga Tỉ Phú | `Beluga` + `Heo Đất Tiết Kiệm` (`1×1 → 2×1`) |
+| 73 | Mũ Bảo Hiểm Gai Nhọn | `Mũ Bảo Hiểm` + `Áo Giáp Bìa Carton` |
+| 62 | Banana Cat Độc Hoàng | `Banana Cat` + `Đá Emerald Độc` |
+| 59 | Chổi Lông Gà Điện Quang | `Chổi Lông Gà` + `Pin Dự Phòng 20000mAh` |
+
+**20 món gốc:** 12 nguyên liệu của 6 công thức trên + `Khẩu Trang Y Tế`, `Huh Cat`, `Cá Khô`, `El Gato` (`VAMPIRISM`), `Trà Sữa Full Topping` (`REGEN`, Stamina), `Khiên Nắp Nồi` (đỡ đòn theo tỉ lệ), `Bongo Cat` (buff `★`), `Phóng Lợn Pixel` (`1×3`, xuyên Block).
+
+**Túi (không tính vào 20 món):** `STARTER_BACKPACK`, 4 Túi Class (Túi Bô Độ, Vali Tiền Mặt, Túi Đựng Nước Mắt, Balo Cáp Sạc), Túi Da Thường, Túi Đai Lưng.
+
+Quy tắc greedy D2 vẫn được kiểm thử bằng ca 2 `Pop Cat` cùng kề 1 `Ớt Chỉ Thiên`.
