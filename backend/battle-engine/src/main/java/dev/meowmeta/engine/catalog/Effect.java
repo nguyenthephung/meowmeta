@@ -15,4 +15,8 @@ public record Effect(Trigger trigger, List<Condition> conditions, Optional<Tag> 
     boolean firesOnCooldown() {
         return trigger instanceof Trigger.OnCooldown;
     }
+
+    boolean firesOnOwnCooldown() {
+        return firesOnCooldown() && starTag.isEmpty();
+    }
 }

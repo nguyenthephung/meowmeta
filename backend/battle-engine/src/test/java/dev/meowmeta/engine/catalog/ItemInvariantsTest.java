@@ -8,6 +8,8 @@ import org.junit.jupiter.api.Test;
 class ItemInvariantsTest {
     private static final String ON_COOLDOWN_DAMAGE =
             "{'trigger':{'type':'ON_COOLDOWN'},'actions':[{'type':'DAMAGE','min':1,'max':2,'delivery':'MELEE'}]}";
+    private static final String STAR_ON_COOLDOWN_DAMAGE =
+            "{'starTag':'WEAPON','trigger':{'type':'ON_COOLDOWN'},'actions':[{'type':'DAMAGE','min':1,'max':2,'delivery':'MELEE'}]}";
     private static final String PASSIVE_SPEED =
             "{'trigger':{'type':'PASSIVE'},'actions':[{'type':'SPEED_MODIFIER','target':'THIS_ITEM','permille':100}]}";
     private static final String ORTHOGONAL_STARS = "["
@@ -33,7 +35,22 @@ class ItemInvariantsTest {
     void itemSchema_onCooldownEffectWithoutCooldown_isRejected() {
         assertThatThrownBy(() -> CatalogLoader.parseItems(items("", "WEAPON", "[{'dx':0,'dy':0}]", "", ON_COOLDOWN_DAMAGE)))
                 .isInstanceOf(CatalogException.class)
-                .hasMessageContaining("ON_COOLDOWN");
+                .hasMessageContaining("an ON_COOLDOWN effect without starTag needs the item to declare cooldownMs");
+    }
+
+    @Test
+    void itemSchema_starTaggedOnCooldownEffectWithoutCooldown_isAccepted() {
+        assertThat(CatalogLoader.parseItems(items("", "CAT", "[{'dx':0,'dy':0}]", "", STAR_ON_COOLDOWN_DAMAGE)))
+                .singleElement()
+                .satisfies(item -> assertThat(item.cooldown()).isEmpty());
+    }
+
+    @Test
+    void itemSchema_cooldownWithOnlyStarTaggedOnCooldownEffect_isRejected() {
+        assertThatThrownBy(() -> CatalogLoader.parseItems(items("'cooldownMs':2000,", "CAT", "[{'dx':0,'dy':0}]", "", STAR_ON_COOLDOWN_DAMAGE)))
+                .isInstanceOf(CatalogException.class)
+                .hasMessageContaining("$[0]")
+                .hasMessageContaining("cooldownMs is declared but no effect without starTag uses the ON_COOLDOWN trigger");
     }
 
     @Test

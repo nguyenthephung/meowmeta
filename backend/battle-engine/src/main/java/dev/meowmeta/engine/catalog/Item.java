@@ -35,11 +35,11 @@ public record Item(
                 throw new IllegalArgumentException("star slot " + star.offset() + " overlaps the item's own cells");
             }
         }
-        boolean firesOnCooldown = effects.stream().anyMatch(Effect::firesOnCooldown);
-        if (cooldown.isPresent() != firesOnCooldown) {
+        boolean firesOnOwnCooldown = effects.stream().anyMatch(Effect::firesOnOwnCooldown);
+        if (cooldown.isPresent() != firesOnOwnCooldown) {
             throw new IllegalArgumentException(cooldown.isPresent()
-                    ? "cooldownMs is declared but no effect uses the ON_COOLDOWN trigger"
-                    : "an ON_COOLDOWN effect needs the item to declare cooldownMs");
+                    ? "cooldownMs is declared but no effect without starTag uses the ON_COOLDOWN trigger"
+                    : "an ON_COOLDOWN effect without starTag needs the item to declare cooldownMs");
         }
         if (tags.contains(Tag.GEM) && !coversOrthogonalNeighbours(cells, starSlots)) {
             throw new IllegalArgumentException("A2: a GEM must declare a star slot on every orthogonal neighbour of its cells");

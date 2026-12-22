@@ -86,6 +86,10 @@ def trigger_types(item: Json) -> set[str]:
     return {effect["trigger"]["type"] for effect in item["effects"]}
 
 
+def fires_on_own_cooldown(item: Json) -> bool:
+    return any(effect["trigger"]["type"] == "ON_COOLDOWN" and "starTag" not in effect for effect in item["effects"])
+
+
 def actions_by_trigger(item: Json) -> list[tuple[str, Json]]:
     return [(effect["trigger"]["type"], action) for effect in item["effects"] for action in effect["actions"]]
 
@@ -239,14 +243,26 @@ def test_t1_el_gato_gains_vampirism_and_luck_on_hit() -> None:
     assert actions_under(el_gato, "ON_COOLDOWN") == [{"type": "DAMAGE", "min": 6, "max": 9, "delivery": "MELEE"}]
 
 
-def test_t1_cooldown_items_have_on_cooldown_effect() -> None:
-    items = catalog("items")
-    assert [item["code"] for item in items if "cooldownMs" in item and "ON_COOLDOWN" not in trigger_types(item)] == []
+@pytest.mark.parametrize(
+    ("effect", "expected"),
+    [
+        ({"trigger": {"type": "ON_COOLDOWN"}}, True),
+        ({"starTag": "WEAPON", "trigger": {"type": "ON_COOLDOWN"}}, False),
+        ({"trigger": {"type": "PASSIVE"}}, False),
+    ],
+)
+def test_fires_on_own_cooldown_ignores_star_tagged_effects(effect: Json, expected: bool) -> None:
+    assert fires_on_own_cooldown({"effects": [effect]}) is expected
 
 
-def test_t1_on_cooldown_effects_require_cooldown() -> None:
+def test_t1_cooldown_items_have_on_cooldown_effect_without_star_tag() -> None:
     items = catalog("items")
-    assert [item["code"] for item in items if "ON_COOLDOWN" in trigger_types(item) and "cooldownMs" not in item] == []
+    assert [item["code"] for item in items if "cooldownMs" in item and not fires_on_own_cooldown(item)] == []
+
+
+def test_t1_on_cooldown_effects_without_star_tag_require_cooldown() -> None:
+    items = catalog("items")
+    assert [item["code"] for item in items if fires_on_own_cooldown(item) and "cooldownMs" not in item] == []
 
 
 def test_t1_beluga_gains_luck_and_block_on_3500ms_cooldown() -> None:
