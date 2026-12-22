@@ -56,7 +56,7 @@
       "additionalProperties": false
     },
     "OnCooldownTrigger": {
-      "description": "Fires when the item's cooldownMs completes. Parser invariant: the owning item declares cooldownMs.",
+      "description": "Without starTag, fires when the owning item's cooldownMs completes, and the owning item must declare cooldownMs. With starTag, fires when the star target's cooldown completes, and the owning item need not declare cooldownMs.",
       "type": "object",
       "properties": { "type": { "const": "ON_COOLDOWN" } },
       "required": ["type"],
