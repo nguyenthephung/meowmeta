@@ -1,0 +1,12 @@
+node_modules/
+dist/
+.angular/
+backend/**/target/
+backend/**/build/
+raw-assets/
+*.png
+*.jpg
+*.webp
+*.wav
+*.mp3
+package-lock.json

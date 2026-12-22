@@ -1,0 +1,12 @@
+raw-assets/
+.DS_Store
+node_modules/
+dist/
+.angular/
+.gradle/
+build/
+__pycache__/
+.venv/
+.pytest_cache/
+.verify/
+.playwright-mcp/
