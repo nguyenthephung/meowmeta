@@ -1,0 +1,130 @@
+package dev.meowmeta.engine.catalog;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import dev.meowmeta.engine.grid.Cell;
+import dev.meowmeta.engine.grid.Polyomino;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.MethodSource;
+
+class CatalogLoaderTest {
+    private static Catalog mvp;
+
+    @BeforeAll
+    static void loadMvpCatalog() {
+        mvp = CatalogLoader.load(CatalogFiles.CATALOG_DIR);
+    }
+
+    @Test
+    void d4_realMvpCatalogLoadsTwentySixItemsSevenBagsSixRecipesFourClasses() {
+        assertThat(mvp.items()).hasSize(26);
+        assertThat(mvp.bags()).hasSize(7);
+        assertThat(mvp.classes()).extracting(HeroClass::code)
+                .containsExactly(ClassCode.CHAOS, ClassCode.RICH, ClassCode.EMO, ClassCode.TECH);
+    }
+
+    @Test
+    void d2_recipesKeepCatalogArrayOrderAsTieBreak() {
+        assertThat(mvp.recipes()).extracting(recipe -> recipe.code().value()).containsExactly(
+                "POP_CAT_FLAMETHROWER", "SACRED_FLAME_SANDAL", "TYCOON_BELUGA",
+                "SPIKED_HELMET", "VENOM_KING_BANANA_CAT", "ELECTRIC_FEATHER_DUSTER");
+    }
+
+    @Test
+    void popCatParsesBrandedUnitsStarSlotsAndSealedEffects() {
+        Item popCat = item("POP_CAT");
+
+        assertThat(popCat.tags()).containsExactly(Tag.CAT, Tag.WEAPON);
+        assertThat(popCat.cooldown()).contains(new Millis(2000));
+        assertThat(popCat.staminaCost()).isEqualTo(new MilliStamina(800));
+        assertThat(popCat.sellRefund()).isEqualTo(new Permille(500));
+        assertThat(popCat.cells()).isEqualTo(new Polyomino(List.of(new Cell(0, 0), new Cell(0, 1))));
+        assertThat(popCat.starSlots()).first().isEqualTo(new StarSlot(new Cell(-1, 0), List.of(Tag.FOOD)));
+        assertThat(popCat.effects()).containsExactly(
+                new Effect(new Trigger.OnCooldown(), List.of(), Optional.empty(),
+                        List.of(new Action.Damage(3, 5, Delivery.RANGED, Optional.empty(), false))),
+                new Effect(new Trigger.Passive(), List.of(), Optional.empty(),
+                        List.of(new Action.SpeedModifier(ModifierTarget.THIS_ITEM, new Permille(100), true, Optional.empty()))));
+    }
+
+    @Test
+    void gemEffectsCarryStarTagAndIntervalTrigger() {
+        Item ruby = item("RUBY_GEM");
+
+        assertThat(ruby.cooldown()).isEmpty();
+        assertThat(ruby.effects()).extracting(Effect::starTag).containsExactly(Optional.of(Tag.WEAPON), Optional.of(Tag.ARMOR));
+        assertThat(ruby.effects().get(1).trigger()).isEqualTo(new Trigger.EveryMs(new Millis(4000)));
+    }
+
+    @Test
+    void damageParsesOptionalIgnoreBlockPermille() {
+        assertThat(item("PIXEL_PIG_SPEAR").effects().get(0).actions())
+                .containsExactly(new Action.Damage(8, 11, Delivery.MELEE, Optional.of(new Permille(500)), false));
+    }
+
+    @Test
+    void bagParsesSellableMovableAndBagContentsModifier() {
+        Bag charger = mvp.bags().stream().filter(bag -> bag.code().value().equals("TECH_CHARGER_BACKPACK")).findFirst().orElseThrow();
+
+        assertThat(charger.sellable()).isFalse();
+        assertThat(charger.shopEligible()).isFalse();
+        assertThat(charger.cells().cells()).hasSize(4);
+        assertThat(charger.effects().get(1).actions())
+                .containsExactly(new Action.StarEffectAmplify(ModifierTarget.BAG_CONTENTS, new Permille(300)));
+    }
+
+    static Stream<Path> invalidFixtures() {
+        try (Stream<Path> cases = Files.list(CatalogFiles.INVALID_FIXTURES)) {
+            return cases.flatMap(CatalogLoaderTest::jsonFiles).toList().stream();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    @ParameterizedTest
+    @MethodSource("invalidFixtures")
+    void everyInvalidSchemaFixtureIsRejectedAtParseTime(Path fixture) {
+        assertThatThrownBy(() -> CatalogLoader.parseFile(fixture)).isInstanceOf(CatalogException.class);
+    }
+
+    @ParameterizedTest
+    @CsvSource({
+        "empty-cells/items.json, $[0].cells",
+        "unknown-status/items.json, FREEZE",
+        "recipe-missing-result/recipes.json, $[0].result",
+    })
+    void invalidFixtureRejectionNamesTheOffendingLocation(String fixture, String messageFragment) {
+        assertThatThrownBy(() -> CatalogLoader.parseFile(CatalogFiles.INVALID_FIXTURES.resolve(fixture)))
+                .isInstanceOf(CatalogException.class)
+                .hasMessageContaining(messageFragment);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"items.json", "bags.json", "recipes.json", "classes.json"})
+    void validSchemaFixturesParseFileByFile(String file) {
+        assertThat(CatalogLoader.parseFile(CatalogFiles.VALID_FIXTURES.resolve(file))).isNotEmpty();
+    }
+
+    private static Item item(String code) {
+        return mvp.items().stream().filter(item -> item.code().value().equals(code)).findFirst().orElseThrow();
+    }
+
+    private static Stream<Path> jsonFiles(Path directory) {
+        try (Stream<Path> files = Files.list(directory)) {
+            return files.filter(file -> file.toString().endsWith(".json")).toList().stream();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+}

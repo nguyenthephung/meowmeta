@@ -1,0 +1,141 @@
+package dev.meowmeta.engine.catalog;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+
+class EffectParserTest {
+    static Stream<Arguments> triggers() {
+        return Stream.of(
+                Arguments.of("{'type':'PASSIVE'}", new Trigger.Passive()),
+                Arguments.of("{'type':'BATTLE_START'}", new Trigger.BattleStart()),
+                Arguments.of("{'type':'ON_COOLDOWN'}", new Trigger.OnCooldown()),
+                Arguments.of("{'type':'EVERY_MS','intervalMs':4000}", new Trigger.EveryMs(new Millis(4000))),
+                Arguments.of("{'type':'ON_HIT'}", new Trigger.OnHit()),
+                Arguments.of("{'type':'ON_HIT_TAKEN'}", new Trigger.OnHitTaken(false)),
+                Arguments.of("{'type':'ON_HIT_TAKEN','meleeOnly':true}", new Trigger.OnHitTaken(true)),
+                Arguments.of("{'type':'ON_HP_BELOW','permille':500}", new Trigger.OnHpBelow(new Permille(500))),
+                Arguments.of("{'type':'ON_BLOCK_DEPLETED_FIRST'}", new Trigger.OnBlockDepletedFirst()),
+                Arguments.of("{'type':'ON_FATIGUE_START'}", new Trigger.OnFatigueStart()),
+                Arguments.of("{'type':'SHOP_START'}", new Trigger.ShopStart()),
+                Arguments.of("{'type':'SHOP_END'}", new Trigger.ShopEnd()));
+    }
+
+    @ParameterizedTest
+    @MethodSource("triggers")
+    void effectSchema_everyTriggerVariantParsesIntoItsSealedRecord(String json, Trigger expected) {
+        assertThat(EffectParser.trigger(CatalogFiles.json(json), "$")).isEqualTo(expected);
+    }
+
+    static Stream<Arguments> conditions() {
+        return Stream.of(
+                Arguments.of("{'type':'HP_BELOW','permille':300}", new Condition.HpBelow(new Permille(300))),
+                Arguments.of("{'type':'ENEMY_HAS_STATUS','status':'POISON','atLeast':5}", new Condition.EnemyHasStatus(StatusType.POISON, 5)),
+                Arguments.of("{'type':'ENEMY_DEBUFF_COUNT_AT_LEAST','count':2}", new Condition.EnemyDebuffCountAtLeast(2)),
+                Arguments.of("{'type':'EVERY_NTH_TRIGGER','n':3}", new Condition.EveryNthTrigger(3)),
+                Arguments.of("{'type':'CHANCE','permille':200}", new Condition.Chance(new Permille(200))),
+                Arguments.of("{'type':'BAG_ITEM_COUNT_AT_LEAST','count':3}", new Condition.BagItemCountAtLeast(3)),
+                Arguments.of("{'type':'STAR_TARGET_COUNT_AT_LEAST','count':2}", new Condition.StarTargetCountAtLeast(2)));
+    }
+
+    @ParameterizedTest
+    @MethodSource("conditions")
+    void effectSchema_everyConditionVariantParsesIntoItsSealedRecord(String json, Condition expected) {
+        assertThat(EffectParser.condition(CatalogFiles.json(json), "$")).isEqualTo(expected);
+    }
+
+    static Stream<Arguments> actions() {
+        return Stream.of(
+                Arguments.of("{'type':'DAMAGE','min':3,'max':5,'delivery':'RANGED','cannotMiss':true}",
+                        new Action.Damage(3, 5, Delivery.RANGED, Optional.empty(), true)),
+                Arguments.of("{'type':'GAIN_STATUS','status':'HASTE','stacks':1}", new Action.GainStatus(StatusType.HASTE, 1)),
+                Arguments.of("{'type':'APPLY_STATUS','status':'BURN','stacks':2}", new Action.ApplyStatus(StatusType.BURN, 2)),
+                Arguments.of("{'type':'HEAL','amount':3}", new Action.Heal(3)),
+                Arguments.of("{'type':'STAMINA','milliStamina':500}", new Action.Stamina(new MilliStamina(500))),
+                Arguments.of("{'type':'DRAIN_ENEMY_STAMINA','milliStamina':300}", new Action.DrainEnemyStamina(new MilliStamina(300))),
+                Arguments.of("{'type':'SPEED_MODIFIER','target':'STAR_TARGETS','permille':150,'durationMs':3000}",
+                        new Action.SpeedModifier(ModifierTarget.STAR_TARGETS, new Permille(150), false, Optional.of(new Millis(3000)))),
+                Arguments.of("{'type':'CRIT_BONUS','target':'THIS_ITEM','permille':100,'perStarMatch':true}",
+                        new Action.CritBonus(ModifierTarget.THIS_ITEM, new Permille(100), true)),
+                Arguments.of("{'type':'DAMAGE_BONUS','target':'STAR_TARGETS','amount':1}",
+                        new Action.DamageBonus(ModifierTarget.STAR_TARGETS, 1, false)),
+                Arguments.of("{'type':'STAR_EFFECT_AMPLIFY','target':'BAG_CONTENTS','permille':300}",
+                        new Action.StarEffectAmplify(ModifierTarget.BAG_CONTENTS, new Permille(300))),
+                Arguments.of("{'type':'REDUCE_INCOMING_DAMAGE','amount':2}", new Action.ReduceIncomingDamage(2)),
+                Arguments.of("{'type':'INCOMING_CRIT_REDUCTION','permille':250}", new Action.IncomingCritReduction(new Permille(250))),
+                Arguments.of("{'type':'NEGATE_INCOMING_STATUS','statuses':['POISON','BURN'],'stacks':3}",
+                        new Action.NegateIncomingStatus(List.of(StatusType.POISON, StatusType.BURN), 3)),
+                Arguments.of("{'type':'REDUCE_INCOMING_STATUS','statuses':['POISON'],'permille':200}",
+                        new Action.ReduceIncomingStatus(List.of(StatusType.POISON), new Permille(200))),
+                Arguments.of("{'type':'DESTROY_ENEMY_BLOCK','amount':4}", new Action.DestroyEnemyBlock(4)),
+                Arguments.of("{'type':'DIVINE_SHIELD','charges':1,'minDamage':5}", new Action.DivineShield(1, 5)),
+                Arguments.of("{'type':'FREEZE_ITEM','selector':'MOST_EXPENSIVE_ENEMY_ITEM','durationMs':3500}",
+                        new Action.FreezeItem(FreezeSelector.MOST_EXPENSIVE_ENEMY_ITEM, new Millis(3500))),
+                Arguments.of("{'type':'FREEZE_STAMINA','durationMs':2000}", new Action.FreezeStamina(new Millis(2000))),
+                Arguments.of("{'type':'CLEANSE','from':'SELF','kind':'DEBUFF','count':2}",
+                        new Action.Cleanse(Hero.SELF, StatusKind.DEBUFF, new CleanseCount.Groups(2))),
+                Arguments.of("{'type':'CLEANSE','from':'ENEMY','kind':'BUFF','count':'ALL'}",
+                        new Action.Cleanse(Hero.ENEMY, StatusKind.BUFF, new CleanseCount.All())),
+                Arguments.of("{'type':'STEAL_STATUS','kind':'BUFF','stacks':2}", new Action.StealStatus(2)),
+                Arguments.of("{'type':'RETRIGGER','count':1}", new Action.Retrigger(1)),
+                Arguments.of("{'type':'GOLD','amount':3}", new Action.Gold(3)),
+                Arguments.of("{'type':'REVIVE','hpPermille':300}", new Action.Revive(new Permille(300))));
+    }
+
+    @ParameterizedTest
+    @MethodSource("actions")
+    void effectSchema_everyActionVariantParsesIntoItsSealedRecord(String json, Action expected) {
+        assertThat(EffectParser.action(CatalogFiles.json(json), "$")).isEqualTo(expected);
+    }
+
+    @Test
+    void effectSchema_unknownTriggerType_isRejected() {
+        assertThatThrownBy(() -> EffectParser.trigger(CatalogFiles.json("{'type':'ON_DEATH'}"), "$.trigger"))
+                .isInstanceOf(CatalogException.class)
+                .hasMessageContaining("$.trigger.type")
+                .hasMessageContaining("ON_DEATH");
+    }
+
+    @Test
+    void effectSchema_propertyFromAnotherVariant_isRejected() {
+        assertThatThrownBy(() -> EffectParser.trigger(CatalogFiles.json("{'type':'PASSIVE','intervalMs':1000}"), "$"))
+                .isInstanceOf(CatalogException.class)
+                .hasMessageContaining("intervalMs");
+    }
+
+    @Test
+    void effectSchema_damageMinAboveMax_isRejected() {
+        assertThatThrownBy(() -> EffectParser.action(CatalogFiles.json("{'type':'DAMAGE','min':6,'max':5,'delivery':'MELEE'}"), "$"))
+                .isInstanceOf(CatalogException.class)
+                .hasMessageContaining("min");
+    }
+
+    @Test
+    void effectSchema_amountOutOfRange_isRejected() {
+        assertThatThrownBy(() -> EffectParser.action(CatalogFiles.json("{'type':'HEAL','amount':0}"), "$"))
+                .isInstanceOf(CatalogException.class)
+                .hasMessageContaining("$.amount");
+    }
+
+    @Test
+    void effectSchema_duplicateStatusInList_isRejected() {
+        assertThatThrownBy(() -> EffectParser.action(
+                CatalogFiles.json("{'type':'REDUCE_INCOMING_STATUS','statuses':['POISON','POISON'],'permille':200}"), "$"))
+                .isInstanceOf(CatalogException.class)
+                .hasMessageContaining("$.statuses");
+    }
+
+    @Test
+    void effectSchema_effectWithoutActions_isRejected() {
+        assertThatThrownBy(() -> EffectParser.effects(CatalogFiles.json("[{'trigger':{'type':'PASSIVE'},'actions':[]}]"), "$.effects"))
+                .isInstanceOf(CatalogException.class)
+                .hasMessageContaining("$.effects[0].actions");
+    }
+}
