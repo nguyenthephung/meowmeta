@@ -1,0 +1,16 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Post-write lint/compile gate",
+      "trigger": "PostToolUse",
+      "timeout": 120,
+      "description": "After every agent file write, run the matching gate (ESLint, javac, catalog validator, OpenAPI lint, agent mirror, py_compile) and block with the failure output.",
+      "matcher": "write",
+      "action": {
+        "type": "command",
+        "command": "tools/.venv/bin/python tools/hooks/post_write_check.py"
+      }
+    }
+  ]
+}
