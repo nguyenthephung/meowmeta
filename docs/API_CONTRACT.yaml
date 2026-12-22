@@ -959,7 +959,7 @@ components:
         itemCode:
           $ref: '#/components/schemas/ItemCode'
         triggers:
-          description: Activations that passed the stamina check; OutOfStamina attempts are not counted.
+          description: Number of ItemTriggered events for this item, from any trigger; OutOfStamina attempts are not counted.
           $ref: '#/components/schemas/NonNegative'
         damageDealt:
           description: HP actually removed from the enemy (HP floors at 0; overkill is not counted).
@@ -968,11 +968,11 @@ components:
           description: Block actually created by this item's GAIN_STATUS BLOCK actions.
           $ref: '#/components/schemas/NonNegative'
         hpHealed:
-          description: HP actually healed by this item, after BURN heal reduction and the Max HP cap; 0 for heals on a hero at 0 HP. Includes the vampirismHealed of this item's attacks.
+          description: Sum of HeroHealed.hpHealed from this item's HEAL actions plus the vampirismHealed of this item's attacks.
           $ref: '#/components/schemas/NonNegative'
       additionalProperties: false
     CombatStatsSummary:
-      description: Per-item attribution. Damage and healing from status ticks (BURN, POISON, REGEN) and THORNS reflected damage are not credited to any item.
+      description: Per-item attribution to the item that declares the effect (a gem's star-granted effects credit the gem). Damage and healing from status ticks (BURN, POISON, REGEN), THORNS reflected damage and bag effects are not credited to any item.
       type: object
       required: [left, right]
       properties:
@@ -999,6 +999,8 @@ components:
         - $ref: '#/components/schemas/OutOfStamina'
         - $ref: '#/components/schemas/StatusChanged'
         - $ref: '#/components/schemas/StatusTicked'
+        - $ref: '#/components/schemas/HeroHealed'
+        - $ref: '#/components/schemas/StaminaChanged'
         - $ref: '#/components/schemas/FatigueTicked'
         - $ref: '#/components/schemas/HeroRevived'
         - $ref: '#/components/schemas/BattleEnded'
@@ -1014,6 +1016,8 @@ components:
           OutOfStamina: '#/components/schemas/OutOfStamina'
           StatusChanged: '#/components/schemas/StatusChanged'
           StatusTicked: '#/components/schemas/StatusTicked'
+          HeroHealed: '#/components/schemas/HeroHealed'
+          StaminaChanged: '#/components/schemas/StaminaChanged'
           FatigueTicked: '#/components/schemas/FatigueTicked'
           HeroRevived: '#/components/schemas/HeroRevived'
           BattleEnded: '#/components/schemas/BattleEnded'
@@ -1043,7 +1047,7 @@ components:
           $ref: '#/components/schemas/GridSnapshot'
       additionalProperties: false
     ItemTriggered:
-      description: Emitted first for an activation; the events of each action follow in the action order declared in the catalog. The item's own effects run first, then effects granted through star cells ordered by the source item's anchor (y, x).
+      description: Emitted first for every activation of an item or bag (any trigger except PASSIVE and ON_HIT, GDD 6.3); the events of each action follow in the action order declared in the catalog. The item's own effects run first, then effects granted through star cells ordered by the source item's anchor (y, x). A bag reports its bagInstanceId, its bagCode and triggeredStarCount 0.
       type: object
       required: [type, tick, side, itemInstanceId, itemCode, targetSide, triggeredStarCount]
       properties:
@@ -1082,7 +1086,7 @@ components:
           description: Rolled item damage plus flat bonuses (DAMAGE_BONUS, EMPOWER), before the x1.5 crit and before DivineShield and Block. 0 when isMissed.
           $ref: '#/components/schemas/NonNegative'
         isCrit:
-          description: True when the crit roll succeeded; dealt damage is floor(rawDamage x 1.5). Always false when isMissed.
+          description: True when the crit roll succeeded; crit damage is floor(floor(rawDamage x 1.5) x (1000 - defender INCOMING_CRIT_REDUCTION) / 1000). Always false when isMissed.
           type: boolean
         isMissed:
           description: True when the accuracy roll failed (N1); ON_HIT effects of the item are skipped.
@@ -1116,7 +1120,7 @@ components:
           $ref: '#/components/schemas/InstanceId'
       additionalProperties: false
     StatusChanged:
-      description: Emitted on GAIN_STATUS, APPLY_STATUS, CLEANSE removing stacks, and the 1-stack BURN decay right after its StatusTicked. Not emitted when Block is consumed (see blockAbsorbed on AttackResolved and StatusTicked).
+      description: Emitted on GAIN_STATUS, APPLY_STATUS (stacks actually added after the target's REDUCE and NEGATE_INCOMING_STATUS), CLEANSE removing stacks, DESTROY_ENEMY_BLOCK removing Block, and the 1-stack BURN decay right after its StatusTicked. Never emitted with delta 0. Not emitted when an attack or BURN consumes Block (see blockAbsorbed on AttackResolved and StatusTicked).
       type: object
       required: [type, tick, side, statusType, delta, newTotal]
       properties:
@@ -1162,6 +1166,51 @@ components:
         hpHealed:
           description: HP actually healed, after BURN heal reduction and the Max HP cap.
           $ref: '#/components/schemas/NonNegative'
+      additionalProperties: false
+    HeroHealed:
+      description: Emitted once per HEAL action, right where the action runs (GDD 6.3).
+      type: object
+      required: [type, tick, side, sourceItemId, amount, hpHealed]
+      properties:
+        type:
+          const: HeroHealed
+        tick:
+          $ref: '#/components/schemas/Tick'
+        side:
+          description: The healed hero, always the side of the source.
+          $ref: '#/components/schemas/Side'
+        sourceItemId:
+          description: Item or bag that declares the HEAL effect.
+          $ref: '#/components/schemas/InstanceId'
+        amount:
+          description: Heal of the action after STAR_EFFECT_AMPLIFY, before BURN heal reduction and the Max HP cap.
+          $ref: '#/components/schemas/NonNegative'
+        hpHealed:
+          description: HP actually healed, after BURN heal reduction and the Max HP cap; 0 for a hero at 0 HP.
+          $ref: '#/components/schemas/NonNegative'
+      additionalProperties: false
+    StaminaChanged:
+      description: Emitted by STAMINA and DRAIN_ENEMY_STAMINA actions when the hero's stamina actually changes. Per-tick regeneration and activation costs emit no event.
+      type: object
+      required: [type, tick, side, delta, newTotal, sourceItemId]
+      properties:
+        type:
+          const: StaminaChanged
+        tick:
+          $ref: '#/components/schemas/Tick'
+        side:
+          description: The hero whose stamina changed (the enemy for DRAIN_ENEMY_STAMINA).
+          $ref: '#/components/schemas/Side'
+        delta:
+          description: Milli-stamina actually added or removed after the 5000 cap and the 0 floor.
+          type: integer
+          not:
+            const: 0
+        newTotal:
+          $ref: '#/components/schemas/MilliStamina'
+        sourceItemId:
+          description: Item or bag that declares the action.
+          $ref: '#/components/schemas/InstanceId'
       additionalProperties: false
     FatigueTicked:
       type: object

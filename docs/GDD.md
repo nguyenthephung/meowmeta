@@ -281,15 +281,15 @@ Mọi phép tính dùng số nguyên (`int`/`long`), mọi ngẫu nhiên lấy t
 
 1. **Tick `0` (`START_OF_BATTLE`):**
    - Tính ma trận liên kết **Ô Sao (`★`)** và hiệu ứng **Túi (Bags)** của cả 2 Balo.
-   - Kích hoạt toàn bộ hiệu ứng đầu trận (Giáp, Vali Tiền, Subclass, Hacker Stun...) theo thứ tự: tung đồng xu chọn bên đi trước bằng lần rút `SeededRng` đầu tiên (bit `0` bằng `0` → `LEFT` đi trước, ngược lại `RIGHT`), trong cùng Balo quét từ trên xuống dưới, trái sang phải `(y, x)`.
+   - Kích hoạt toàn bộ hiệu ứng đầu trận (Giáp, Vali Tiền, Subclass, Hacker Stun...) theo thứ tự: tung đồng xu chọn bên đi trước bằng lần rút `SeededRng` đầu tiên (bit `0` bằng `0` → `LEFT` đi trước, ngược lại `RIGHT`), trong cùng Balo quét từ trên xuống dưới, trái sang phải `(y, x)`. `PASSIVE` được tính trước, cùng ma trận Ô Sao; Túi và món quét chung (mục 6.3).
 2. **Mỗi Tick `t = 1 .. 600` (`0.1s` → `60.0s`):**
-   - **Bước 1 — Hồi Stamina:** `stamina += 100 * speedMultiplier(hero) / 1000` (milli-stamina, trần `5000`).
-   - **Bước 2 — Tiến trình Cooldown:** Mỗi món có `CD > 0` (không bị Stun) cộng `progress += 100 * itemSpeedMultiplier / 1000`.
+   - **Bước 1 — Hồi Stamina:** `stamina += 100 * speedMultiplier(hero) / 1000` (milli-stamina, trần `5000`), với `speedMultiplier(hero) = heroSpeedPermille` (mục 4, `HASTE`). Action `STAMINA` cộng riêng (mục 6.3).
+   - **Bước 2 — Tiến trình Cooldown:** Mỗi món có `CD > 0` (không bị Stun) cộng `progress += 100 * itemSpeedMultiplier / 1000`, với `itemSpeedMultiplier = itemSpeedPermille × heroSpeedPermille / 1000` (`itemSpeedPermille` ở mục 6.3, `SPEED_MODIFIER`). Mỗi phép chia làm tròn xuống.
    - **Bước 3 — Kích hoạt Món Sẵn Sàng:** Các món có `progress >= cooldownMs` kích hoạt theo thứ tự `(y, x)`:
      - Kiểm tra Stamina → nếu thiếu: chỉ phát `OutOfStamina` (không phát `ItemTriggered`, không tăng bộ đếm kích hoạt của món, không trừ Stamina), lùi `progress -= 500ms`; món tự thử lại khi `progress` lại đạt `cooldownMs`.
      - Kiểm tra Độ chính xác (`100% + 5%*Luck - 5%*Blind`, sàn `20%`) → nếu trượt: phát `AttackResolved` với `isMissed: true`, `isCrit: false`, `rawDamage: 0` (không có event `AttackMissed` riêng, N1).
      - **`rawDamage`:** sát thương rút trong khoảng của món cộng mọi bonus phẳng (`DAMAGE_BONUS` qua ô `★`/Đá Quý và `EMPOWER`), trước Crit `×1.5` và trước `Divine Shield`/`Block`.
-     - Tính Crit (`3%*Luck + itemCritBonus`, `rawDamage × 1.5` làm tròn xuống) → trừ `Divine Shield` → trừ `Block` → trừ `HP` → kích hoạt `Vampirism` rồi `Thorns`, và Đá Quý cạnh Vũ khí.
+     - Tính Crit (`3%*Luck + itemCritBonus`, `rawDamage × 1.5` làm tròn xuống, rồi `INCOMING_CRIT_REDUCTION`) → `ON_HIT_TAKEN` của bên bị đánh (`REDUCE_INCOMING_DAMAGE`) → trừ `Divine Shield` → trừ `Block` (trừ phần bị `ignoreBlockPermille` bỏ qua) → trừ `HP` → kích hoạt `Vampirism` rồi `Thorns`. Công thức từng bước ở mục 6.3. Effect `ON_HIT`, kể cả của Đá Quý cạnh Vũ khí, chạy theo thứ tự D1 bên dưới.
      - **Hiệu ứng kèm đòn:** Hiệu ứng lên địch đi kèm đòn đánh là `ON_HIT`. Ví dụ: Dép Tổ Ong (`20%` gây `1 Blind`), Pop Cat Phun Lửa (`3 Burn`), Dép Tổ Ong Lửa Thiêng (`3 Burn`, đốt `2 Block`). Hiệu ứng kèm đòn chỉ chạy khi đòn trúng. Đòn trượt (`isMissed: true`) bỏ qua mọi effect `ON_HIT` của món đó. Hiệu ứng lên bản thân (nhận Block, Luck, hồi HP/Stamina, Haste "mỗi đòn") là `ON_COOLDOWN`. Hiệu ứng `ON_COOLDOWN` chạy mỗi lần món kích hoạt, dù đòn trúng hay trượt. Mô tả ghi rõ "đánh trúng" (ví dụ El Gato) vẫn là `ON_HIT`.
    - **Bước 4 — Status Ticks:**
      - `t % 15 == 0`: Xử lý `BURN` (gây dmg lên Block/HP, giảm `1` stack).
@@ -322,8 +322,10 @@ Mọi phép tính dùng số nguyên (`int`/`long`), mọi ngẫu nhiên lấy t
 - `ItemTriggered(tick, side, itemInstanceId, itemCode, targetSide, triggeredStarCount)` *(`targetSide` = bên địch nếu effect được kích hoạt có ít nhất 1 action nhắm địch (`DAMAGE`, `APPLY_STATUS`, `DESTROY_ENEMY_BLOCK`, `DRAIN_ENEMY_STAMINA`, `FREEZE_ITEM`, `FREEZE_STAMINA`, `STEAL_STATUS`, `CLEANSE` với `from: ENEMY`), ngược lại = `side`; món vừa nhắm địch vừa tự buff lấy bên địch. `triggeredStarCount` `0..8` = số liên kết Sao từ món kích hoạt: số món đích khác nhau nằm trên các ô `★` đang sáng của nó, món lớn chạm nhiều ô `★` chỉ tính 1 (mục 2.2); bằng số liên kết của món trong ma trận Ô Sao ở Tick `0` và số mà `STAR_TARGET_COUNT_AT_LEAST` đếm)*
 - `AttackResolved(tick, side, itemInstanceId, rawDamage, isCrit, isMissed, divineShieldBroken, blockAbsorbed, hpLost, vampirismHealed, thornsReflected)`
 - `OutOfStamina(tick, side, itemInstanceId)`
-- `StatusChanged(tick, side, statusType, delta, newTotal, sourceItemId?)` *(phát khi `GAIN_STATUS`, `APPLY_STATUS`, khi `BURN` giảm `1` stack sau mỗi lần tick (ngay sau `StatusTicked` tương ứng), và khi `CLEANSE` xóa stack. Không phát khi Block bị trừ; phần đó đã nằm trong `AttackResolved.blockAbsorbed` / `StatusTicked.blockAbsorbed`)*
+- `StatusChanged(tick, side, statusType, delta, newTotal, sourceItemId?)` *(phát khi `GAIN_STATUS`, `APPLY_STATUS`, khi `BURN` giảm `1` stack sau mỗi lần tick (ngay sau `StatusTicked` tương ứng), khi `CLEANSE` xóa stack và khi `DESTROY_ENEMY_BLOCK` trừ Block. Không phát khi `delta` bằng `0` (ví dụ `APPLY_STATUS` bị chặn hết). Không phát khi Block bị đòn hoặc `BURN` trừ; phần đó đã nằm trong `AttackResolved.blockAbsorbed` / `StatusTicked.blockAbsorbed`)*
 - `StatusTicked(tick, side, statusType, amount, blockAbsorbed, hpLost, hpHealed)` *(`amount` = số stack của status lúc tick: `BURN` lấy trước khi giảm stack, là sát thương trước Block; `REGEN` là lượng hồi trước giảm bởi `BURN` và trước chặn Max HP. Số thực tế nằm ở `blockAbsorbed` / `hpLost` / `hpHealed`)*
+- `HeroHealed(tick, side, sourceItemId, amount, hpHealed)` *(mỗi action `HEAL`; `amount` là lượng của action, `hpHealed` là lượng thực hồi)*
+- `StaminaChanged(tick, side, delta, newTotal, sourceItemId)` *(action `STAMINA` và `DRAIN_ENEMY_STAMINA` khi Stamina thực đổi; hồi Stamina mỗi tick và Stamina trả khi kích hoạt không phát event)*
 - `FatigueTicked(tick, leftDamage, rightDamage)`
 - `HeroRevived(tick, side, sourceItemId, restoredHp)`
 - `BattleEnded(tick, winner, totalTicks, combatStatsSummary)` *(`winner` = `LEFT` / `RIGHT` / `DRAW`)*
@@ -337,13 +339,76 @@ Mọi phép tính dùng số nguyên (`int`/`long`), mọi ngẫu nhiên lấy t
 
 **Kết quả trận phía `game-server`:** người chơi gửi yêu cầu luôn là `LEFT`, nên `game-server` map `winner` `LEFT` → `WIN`, `RIGHT` → `LOSS`, `DRAW` → `DRAW`, rồi cập nhật Run (Cúp, Tim, trạng thái) và trả `outcome`, `trophyDelta`, `heartsRemaining`, `runStatus` trong `BattleReplay`.
 
-Schema JSON chính thức của 12 event nằm trong `docs/API_CONTRACT.yaml`.
+Schema JSON chính thức của 14 event nằm trong `docs/API_CONTRACT.yaml`.
 
 *(Trường `combatStatsSummary` tổng hợp sẵn tổng sát thương vào HP (`damageDealt`, theo luật HP sàn ở `0`), tổng Block, tổng hồi máu của **từng món đồ** để Angular hiển thị bảng **Combat Log Breakdown** sau trận!)*
 
 **`combatStatsSummary.left` / `right`:** Mỗi bên liệt kê mọi món đang đặt trong lưới Balo của bên đó, sắp theo `(y, x)` của anchor (hàng trước, cột sau). Món trong Storage Box không tham chiến nên không có mặt.
 
-**Ghi công theo món:** `blockGained` cộng Block mà action `GAIN_STATUS BLOCK` của món thực sự tạo ra. `hpHealed` của món đánh cộng cả `vampirismHealed` từ các đòn của nó. Sát thương và hồi máu từ status tick (`BURN`, `POISON`, `REGEN`) và sát thương phản `THORNS` không ghi cho món nào.
+**Ghi công theo món:** Kết quả của một action ghi cho món khai báo effect đó; effect Đá Quý cấp qua ô `★` ghi cho Đá Quý. `triggers` đếm số `ItemTriggered` của món. `damageDealt` cộng `hpLost` từ action `DAMAGE` của món. `blockGained` cộng Block mà action `GAIN_STATUS BLOCK` của món thực sự tạo ra. `hpHealed` cộng `HeroHealed.hpHealed` từ action `HEAL` của món và `vampirismHealed` từ các đòn của nó. Sát thương và hồi máu từ status tick (`BURN`, `POISON`, `REGEN`) và sát thương phản `THORNS` không ghi cho món nào. Túi không có mặt trong `combatStatsSummary`, nên kết quả từ effect của Túi không ghi cho ai.
+
+### 6.3. Effect DSL trong trận (bộ MVP)
+Mục này chốt cách engine chạy các Trigger, Condition và Action mà 26 món và 7 Túi ở Phụ lục A dùng. `SHOP_START`, `SHOP_END` và `GOLD` chỉ được parse; engine không chạy.
+
+**Nguồn và thứ tự quét:**
+- Nguồn effect là món và Túi đang nằm trong lưới. Mỗi bên quét nguồn theo `(y, x)` anchor; Túi đứng trước món khi trùng anchor. Thứ tự này dùng ở Tick `0`, Bước 3 và mọi chỗ nhiều nguồn cùng phản ứng.
+- Một món **thuộc** Túi phủ ô anchor của nó (dùng cho `BAG_CONTENTS` và `BAG_ITEM_COUNT_AT_LEAST`).
+- Effect có `starTag` được cấp 1 lần cho mỗi món đích mang tag đó (A2); các món đích theo `(y, x)` anchor.
+- `INCOMING_CRIT_REDUCTION`, `NEGATE_INCOMING_STATUS`, `REDUCE_INCOMING_STATUS` áp cho Hero sở hữu nguồn.
+
+**Lần kích hoạt:**
+- Mỗi lần kích hoạt phát đúng 1 `ItemTriggered` của nguồn, rồi tới event của các action. Túi dùng `bagInstanceId`, `bagCode` và `triggeredStarCount = 0`. `PASSIVE` và `ON_HIT` không tự phát `ItemTriggered`.
+- `ON_COOLDOWN`: phát `ItemTriggered` ngay sau khi trả Stamina, rồi chạy theo D1: effect `ON_COOLDOWN` và `ON_HIT` của chính món theo thứ tự catalog, sau đó effect hai loại này được cấp qua `★`. Effect `ON_HIT` chỉ chạy khi action `DAMAGE` của món trong lần kích hoạt này không trượt.
+- Trigger khác: xét condition của các effect cùng trigger theo thứ tự catalog. Có ít nhất 1 effect đạt thì phát `ItemTriggered` rồi chạy action của các effect đạt. Không effect nào đạt thì không phát gì.
+- Condition được xét theo thứ tự khai báo khi tới effect, dừng ở condition sai đầu tiên.
+- `targetSide` tính tĩnh trên mọi effect của trigger đó ở nguồn, không xét condition. Với `ON_COOLDOWN`, tính cả effect `ON_HIT` và effect cấp qua `★`.
+
+| Trigger | Khi chạy |
+| :--- | :--- |
+| `PASSIVE` | Tính 1 lần ở Tick `0` cùng ma trận Ô Sao, trước mọi `BATTLE_START`, giữ nguyên cả trận. Không phát event. |
+| `BATTLE_START` | Tick `0` sau `PASSIVE`: bên đi trước quét hết nguồn, rồi tới bên kia. |
+| `ON_COOLDOWN` | Bước 3 (mục 6.1). |
+| `EVERY_MS` | Bước 3, ở mọi tick `t ≥ 1` có `t mod (intervalMs / 100) = 0`. Đếm từ Tick `0`, không chịu tốc độ món hay Hero. Nguồn có cả `ON_COOLDOWN` sẵn sàng thì `ON_COOLDOWN` chạy trước. Với `starTag`, nguồn kích hoạt 1 lần rồi chạy action cho từng món đích; không có món đích thì không kích hoạt. |
+| `ON_HIT` | Trong lần kích hoạt `ON_COOLDOWN` (xem trên). |
+| `ON_HIT_TAKEN` | Mỗi đòn `DAMAGE` không trượt của địch (`meleeOnly` chỉ tính `MELEE`), ở bước 4 của chuỗi đòn. Các nguồn của bên bị đánh chạy theo thứ tự quét; event của chúng phát ngay trước `AttackResolved` của đòn. |
+| `ON_BLOCK_DEPLETED_FIRST` | 1 lần/trận, lần đầu `BLOCK` của Hero từ `> 0` về `0` (bị đòn hấp thụ, `BURN`, `DESTROY_ENEMY_BLOCK`). Chạy ngay sau event gây ra: `AttackResolved`, `StatusChanged` giảm stack của `BURN`, hoặc `StatusChanged` của `DESTROY_ENEMY_BLOCK`. Sau 1 đòn, bên bị đánh chạy trước, rồi tới bên tấn công nếu `THORNS` làm cạn Block của nó. |
+
+**Chuỗi đòn `DAMAGE`:**
+1. Rút `accuracy → crit → damage` (mục 6.1). Trượt: phát `AttackResolved` với `isMissed: true` và dừng.
+2. `rawDamage` = sát thương rút + tổng `DAMAGE_BONUS` của món + `EMPOWER` (chỉ món `WEAPON`/`CAT`).
+3. Crit: `d = floor(floor(rawDamage × 1500 / 1000) × (1000 − critReduction) / 1000)`, với `critReduction` = tổng `INCOMING_CRIT_REDUCTION` của bên bị đánh, kẹp `[0, 1000]`. Không Crit: `d = rawDamage`.
+4. `ON_HIT_TAKEN` của bên bị đánh; `d = max(0, d − tổng REDUCE_INCOMING_DAMAGE đã chạy)`.
+5. `Divine Shield` (D5) xét trên `d`.
+6. `usableBlock = floor(Block × (1000 − ignoreBlockPermille) / 1000)`, `blockAbsorbed = min(d, usableBlock)`, phần còn lại trừ HP (sàn `0`). Block bị bỏ qua giữ nguyên.
+7. `VAMPIRISM` rồi `THORNS` (mục 4).
+8. Thứ tự event: event `ON_HIT_TAKEN` → `AttackResolved` → `ON_BLOCK_DEPLETED_FIRST` → effect tiếp theo của lần kích hoạt (gồm `ON_HIT`).
+
+| Action | Luật |
+| :--- | :--- |
+| `DAMAGE` | Chuỗi đòn ở trên. |
+| `GAIN_STATUS` | Cộng stack cho Hero mình, phát `StatusChanged`. Không bị giảm hay chặn. |
+| `APPLY_STATUS` | Stack gửi sang địch thành `floor(stacks × (1000 − R) / 1000)`, với `R` = tổng `REDUCE_INCOMING_STATUS` của địch cho status đó, kẹp `[0, 1000]`. Phần còn lại trừ vào quỹ `NEGATE_INCOMING_STATUS` của địch theo thứ tự quét, rồi mới cộng. `StatusChanged` ghi phần thực cộng. |
+| `HEAL` | Hồi Hero mình: giảm bởi `BURN`, chặn ở Max HP, `0` khi Hero ở `0 HP`. Phát `HeroHealed`. |
+| `STAMINA` | Cộng Stamina Hero mình, trần `5000`, không nhân tốc độ. Phát `StaminaChanged` khi giá trị đổi. |
+| `DRAIN_ENEMY_STAMINA` | Trừ `min(milliStamina, Stamina địch)`. Phát `StaminaChanged` cho địch khi phần trừ `> 0`. |
+| `DESTROY_ENEMY_BLOCK` | Trừ `min(amount, Block địch)`, phát `StatusChanged(BLOCK, −phần trừ)` có `sourceItemId`. Không tính vào `blockAbsorbed`. |
+| `CLEANSE` | Lặp `count` lượt: liệt kê status thuộc `kind` đang có stack trên Hero `from` theo thứ tự `StatusType`, rút 1 lần `SeededRng` lấy chỉ số `draw mod n`, xóa hết stack của status đó (`StatusChanged`). Hết status thì dừng, không rút. `ALL` xóa tất cả theo thứ tự `StatusType`, không rút. `BUFF` = `HASTE, EMPOWER, REGEN, LUCK, VAMPIRISM, THORNS`; `DEBUFF` = `POISON, BURN, BLIND, COLD`; `BLOCK` không thuộc loại nào. |
+| `SPEED_MODIFIER` | `itemSpeedPermille = 1000 +` tổng permille của mọi `SPEED_MODIFIER` cục bộ áp lên món (ô `★`, Túi chứa món, Food Combo A3), cộng tuyến tính. `perStarMatch` nhân với số liên kết Sao của món nguồn. Chỉ tác dụng lên món có `cooldownMs`; không ảnh hưởng hồi Stamina và `EVERY_MS`. |
+| `DAMAGE_BONUS` | Cộng phẳng vào `rawDamage` của mọi action `DAMAGE` của món đích, không xét tag. `PASSIVE` có hiệu lực từ Tick `0`; trigger khác cộng dồn từ lúc chạy tới hết trận. Không phát event. `EMPOWER` khác ở chỗ là status toàn Hero và chỉ áp cho món `WEAPON`/`CAT`. |
+| `STAR_EFFECT_AMPLIFY` | Món đích nhân từng giá trị `amount` / `stacks` / `permille` / `milliStamina` nó nhận từ món khác qua ô `★` (action nhắm `STAR_TARGETS`, effect `starTag`) với `(1000 + A) / 1000`, làm tròn xuống từng giá trị; `A` = tổng permille các nguồn áp lên món. Không áp cho `perStarMatch` trên `THIS_ITEM`, Food Combo và hiệu ứng Túi. |
+| `INCOMING_CRIT_REDUCTION` | Bước 3 của chuỗi đòn. Không đổi tỉ lệ Crit. |
+| `REDUCE_INCOMING_DAMAGE` | Chỉ dưới `ON_HIT_TAKEN`, bước 4 của chuỗi đòn. |
+| `NEGATE_INCOMING_STATUS` | Mỗi nguồn có quỹ `stacks` cho cả trận, dùng chung cho các status liệt kê (xem `APPLY_STATUS`). |
+| `REDUCE_INCOMING_STATUS` | Xem `APPLY_STATUS`. |
+
+| Condition | Luật |
+| :--- | :--- |
+| `CHANCE` | 1 lần rút, đạt khi `draw mod 1000 < permille`. |
+| `EVERY_NTH_TRIGGER` | `count` = số lần trigger của effect đã bắn cho món (món nguồn, hoặc món đích nếu có `starTag`), tính cả lần này và không phụ thuộc condition khác; đạt khi `count mod n = 0`. Với `ON_COOLDOWN`, `count` là số `ItemTriggered` của món. |
+| `STAR_TARGET_COUNT_AT_LEAST` | Số liên kết Sao của món, bằng `triggeredStarCount`. |
+| `BAG_ITEM_COUNT_AT_LEAST` | Số món thuộc Túi. |
+
+**Thứ tự rút `SeededRng`:** Sau tung xu chỉ có 3 loại lần rút: 3 lần cho mỗi đòn đã qua kiểm tra Stamina, 1 lần cho mỗi `CHANCE` được xét, và 1 lần cho mỗi lượt `CLEANSE` còn status để chọn. Thứ tự rút theo thứ tự xử lý ở trên. Ví dụ, `CHANCE` của `ON_HIT_TAKEN` rút sau 3 lần rút của đòn và trước `CHANCE` của `ON_HIT` bên tấn công.
 
 ---
 
