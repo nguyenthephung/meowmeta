@@ -481,6 +481,14 @@ components:
     Side:
       type: string
       enum: [LEFT, RIGHT]
+    BattleWinner:
+      description: Engine battle result. Exactly one hero at 0 HP at step 6 makes the other side the winner; both at 0 HP in the same tick, or tick 600 reached, is DRAW (D1).
+      type: string
+      enum: [LEFT, RIGHT, DRAW]
+    BattleOutcome:
+      description: Result from the requesting (LEFT) player's perspective.
+      type: string
+      enum: [WIN, LOSS, DRAW]
     Rotation:
       description: Clockwise degrees (D3).
       type: integer
@@ -847,8 +855,9 @@ components:
       additionalProperties: false
 
     BattleReplay:
+      description: game-server maps the engine `BattleEnded.winner` LEFT to WIN, RIGHT to LOSS, DRAW to DRAW, then updates the run and reports the result here.
       type: object
-      required: [battleId, runId, round, seed, opponent, events, summary, crafted]
+      required: [battleId, runId, round, seed, opponent, events, summary, crafted, outcome, trophyDelta, heartsRemaining, runStatus]
       properties:
         battleId:
           $ref: '#/components/schemas/BattleId'
@@ -872,6 +881,17 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CraftResult'
+        outcome:
+          $ref: '#/components/schemas/BattleOutcome'
+        trophyDelta:
+          type: integer
+          enum: [0, 1]
+        heartsRemaining:
+          type: integer
+          minimum: 0
+          maximum: 5
+        runStatus:
+          $ref: '#/components/schemas/RunStatus'
       additionalProperties: false
     Opponent:
       type: object
@@ -913,7 +933,9 @@ components:
         maxHp:
           $ref: '#/components/schemas/Hp'
         milliStamina:
+          description: Heroes start every battle at full stamina.
           $ref: '#/components/schemas/MilliStamina'
+          const: 5000
       additionalProperties: false
     GridSnapshot:
       type: object
@@ -937,8 +959,10 @@ components:
         itemCode:
           $ref: '#/components/schemas/ItemCode'
         triggers:
+          description: Activations that passed the stamina check; OutOfStamina attempts are not counted.
           $ref: '#/components/schemas/NonNegative'
         damageDealt:
+          description: HP actually removed from the enemy (HP floors at 0; overkill is not counted).
           $ref: '#/components/schemas/NonNegative'
         blockGained:
           $ref: '#/components/schemas/NonNegative'
@@ -1047,16 +1071,20 @@ components:
         itemInstanceId:
           $ref: '#/components/schemas/InstanceId'
         rawDamage:
+          description: Rolled item damage plus flat bonuses (DAMAGE_BONUS, EMPOWER), before the x1.5 crit and before DivineShield and Block. 0 when isMissed.
           $ref: '#/components/schemas/NonNegative'
         isCrit:
+          description: True when the crit roll succeeded; dealt damage is floor(rawDamage x 1.5). Always false when isMissed.
           type: boolean
         isMissed:
+          description: True when the accuracy roll failed (N1); ON_HIT effects of the item are skipped.
           type: boolean
         divineShieldBroken:
           type: boolean
         blockAbsorbed:
           $ref: '#/components/schemas/NonNegative'
         hpLost:
+          description: HP actually removed (HP floors at 0; overkill is not counted).
           $ref: '#/components/schemas/NonNegative'
         vampirismHealed:
           $ref: '#/components/schemas/NonNegative'
@@ -1064,6 +1092,7 @@ components:
           $ref: '#/components/schemas/NonNegative'
       additionalProperties: false
     OutOfStamina:
+      description: Emitted instead of ItemTriggered; no stamina is spent, the trigger counter is unchanged, and progress drops by 500 ms until it reaches cooldownMs again.
       type: object
       required: [type, tick, side, itemInstanceId]
       properties:
@@ -1116,6 +1145,7 @@ components:
         blockAbsorbed:
           $ref: '#/components/schemas/NonNegative'
         hpLost:
+          description: HP actually removed (HP floors at 0; overkill is not counted).
           $ref: '#/components/schemas/NonNegative'
         hpHealed:
           $ref: '#/components/schemas/NonNegative'
@@ -1131,8 +1161,10 @@ components:
           minimum: 180
           maximum: 600
         leftDamage:
+          description: HP actually removed from the LEFT hero (HP floors at 0).
           $ref: '#/components/schemas/NonNegative'
         rightDamage:
+          description: HP actually removed from the RIGHT hero (HP floors at 0).
           $ref: '#/components/schemas/NonNegative'
       additionalProperties: false
     HeroRevived:
@@ -1152,27 +1184,16 @@ components:
       additionalProperties: false
     BattleEnded:
       type: object
-      required: [type, tick, outcome, totalTicks, trophyDelta, heartsRemaining, runStatus, combatStatsSummary]
+      required: [type, tick, winner, totalTicks, combatStatsSummary]
       properties:
         type:
           const: BattleEnded
         tick:
           $ref: '#/components/schemas/Tick'
-        outcome:
-          description: From the LEFT (requesting) player's perspective. Both heroes at 0 HP or tick 600 reached is DRAW (D1).
-          type: string
-          enum: [WIN, LOSS, DRAW]
+        winner:
+          $ref: '#/components/schemas/BattleWinner'
         totalTicks:
           $ref: '#/components/schemas/Tick'
-        trophyDelta:
-          type: integer
-          enum: [0, 1]
-        heartsRemaining:
-          type: integer
-          minimum: 0
-          maximum: 5
-        runStatus:
-          $ref: '#/components/schemas/RunStatus'
         combatStatsSummary:
           $ref: '#/components/schemas/CombatStatsSummary'
       additionalProperties: false

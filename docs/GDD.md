@@ -19,7 +19,7 @@
   - **Kết thúc Survival (N2):** Survival kết thúc khi xong Round 18 hoặc khi mất hết Tim. Cả hai trường hợp giữ nguyên trạng thái **Victory** đã đạt ở 10 Cúp (không chuyển thành Game Over).
 - **Chỉ số Hero theo Round:**
   - **Max HP Hero:** `25 + (Round - 1) × 5` (Round 1 = `25 HP`, Round 10 = `70 HP`, Round 18 = `110 HP`).
-  - **Thể lực (Stamina):** Tối đa `5.0`, tốc độ hồi cơ bản `1.0 / giây` (tăng thêm bởi `HASTE`, Nước uống và Phụ kiện). Nếu Vũ khí/Mèo hết Stamina khi hồi chiêu xong → đòn đánh bị **Hụt Stamina (Out of Stamina)** và mất `0.5s` hồi lại trước khi thử lại.
+  - **Thể lực (Stamina):** Tối đa `5.0`, đầu trận luôn đầy `5.0` (`5000` milli-stamina), tốc độ hồi cơ bản `1.0 / giây` (tăng thêm bởi `HASTE`, Nước uống và Phụ kiện). Nếu Vũ khí/Mèo hết Stamina khi hồi chiêu xong → đòn đánh bị **Hụt Stamina (Out of Stamina)** và mất `0.5s` hồi lại trước khi thử lại.
 
 ### 1.2. Cấu trúc 1 Round (2 Pha)
 1. **Shop Phase (Mua sắm, Xếp Balo 2D & Ghép Công Thức):**
@@ -279,14 +279,15 @@ Mọi phép tính dùng số nguyên (`int`/`long`), mọi ngẫu nhiên lấy t
 
 1. **Tick `0` (`START_OF_BATTLE`):**
    - Tính ma trận liên kết **Ô Sao (`★`)** và hiệu ứng **Túi (Bags)** của cả 2 Balo.
-   - Kích hoạt toàn bộ hiệu ứng đầu trận (Giáp, Vali Tiền, Subclass, Hacker Stun...) theo thứ tự: tung đồng xu chọn bên đi trước bằng `SeededRng`, trong cùng Balo quét từ trên xuống dưới, trái sang phải `(y, x)`.
+   - Kích hoạt toàn bộ hiệu ứng đầu trận (Giáp, Vali Tiền, Subclass, Hacker Stun...) theo thứ tự: tung đồng xu chọn bên đi trước bằng lần rút `SeededRng` đầu tiên (bit `0` bằng `0` → `LEFT` đi trước, ngược lại `RIGHT`), trong cùng Balo quét từ trên xuống dưới, trái sang phải `(y, x)`.
 2. **Mỗi Tick `t = 1 .. 600` (`0.1s` → `60.0s`):**
    - **Bước 1 — Hồi Stamina:** `stamina += 100 * speedMultiplier(hero) / 1000` (milli-stamina, trần `5000`).
    - **Bước 2 — Tiến trình Cooldown:** Mỗi món có `CD > 0` (không bị Stun) cộng `progress += 100 * itemSpeedMultiplier / 1000`.
    - **Bước 3 — Kích hoạt Món Sẵn Sàng:** Các món có `progress >= cooldownMs` kích hoạt theo thứ tự `(y, x)`:
-     - Kiểm tra Stamina → nếu thiếu: phát `OutOfStamina`, lùi `progress` `500ms`.
-     - Kiểm tra Độ chính xác (`100% + 5%*Luck - 5%*Blind`, sàn `20%`) → nếu trượt: phát `AttackResolved` với `isMissed: true` (không có event `AttackMissed` riêng, N1).
-     - Tính Crit (`3%*Luck + itemCritBonus`, `×1.5` làm tròn xuống) → trừ `Divine Shield` → trừ `Block` → trừ `HP` → kích hoạt `Vampirism` & `Thorns` & Đá Quý cạnh Vũ khí.
+     - Kiểm tra Stamina → nếu thiếu: chỉ phát `OutOfStamina` (không phát `ItemTriggered`, không tăng bộ đếm kích hoạt của món, không trừ Stamina), lùi `progress -= 500ms`; món tự thử lại khi `progress` lại đạt `cooldownMs`.
+     - Kiểm tra Độ chính xác (`100% + 5%*Luck - 5%*Blind`, sàn `20%`) → nếu trượt: phát `AttackResolved` với `isMissed: true`, `isCrit: false`, `rawDamage: 0` (không có event `AttackMissed` riêng, N1).
+     - **`rawDamage`:** sát thương rút trong khoảng của món cộng mọi bonus phẳng (`DAMAGE_BONUS` qua ô `★`/Đá Quý và `EMPOWER`), trước Crit `×1.5` và trước `Divine Shield`/`Block`.
+     - Tính Crit (`3%*Luck + itemCritBonus`, `rawDamage × 1.5` làm tròn xuống) → trừ `Divine Shield` → trừ `Block` → trừ `HP` → kích hoạt `Vampirism` & `Thorns` & Đá Quý cạnh Vũ khí.
      - **Hiệu ứng kèm đòn:** Hiệu ứng lên địch đi kèm đòn đánh là `ON_HIT`. Ví dụ: Dép Tổ Ong (`20%` gây `1 Blind`), Pop Cat Phun Lửa (`3 Burn`), Dép Tổ Ong Lửa Thiêng (`3 Burn`, đốt `2 Block`). Hiệu ứng kèm đòn chỉ chạy khi đòn trúng. Đòn trượt (`isMissed: true`) bỏ qua mọi effect `ON_HIT` của món đó. Hiệu ứng lên bản thân (nhận Block, Luck, hồi HP/Stamina, Haste "mỗi đòn") là `ON_COOLDOWN`. Hiệu ứng `ON_COOLDOWN` chạy mỗi lần món kích hoạt, dù đòn trúng hay trượt. Mô tả ghi rõ "đánh trúng" (ví dụ El Gato) vẫn là `ON_HIT`.
    - **Bước 4 — Status Ticks:**
      - `t % 15 == 0`: Xử lý `BURN` (gây dmg lên Block/HP, giảm `1` stack).
@@ -295,14 +296,21 @@ Mọi phép tính dùng số nguyên (`int`/`long`), mọi ngẫu nhiên lấy t
    - **Bước 5 — Fatigue (`t >= 180`, tức `18.0s`):**
      - Cứ mỗi `10 ticks` (`1.0s`), cả 2 Hero chịu sát thương **Fatigue xuyên Block** tăng dần: `1, 2, 3, 4...` (`(t - 170) / 10`, giảm 50% nếu có Subclass *Fatigue Monarch*).
    - **Bước 6 — Kiểm tra Kết thúc:**
-     - Nếu 1 Hero về `<= 0 HP` → kiểm tra hồi sinh (`Keyboard Cat` / `Gigachad Tối Thượng`). Nếu vẫn `<= 0 HP` → kết thúc trận (`WIN` / `LOSS` / `DRAW`).
+     - Nếu 1 Hero về `0 HP` → kiểm tra hồi sinh (`Keyboard Cat` / `Gigachad Tối Thượng`). Nếu vẫn `0 HP` → kết thúc trận (`winner` = `LEFT` / `RIGHT` / `DRAW`).
 
 **Thứ tự xử lý trong 1 tick (D1, bắt buộc cho engine và Replay):**
 - **Bên đi trước:** Bên thắng tung xu ở Tick `0` luôn xử lý trước trong Bước 3 ở **mọi** tick; trong mỗi bên, các món quét theo `(y, x)` của anchor.
 - **Tối đa 1 lần/tick:** Mỗi món kích hoạt tối đa **1 lần** mỗi tick, kể cả khi `HASTE` cao. Phần dư được giữ: `progress -= cooldownMs` (không reset về `0`).
 - **Status:** Khi nhiều status trùng tick (ví dụ `t = 60`, hoặc `BURN` và `POISON` cùng chu kỳ `15` với *Abyssal Cry*), thứ tự cố định là `BURN → POISON → REGEN`, bên đi trước xử lý trước.
-- **Chỉ kiểm tra chết ở Bước 6:** HP có thể xuống `<= 0` giữa tick mà trận vẫn chạy hết tick đó. Ở Bước 6: chỉ 1 bên `<= 0 HP` → bên kia `WIN`; cả hai `<= 0 HP` → `DRAW`.
-- **Hết giờ:** Kết thúc tick `600` mà chưa ai `<= 0 HP` → `DRAW`.
+- **HP sàn ở `0`:** HP không bao giờ âm. `hpLost`, `damageDealt` và sát thương Fatigue chỉ tính phần HP thực sự bị trừ (phần vượt quá HP còn lại không được tính).
+- **Chỉ kiểm tra chết ở Bước 6:** HP có thể về `0` giữa tick mà trận vẫn chạy hết tick đó. Ở Bước 6: chỉ 1 bên `0 HP` → bên kia thắng; cả hai `0 HP` trong cùng tick → `DRAW`.
+- **Hết giờ:** Kết thúc tick `600` mà chưa ai về `0 HP` → `DRAW`.
+
+**`SeededRng` (hợp đồng determinism):**
+- Bộ sinh SplitMix64 64-bit thuần (không dùng `java.util.*`), khởi tạo từ `battleSeed`. Mọi output được đọc như số nguyên không dấu 64-bit để tránh lệch dấu.
+- Lần rút đầu tiên là tung xu ở Tick `0`.
+- Mỗi đòn đã qua kiểm tra Stamina luôn rút đúng **3 lần** theo thứ tự cố định `accuracy → crit → damage`, kể cả khi tỉ lệ là `0` hoặc `1000` permille và kể cả khi đòn trượt (khi trượt, 2 giá trị sau bị bỏ, `isCrit: false`, `rawDamage: 0`).
+- Thứ tự rút này thuộc hợp đồng determinism và được khóa bởi các trận golden; đổi thứ tự là đổi hợp đồng.
 
 ### 6.2. Hợp đồng `BattleEvent` (Java `sealed interface` → JSON → Angular)
 - `BattleStarted(tick = 0, seed, firstSide, leftHero, rightHero, leftGrid, rightGrid)` *(`firstSide` = bên thắng tung xu, D1)*
@@ -313,12 +321,16 @@ Mọi phép tính dùng số nguyên (`int`/`long`), mọi ngẫu nhiên lấy t
 - `StatusTicked(tick, side, statusType, amount, blockAbsorbed, hpLost, hpHealed)`
 - `FatigueTicked(tick, leftDamage, rightDamage)`
 - `HeroRevived(tick, side, sourceItemId, restoredHp)`
-- `BattleEnded(tick, outcome, totalTicks, trophyDelta, heartsRemaining, runStatus, combatStatsSummary)`
+- `BattleEnded(tick, winner, totalTicks, combatStatsSummary)` *(`winner` = `LEFT` / `RIGHT` / `DRAW`)*
 - `DivineShieldChanged(tick, side, delta, newTotal)` *(D5)*
 - `ItemFrozen(tick, side, itemInstanceId, untilTick)` *(D5)*
 - `StaminaFrozen(tick, side, untilTick)` *(D5)*
 
-Đòn trượt dùng `AttackResolved` với `isMissed: true`; không có event `AttackMissed` (N1). Schema JSON chính thức của 12 event nằm trong `docs/API_CONTRACT.yaml`.
+Đòn trượt dùng `AttackResolved` với `isMissed: true`; không có event `AttackMissed` (N1).
+
+**Kết quả trận phía `game-server`:** người chơi gửi yêu cầu luôn là `LEFT`, nên `game-server` map `winner` `LEFT` → `WIN`, `RIGHT` → `LOSS`, `DRAW` → `DRAW`, rồi cập nhật Run (Cúp, Tim, trạng thái) và trả `outcome`, `trophyDelta`, `heartsRemaining`, `runStatus` trong `BattleReplay`.
+
+Schema JSON chính thức của 12 event nằm trong `docs/API_CONTRACT.yaml`.
 
 *(Trường `combatStatsSummary` tổng hợp sẵn tổng sát thương, tổng Block, tổng hồi máu của **từng món đồ** để Angular hiển thị bảng **Combat Log Breakdown** sau trận!)*
 
