@@ -1,0 +1,8 @@
+[
+  { "code": "POP_CAT_FLAMETHROWER", "primary": "POP_CAT", "secondary": "BIRD_EYE_CHILI", "result": "POP_CAT_FLAMETHROWER" },
+  { "code": "SACRED_FLAME_SANDAL", "primary": "HONEYCOMB_SANDAL", "secondary": "RUBY_GEM", "result": "SACRED_FLAME_SANDAL" },
+  { "code": "TYCOON_BELUGA", "primary": "BELUGA", "secondary": "PIGGY_BANK", "result": "TYCOON_BELUGA" },
+  { "code": "SPIKED_HELMET", "primary": "MOTORBIKE_HELMET", "secondary": "CARDBOARD_ARMOR", "result": "SPIKED_HELMET" },
+  { "code": "VENOM_KING_BANANA_CAT", "primary": "BANANA_CAT", "secondary": "EMERALD_GEM", "result": "VENOM_KING_BANANA_CAT" },
+  { "code": "ELECTRIC_FEATHER_DUSTER", "primary": "FEATHER_DUSTER", "secondary": "POWER_BANK", "result": "ELECTRIC_FEATHER_DUSTER" }
+]

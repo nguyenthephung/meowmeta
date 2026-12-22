@@ -71,6 +71,6 @@ def test_dangling_ref_is_reported_not_raised(tmp_path: Path) -> None:
     assert [(f.file.name, f.message) for f in findings] == [("effect.schema.json", "unresolvable $ref '#/$defs/MissingAction'")]
 
 
-def test_cli_reports_zero_data_files_for_empty_catalog(capsys: pytest.CaptureFixture[str]) -> None:
-    assert validate_catalog.main([str(validate_catalog.CATALOG_DIR)]) == 0
+def test_cli_reports_zero_data_files_for_empty_catalog(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert validate_catalog.main([str(tmp_path)]) == 0
     assert "0 data file(s) valid" in capsys.readouterr().out

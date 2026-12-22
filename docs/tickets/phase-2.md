@@ -17,7 +17,7 @@ Thứ tự phụ thuộc: T1 → T2 → T3 → T4 → T5 → T6 (T6 cần cả T
 
 - [ ] Cách `battle-engine` đọc JSON catalog: Jackson databind (đề xuất) hoặc engine chỉ nhận model đã parse. Chốt trước khi bắt đầu T2.
 
-## [ ] T1: Dữ liệu catalog MVP (D4)
+## [x] T1: Dữ liệu catalog MVP (D4)
 
 - **Subagent:** `architect`
 - **Bị chặn bởi:** Không
@@ -26,9 +26,9 @@ Thứ tự phụ thuộc: T1 → T2 → T3 → T4 → T5 → T6 (T6 cần cả T
 - **Commit:** `feat(catalog): add Phase 2 MVP set of 20 items, 6 recipes, 4 classes`
 
 Tiêu chí pass:
-- [ ] `tools/.venv/bin/python tools/validate_catalog.py` exit 0.
-- [ ] Pytest mới kiểm tra đủ 6 tiêu chí D4: đủ 9 món khởi đầu, mỗi Class có 1 công thức dùng món khởi đầu, dùng đủ 11 status, có đủ shape `1×1`, `1×2`, `2×1`, `2×2`, `1×3`, có 1 công thức `1×1 → 2×1`, mỗi nguyên liệu chỉ thuộc 1 công thức.
-- [ ] `./scripts/verify.sh` exit 0.
+- [x] `tools/.venv/bin/python tools/validate_catalog.py` exit 0.
+- [x] Pytest mới kiểm tra đủ 6 tiêu chí D4: đủ 9 món khởi đầu, mỗi Class có 1 công thức dùng món khởi đầu, dùng đủ 11 status, có đủ shape `1×1`, `1×2`, `2×1`, `2×2`, `1×3`, có 1 công thức `1×1 → 2×1`, mỗi nguyên liệu chỉ thuộc 1 công thức.
+- [x] `./scripts/verify.sh` exit 0.
 
 ## [ ] T2: Catalog typed model + lưới Balo 7×9
 
