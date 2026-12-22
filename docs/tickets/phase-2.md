@@ -110,7 +110,7 @@ Tiêu chí pass:
 - [x] JUnit cho tick trùng chu kỳ (ví dụ `t = 60`) xử lý đúng thứ tự BURN → POISON → REGEN.
 - [x] jqwik P4: HP, Block, Stamina và stack không bao giờ âm hoặc tràn số.
 
-## [ ] T6: Effect DSL cho bộ MVP + trận golden của 4 Class
+## [x] T6: Effect DSL cho bộ MVP + trận golden của 4 Class
 
 - **Subagent:** `engine-dev`
 - **Bị chặn bởi:** T1, T5
@@ -129,7 +129,7 @@ Tiêu chí pass:
   - `test(battle-engine): add class starter golden battles`
 
 Tiêu chí pass:
-- [ ] Tổng `>= 60` test JUnit, đếm trong `backend/battle-engine/build/test-results`.
-- [ ] Đủ 6 property jqwik (P1–P6) xanh.
-- [ ] 4 trận golden khớp từng byte với snapshot đã commit.
-- [ ] `./scripts/verify.sh --full` exit 0.
+- [x] Tổng `>= 60` test JUnit, đếm trong `backend/battle-engine/build/test-results`.
+- [x] Đủ 6 property jqwik (P1–P6) xanh.
+- [x] 4 trận golden khớp từng byte với snapshot đã commit.
+- [x] `./scripts/verify.sh --full` exit 0.
