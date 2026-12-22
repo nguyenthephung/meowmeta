@@ -125,16 +125,16 @@ Tất cả các phép tính sử dụng **số nguyên cố định (fixed-point
 | # | Trạng thái | Loại | Cơ chế chính xác trong Battle Engine |
 | :-: | :--- | :---: | :--- |
 | 1 | **`BLOCK`** | Giáp | Hấp thụ sát thương từ Vũ khí, Mèo, `BURN`, `THORNS`, Laser. **Không chặn** `POISON` và `FATIGUE`. |
-| 2 | **`HASTE`** | Buff | Mỗi stack tăng **`+2%`** tốc độ Cooldown & tốc độ hồi Stamina (tối đa `+200%` hiệu lực thực). |
+| 2 | **`HASTE`** | Buff | Mỗi stack tăng **`+2%`** tốc độ Cooldown & tốc độ hồi Stamina. Hệ số tốc độ ròng với `COLD`: `clamp(1000 + 20·HASTE − 20·COLD, 250, 3000)` permille. |
 | 3 | **`EMPOWER`** | Buff | Mỗi stack cộng thẳng **`+1`** sát thương cho mọi đòn đánh từ Vũ khí & Mèo. |
-| 4 | **`REGEN`** | Buff | Mỗi **`2.0s` (20 ticks)** hồi HP bằng đúng số stack `REGEN` (không vượt Max HP). |
+| 4 | **`REGEN`** | Buff | Mỗi **`2.0s` (20 ticks)** hồi HP bằng đúng số stack `REGEN`, giảm bởi `BURN` (không vượt Max HP). Stack giữ nguyên sau mỗi lần tick. |
 | 5 | **`LUCK`** | Buff | Mỗi stack tăng **`+5%`** độ chính xác (triệt tiêu `BLIND`) và **`+3%`** tỉ lệ Bạo kích (`Crit = 1.5× dmg`, làm tròn xuống). |
-| 6 | **`VAMPIRISM`** | Buff | Khi đòn đánh Vũ khí/Mèo gây sát thương lên HP hoặc Block địch, hồi HP bằng `min(sát thương thực, stacks)`. |
-| 7 | **`THORNS`** | Buff | Khi bị đánh bởi Vũ khí/Mèo cận chiến, phản lại `min(sát thương nhận, stacks)` sát thương lên địch (tối đa bằng số stack). |
-| 8 | **`POISON`** | Debuff | Mỗi **`2.0s` (20 ticks)** gây sát thương **xuyên Block** bằng đúng số stack `POISON`. |
-| 9 | **`BURN`** | Debuff | Mỗi **`1.5s` (15 ticks)** gây sát thương (bị chặn bởi Block) bằng số stack `BURN`, sau đó giảm `1` stack. Mỗi stack giảm `-3%` lượng hồi máu nhận vào. |
+| 6 | **`VAMPIRISM`** | Buff | Khi đòn đánh Vũ khí/Mèo gây sát thương lên HP hoặc Block địch, hồi HP bằng `min(sát thương thực, stacks)`, giảm bởi `BURN`. Chạy trước `THORNS`. |
+| 7 | **`THORNS`** | Buff | Khi bị đánh bởi Vũ khí/Mèo cận chiến, phản `min(sát thương nhận, stacks)` sát thương, trừ Block rồi HP của bên tấn công. Sát thương nhận = `blockAbsorbed + hpLost` của đòn đó. Sát thương phản không kích hoạt `VAMPIRISM` và không bị `THORNS` phản ngược. |
+| 8 | **`POISON`** | Debuff | Mỗi **`2.0s` (20 ticks)** gây sát thương **xuyên Block** bằng đúng số stack `POISON`. Stack giữ nguyên sau mỗi lần tick. |
+| 9 | **`BURN`** | Debuff | Mỗi **`1.5s` (15 ticks)** gây sát thương (bị chặn bởi Block) bằng số stack `BURN`, sau đó giảm `1` stack. Giảm hồi máu nhận vào: `healed = heal × max(0, 1000 − 30·BURN) / 1000`, làm tròn xuống (từ `34 BURN` hồi `0`). Áp cho `REGEN`, `VAMPIRISM` và action `HEAL`, trước khi chặn ở Max HP. |
 | 10 | **`BLIND`** | Debuff | Mỗi stack giảm **`-5%`** độ chính xác của địch (tỉ lệ trúng tối thiểu `20%`). |
-| 11 | **`COLD`** | Debuff | Mỗi stack làm chậm **`-2%`** tốc độ Cooldown & hồi Stamina của địch (cộng trừ trực tiếp với `HASTE`, sàn tốc độ tối thiểu `25%`). |
+| 11 | **`COLD`** | Debuff | Mỗi stack làm chậm **`-2%`** tốc độ Cooldown & hồi Stamina của địch; kẹp chung với `HASTE` trên kết quả ròng (xem `HASTE`). |
 
 **Trạng thái ngoài enum (D5):** `StatusType` giữ đúng 11 giá trị trên. Các cơ chế sau là kiểu riêng, không phải stack status:
 - **`DivineShield`:** Bộ đếm riêng của Hero (Nón Lá). Mỗi điểm chặn hoàn toàn 1 đòn `≥ 8` dmg trước khi trừ `BLOCK`. Thay đổi phát event `DivineShieldChanged`; đòn bị chặn ghi `divineShieldBroken: true` trong `AttackResolved`.
@@ -287,12 +287,12 @@ Mọi phép tính dùng số nguyên (`int`/`long`), mọi ngẫu nhiên lấy t
      - Kiểm tra Stamina → nếu thiếu: chỉ phát `OutOfStamina` (không phát `ItemTriggered`, không tăng bộ đếm kích hoạt của món, không trừ Stamina), lùi `progress -= 500ms`; món tự thử lại khi `progress` lại đạt `cooldownMs`.
      - Kiểm tra Độ chính xác (`100% + 5%*Luck - 5%*Blind`, sàn `20%`) → nếu trượt: phát `AttackResolved` với `isMissed: true`, `isCrit: false`, `rawDamage: 0` (không có event `AttackMissed` riêng, N1).
      - **`rawDamage`:** sát thương rút trong khoảng của món cộng mọi bonus phẳng (`DAMAGE_BONUS` qua ô `★`/Đá Quý và `EMPOWER`), trước Crit `×1.5` và trước `Divine Shield`/`Block`.
-     - Tính Crit (`3%*Luck + itemCritBonus`, `rawDamage × 1.5` làm tròn xuống) → trừ `Divine Shield` → trừ `Block` → trừ `HP` → kích hoạt `Vampirism` & `Thorns` & Đá Quý cạnh Vũ khí.
+     - Tính Crit (`3%*Luck + itemCritBonus`, `rawDamage × 1.5` làm tròn xuống) → trừ `Divine Shield` → trừ `Block` → trừ `HP` → kích hoạt `Vampirism` rồi `Thorns`, và Đá Quý cạnh Vũ khí.
      - **Hiệu ứng kèm đòn:** Hiệu ứng lên địch đi kèm đòn đánh là `ON_HIT`. Ví dụ: Dép Tổ Ong (`20%` gây `1 Blind`), Pop Cat Phun Lửa (`3 Burn`), Dép Tổ Ong Lửa Thiêng (`3 Burn`, đốt `2 Block`). Hiệu ứng kèm đòn chỉ chạy khi đòn trúng. Đòn trượt (`isMissed: true`) bỏ qua mọi effect `ON_HIT` của món đó. Hiệu ứng lên bản thân (nhận Block, Luck, hồi HP/Stamina, Haste "mỗi đòn") là `ON_COOLDOWN`. Hiệu ứng `ON_COOLDOWN` chạy mỗi lần món kích hoạt, dù đòn trúng hay trượt. Mô tả ghi rõ "đánh trúng" (ví dụ El Gato) vẫn là `ON_HIT`.
    - **Bước 4 — Status Ticks:**
      - `t % 15 == 0`: Xử lý `BURN` (gây dmg lên Block/HP, giảm `1` stack).
-     - `t % 20 == 0` (hoặc `t % 15 == 0` nếu bên gây độc có Subclass *Abyssal Cry*): Xử lý `POISON` (xuyên Block).
-     - `t % 20 == 0`: Xử lý `REGEN` (hồi HP, giảm bởi `BURN`).
+     - `t % 20 == 0` (hoặc `t % 15 == 0` nếu bên gây độc có Subclass *Abyssal Cry*): Xử lý `POISON` (xuyên Block, giữ nguyên stack).
+     - `t % 20 == 0`: Xử lý `REGEN` (hồi HP, giảm bởi `BURN`, giữ nguyên stack).
    - **Bước 5 — Fatigue (`t >= 180`, tức `18.0s`):**
      - Cứ mỗi `10 ticks` (`1.0s`), cả 2 Hero chịu sát thương **Fatigue xuyên Block** tăng dần: `1, 2, 3, 4...` (`(t - 170) / 10`, giảm 50% nếu có Subclass *Fatigue Monarch*).
    - **Bước 6 — Kiểm tra Kết thúc:**
@@ -301,7 +301,7 @@ Mọi phép tính dùng số nguyên (`int`/`long`), mọi ngẫu nhiên lấy t
 **Thứ tự xử lý trong 1 tick (D1, bắt buộc cho engine và Replay):**
 - **Bên đi trước:** Bên thắng tung xu ở Tick `0` luôn xử lý trước trong Bước 3 ở **mọi** tick; trong mỗi bên, các món quét theo `(y, x)` của anchor.
 - **Tối đa 1 lần/tick:** Mỗi món kích hoạt tối đa **1 lần** mỗi tick, kể cả khi `HASTE` cao. Phần dư được giữ: `progress -= cooldownMs` (không reset về `0`).
-- **Status:** Khi nhiều status trùng tick (ví dụ `t = 60`, hoặc `BURN` và `POISON` cùng chu kỳ `15` với *Abyssal Cry*), thứ tự cố định là `BURN → POISON → REGEN`, bên đi trước xử lý trước.
+- **Status:** Bên đi trước chạy đủ `BURN → POISON → REGEN` của mình (theo chu kỳ ở Bước 4), rồi mới tới bên kia. Áp cả khi nhiều status trùng tick (ví dụ `t = 60`, hoặc `BURN` và `POISON` cùng chu kỳ `15` với *Abyssal Cry*). Hero có HP bằng `0` khi tới lượt `REGEN` (do Bước 3, hoặc do `BURN`/`POISON` của chính nó trong tick đó) thì bỏ qua `REGEN` (không hồi từ `0 HP`).
 - **HP sàn ở `0`:** HP không bao giờ âm. `hpLost`, `damageDealt` và sát thương Fatigue chỉ tính phần HP thực sự bị trừ (phần vượt quá HP còn lại không được tính).
 - **Chỉ kiểm tra chết ở Bước 6:** HP có thể về `0` giữa tick mà trận vẫn chạy hết tick đó. Ở Bước 6: chỉ 1 bên `0 HP` → bên kia thắng; cả hai `0 HP` trong cùng tick → `DRAW`.
 - **Hết giờ:** Kết thúc tick `600` mà chưa ai về `0 HP` → `DRAW`.
@@ -318,7 +318,7 @@ Mọi phép tính dùng số nguyên (`int`/`long`), mọi ngẫu nhiên lấy t
 - `ItemTriggered(tick, side, itemInstanceId, itemCode, targetSide, triggeredStarCount)` *(`triggeredStarCount` `0..8` = số liên kết Sao từ món kích hoạt: số món đích khác nhau nằm trên các ô `★` đang sáng của nó, món lớn chạm nhiều ô `★` chỉ tính 1 (mục 2.2); bằng số liên kết của món trong ma trận Ô Sao ở Tick `0` và số mà `STAR_TARGET_COUNT_AT_LEAST` đếm)*
 - `AttackResolved(tick, side, itemInstanceId, rawDamage, isCrit, isMissed, divineShieldBroken, blockAbsorbed, hpLost, vampirismHealed, thornsReflected)`
 - `OutOfStamina(tick, side, itemInstanceId)`
-- `StatusChanged(tick, side, statusType, delta, newTotal, sourceItemId?)`
+- `StatusChanged(tick, side, statusType, delta, newTotal, sourceItemId?)` *(phát khi `GAIN_STATUS`, `APPLY_STATUS`, khi `BURN` giảm `1` stack sau mỗi lần tick (ngay sau `StatusTicked` tương ứng), và khi `CLEANSE` xóa stack. Không phát khi Block bị trừ; phần đó đã nằm trong `AttackResolved.blockAbsorbed` / `StatusTicked.blockAbsorbed`)*
 - `StatusTicked(tick, side, statusType, amount, blockAbsorbed, hpLost, hpHealed)`
 - `FatigueTicked(tick, leftDamage, rightDamage)`
 - `HeroRevived(tick, side, sourceItemId, restoredHp)`
@@ -328,6 +328,8 @@ Mọi phép tính dùng số nguyên (`int`/`long`), mọi ngẫu nhiên lấy t
 - `StaminaFrozen(tick, side, untilTick)` *(D5)*
 
 Đòn trượt dùng `AttackResolved` với `isMissed: true`; không có event `AttackMissed` (N1).
+
+`vampirismHealed` và `hpHealed` ghi số HP thực sự được hồi (sau giảm bởi `BURN` và chặn ở Max HP). `thornsReflected` ghi sát thương `THORNS` phản trước khi trừ Block của bên tấn công.
 
 **Kết quả trận phía `game-server`:** người chơi gửi yêu cầu luôn là `LEFT`, nên `game-server` map `winner` `LEFT` → `WIN`, `RIGHT` → `LOSS`, `DRAW` → `DRAW`, rồi cập nhật Run (Cúp, Tim, trạng thái) và trả `outcome`, `trophyDelta`, `heartsRemaining`, `runStatus` trong `BattleReplay`.
 

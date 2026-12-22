@@ -967,6 +967,7 @@ components:
         blockGained:
           $ref: '#/components/schemas/NonNegative'
         hpHealed:
+          description: HP actually healed, after BURN heal reduction and the Max HP cap.
           $ref: '#/components/schemas/NonNegative'
       additionalProperties: false
     CombatStatsSummary:
@@ -1090,8 +1091,10 @@ components:
           description: HP actually removed (HP floors at 0; overkill is not counted).
           $ref: '#/components/schemas/NonNegative'
         vampirismHealed:
+          description: HP actually healed by the attacker's VAMPIRISM, after BURN heal reduction and the Max HP cap. Resolved before THORNS.
           $ref: '#/components/schemas/NonNegative'
         thornsReflected:
+          description: Defender THORNS damage min(blockAbsorbed + hpLost, stacks) on a melee hit, before the attacker's Block absorbs it. Does not trigger VAMPIRISM or THORNS.
           $ref: '#/components/schemas/NonNegative'
       additionalProperties: false
     OutOfStamina:
@@ -1109,6 +1112,7 @@ components:
           $ref: '#/components/schemas/InstanceId'
       additionalProperties: false
     StatusChanged:
+      description: Emitted on GAIN_STATUS, APPLY_STATUS, CLEANSE removing stacks, and the 1-stack BURN decay right after its StatusTicked. Not emitted when Block is consumed (see blockAbsorbed on AttackResolved and StatusTicked).
       type: object
       required: [type, tick, side, statusType, delta, newTotal]
       properties:
@@ -1140,7 +1144,7 @@ components:
         side:
           $ref: '#/components/schemas/Side'
         statusType:
-          description: Only periodic statuses tick, in the D1 order BURN, POISON, REGEN.
+          description: Only periodic statuses tick (D1). The first side runs BURN, POISON, REGEN, then the other side. REGEN is skipped for a hero at 0 HP when its REGEN would run. Only BURN loses a stack per tick.
           type: string
           enum: [BURN, POISON, REGEN]
         amount:
@@ -1151,6 +1155,7 @@ components:
           description: HP actually removed (HP floors at 0; overkill is not counted).
           $ref: '#/components/schemas/NonNegative'
         hpHealed:
+          description: HP actually healed, after BURN heal reduction and the Max HP cap.
           $ref: '#/components/schemas/NonNegative'
       additionalProperties: false
     FatigueTicked:
