@@ -33,8 +33,10 @@ import dev.meowmeta.engine.rng.SeededRng;
 import dev.meowmeta.engine.summary.ItemCombatStats;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
@@ -234,6 +236,24 @@ class EffectDslTest {
             }
         }
         assertThat(lidTriggered).contains(true, false);
+    }
+
+    @Test
+    void d1_onHitTakenRunsForEveryHitSoThePotLidTriggersSeveralTimesInOneTick() {
+        List<BattleEvent> events = simulate(LEFT_FIRST_SEED,
+                BattleFixtures.loadout(HUGE_HP,
+                        placed("duster01", "FEATHER_DUSTER", 0, 0), placed("duster02", "FEATHER_DUSTER", 1, 0),
+                        placed("duster03", "FEATHER_DUSTER", 2, 0), placed("duster04", "FEATHER_DUSTER", 3, 0)),
+                BattleFixtures.loadout(HUGE_HP, placed("potlid01", "POT_LID_SHIELD", 0, 0)));
+        Map<Integer, Long> lidTriggersPerTick = eventsOf(ItemTriggered.class, events).stream()
+                .filter(triggered -> triggered.itemInstanceId().equals(id("potlid01")))
+                .collect(Collectors.groupingBy(triggered -> triggered.tick().value(), Collectors.counting()));
+        Map<Integer, Long> leftHitsPerTick = eventsOf(AttackResolved.class, events).stream()
+                .filter(attack -> attack.side() == Side.LEFT && !attack.isMissed())
+                .collect(Collectors.groupingBy(attack -> attack.tick().value(), Collectors.counting()));
+
+        assertThat(lidTriggersPerTick).containsValue(2L);
+        lidTriggersPerTick.forEach((tick, lids) -> assertThat(lids).isLessThanOrEqualTo(leftHitsPerTick.get(tick)));
     }
 
     @Test

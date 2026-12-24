@@ -5,8 +5,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.meowmeta.engine.EngineLimits;
 import dev.meowmeta.engine.catalog.Bag;
 import dev.meowmeta.engine.catalog.ClassCode;
+import dev.meowmeta.engine.catalog.Effect;
 import dev.meowmeta.engine.catalog.Item;
 import dev.meowmeta.engine.catalog.StatusType;
+import dev.meowmeta.engine.catalog.Trigger;
 import dev.meowmeta.engine.event.BattleEnded;
 import dev.meowmeta.engine.event.BattleEvent;
 import dev.meowmeta.engine.event.BattleEventJson;
@@ -70,16 +72,24 @@ class BattleProperties {
         }
     }
 
+    record SourceEffects(InstanceId id, List<Effect> effects) {
+        boolean reactsToHitsTaken() {
+            return effects.stream().anyMatch(effect -> effect.trigger() instanceof Trigger.OnHitTaken);
+        }
+    }
+
     record BattleSpec(long seed, LoadoutSpec left, LoadoutSpec right) {
         List<BattleEvent> run() {
             return BattleSimulator.simulate(LayoutFixtures.MVP.rules(), seed, left.build(), right.build());
         }
 
-        Set<String> cooldownActivationKeys() {
+        Set<String> perHitSourceKeys() {
             Set<String> keys = new HashSet<>();
-            Map.of(Side.LEFT, left.build(), Side.RIGHT, right.build()).forEach((side, loadout) -> loadout.items().stream()
-                    .filter(item -> item.item().cooldown().isPresent())
-                    .forEach(item -> keys.add(side + "/" + item.id())));
+            Map.of(Side.LEFT, left.build(), Side.RIGHT, right.build()).forEach((side, loadout) -> Stream.concat(
+                            loadout.bags().stream().map(bag -> new SourceEffects(bag.id(), bag.bag().effects())),
+                            loadout.items().stream().map(item -> new SourceEffects(item.id(), item.item().effects())))
+                    .filter(SourceEffects::reactsToHitsTaken)
+                    .forEach(source -> keys.add(side + "/" + source.id())));
             return keys;
         }
     }
@@ -103,11 +113,11 @@ class BattleProperties {
     }
 
     @Property
-    void d1_eachCooldownItemActivatesAtMostOncePerTick(@ForAll("battles") BattleSpec battle) {
-        Set<String> cooldownItems = battle.cooldownActivationKeys();
+    void d1_eachItemActivatesAtMostOncePerTick(@ForAll("battles") BattleSpec battle) {
+        Set<String> perHitSources = battle.perHitSourceKeys();
         List<String> activations = battle.run().stream()
                 .flatMap(event -> switch (event) {
-                    case ItemTriggered triggered when cooldownItems.contains(triggered.side() + "/" + triggered.itemInstanceId()) && triggered.tick().value() > 0 ->
+                    case ItemTriggered triggered when !perHitSources.contains(triggered.side() + "/" + triggered.itemInstanceId()) ->
                             Stream.of(triggered.tick().value() + "/" + triggered.side() + "/" + triggered.itemInstanceId());
                     case OutOfStamina outOfStamina -> Stream.of(outOfStamina.tick().value() + "/" + outOfStamina.side() + "/" + outOfStamina.itemInstanceId());
                     default -> Stream.<String>empty();
