@@ -302,7 +302,7 @@ Mọi phép tính dùng số nguyên (`int`/`long`), mọi ngẫu nhiên lấy t
 
 **Thứ tự xử lý trong 1 tick (D1, bắt buộc cho engine và Replay):**
 - **Bên đi trước:** Bên thắng tung xu ở Tick `0` luôn xử lý trước trong Bước 3 ở **mọi** tick; trong mỗi bên, các món quét theo `(y, x)` của anchor.
-- **Tối đa 1 lần/tick:** Mỗi món kích hoạt tối đa **1 lần** mỗi tick, kể cả khi `HASTE` cao. Phần dư được giữ: `progress -= cooldownMs` (không reset về `0`).
+- **Tối đa 1 lần/tick:** Với mỗi món, trigger `ON_COOLDOWN` (và `EVERY_MS`) kích hoạt tối đa **1 lần** mỗi tick, kể cả khi `HASTE` cao; `ON_HIT_TAKEN` chạy theo từng đòn nhận vào (có thể nhiều lần trong 1 tick). Phần dư được giữ: `progress -= cooldownMs` (không reset về `0`).
 - **Thứ tự event trong 1 lần kích hoạt:** `ItemTriggered` trước, sau đó event của từng action theo đúng thứ tự action khai báo trong catalog. Effect của chính món chạy trước; effect mà món khác cấp qua ô `★` chạy sau, theo `(y, x)` anchor của món nguồn, mỗi effect giữ thứ tự action trong catalog của món nguồn.
 - **Status:** Bên đi trước chạy đủ `BURN → POISON → REGEN` của mình (theo chu kỳ ở Bước 4), rồi mới tới bên kia. Áp cả khi nhiều status trùng tick (ví dụ `t = 60`, hoặc `BURN` và `POISON` cùng chu kỳ `15` với *Abyssal Cry*).
 - **Không hồi máu từ `0 HP`:** Hero đang ở `0 HP` (kể cả khi vừa về `0` trước đó trong cùng tick, do Bước 3 hoặc do `BURN`/`POISON` của chính nó) không được hồi từ nguồn nào: `REGEN` tới lượt thì bị bỏ qua (không phát `StatusTicked`), `VAMPIRISM` và action `HEAL` hồi `0`; lượng hồi ghi nhận là `0`. Chỉ hồi sinh ở Bước 6 được đưa Hero từ `0 HP` lên trên `0`.
