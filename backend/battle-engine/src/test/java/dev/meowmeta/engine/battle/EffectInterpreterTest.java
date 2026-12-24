@@ -11,6 +11,7 @@ import dev.meowmeta.engine.catalog.StatusType;
 import dev.meowmeta.engine.catalog.Trigger;
 import dev.meowmeta.engine.event.Side;
 import dev.meowmeta.engine.layout.FoodCombo;
+import dev.meowmeta.engine.layout.InstanceId;
 import dev.meowmeta.engine.layout.PlacedItem;
 import dev.meowmeta.engine.rng.SeededRng;
 import java.util.List;
@@ -37,6 +38,16 @@ class EffectInterpreterTest {
         SideRuntime two = side(loadout(List.of(suitcase), placed("fish0001", "DRIED_FISH", 0, 0), placed("chili001", "BIRD_EYE_CHILI", 1, 0)));
         assertThat(shopStartConditions(three, new Source.OfBag(suitcase))).containsExactly(true);
         assertThat(shopStartConditions(two, new Source.OfBag(suitcase))).containsExactly(false);
+    }
+
+    @Test
+    void gdd63_starEffectAmplifyOfABagScannedAfterTheGranterStillScalesTheStarReceivedValue() {
+        SideRuntime side = side(loadout(
+                List.of(bagAt("leather1", "LEATHER_POUCH", 0, 0), bagAt("techbag1", "TECH_CHARGER_BACKPACK", 0, 2)),
+                placed("bongo001", "BONGO_CAT", 0, 1),
+                placed("elgato01", "EL_GATO", 0, 2)));
+
+        assertThat(side.item(new InstanceId("elgato01")).itemSpeed()).isEqualTo(new Permille(1_130));
     }
 
     @Test
