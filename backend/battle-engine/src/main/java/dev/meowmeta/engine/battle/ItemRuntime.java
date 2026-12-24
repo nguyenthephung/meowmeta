@@ -10,7 +10,7 @@ import java.util.Optional;
 
 /** Battle state of one grid item: cooldown progress, star-received modifiers and its CombatStatsSummary credit. */
 final class ItemRuntime {
-    static final Millis OUT_OF_STAMINA_BACKOFF = new Millis(500);
+    private static final Millis OUT_OF_STAMINA_BACKOFF = new Millis(500);
     private static final long PERMILLE_SCALE = 1_000;
 
     private final PlacedItem placed;
@@ -52,10 +52,6 @@ final class ItemRuntime {
 
     MilliStamina staminaCost() {
         return placed.item().staminaCost();
-    }
-
-    Millis progress() {
-        return progress;
     }
 
     FlatDamage damageBonus() {
