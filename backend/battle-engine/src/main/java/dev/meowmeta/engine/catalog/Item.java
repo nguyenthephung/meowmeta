@@ -41,6 +41,12 @@ public record Item(
                     ? "cooldownMs is declared but no effect without starTag uses the ON_COOLDOWN trigger"
                     : "an ON_COOLDOWN effect without starTag needs the item to declare cooldownMs");
         }
+        if (effects.stream().anyMatch(effect -> effect.reaches(ModifierTarget.BAG_CONTENTS))) {
+            throw new IllegalArgumentException("BAG_CONTENTS targets the contents of the owning bag, so only a bag effect can use it");
+        }
+        if (effects.stream().anyMatch(Effect::countsBagItems)) {
+            throw new IllegalArgumentException("BAG_ITEM_COUNT_AT_LEAST counts the owning bag's items, so only a bag effect can use it");
+        }
         if (tags.contains(Tag.GEM) && !coversOrthogonalNeighbours(cells, starSlots)) {
             throw new IllegalArgumentException("A2: a GEM must declare a star slot on every orthogonal neighbour of its cells");
         }

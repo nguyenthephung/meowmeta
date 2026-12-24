@@ -99,6 +99,25 @@ class ItemInvariantsTest {
                 .hasMessageContaining("$[0].cooldownMs");
     }
 
+    @Test
+    void effectSchema_bagContentsTargetOnAnItem_isRejected() {
+        String bagContentsSpeed = "{'trigger':{'type':'PASSIVE'},'actions':[{'type':'SPEED_MODIFIER','target':'BAG_CONTENTS','permille':100}]}";
+        assertThatThrownBy(() -> CatalogLoader.parseItems(items("", "CAT", "[{'dx':0,'dy':0}]", "", bagContentsSpeed)))
+                .isInstanceOf(CatalogException.class)
+                .hasMessageContaining("$[0]")
+                .hasMessageContaining("BAG_CONTENTS");
+    }
+
+    @Test
+    void effectSchema_bagItemCountConditionOnAnItem_isRejected() {
+        String counted = "{'trigger':{'type':'BATTLE_START'},'conditions':[{'type':'BAG_ITEM_COUNT_AT_LEAST','count':2}],"
+                + "'actions':[{'type':'GAIN_STATUS','status':'BLOCK','stacks':1}]}";
+        assertThatThrownBy(() -> CatalogLoader.parseItems(items("", "CAT", "[{'dx':0,'dy':0}]", "", counted)))
+                .isInstanceOf(CatalogException.class)
+                .hasMessageContaining("$[0]")
+                .hasMessageContaining("BAG_ITEM_COUNT_AT_LEAST");
+    }
+
     private static tools.jackson.databind.JsonNode items(String extra, String tag, String cells, String stars, String effect) {
         return CatalogFiles.json("[{'code':'TEST_ITEM','name':{'vi':'Thử'},'tags':['" + tag + "'],'rarity':'COMMON',"
                 + "'classPool':'ALL','price':3,'shopEligible':true," + extra + stars

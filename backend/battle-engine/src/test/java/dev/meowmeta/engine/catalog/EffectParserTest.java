@@ -9,6 +9,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class EffectParserTest {
@@ -132,10 +133,45 @@ class EffectParserTest {
                 .hasMessageContaining("$.statuses");
     }
 
+    @ParameterizedTest
+    @CsvSource({"SHOP_START", "SHOP_END"})
+    void effectSchema_goldUnderAShopTrigger_isAccepted(String trigger) {
+        assertThat(effect(trigger, "{'type':'GOLD','amount':1}").actions()).containsExactly(new Action.Gold(1));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"PASSIVE", "BATTLE_START", "ON_COOLDOWN", "ON_HIT", "ON_HIT_TAKEN", "ON_BLOCK_DEPLETED_FIRST"})
+    void effectSchema_goldOutsideTheShopTriggers_isRejected(String trigger) {
+        assertThatThrownBy(() -> effect(trigger, "{'type':'GOLD','amount':1}"))
+                .isInstanceOf(CatalogException.class)
+                .hasMessageContaining("$.effects[0]")
+                .hasMessageContaining("GOLD");
+    }
+
+    @Test
+    void effectSchema_reduceIncomingDamageUnderOnHitTaken_isAccepted() {
+        assertThat(effect("ON_HIT_TAKEN", "{'type':'REDUCE_INCOMING_DAMAGE','amount':5}").actions())
+                .containsExactly(new Action.ReduceIncomingDamage(5));
+    }
+
+    @ParameterizedTest
+    @CsvSource({"PASSIVE", "BATTLE_START", "ON_COOLDOWN", "ON_HIT", "SHOP_START"})
+    void effectSchema_reduceIncomingDamageOutsideOnHitTaken_isRejected(String trigger) {
+        assertThatThrownBy(() -> effect(trigger, "{'type':'REDUCE_INCOMING_DAMAGE','amount':5}"))
+                .isInstanceOf(CatalogException.class)
+                .hasMessageContaining("$.effects[0]")
+                .hasMessageContaining("REDUCE_INCOMING_DAMAGE");
+    }
+
     @Test
     void effectSchema_effectWithoutActions_isRejected() {
         assertThatThrownBy(() -> EffectParser.effects(CatalogFiles.json("[{'trigger':{'type':'PASSIVE'},'actions':[]}]"), "$.effects"))
                 .isInstanceOf(CatalogException.class)
                 .hasMessageContaining("$.effects[0].actions");
+    }
+
+    private static Effect effect(String trigger, String action) {
+        String json = "[{'trigger':{'type':'" + trigger + "'},'actions':[" + action + "]}]";
+        return EffectParser.effects(CatalogFiles.json(json), "$.effects").getFirst();
     }
 }

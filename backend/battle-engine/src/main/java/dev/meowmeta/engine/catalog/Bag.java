@@ -20,6 +20,9 @@ public record Bag(
         if (!sellable && shopEligible) {
             throw new IllegalArgumentException("a starter bag (sellable false) must have shopEligible false");
         }
+        if (effects.stream().anyMatch(effect -> effect.reaches(ModifierTarget.THIS_ITEM))) {
+            throw new IllegalArgumentException("THIS_ITEM targets the owning item, so a bag effect cannot use it");
+        }
         if (effects.stream().anyMatch(Effect::firesOnCooldown)) {
             throw new IllegalArgumentException("bags declare no cooldownMs, so they cannot use the ON_COOLDOWN trigger");
         }

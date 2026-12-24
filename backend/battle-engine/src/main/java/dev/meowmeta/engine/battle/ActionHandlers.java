@@ -12,6 +12,7 @@ import dev.meowmeta.engine.event.Side;
 import dev.meowmeta.engine.event.StaminaChanged;
 import dev.meowmeta.engine.event.StatusChanged;
 import dev.meowmeta.engine.event.Tick;
+import dev.meowmeta.engine.layout.InstanceId;
 import dev.meowmeta.engine.rng.SeededRng;
 import java.util.Arrays;
 import java.util.List;
@@ -32,19 +33,21 @@ final class ActionHandlers {
         this.dispatcher = dispatcher;
     }
 
-    void run(Action action, ActionContext context) {
-        switch (action) {
-            case Action.Damage damage -> damage(context, damage);
-            case Action.GainStatus gain -> gainStatus(context, gain.status(), context.amplified(gain.stacks()));
-            case Action.ApplyStatus apply -> applyStatus(context, apply.status(), context.amplified(apply.stacks()));
-            case Action.Heal heal -> heal(context, context.amplified(heal.amount()));
-            case Action.Stamina stamina -> stamina(context, new MilliStamina(context.amplified(stamina.amount().value())));
-            case Action.DrainEnemyStamina drain -> drainEnemyStamina(context, new MilliStamina(context.amplified(drain.amount().value())));
-            case Action.DestroyEnemyBlock destroy -> destroyEnemyBlock(context, context.amplified(destroy.amount()));
-            case Action.Cleanse cleanse -> cleanse(context, cleanse);
-            case Action.DamageBonus bonus -> context.owner().applyItemModifier(
+    static TriggeredEffect.Step step(Source source, Action action) {
+        return switch (action) {
+            case Action.Damage damage -> damageStep(source, damage);
+            case Action.GainStatus gain -> (handlers, context) -> handlers.gainStatus(context, gain.status(), context.amplified(gain.stacks()));
+            case Action.ApplyStatus apply -> (handlers, context) -> handlers.applyStatus(context, apply.status(), context.amplified(apply.stacks()));
+            case Action.Heal heal -> (handlers, context) -> handlers.heal(context, context.amplified(heal.amount()));
+            case Action.Stamina stamina -> (handlers, context) ->
+                    handlers.stamina(context, new MilliStamina(context.amplified(stamina.amount().value())));
+            case Action.DrainEnemyStamina drain -> (handlers, context) ->
+                    handlers.drainEnemyStamina(context, new MilliStamina(context.amplified(drain.amount().value())));
+            case Action.DestroyEnemyBlock destroy -> (handlers, context) -> handlers.destroyEnemyBlock(context, context.amplified(destroy.amount()));
+            case Action.Cleanse cleanse -> (handlers, context) -> handlers.cleanse(context, cleanse);
+            case Action.DamageBonus bonus -> (handlers, context) -> context.owner().applyItemModifier(
                     context.instance(), bonus.target(), bonus.perStarMatch(), bonus.amount(), ItemRuntime::addDamageBonus);
-            case Action.ReduceIncomingDamage reduce -> reduceIncomingDamage(context, reduce);
+            case Action.ReduceIncomingDamage reduce -> (handlers, context) -> reduceIncomingDamage(context, reduce);
             case Action.SpeedModifier speed -> throw EffectInterpreter.outsideMvp(speed);
             case Action.StarEffectAmplify amplify -> throw EffectInterpreter.outsideMvp(amplify);
             case Action.IncomingCritReduction reduction -> throw EffectInterpreter.outsideMvp(reduction);
@@ -57,17 +60,24 @@ final class ActionHandlers {
             case Action.StealStatus steal -> throw EffectInterpreter.outsideMvp(steal);
             case Action.Retrigger retrigger -> throw EffectInterpreter.outsideMvp(retrigger);
             case Action.Revive revive -> throw EffectInterpreter.outsideMvp(revive);
-            case Action.Gold gold -> throw new IllegalStateException("GOLD only runs in the Shop Phase: " + gold);
-        }
+            case Action.Gold gold -> throw EffectInterpreter.outsideMvp(gold);
+        };
     }
 
-    private void damage(ActionContext context, Action.Damage damage) {
+    private static TriggeredEffect.Step damageStep(Source source, Action.Damage damage) {
         if (damage.cannotMiss()) {
             throw EffectInterpreter.outsideMvp(damage);
         }
+        return switch (source) {
+            case Source.OfItem item -> (handlers, context) -> handlers.damage(context, item.id(), damage);
+            case Source.OfBag bag -> throw EffectInterpreter.outsideMvp("DAMAGE from bag " + bag.code());
+        };
+    }
+
+    private void damage(ActionContext context, InstanceId itemId, Action.Damage damage) {
         SideRuntime attacker = context.owner();
         SideRuntime defender = opponent(attacker);
-        ItemRuntime item = attacker.credited(context.source()).orElseThrow(() -> EffectInterpreter.outsideMvp("DAMAGE from a bag"));
+        ItemRuntime item = attacker.item(itemId);
         Tick tick = context.tick();
         AttackResolver.Swing swing = new AttackResolver.Swing(item.placed(), damage, item.damageBonus(), defender.defense().critReduction(),
                 () -> dispatcher.onHitTaken(tick, defender.side(), damage.delivery()));
@@ -163,11 +173,10 @@ final class ActionHandlers {
         events.add(new StatusChanged(context.tick(), target.side(), status, -removed, 0, Optional.of(context.source().id())));
     }
 
-    private void reduceIncomingDamage(ActionContext context, Action.ReduceIncomingDamage reduce) {
-        if (!(context.occasion() instanceof Occasion.HitTaken hit)) {
-            throw new IllegalStateException("REDUCE_INCOMING_DAMAGE is only valid under ON_HIT_TAKEN: " + context.source().code());
+    private static void reduceIncomingDamage(ActionContext context, Action.ReduceIncomingDamage reduce) {
+        if (context.occasion() instanceof Occasion.HitTaken hit) {
+            hit.reduceBy(context.amplified(reduce.amount()));
         }
-        hit.reduceBy(context.amplified(reduce.amount()));
     }
 
     private SideRuntime opponent(SideRuntime side) {

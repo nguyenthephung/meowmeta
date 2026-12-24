@@ -3,7 +3,6 @@ package dev.meowmeta.engine.battle;
 import dev.meowmeta.engine.EngineLimits;
 import dev.meowmeta.engine.catalog.Action;
 import dev.meowmeta.engine.catalog.Delivery;
-import dev.meowmeta.engine.catalog.Effect;
 import dev.meowmeta.engine.catalog.Hero;
 import dev.meowmeta.engine.catalog.Trigger;
 import dev.meowmeta.engine.event.BattleEvent;
@@ -16,7 +15,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
-import java.util.stream.Stream;
 
 /** Decides which effects fire at each GDD 6.3 trigger point, emits their ItemTriggered and runs them in D1 order. */
 final class TriggerDispatcher {
@@ -85,10 +83,10 @@ final class TriggerDispatcher {
         }
         hero.pay(item.staminaCost());
         item.fire();
-        List<EffectInstance> instances = runtime.activationInstances(item);
-        emitTriggered(tick, runtime, item.source(), targetsEnemy(instances.stream().map(EffectInstance::effect)));
+        List<EffectInstance<TriggeredEffect>> instances = runtime.activationInstances(item);
+        emitTriggered(tick, runtime, item.source(), instances.stream().anyMatch(instance -> instance.effect().targetsEnemy()));
         Occasion.Activation activation = new Occasion.Activation();
-        for (EffectInstance instance : instances) {
+        for (EffectInstance<TriggeredEffect> instance : instances) {
             if (instance.effect().trigger() instanceof Trigger.OnHit && !activation.landed()) {
                 continue;
             }
@@ -101,8 +99,8 @@ final class TriggerDispatcher {
 
     /** Non-cooldown triggers: conditions of every due effect first, then one ItemTriggered and the passing effects' actions. */
     private void fire(Tick tick, SideRuntime runtime, Source source, Class<? extends Trigger> kind, Predicate<Trigger> due, Occasion occasion) {
-        List<EffectInstance> passing = new ArrayList<>();
-        for (EffectInstance instance : runtime.instances(source, effect -> due.test(effect.trigger()))) {
+        List<EffectInstance<TriggeredEffect>> passing = new ArrayList<>();
+        for (EffectInstance<TriggeredEffect> instance : runtime.instances(source, due)) {
             runtime.countTrigger(instance);
             if (interpreter.conditionsHold(runtime, instance)) {
                 passing.add(instance);
@@ -111,12 +109,13 @@ final class TriggerDispatcher {
         if (passing.isEmpty()) {
             return;
         }
-        emitTriggered(tick, runtime, source, targetsEnemy(source.effects().stream().filter(effect -> kind.isInstance(effect.trigger()))));
+        emitTriggered(tick, runtime, source, runtime.triggeredEffects(source).stream()
+                .anyMatch(effect -> kind.isInstance(effect.trigger()) && effect.targetsEnemy()));
         passing.forEach(instance -> run(new ActionContext(tick, runtime, instance, occasion)));
     }
 
     private void run(ActionContext context) {
-        context.instance().effect().actions().forEach(action -> handlers.run(action, context));
+        context.instance().effect().actions().forEach(step -> step.run(handlers, context));
     }
 
     private void emitTriggered(Tick tick, SideRuntime runtime, Source source, boolean targetsEnemy) {
@@ -129,11 +128,7 @@ final class TriggerDispatcher {
         return trigger instanceof Trigger.EveryMs every && tick.value() % (every.interval().value() / EngineLimits.TICK_MS) == 0;
     }
 
-    private static boolean targetsEnemy(Stream<Effect> effects) {
-        return effects.flatMap(effect -> effect.actions().stream()).anyMatch(TriggerDispatcher::targetsEnemy);
-    }
-
-    private static boolean targetsEnemy(Action action) {
+    static boolean targetsEnemy(Action action) {
         return switch (action) {
             case Action.Damage damage -> true;
             case Action.ApplyStatus apply -> true;

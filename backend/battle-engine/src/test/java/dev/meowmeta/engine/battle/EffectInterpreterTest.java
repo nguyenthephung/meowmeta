@@ -14,11 +14,11 @@ import dev.meowmeta.engine.layout.FoodCombo;
 import dev.meowmeta.engine.layout.PlacedItem;
 import dev.meowmeta.engine.rng.SeededRng;
 import java.util.List;
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class EffectInterpreterTest {
     private static final FoodCombo FOOD_COMBO = new FoodCombo(MVP.rules().foodCombo());
-    private final EffectInterpreter interpreter = new EffectInterpreter(new SeededRng(1L));
 
     @Test
     void gdd63_starTargetCountAtLeastReadsTheSourceStarLinks() {
@@ -66,9 +66,12 @@ class EffectInterpreterTest {
         assertThat(defense.incoming(StatusType.BLIND, 3)).isEqualTo(3);
     }
 
-    private List<Boolean> shopStartConditions(SideRuntime side, Source source) {
-        return side.instances(source, effect -> effect.trigger() instanceof Trigger.ShopStart).stream()
-                .map(instance -> interpreter.conditionsHold(side, instance))
+    private static List<Boolean> shopStartConditions(SideRuntime side, Source source) {
+        SeededRng rng = new SeededRng(1L);
+        EffectInstance.Key key = new EffectInstance.Key(source.id(), 0, Optional.empty());
+        return source.effects().stream()
+                .filter(effect -> effect.trigger() instanceof Trigger.ShopStart)
+                .map(effect -> effect.conditions().stream().allMatch(condition -> EffectInterpreter.condition(source, condition).holds(rng, side, key)))
                 .toList();
     }
 
