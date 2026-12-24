@@ -25,6 +25,7 @@ SCHEMA_FOR_FILE = {
     "bags.json": "bag.schema.json",
     "recipes.json": "recipes.schema.json",
     "classes.json": "class.schema.json",
+    "rules.json": "rules.schema.json",
     "subclasses.json": "subclass.schema.json",
 }
 

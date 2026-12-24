@@ -14,7 +14,7 @@ def test_schemas_conform_to_draft_2020_12() -> None:
 
 def test_valid_fixtures_pass() -> None:
     checked, findings = validate_catalog.validate([FIXTURES / "valid"])
-    assert [path.name for path in checked] == ["bags.json", "classes.json", "items.json", "recipes.json"]
+    assert [path.name for path in checked] == ["bags.json", "classes.json", "items.json", "recipes.json", "rules.json"]
     assert findings == []
 
 
@@ -36,7 +36,8 @@ def test_invalid_fixtures_fail_with_precise_location(case: str, location: str, m
 def test_gem_star_targets_split_by_tag() -> None:
     items = json.loads((FIXTURES / "valid" / "items.json").read_text(encoding="utf-8"))
     ruby = next(item for item in items if item["code"] == "RUBY_GEM")
-    assert {(slot["dx"], slot["dy"]) for slot in ruby["starSlots"]} == {(0, -1), (1, 0), (0, 1), (-1, 0)}
+    star_slots = {(slot["dx"], slot["dy"]) for slot in ruby["starSlots"]}
+    assert sorted(abs(dx) + abs(dy) for dx, dy in star_slots) == [1, 1, 1, 1]
     assert {effect["starTag"] for effect in ruby["effects"]} == {"WEAPON", "ARMOR"}
 
 
@@ -57,6 +58,18 @@ def test_decimal_cooldown_is_rejected(tmp_path: Path) -> None:
     assert any("is not of type 'integer'" in finding.message for finding in findings)
 
 
+def test_mvp_rules_declare_a3_food_combo_of_100_permille() -> None:
+    rules = validate_catalog.load_json(validate_catalog.CATALOG_DIR / "rules.json")
+    assert rules == {"foodCombo": {"speedBonusPermille": 100}}
+
+
+@pytest.mark.parametrize("bonus", [0, 100.5])
+def test_food_combo_bonus_must_be_positive_integer_permille(tmp_path: Path, bonus: float) -> None:
+    (tmp_path / "rules.json").write_text(json.dumps({"foodCombo": {"speedBonusPermille": bonus}}), encoding="utf-8")
+    _, findings = validate_catalog.validate([tmp_path])
+    assert [finding.location for finding in findings] == ["$.foodCombo.speedBonusPermille"]
+
+
 def test_dangling_ref_is_reported_not_raised(tmp_path: Path) -> None:
     for schema in validate_catalog.SCHEMA_DIR.glob("*.schema.json"):
         (tmp_path / schema.name).write_text(schema.read_text(encoding="utf-8"), encoding="utf-8")
@@ -71,6 +84,6 @@ def test_dangling_ref_is_reported_not_raised(tmp_path: Path) -> None:
     assert [(f.file.name, f.message) for f in findings] == [("effect.schema.json", "unresolvable $ref '#/$defs/MissingAction'")]
 
 
-def test_cli_reports_zero_data_files_for_empty_catalog(capsys: pytest.CaptureFixture[str]) -> None:
-    assert validate_catalog.main([str(validate_catalog.CATALOG_DIR)]) == 0
+def test_cli_reports_zero_data_files_for_empty_catalog(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert validate_catalog.main([str(tmp_path)]) == 0
     assert "0 data file(s) valid" in capsys.readouterr().out

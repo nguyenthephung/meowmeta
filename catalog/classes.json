@@ -1,0 +1,26 @@
+[
+  {
+    "code": "CHAOS",
+    "name": { "vi": "Tổ Lái", "en": "Chaos" },
+    "starterBag": "CHAOS_POTTY_BAG",
+    "starterItems": ["POP_CAT", "HONEYCOMB_SANDAL"]
+  },
+  {
+    "code": "RICH",
+    "name": { "vi": "Tư Bản", "en": "Rich" },
+    "starterBag": "RICH_CASH_SUITCASE",
+    "starterItems": ["BELUGA", "MOTORBIKE_HELMET"]
+  },
+  {
+    "code": "EMO",
+    "name": { "vi": "Trầm Cảm", "en": "Emo" },
+    "starterBag": "EMO_TEAR_POUCH",
+    "starterItems": ["BANANA_CAT", "MEDICAL_MASK"]
+  },
+  {
+    "code": "TECH",
+    "name": { "vi": "Chế Đạo", "en": "Tech" },
+    "starterBag": "TECH_CHARGER_BACKPACK",
+    "starterItems": ["HUH_CAT", "DRIED_FISH", "FEATHER_DUSTER"]
+  }
+]

@@ -481,6 +481,14 @@ components:
     Side:
       type: string
       enum: [LEFT, RIGHT]
+    BattleWinner:
+      description: Engine battle result. Exactly one hero at 0 HP at step 6 makes the other side the winner; both at 0 HP in the same tick, or tick 600 reached, is DRAW (D1).
+      type: string
+      enum: [LEFT, RIGHT, DRAW]
+    BattleOutcome:
+      description: Result from the requesting (LEFT) player's perspective.
+      type: string
+      enum: [WIN, LOSS, DRAW]
     Rotation:
       description: Clockwise degrees (D3).
       type: integer
@@ -847,8 +855,9 @@ components:
       additionalProperties: false
 
     BattleReplay:
+      description: game-server maps the engine `BattleEnded.winner` LEFT to WIN, RIGHT to LOSS, DRAW to DRAW, then updates the run and reports the result here.
       type: object
-      required: [battleId, runId, round, seed, opponent, events, summary, crafted]
+      required: [battleId, runId, round, seed, opponent, events, summary, crafted, outcome, trophyDelta, heartsRemaining, runStatus]
       properties:
         battleId:
           $ref: '#/components/schemas/BattleId'
@@ -872,6 +881,17 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/CraftResult'
+        outcome:
+          $ref: '#/components/schemas/BattleOutcome'
+        trophyDelta:
+          type: integer
+          enum: [0, 1]
+        heartsRemaining:
+          type: integer
+          minimum: 0
+          maximum: 5
+        runStatus:
+          $ref: '#/components/schemas/RunStatus'
       additionalProperties: false
     Opponent:
       type: object
@@ -913,7 +933,9 @@ components:
         maxHp:
           $ref: '#/components/schemas/Hp'
         milliStamina:
+          description: Heroes start every battle at full stamina.
           $ref: '#/components/schemas/MilliStamina'
+          const: 5000
       additionalProperties: false
     GridSnapshot:
       type: object
@@ -937,23 +959,30 @@ components:
         itemCode:
           $ref: '#/components/schemas/ItemCode'
         triggers:
+          description: Number of ItemTriggered events for this item, from any trigger; OutOfStamina attempts are not counted.
           $ref: '#/components/schemas/NonNegative'
         damageDealt:
+          description: HP actually removed from the enemy (HP floors at 0; overkill is not counted).
           $ref: '#/components/schemas/NonNegative'
         blockGained:
+          description: Block actually created by this item's GAIN_STATUS BLOCK actions.
           $ref: '#/components/schemas/NonNegative'
         hpHealed:
+          description: Sum of HeroHealed.hpHealed from this item's HEAL actions plus the vampirismHealed of this item's attacks.
           $ref: '#/components/schemas/NonNegative'
       additionalProperties: false
     CombatStatsSummary:
+      description: Per-item attribution to the item that declares the effect (a gem's star-granted effects credit the gem). Damage and healing from status ticks (BURN, POISON, REGEN), THORNS reflected damage and bag effects are not credited to any item.
       type: object
       required: [left, right]
       properties:
         left:
+          description: One entry per item placed in the LEFT backpack grid, ordered by anchor (y, x). Storage Box items do not fight and are excluded.
           type: array
           items:
             $ref: '#/components/schemas/ItemCombatStats'
         right:
+          description: One entry per item placed in the RIGHT backpack grid, ordered by anchor (y, x). Storage Box items do not fight and are excluded.
           type: array
           items:
             $ref: '#/components/schemas/ItemCombatStats'
@@ -970,6 +999,8 @@ components:
         - $ref: '#/components/schemas/OutOfStamina'
         - $ref: '#/components/schemas/StatusChanged'
         - $ref: '#/components/schemas/StatusTicked'
+        - $ref: '#/components/schemas/HeroHealed'
+        - $ref: '#/components/schemas/StaminaChanged'
         - $ref: '#/components/schemas/FatigueTicked'
         - $ref: '#/components/schemas/HeroRevived'
         - $ref: '#/components/schemas/BattleEnded'
@@ -985,6 +1016,8 @@ components:
           OutOfStamina: '#/components/schemas/OutOfStamina'
           StatusChanged: '#/components/schemas/StatusChanged'
           StatusTicked: '#/components/schemas/StatusTicked'
+          HeroHealed: '#/components/schemas/HeroHealed'
+          StaminaChanged: '#/components/schemas/StaminaChanged'
           FatigueTicked: '#/components/schemas/FatigueTicked'
           HeroRevived: '#/components/schemas/HeroRevived'
           BattleEnded: '#/components/schemas/BattleEnded'
@@ -1014,6 +1047,7 @@ components:
           $ref: '#/components/schemas/GridSnapshot'
       additionalProperties: false
     ItemTriggered:
+      description: Emitted first for every activation of an item or bag (any trigger except PASSIVE and ON_HIT, GDD 6.3); the events of each action follow in the action order declared in the catalog. The item's own effects run first, then effects granted through star cells ordered by the source item's anchor (y, x). A bag reports its bagInstanceId, its bagCode and triggeredStarCount 0.
       type: object
       required: [type, tick, side, itemInstanceId, itemCode, targetSide, triggeredStarCount]
       properties:
@@ -1028,8 +1062,10 @@ components:
         itemCode:
           $ref: '#/components/schemas/ItemCode'
         targetSide:
+          description: The enemy side when the triggered effect has at least one enemy-targeting action (DAMAGE, APPLY_STATUS, DESTROY_ENEMY_BLOCK, DRAIN_ENEMY_STAMINA, FREEZE_ITEM, FREEZE_STAMINA, STEAL_STATUS, CLEANSE with from ENEMY); otherwise equal to `side`. An item that both targets the enemy and buffs itself reports the enemy side.
           $ref: '#/components/schemas/Side'
         triggeredStarCount:
+          description: Star links from the firing item, i.e. the number of distinct target items on its lit star slots; a large item touching several of its star slots counts once (GDD 2.2). Same value as the item's links-from count in the Tick 0 star matrix and the count read by STAR_TARGET_COUNT_AT_LEAST.
           type: integer
           minimum: 0
           maximum: 8
@@ -1047,23 +1083,30 @@ components:
         itemInstanceId:
           $ref: '#/components/schemas/InstanceId'
         rawDamage:
+          description: Rolled item damage plus flat bonuses (DAMAGE_BONUS, EMPOWER), before the x1.5 crit and before DivineShield and Block. 0 when isMissed.
           $ref: '#/components/schemas/NonNegative'
         isCrit:
+          description: True when the crit roll succeeded; crit damage is floor(floor(rawDamage x 1.5) x (1000 - defender INCOMING_CRIT_REDUCTION) / 1000). Always false when isMissed.
           type: boolean
         isMissed:
+          description: True when the accuracy roll failed (N1); ON_HIT effects of the item are skipped.
           type: boolean
         divineShieldBroken:
           type: boolean
         blockAbsorbed:
           $ref: '#/components/schemas/NonNegative'
         hpLost:
+          description: HP actually removed (HP floors at 0; overkill is not counted).
           $ref: '#/components/schemas/NonNegative'
         vampirismHealed:
+          description: HP actually healed by the attacker's VAMPIRISM, after BURN heal reduction and the Max HP cap; 0 when the attacker is at 0 HP. Resolved before THORNS.
           $ref: '#/components/schemas/NonNegative'
         thornsReflected:
+          description: Defender THORNS damage min(blockAbsorbed + hpLost, stacks) on a melee hit, before the attacker's Block absorbs it. Does not trigger VAMPIRISM or THORNS.
           $ref: '#/components/schemas/NonNegative'
       additionalProperties: false
     OutOfStamina:
+      description: Emitted instead of ItemTriggered; no stamina is spent, the trigger counter is unchanged, and progress drops by 500 ms until it reaches cooldownMs again.
       type: object
       required: [type, tick, side, itemInstanceId]
       properties:
@@ -1077,6 +1120,7 @@ components:
           $ref: '#/components/schemas/InstanceId'
       additionalProperties: false
     StatusChanged:
+      description: Emitted on GAIN_STATUS, APPLY_STATUS (stacks actually added after the target's REDUCE and NEGATE_INCOMING_STATUS), CLEANSE removing stacks, DESTROY_ENEMY_BLOCK removing Block, and the 1-stack BURN decay right after its StatusTicked. Never emitted with delta 0. Not emitted when an attack or BURN consumes Block (see blockAbsorbed on AttackResolved and StatusTicked).
       type: object
       required: [type, tick, side, statusType, delta, newTotal]
       properties:
@@ -1108,17 +1152,65 @@ components:
         side:
           $ref: '#/components/schemas/Side'
         statusType:
-          description: Only periodic statuses tick, in the D1 order BURN, POISON, REGEN.
+          description: Only periodic statuses tick (D1). The first side runs BURN, POISON, REGEN, then the other side. REGEN is skipped, with no StatusTicked event, for a hero at 0 HP when its REGEN would run (no healing from 0 HP). Only BURN loses a stack per tick.
           type: string
           enum: [BURN, POISON, REGEN]
         amount:
+          description: Stacks of the status at tick time. BURN is read before its 1-stack decay and is the damage before Block; REGEN is the heal before BURN reduction and the Max HP cap. Actual results are in blockAbsorbed, hpLost and hpHealed.
           $ref: '#/components/schemas/NonNegative'
         blockAbsorbed:
           $ref: '#/components/schemas/NonNegative'
         hpLost:
+          description: HP actually removed (HP floors at 0; overkill is not counted).
           $ref: '#/components/schemas/NonNegative'
         hpHealed:
+          description: HP actually healed, after BURN heal reduction and the Max HP cap.
           $ref: '#/components/schemas/NonNegative'
+      additionalProperties: false
+    HeroHealed:
+      description: Emitted once per HEAL action, right where the action runs (GDD 6.3).
+      type: object
+      required: [type, tick, side, sourceItemId, amount, hpHealed]
+      properties:
+        type:
+          const: HeroHealed
+        tick:
+          $ref: '#/components/schemas/Tick'
+        side:
+          description: The healed hero, always the side of the source.
+          $ref: '#/components/schemas/Side'
+        sourceItemId:
+          description: Item or bag that declares the HEAL effect.
+          $ref: '#/components/schemas/InstanceId'
+        amount:
+          description: Heal of the action after STAR_EFFECT_AMPLIFY, before BURN heal reduction and the Max HP cap.
+          $ref: '#/components/schemas/NonNegative'
+        hpHealed:
+          description: HP actually healed, after BURN heal reduction and the Max HP cap; 0 for a hero at 0 HP.
+          $ref: '#/components/schemas/NonNegative'
+      additionalProperties: false
+    StaminaChanged:
+      description: Emitted by STAMINA and DRAIN_ENEMY_STAMINA actions when the hero's stamina actually changes. Per-tick regeneration and activation costs emit no event.
+      type: object
+      required: [type, tick, side, delta, newTotal, sourceItemId]
+      properties:
+        type:
+          const: StaminaChanged
+        tick:
+          $ref: '#/components/schemas/Tick'
+        side:
+          description: The hero whose stamina changed (the enemy for DRAIN_ENEMY_STAMINA).
+          $ref: '#/components/schemas/Side'
+        delta:
+          description: Milli-stamina actually added or removed after the 5000 cap and the 0 floor.
+          type: integer
+          not:
+            const: 0
+        newTotal:
+          $ref: '#/components/schemas/MilliStamina'
+        sourceItemId:
+          description: Item or bag that declares the action.
+          $ref: '#/components/schemas/InstanceId'
       additionalProperties: false
     FatigueTicked:
       type: object
@@ -1131,8 +1223,10 @@ components:
           minimum: 180
           maximum: 600
         leftDamage:
+          description: HP actually removed from the LEFT hero (HP floors at 0).
           $ref: '#/components/schemas/NonNegative'
         rightDamage:
+          description: HP actually removed from the RIGHT hero (HP floors at 0).
           $ref: '#/components/schemas/NonNegative'
       additionalProperties: false
     HeroRevived:
@@ -1152,27 +1246,16 @@ components:
       additionalProperties: false
     BattleEnded:
       type: object
-      required: [type, tick, outcome, totalTicks, trophyDelta, heartsRemaining, runStatus, combatStatsSummary]
+      required: [type, tick, winner, totalTicks, combatStatsSummary]
       properties:
         type:
           const: BattleEnded
         tick:
           $ref: '#/components/schemas/Tick'
-        outcome:
-          description: From the LEFT (requesting) player's perspective. Both heroes at 0 HP or tick 600 reached is DRAW (D1).
-          type: string
-          enum: [WIN, LOSS, DRAW]
+        winner:
+          $ref: '#/components/schemas/BattleWinner'
         totalTicks:
           $ref: '#/components/schemas/Tick'
-        trophyDelta:
-          type: integer
-          enum: [0, 1]
-        heartsRemaining:
-          type: integer
-          minimum: 0
-          maximum: 5
-        runStatus:
-          $ref: '#/components/schemas/RunStatus'
         combatStatsSummary:
           $ref: '#/components/schemas/CombatStatsSummary'
       additionalProperties: false

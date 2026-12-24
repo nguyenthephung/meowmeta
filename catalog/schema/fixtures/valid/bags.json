@@ -21,7 +21,7 @@
     "rarity": "RARE",
     "classPool": "CHAOS",
     "price": 6,
-    "shopEligible": true,
+    "shopEligible": false,
     "sellable": false,
     "movable": true,
     "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],

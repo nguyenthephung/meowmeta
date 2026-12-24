@@ -86,7 +86,7 @@ stateDiagram-v2
         state "3. Trigger ready items: first side, then other; each side (y,x); max 1 per item per tick; progress -= cooldownMs" as Trigger
         state "4. Status ticks in order BURN (t%15), POISON (t%20, Abyssal Cry t%15), REGEN (t%20); first side first" as Status
         state "5. Fatigue (t >= 180, every 10 ticks)" as Fatigue
-        state "6. End check: revive, then HP <= 0" as EndCheck
+        state "6. End check: revive, then HP == 0" as EndCheck
         Stamina --> Cooldown
         Cooldown --> Trigger
         Trigger --> Status
@@ -95,14 +95,14 @@ stateDiagram-v2
     }
     state EndResult <<choice>>
     EndCheck --> EndResult
-    EndResult --> Ended: one side <= 0 HP (other WIN) or both <= 0 HP (DRAW)
+    EndResult --> Ended: one side at 0 HP (winner is the other side) or both at 0 HP (DRAW)
     EndResult --> Ended: t == 600 (DRAW)
     EndResult --> Stamina: otherwise t += 1
     Ended --> [*]
 ```
 
-- Inside step 3 an attack resolves: stamina check (`OutOfStamina`, progress `-= 500`) → accuracy (`AttackResolved.isMissed`) → crit → DivineShield → Block → HP → Vampirism, Thorns, gem on-hit.
-- Death is only evaluated at step 6, so both heroes can drop to `<= 0` HP in the same tick (DRAW).
+- Inside step 3 an attack resolves: stamina check (`OutOfStamina` only, no `ItemTriggered`, no stamina spent, progress `-= 500`, retried once progress reaches `cooldownMs` again) → accuracy (`AttackResolved.isMissed`) → crit → DivineShield → Block → HP → Vampirism, Thorns, gem on-hit.
+- HP floors at `0`. Death is only evaluated at step 6, so both heroes can reach `0` HP in the same tick (DRAW).
 
 ## 4. Post-battle crafting (D2)
 
@@ -110,7 +110,7 @@ stateDiagram-v2
 stateDiagram-v2
     [*] --> CollectPairs
     state "Collect adjacent pairs matching a recipe (primary = Nguyen Lieu 1)" as CollectPairs
-    state "Sort by primary anchor (y,x), then recipes.json index" as Sort
+    state "Sort by primary anchor (y,x), then recipes.json index, then secondary anchor (y,x)" as Sort
     state "Next pair" as Next
     state Eligible <<choice>>
     state "Craft: consume both, place result at primary anchor + rotation" as Craft

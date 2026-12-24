@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "catalog/items.json",
-  "description": "Every non-bag item: cats, weapons, food, armor, gems, accessories, crafted results, and subclass relics. Parser invariants: unique codes; star slots never overlap own cells; ON_COOLDOWN effects require cooldownMs; GEM items declare the 4 orthogonal star slots (A2).",
+  "description": "Every non-bag item: cats, weapons, food, armor, gems, accessories, crafted results, and subclass relics. Parser invariants: unique codes; star slots never overlap own cells; an item has cooldownMs if and only if it has at least one ON_COOLDOWN effect without starTag (an ON_COOLDOWN effect with starTag fires on the star target's cooldown); GEM items declare the 4 orthogonal star slots (A2).",
   "type": "array",
   "items": { "$ref": "#/$defs/Item" },
   "$defs": {

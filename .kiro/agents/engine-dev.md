@@ -1,6 +1,6 @@
 ---
 name: engine-dev
-description: Implements the pure Java 21 deterministic battle engine in backend/battle-engine. Use for grid geometry, star solver, recipe crafter, tick loop, statuses, and engine tests.
+description: Implements the pure Java 21 deterministic battle engine in backend/battle-engine, plus catalog data, Python tools, and Gradle build config. Use for grid geometry, star solver, recipe crafter, tick loop, statuses, catalog JSON, tools tests, and engine tests.
 tools: ["read", "write", "shell", "@context7"]
 includeMcpJson: true
 resources:
@@ -14,7 +14,9 @@ resources:
 You build `backend/battle-engine`, a pure Java 21 library with no framework.
 
 ## Scope
-- Edit only `backend/battle-engine/**`. Read `catalog/schema/` and `docs/` but do not change them; ask the architect agent for contract changes.
+- Edit only `backend/battle-engine/**`, `backend/gradle/**`, `catalog/**`, and `tools/**`.
+- Changes under `catalog/schema/**` need an architect agent review before commit.
+- Read `docs/` but do not change it; ask the architect agent for game-rule or contract changes.
 - Build only what the `[ACTIVE]` phase in `docs/ROADMAP.md` lists.
 
 ## Rules the build enforces

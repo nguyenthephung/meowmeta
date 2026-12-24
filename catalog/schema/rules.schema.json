@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "catalog/rules.json",
+  "description": "Global layout rules that are not star slots.",
+  "type": "object",
+  "required": ["foodCombo"],
+  "properties": {
+    "foodCombo": { "$ref": "#/$defs/FoodCombo" }
+  },
+  "additionalProperties": false,
+  "$defs": {
+    "FoodCombo": {
+      "description": "A3: each FOOD item gains speedBonusPermille once per distinct other FOOD itemCode orthogonally adjacent to it. Copies of one itemCode count once; the item's own itemCode never counts.",
+      "type": "object",
+      "required": ["speedBonusPermille"],
+      "properties": {
+        "speedBonusPermille": { "$ref": "common.schema.json#/$defs/Permille" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

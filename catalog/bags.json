@@ -1,0 +1,131 @@
+[
+  {
+    "code": "STARTER_BACKPACK",
+    "name": { "vi": "Balo Khởi Đầu", "en": "Starter Backpack" },
+    "rarity": "COMMON",
+    "classPool": "ALL",
+    "price": 0,
+    "shopEligible": false,
+    "sellable": false,
+    "movable": true,
+    "cells": [
+      { "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 2, "dy": 0 }, { "dx": 3, "dy": 0 },
+      { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }, { "dx": 2, "dy": 1 }, { "dx": 3, "dy": 1 },
+      { "dx": 0, "dy": 2 }, { "dx": 1, "dy": 2 }, { "dx": 2, "dy": 2 }, { "dx": 3, "dy": 2 }
+    ],
+    "effects": []
+  },
+  {
+    "code": "CHAOS_POTTY_BAG",
+    "name": { "vi": "Túi Bô Độ", "en": "Modded Exhaust Bag" },
+    "rarity": "RARE",
+    "classPool": "CHAOS",
+    "price": 6,
+    "shopEligible": false,
+    "sellable": false,
+    "movable": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "effects": [
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "SPEED_MODIFIER", "target": "BAG_CONTENTS", "permille": 100 }]
+      },
+      {
+        "trigger": { "type": "BATTLE_START" },
+        "actions": [{ "type": "GAIN_STATUS", "status": "HASTE", "stacks": 1 }]
+      }
+    ]
+  },
+  {
+    "code": "RICH_CASH_SUITCASE",
+    "name": { "vi": "Vali Tiền Mặt", "en": "Cash Suitcase" },
+    "rarity": "RARE",
+    "classPool": "RICH",
+    "price": 6,
+    "shopEligible": false,
+    "sellable": false,
+    "movable": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "effects": [
+      {
+        "trigger": { "type": "SHOP_START" },
+        "conditions": [{ "type": "BAG_ITEM_COUNT_AT_LEAST", "count": 3 }],
+        "actions": [{ "type": "GOLD", "amount": 1 }]
+      },
+      {
+        "trigger": { "type": "BATTLE_START" },
+        "actions": [{ "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 6 }]
+      }
+    ]
+  },
+  {
+    "code": "EMO_TEAR_POUCH",
+    "name": { "vi": "Túi Đựng Nước Mắt", "en": "Tear Pouch" },
+    "rarity": "RARE",
+    "classPool": "EMO",
+    "price": 6,
+    "shopEligible": false,
+    "sellable": false,
+    "movable": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "effects": [
+      {
+        "trigger": { "type": "EVERY_MS", "intervalMs": 4000 },
+        "actions": [
+          { "type": "APPLY_STATUS", "status": "POISON", "stacks": 1 },
+          { "type": "HEAL", "amount": 2 }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "TECH_CHARGER_BACKPACK",
+    "name": { "vi": "Balo Cáp Sạc", "en": "Charger Backpack" },
+    "rarity": "RARE",
+    "classPool": "TECH",
+    "price": 6,
+    "shopEligible": false,
+    "sellable": false,
+    "movable": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "effects": [
+      {
+        "trigger": { "type": "BATTLE_START" },
+        "actions": [{ "type": "GAIN_STATUS", "status": "EMPOWER", "stacks": 2 }]
+      },
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "STAR_EFFECT_AMPLIFY", "target": "BAG_CONTENTS", "permille": 300 }]
+      }
+    ]
+  },
+  {
+    "code": "LEATHER_POUCH",
+    "name": { "vi": "Túi Da Thường", "en": "Leather Pouch" },
+    "rarity": "COMMON",
+    "classPool": "ALL",
+    "price": 4,
+    "shopEligible": true,
+    "sellable": true,
+    "movable": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "effects": []
+  },
+  {
+    "code": "BELT_POUCH",
+    "name": { "vi": "Túi Đai Lưng", "en": "Belt Pouch" },
+    "rarity": "COMMON",
+    "classPool": "ALL",
+    "price": 3,
+    "shopEligible": true,
+    "sellable": true,
+    "movable": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 0, "dy": 1 }],
+    "effects": [
+      {
+        "trigger": { "type": "EVERY_MS", "intervalMs": 5000 },
+        "actions": [{ "type": "STAMINA", "milliStamina": 500 }]
+      }
+    ]
+  }
+]

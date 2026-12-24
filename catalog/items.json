@@ -1,0 +1,608 @@
+[
+  {
+    "code": "POP_CAT",
+    "name": { "vi": "Pop Cat", "en": "Pop Cat" },
+    "tags": ["CAT", "WEAPON"],
+    "rarity": "COMMON",
+    "classPool": "CHAOS",
+    "price": 4,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 0, "dy": 1 }],
+    "starSlots": [
+      { "dx": -1, "dy": 0, "accepts": ["FOOD"] },
+      { "dx": 1, "dy": 0, "accepts": ["FOOD"] },
+      { "dx": -1, "dy": 1, "accepts": ["FOOD"] },
+      { "dx": 1, "dy": 1, "accepts": ["FOOD"] }
+    ],
+    "cooldownMs": 2000,
+    "staminaCostMilli": 800,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [{ "type": "DAMAGE", "min": 3, "max": 5, "delivery": "RANGED" }]
+      },
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "SPEED_MODIFIER", "target": "THIS_ITEM", "permille": 100, "perStarMatch": true }]
+      }
+    ]
+  },
+  {
+    "code": "BIRD_EYE_CHILI",
+    "name": { "vi": "Ớt Chỉ Thiên", "en": "Bird's Eye Chili" },
+    "tags": ["FOOD"],
+    "rarity": "COMMON",
+    "classPool": "CHAOS",
+    "price": 4,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "cooldownMs": 3000,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [
+          { "type": "APPLY_STATUS", "status": "BURN", "stacks": 2 },
+          { "type": "GAIN_STATUS", "status": "HASTE", "stacks": 1 }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "HONEYCOMB_SANDAL",
+    "name": { "vi": "Dép Tổ Ong", "en": "Honeycomb Sandal" },
+    "tags": ["WEAPON"],
+    "rarity": "COMMON",
+    "classPool": "ALL",
+    "price": 4,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 0, "dy": 1 }],
+    "cooldownMs": 1900,
+    "staminaCostMilli": 900,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [{ "type": "DAMAGE", "min": 4, "max": 6, "delivery": "MELEE" }]
+      },
+      {
+        "trigger": { "type": "ON_HIT" },
+        "conditions": [{ "type": "CHANCE", "permille": 200 }],
+        "actions": [{ "type": "APPLY_STATUS", "status": "BLIND", "stacks": 1 }]
+      }
+    ]
+  },
+  {
+    "code": "RUBY_GEM",
+    "name": { "vi": "Đá Ruby Cháy", "en": "Burning Ruby" },
+    "tags": ["GEM"],
+    "rarity": "RARE",
+    "classPool": "ALL",
+    "price": 5,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "starSlots": [
+      { "dx": 0, "dy": -1, "accepts": ["WEAPON", "ARMOR"] },
+      { "dx": 1, "dy": 0, "accepts": ["WEAPON", "ARMOR"] },
+      { "dx": 0, "dy": 1, "accepts": ["WEAPON", "ARMOR"] },
+      { "dx": -1, "dy": 0, "accepts": ["WEAPON", "ARMOR"] }
+    ],
+    "effects": [
+      {
+        "starTag": "WEAPON",
+        "trigger": { "type": "ON_HIT" },
+        "actions": [{ "type": "APPLY_STATUS", "status": "BURN", "stacks": 1 }]
+      },
+      {
+        "starTag": "ARMOR",
+        "trigger": { "type": "EVERY_MS", "intervalMs": 4000 },
+        "actions": [{ "type": "HEAL", "amount": 3 }]
+      }
+    ]
+  },
+  {
+    "code": "BELUGA",
+    "name": { "vi": "Beluga", "en": "Beluga" },
+    "tags": ["CAT"],
+    "rarity": "COMMON",
+    "classPool": "RICH",
+    "price": 5,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "cooldownMs": 3500,
+    "effects": [
+      {
+        "trigger": { "type": "SHOP_END" },
+        "actions": [{ "type": "GOLD", "amount": 1 }]
+      },
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [
+          { "type": "GAIN_STATUS", "status": "LUCK", "stacks": 2 },
+          { "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 3 }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "PIGGY_BANK",
+    "name": { "vi": "Heo Đất Tiết Kiệm", "en": "Piggy Bank" },
+    "tags": ["ACCESSORY"],
+    "rarity": "COMMON",
+    "classPool": "RICH",
+    "price": 4,
+    "shopEligible": true,
+    "sellRefundPermille": 1000,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }],
+    "starSlots": [
+      { "dx": 0, "dy": -1, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": 1, "dy": -1, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": 0, "dy": 1, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": 1, "dy": 1, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] }
+    ],
+    "effects": [
+      {
+        "trigger": { "type": "SHOP_START" },
+        "actions": [{ "type": "GOLD", "amount": 1 }]
+      },
+      {
+        "trigger": { "type": "SHOP_START" },
+        "conditions": [{ "type": "STAR_TARGET_COUNT_AT_LEAST", "count": 2 }],
+        "actions": [{ "type": "GOLD", "amount": 1 }]
+      }
+    ]
+  },
+  {
+    "code": "MOTORBIKE_HELMET",
+    "name": { "vi": "Mũ Bảo Hiểm", "en": "Motorbike Helmet" },
+    "tags": ["ARMOR"],
+    "rarity": "COMMON",
+    "classPool": "ALL",
+    "price": 5,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "effects": [
+      {
+        "trigger": { "type": "BATTLE_START" },
+        "actions": [{ "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 12 }]
+      },
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "INCOMING_CRIT_REDUCTION", "permille": 200 }]
+      }
+    ]
+  },
+  {
+    "code": "CARDBOARD_ARMOR",
+    "name": { "vi": "Áo Giáp Bìa Carton", "en": "Cardboard Armor" },
+    "tags": ["ARMOR"],
+    "rarity": "RARE",
+    "classPool": "ALL",
+    "price": 6,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "effects": [
+      {
+        "trigger": { "type": "BATTLE_START" },
+        "actions": [{ "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 16 }]
+      },
+      {
+        "trigger": { "type": "ON_BLOCK_DEPLETED_FIRST" },
+        "actions": [{ "type": "GAIN_STATUS", "status": "THORNS", "stacks": 3 }]
+      }
+    ]
+  },
+  {
+    "code": "BANANA_CAT",
+    "name": { "vi": "Banana Cat", "en": "Banana Cat" },
+    "tags": ["CAT"],
+    "rarity": "COMMON",
+    "classPool": "EMO",
+    "price": 4,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 0, "dy": 1 }],
+    "cooldownMs": 2800,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [
+          { "type": "HEAL", "amount": 3 },
+          { "type": "APPLY_STATUS", "status": "POISON", "stacks": 2 }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "EMERALD_GEM",
+    "name": { "vi": "Đá Emerald Độc", "en": "Venom Emerald" },
+    "tags": ["GEM"],
+    "rarity": "RARE",
+    "classPool": "ALL",
+    "price": 5,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "starSlots": [
+      { "dx": 0, "dy": -1, "accepts": ["WEAPON", "ARMOR"] },
+      { "dx": 1, "dy": 0, "accepts": ["WEAPON", "ARMOR"] },
+      { "dx": 0, "dy": 1, "accepts": ["WEAPON", "ARMOR"] },
+      { "dx": -1, "dy": 0, "accepts": ["WEAPON", "ARMOR"] }
+    ],
+    "effects": [
+      {
+        "starTag": "WEAPON",
+        "trigger": { "type": "ON_HIT" },
+        "actions": [{ "type": "APPLY_STATUS", "status": "POISON", "stacks": 1 }]
+      },
+      {
+        "starTag": "ARMOR",
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "REDUCE_INCOMING_STATUS", "statuses": ["POISON"], "permille": 200 }]
+      }
+    ]
+  },
+  {
+    "code": "FEATHER_DUSTER",
+    "name": { "vi": "Chổi Lông Gà", "en": "Feather Duster" },
+    "tags": ["WEAPON"],
+    "rarity": "COMMON",
+    "classPool": "ALL",
+    "price": 4,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 0, "dy": 1 }],
+    "cooldownMs": 1600,
+    "staminaCostMilli": 700,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [{ "type": "DAMAGE", "min": 3, "max": 4, "delivery": "MELEE" }]
+      },
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "conditions": [{ "type": "EVERY_NTH_TRIGGER", "n": 2 }],
+        "actions": [{ "type": "GAIN_STATUS", "status": "HASTE", "stacks": 1 }]
+      }
+    ]
+  },
+  {
+    "code": "POWER_BANK",
+    "name": { "vi": "Pin Dự Phòng 20000mAh", "en": "Power Bank 20000mAh" },
+    "tags": ["ACCESSORY"],
+    "rarity": "RARE",
+    "classPool": "TECH",
+    "price": 6,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 0, "dy": 1 }],
+    "starSlots": [
+      { "dx": -1, "dy": 0, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": 1, "dy": 0, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": -1, "dy": 1, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": 1, "dy": 1, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] }
+    ],
+    "effects": [
+      {
+        "trigger": { "type": "EVERY_MS", "intervalMs": 3000 },
+        "actions": [
+          { "type": "STAMINA", "milliStamina": 800 },
+          { "type": "DAMAGE_BONUS", "target": "STAR_TARGETS", "amount": 1 }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "MEDICAL_MASK",
+    "name": { "vi": "Khẩu Trang Y Tế", "en": "Medical Mask" },
+    "tags": ["ARMOR"],
+    "rarity": "COMMON",
+    "classPool": "EMO",
+    "price": 3,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "effects": [
+      {
+        "trigger": { "type": "BATTLE_START" },
+        "actions": [{ "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 4 }]
+      },
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "NEGATE_INCOMING_STATUS", "statuses": ["POISON", "BLIND"], "stacks": 2 }]
+      }
+    ]
+  },
+  {
+    "code": "HUH_CAT",
+    "name": { "vi": "Huh Cat", "en": "Huh Cat" },
+    "tags": ["CAT"],
+    "rarity": "COMMON",
+    "classPool": "TECH",
+    "price": 4,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "cooldownMs": 3200,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [
+          { "type": "APPLY_STATUS", "status": "BLIND", "stacks": 2 },
+          { "type": "APPLY_STATUS", "status": "COLD", "stacks": 2 },
+          { "type": "CLEANSE", "from": "ENEMY", "kind": "BUFF", "count": 1 }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "DRIED_FISH",
+    "name": { "vi": "Cá Khô", "en": "Dried Fish" },
+    "tags": ["FOOD"],
+    "rarity": "COMMON",
+    "classPool": "ALL",
+    "price": 3,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "cooldownMs": 3500,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [
+          { "type": "GAIN_STATUS", "status": "EMPOWER", "stacks": 1 },
+          { "type": "HEAL", "amount": 2 }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "EL_GATO",
+    "name": { "vi": "El Gato", "en": "El Gato" },
+    "tags": ["CAT", "WEAPON"],
+    "rarity": "EPIC",
+    "classPool": "ALL",
+    "price": 8,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 0, "dy": 1 }],
+    "cooldownMs": 2100,
+    "staminaCostMilli": 1000,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [{ "type": "DAMAGE", "min": 6, "max": 9, "delivery": "MELEE" }]
+      },
+      {
+        "trigger": { "type": "ON_HIT" },
+        "actions": [
+          { "type": "GAIN_STATUS", "status": "VAMPIRISM", "stacks": 1 },
+          { "type": "GAIN_STATUS", "status": "LUCK", "stacks": 1 }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "BUBBLE_MILK_TEA",
+    "name": { "vi": "Trà Sữa Full Topping", "en": "Full Topping Milk Tea" },
+    "tags": ["FOOD"],
+    "rarity": "COMMON",
+    "classPool": "ALL",
+    "price": 5,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 0, "dy": 1 }],
+    "cooldownMs": 4000,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [
+          { "type": "HEAL", "amount": 4 },
+          { "type": "GAIN_STATUS", "status": "REGEN", "stacks": 1 },
+          { "type": "STAMINA", "milliStamina": 600 }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "POT_LID_SHIELD",
+    "name": { "vi": "Khiên Nắp Nồi", "en": "Pot Lid Shield" },
+    "tags": ["ARMOR"],
+    "rarity": "COMMON",
+    "classPool": "ALL",
+    "price": 6,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "effects": [
+      {
+        "trigger": { "type": "ON_HIT_TAKEN" },
+        "conditions": [{ "type": "CHANCE", "permille": 350 }],
+        "actions": [
+          { "type": "REDUCE_INCOMING_DAMAGE", "amount": 5 },
+          { "type": "DRAIN_ENEMY_STAMINA", "milliStamina": 400 }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "BONGO_CAT",
+    "name": { "vi": "Bongo Cat", "en": "Bongo Cat" },
+    "tags": ["CAT"],
+    "rarity": "RARE",
+    "classPool": "CHAOS",
+    "price": 6,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }],
+    "starSlots": [
+      { "dx": 0, "dy": -1, "accepts": ["WEAPON", "CAT"] },
+      { "dx": 1, "dy": -1, "accepts": ["WEAPON", "CAT"] },
+      { "dx": 0, "dy": 1, "accepts": ["WEAPON", "CAT"] },
+      { "dx": 1, "dy": 1, "accepts": ["WEAPON", "CAT"] }
+    ],
+    "effects": [
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [
+          { "type": "DAMAGE_BONUS", "target": "STAR_TARGETS", "amount": 1 },
+          { "type": "SPEED_MODIFIER", "target": "STAR_TARGETS", "permille": 100 }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "PIXEL_PIG_SPEAR",
+    "name": { "vi": "Phóng Lợn Pixel", "en": "Pixel Pig Spear" },
+    "tags": ["WEAPON"],
+    "rarity": "RARE",
+    "classPool": "CHAOS",
+    "price": 7,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 0, "dy": 2 }],
+    "cooldownMs": 2400,
+    "staminaCostMilli": 1400,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [{ "type": "DAMAGE", "min": 8, "max": 11, "delivery": "MELEE", "ignoreBlockPermille": 500 }]
+      }
+    ]
+  },
+  {
+    "code": "POP_CAT_FLAMETHROWER",
+    "name": { "vi": "Pop Cat Phun Lửa", "en": "Flamethrower Pop Cat" },
+    "tags": ["CAT", "WEAPON"],
+    "rarity": "EPIC",
+    "classPool": "CHAOS",
+    "price": 8,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 0, "dy": 1 }],
+    "starSlots": [
+      { "dx": -1, "dy": 0, "accepts": ["FOOD"] },
+      { "dx": 1, "dy": 0, "accepts": ["FOOD"] },
+      { "dx": -1, "dy": 1, "accepts": ["FOOD"] },
+      { "dx": 1, "dy": 1, "accepts": ["FOOD"] }
+    ],
+    "cooldownMs": 1800,
+    "staminaCostMilli": 800,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [
+          { "type": "DAMAGE", "min": 6, "max": 8, "delivery": "RANGED" }
+        ]
+      },
+      {
+        "trigger": { "type": "ON_HIT" },
+        "actions": [{ "type": "APPLY_STATUS", "status": "BURN", "stacks": 3 }]
+      },
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "SPEED_MODIFIER", "target": "THIS_ITEM", "permille": 150, "perStarMatch": true }]
+      }
+    ]
+  },
+  {
+    "code": "SACRED_FLAME_SANDAL",
+    "name": { "vi": "Dép Tổ Ong Lửa Thiêng", "en": "Sacred Flame Sandal" },
+    "tags": ["WEAPON"],
+    "rarity": "EPIC",
+    "classPool": "ALL",
+    "price": 9,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 0, "dy": 1 }],
+    "cooldownMs": 1800,
+    "staminaCostMilli": 900,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [
+          { "type": "DAMAGE", "min": 7, "max": 10, "delivery": "MELEE" }
+        ]
+      },
+      {
+        "trigger": { "type": "ON_HIT" },
+        "actions": [
+          { "type": "APPLY_STATUS", "status": "BURN", "stacks": 3 },
+          { "type": "DESTROY_ENEMY_BLOCK", "amount": 2 }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "TYCOON_BELUGA",
+    "name": { "vi": "Beluga Tỉ Phú", "en": "Tycoon Beluga" },
+    "tags": ["CAT"],
+    "rarity": "EPIC",
+    "classPool": "RICH",
+    "price": 9,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }],
+    "effects": [
+      {
+        "trigger": { "type": "SHOP_START" },
+        "actions": [{ "type": "GOLD", "amount": 3 }]
+      },
+      {
+        "trigger": { "type": "BATTLE_START" },
+        "actions": [
+          { "type": "GAIN_STATUS", "status": "LUCK", "stacks": 4 },
+          { "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 10 }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "SPIKED_HELMET",
+    "name": { "vi": "Mũ Bảo Hiểm Gai Nhọn", "en": "Spiked Helmet" },
+    "tags": ["ARMOR"],
+    "rarity": "EPIC",
+    "classPool": "ALL",
+    "price": 11,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "effects": [
+      {
+        "trigger": { "type": "BATTLE_START" },
+        "actions": [
+          { "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 28 },
+          { "type": "GAIN_STATUS", "status": "THORNS", "stacks": 4 }
+        ]
+      },
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "INCOMING_CRIT_REDUCTION", "permille": 350 }]
+      }
+    ]
+  },
+  {
+    "code": "VENOM_KING_BANANA_CAT",
+    "name": { "vi": "Banana Cat Độc Hoàng", "en": "Venom King Banana Cat" },
+    "tags": ["CAT"],
+    "rarity": "EPIC",
+    "classPool": "EMO",
+    "price": 9,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 0, "dy": 1 }],
+    "cooldownMs": 2400,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [
+          { "type": "APPLY_STATUS", "status": "POISON", "stacks": 4 },
+          { "type": "HEAL", "amount": 5 },
+          { "type": "GAIN_STATUS", "status": "REGEN", "stacks": 1 }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "ELECTRIC_FEATHER_DUSTER",
+    "name": { "vi": "Chổi Lông Gà Điện Quang", "en": "Electric Feather Duster" },
+    "tags": ["WEAPON"],
+    "rarity": "EPIC",
+    "classPool": "ALL",
+    "price": 10,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 0, "dy": 1 }],
+    "cooldownMs": 1200,
+    "staminaCostMilli": 500,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [
+          { "type": "DAMAGE", "min": 5, "max": 6, "delivery": "MELEE" },
+          { "type": "GAIN_STATUS", "status": "HASTE", "stacks": 1 }
+        ]
+      }
+    ]
+  }
+]
