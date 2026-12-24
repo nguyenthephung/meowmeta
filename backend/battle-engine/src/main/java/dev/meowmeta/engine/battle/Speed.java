@@ -27,7 +27,6 @@ final class Speed {
         return new MilliStamina(scaledTick(speed));
     }
 
-    /** GDD 6.1 step 2: {@code floor(itemSpeed x heroSpeed / 1000)} scales one tick, each division rounding down. */
     static Millis cooldownPerTick(Permille itemSpeed, Permille heroSpeed) {
         long combined = (long) itemSpeed.value() * heroSpeed.value() / PERMILLE_SCALE;
         return new Millis(Math.toIntExact(EngineLimits.TICK_MS * combined / PERMILLE_SCALE));

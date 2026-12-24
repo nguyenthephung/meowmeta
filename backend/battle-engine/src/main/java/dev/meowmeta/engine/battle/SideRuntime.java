@@ -23,7 +23,6 @@ import java.util.Optional;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
-/** One side's hero, its effect sources in scan order, the Tick 0 star matrix and every per-item and per-effect battle state. */
 final class SideRuntime {
     private final Side side;
     private final HeroState hero;
@@ -60,10 +59,11 @@ final class SideRuntime {
         items.values().forEach(item -> activationInstances.put(item.id(), collectActivationInstances(item)));
     }
 
-    /** Builds the side and applies every PASSIVE effect, as GDD 6.3 does at Tick 0 before BATTLE_START. */
     static SideRuntime of(Side side, Loadout loadout, FoodCombo foodCombo) {
         SideRuntime runtime = new SideRuntime(side, loadout, foodCombo);
-        EffectInterpreter.applyPassives(runtime);
+        List<EffectInstance<PassiveEffect>> passives = runtime.passiveInstances();
+        EffectInterpreter.applyStarEffectAmplifiers(runtime, passives);
+        EffectInterpreter.applyModifiersAfterAmplifiers(runtime, passives);
         return runtime;
     }
 
@@ -95,7 +95,6 @@ final class SideRuntime {
         return items.values().stream().filter(item -> item.cooldown().isPresent()).toList();
     }
 
-    /** The item a source's results are credited to; bags are not in CombatStatsSummary (GDD 6.2). */
     Optional<ItemRuntime> credited(Source source) {
         return switch (source) {
             case Source.OfItem item -> Optional.of(items.get(item.id()));
@@ -115,14 +114,18 @@ final class SideRuntime {
     }
 
     List<EffectInstance<TriggeredEffect>> instances(Source source, Predicate<Trigger> due) {
-        return triggeredEffects(source).stream().filter(effect -> due.test(effect.trigger())).flatMap(effect -> expand(source, effect).stream()).toList();
+        return triggeredEffects(source).stream()
+                .filter(effect -> due.test(effect.trigger()))
+                .flatMap(effect -> expand(source, effect).stream())
+                .toList();
     }
 
     List<EffectInstance<PassiveEffect>> passiveInstances() {
-        return scanOrder.stream().flatMap(source -> effects.get(source.id()).passives().stream().flatMap(effect -> expand(source, effect).stream())).toList();
+        return scanOrder.stream()
+                .flatMap(source -> effects.get(source.id()).passives().stream().flatMap(effect -> expand(source, effect).stream()))
+                .toList();
     }
 
-    /** D1 order of one ON_COOLDOWN activation: own ON_COOLDOWN and ON_HIT effects, then star-granted ones by source anchor. */
     List<EffectInstance<TriggeredEffect>> activationInstances(ItemRuntime item) {
         return activationInstances.get(item.id());
     }
@@ -134,7 +137,6 @@ final class SideRuntime {
         };
     }
 
-    /** Items a modifier action reaches: the item itself, its star targets, or the items whose anchor lies on the bag. */
     List<ItemRuntime> modifierTargets(Source source, ModifierTarget target) {
         return switch (target) {
             case THIS_ITEM, BAG_CONTENTS -> ownedItems(source);

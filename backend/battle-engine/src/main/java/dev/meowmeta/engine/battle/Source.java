@@ -9,9 +9,7 @@ import dev.meowmeta.engine.layout.PlacedItem;
 import java.util.Comparator;
 import java.util.List;
 
-/** A grid item or bag whose effects run in battle (GDD 6.3). */
 sealed interface Source {
-    /** GDD 6.3 scan order: anchor {@code (y, x)}, a bag before an item on the same anchor. */
     Comparator<Source> SCAN_ORDER = Comparator.comparing(Source::anchor, Cell.ROW_MAJOR)
             .thenComparingInt(source -> source instanceof OfBag ? 0 : 1);
 

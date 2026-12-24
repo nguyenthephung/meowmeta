@@ -20,7 +20,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-/** Battle semantics of each MVP action (GDD 6.3 action table); PASSIVE-only modifiers live in {@link EffectInterpreter}. */
 final class ActionHandlers {
     private final Map<Side, SideRuntime> sides;
     private final SeededRng rng;
@@ -107,7 +106,7 @@ final class ActionHandlers {
 
     private void applyStatus(ActionContext context, StatusType status, int stacks) {
         SideRuntime enemy = opponent(context.owner());
-        int landing = enemy.defense().incoming(status, stacks);
+        int landing = enemy.defense().landingStacks(status, stacks);
         if (landing > 0) {
             int newTotal = enemy.hero().statuses().add(status, landing);
             events.add(new StatusChanged(context.tick(), enemy.side(), status, landing, newTotal, Optional.of(context.source().id())));

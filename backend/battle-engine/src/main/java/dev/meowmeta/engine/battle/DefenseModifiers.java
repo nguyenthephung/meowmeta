@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-/** Hero-wide PASSIVE defenses of one side: INCOMING_CRIT_REDUCTION, REDUCE_INCOMING_STATUS and NEGATE_INCOMING_STATUS pools (GDD 6.3). */
 final class DefenseModifiers {
     private static final long PERMILLE_SCALE = 1_000;
 
@@ -39,13 +38,11 @@ final class DefenseModifiers {
         statuses.forEach(status -> statusReduction.merge(status, reduction, Permille::plus));
     }
 
-    /** Pools are drained in the order they are added, which is the source scan order. */
     void addNegatePool(List<StatusType> statuses, int stacks) {
         negatePools.add(new NegatePool(EnumSet.copyOf(statuses), stacks));
     }
 
-    /** Stacks of an incoming APPLY_STATUS that land: reduced first, then absorbed by the negate pools. */
-    int incoming(StatusType status, int stacks) {
+    int landingStacks(StatusType status, int stacks) {
         long reduction = Math.min(statusReduction.getOrDefault(status, new Permille(0)).value(), PERMILLE_SCALE);
         int landing = (int) ((long) stacks * (PERMILLE_SCALE - reduction) / PERMILLE_SCALE);
         for (NegatePool pool : negatePools) {

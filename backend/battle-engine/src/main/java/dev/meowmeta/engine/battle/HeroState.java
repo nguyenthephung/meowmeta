@@ -13,7 +13,6 @@ final class HeroState {
     private static final Permille NO_IGNORED_BLOCK = new Permille(0);
     private static final long HEAL_LOSS_PER_BURN = 30;
 
-    /** {@code blockDepleted}: this damage took Block from above 0 to 0 (GDD 6.3, {@code ON_BLOCK_DEPLETED_FIRST}). */
     record DamageTaken(int blockAbsorbed, int hpLost, boolean blockDepleted) {
         int total() {
             return blockAbsorbed + hpLost;
@@ -66,7 +65,6 @@ final class HeroState {
         return takeDamage(amount, NO_IGNORED_BLOCK);
     }
 
-    /** GDD 6.3 step 6: only {@code floor(Block x (1000 - ignoreBlock) / 1000)} can absorb; the ignored Block is kept. */
     DamageTaken takeDamage(int amount, Permille ignoreBlock) {
         long usableBlock = (long) statuses.stacks(StatusType.BLOCK) * (PERMILLE_SCALE - ignoreBlock.value()) / PERMILLE_SCALE;
         int blockAbsorbed = statuses.remove(StatusType.BLOCK, (int) Math.min(amount, usableBlock));

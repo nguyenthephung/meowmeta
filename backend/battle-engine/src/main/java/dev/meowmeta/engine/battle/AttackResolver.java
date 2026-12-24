@@ -19,14 +19,9 @@ final class AttackResolver {
     private static final long MIN_HIT_CHANCE = 200;
     private static final Permille NO_IGNORED_BLOCK = new Permille(0);
 
-    /**
-     * One DAMAGE action of {@code source}. {@code onHitTaken} runs the defender's ON_HIT_TAKEN sources at step 4 of the
-     * GDD 6.3 hit chain and returns their total REDUCE_INCOMING_DAMAGE.
-     */
-    record Swing(PlacedItem source, Action.Damage damage, int damageBonus, Permille incomingCritReduction, IntSupplier onHitTaken) {
+    record Swing(PlacedItem source, Action.Damage damage, int damageBonus, Permille incomingCritReduction, IntSupplier incomingDamageReduction) {
     }
 
-    /** The resolved hit and whether it took the defender's or, through THORNS, the attacker's Block from above 0 to 0. */
     record Strike(AttackResolved event, boolean defenderBlockDepleted, boolean attackerBlockDepleted) {
     }
 
@@ -56,7 +51,7 @@ final class AttackResolver {
         int empower = weaponOrCat ? attacker.statuses().stacks(StatusType.EMPOWER) : 0;
         AttackRoll attack = rolled.withFlatBonus(Math.addExact(swing.damageBonus(), empower));
         int critResolved = attack.dealtDamage(swing.incomingCritReduction());
-        int dealt = Math.max(0, critResolved - swing.onHitTaken().getAsInt());
+        int dealt = Math.max(0, critResolved - swing.incomingDamageReduction().getAsInt());
         Permille ignoreBlock = swing.damage().ignoreBlock().orElse(NO_IGNORED_BLOCK);
         HeroState.DamageTaken taken = defender.takeDamage(dealt, ignoreBlock);
         int vampirismHealed = weaponOrCat ? attacker.heal(Math.min(taken.total(), attacker.statuses().stacks(StatusType.VAMPIRISM))) : 0;

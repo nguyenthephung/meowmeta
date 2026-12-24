@@ -27,7 +27,6 @@ import java.util.Map;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 
-/** Determinism contract (GDD 6.1): each class starter loadout replays to the committed event JSON byte for byte. */
 class ClassStarterGoldenTest {
     private static final Hp ROUND_ONE_MAX_HP = new Hp(25);
     private static final Cell STARTER_BACKPACK_ANCHOR = new Cell(2, 2);
@@ -38,7 +37,6 @@ class ClassStarterGoldenTest {
             ClassCode.EMO, List.of(new Cell(6, 2), new Cell(7, 2)),
             ClassCode.TECH, List.of(new Cell(6, 2), new Cell(7, 2), new Cell(2, 2)));
 
-    /** Each class fights the next one in {@link ClassCode} order, so every class plays LEFT once and RIGHT once. */
     enum GoldenBattle {
         CHAOS_VS_RICH(ClassCode.CHAOS, ClassCode.RICH, 1_001L),
         RICH_VS_EMO(ClassCode.RICH, ClassCode.EMO, 2_002L),
@@ -74,7 +72,6 @@ class ClassStarterGoldenTest {
         }
     }
 
-    /** D3 start: STARTER_BACKPACK at (2, 2) and the class bag at (6, 2), holding the classes.json starter items. */
     static Loadout starter(ClassCode code) {
         HeroClass heroClass = MVP.classes().stream().filter(candidate -> candidate.code() == code).findFirst().orElseThrow();
         String prefix = code.name().toLowerCase(Locale.ROOT);

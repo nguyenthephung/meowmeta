@@ -8,7 +8,6 @@ import dev.meowmeta.engine.rng.SeededRng;
 import java.util.ArrayList;
 import java.util.List;
 
-/** PASSIVE effects and conditions of the Phase 2 MVP effect DSL (GDD 6.3). */
 final class EffectInterpreter {
     private static final int PERMILLE_SCALE = 1_000;
     private final SeededRng rng;
@@ -21,10 +20,11 @@ final class EffectInterpreter {
         return new UnsupportedOperationException(variant + " is outside the Phase 2 MVP effect set (GDD Appendix A)");
     }
 
-    /** Tick 0, with the star matrix and before every BATTLE_START: STAR_EFFECT_AMPLIFY first, since other passives read it. */
-    static void applyPassives(SideRuntime side) {
-        List<EffectInstance<PassiveEffect>> passives = side.passiveInstances();
+    static void applyStarEffectAmplifiers(SideRuntime side, List<EffectInstance<PassiveEffect>> passives) {
         passives.forEach(passive -> passive.effect().amplifiers().forEach(step -> step.apply(side, passive)));
+    }
+
+    static void applyModifiersAfterAmplifiers(SideRuntime side, List<EffectInstance<PassiveEffect>> passives) {
         passives.forEach(passive -> passive.effect().modifiers().forEach(step -> step.apply(side, passive)));
     }
 

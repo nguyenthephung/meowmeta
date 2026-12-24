@@ -8,7 +8,6 @@ import dev.meowmeta.engine.layout.PlacedItem;
 import dev.meowmeta.engine.summary.ItemCombatStats;
 import java.util.Optional;
 
-/** Battle state of one grid item: cooldown progress, star-received modifiers and its CombatStatsSummary credit. */
 final class ItemRuntime {
     private static final Millis OUT_OF_STAMINA_BACKOFF = new Millis(500);
     private static final long PERMILLE_SCALE = 1_000;
@@ -58,7 +57,6 @@ final class ItemRuntime {
         return damageBonus;
     }
 
-    /** GDD 6.3 SPEED_MODIFIER: {@code 1000 +} every local speed modifier on this item. */
     Permille itemSpeed() {
         return Speed.NEUTRAL.plus(speedBonus);
     }
@@ -75,7 +73,6 @@ final class ItemRuntime {
         damageBonus = damageBonus.plus(bonus);
     }
 
-    /** GDD 6.3 STAR_EFFECT_AMPLIFY: {@code floor(value x (1000 + A) / 1000)} for a value this item receives through a star. */
     int amplified(int value) {
         return Math.toIntExact((long) value * (PERMILLE_SCALE + amplify.value()) / PERMILLE_SCALE);
     }

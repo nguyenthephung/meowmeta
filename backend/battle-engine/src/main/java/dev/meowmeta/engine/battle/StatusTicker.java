@@ -19,7 +19,6 @@ final class StatusTicker {
     private StatusTicker() {
     }
 
-    /** Appends this side's BURN, POISON, REGEN ticks to {@code events}; {@code onBurnEmptiedBlock} runs right after the BURN decay that follows a tick emptying Block. */
     static void tick(Tick tick, Side side, HeroState hero, List<BattleEvent> events, Runnable onBurnEmptiedBlock) {
         for (PeriodicStatus status : PeriodicStatus.values()) {
             int stacks = hero.statuses().stacks(status.statusType());

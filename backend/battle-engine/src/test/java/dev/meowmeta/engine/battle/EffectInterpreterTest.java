@@ -60,10 +60,10 @@ class EffectInterpreterTest {
         defense.addStatusReduction(List.of(StatusType.POISON), new Permille(500));
         defense.addNegatePool(List.of(StatusType.POISON, StatusType.BLIND), 2);
         defense.addNegatePool(List.of(StatusType.POISON), 1);
-        assertThat(defense.incoming(StatusType.BLIND, 1)).isZero();
-        assertThat(defense.incoming(StatusType.POISON, 5)).isZero();
-        assertThat(defense.incoming(StatusType.POISON, 5)).isEqualTo(2);
-        assertThat(defense.incoming(StatusType.BLIND, 3)).isEqualTo(3);
+        assertThat(defense.landingStacks(StatusType.BLIND, 1)).isZero();
+        assertThat(defense.landingStacks(StatusType.POISON, 5)).isZero();
+        assertThat(defense.landingStacks(StatusType.POISON, 5)).isEqualTo(2);
+        assertThat(defense.landingStacks(StatusType.BLIND, 3)).isEqualTo(3);
     }
 
     private static List<Boolean> shopStartConditions(SideRuntime side, Source source) {

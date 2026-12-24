@@ -16,7 +16,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Predicate;
 
-/** Decides which effects fire at each GDD 6.3 trigger point, emits their ItemTriggered and runs them in D1 order. */
 final class TriggerDispatcher {
     private final Map<Side, SideRuntime> sides;
     private final List<BattleEvent> events;
@@ -34,12 +33,12 @@ final class TriggerDispatcher {
         for (Side side : List.of(firstSide, firstSide.opponent())) {
             SideRuntime runtime = sides.get(side);
             for (Source source : runtime.scanOrder()) {
-                fire(Tick.START, runtime, source, Trigger.BattleStart.class, Trigger.BattleStart.class::isInstance, new Occasion.Standalone());
+                fireNonCooldown(Tick.START, runtime, source, Trigger.BattleStart.class, Trigger.BattleStart.class::isInstance,
+                        new Occasion.Standalone());
             }
         }
     }
 
-    /** GDD 6.1 step 3: per side in D1 order, each source in scan order runs a ready ON_COOLDOWN, then its due EVERY_MS. */
     void triggerReadySources(Tick tick, Side firstSide) {
         for (Side side : List.of(firstSide, firstSide.opponent())) {
             SideRuntime runtime = sides.get(side);
@@ -47,18 +46,17 @@ final class TriggerDispatcher {
                 if (source instanceof Source.OfItem item && runtime.item(item.id()).isReady()) {
                     activate(tick, runtime, runtime.item(item.id()));
                 }
-                fire(tick, runtime, source, Trigger.EveryMs.class, trigger -> isDue(trigger, tick), new Occasion.Standalone());
+                fireNonCooldown(tick, runtime, source, Trigger.EveryMs.class, trigger -> isDue(trigger, tick), new Occasion.Standalone());
             }
         }
     }
 
-    /** Step 4 of the hit chain; returns the total REDUCE_INCOMING_DAMAGE of the defender's ON_HIT_TAKEN effects. */
     int onHitTaken(Tick tick, Side defender, Delivery delivery) {
         SideRuntime runtime = sides.get(defender);
         Occasion.HitTaken hit = new Occasion.HitTaken();
         Predicate<Trigger> reacts = trigger -> trigger instanceof Trigger.OnHitTaken taken && (!taken.meleeOnly() || delivery == Delivery.MELEE);
         for (Source source : runtime.scanOrder()) {
-            fire(tick, runtime, source, Trigger.OnHitTaken.class, reacts, hit);
+            fireNonCooldown(tick, runtime, source, Trigger.OnHitTaken.class, reacts, hit);
         }
         return hit.reduction();
     }
@@ -69,7 +67,7 @@ final class TriggerDispatcher {
             return;
         }
         for (Source source : runtime.scanOrder()) {
-            fire(tick, runtime, source, Trigger.OnBlockDepletedFirst.class, Trigger.OnBlockDepletedFirst.class::isInstance,
+            fireNonCooldown(tick, runtime, source, Trigger.OnBlockDepletedFirst.class, Trigger.OnBlockDepletedFirst.class::isInstance,
                     new Occasion.Standalone());
         }
     }
@@ -97,8 +95,8 @@ final class TriggerDispatcher {
         }
     }
 
-    /** Non-cooldown triggers: conditions of every due effect first, then one ItemTriggered and the passing effects' actions. */
-    private void fire(Tick tick, SideRuntime runtime, Source source, Class<? extends Trigger> kind, Predicate<Trigger> due, Occasion occasion) {
+    private void fireNonCooldown(
+            Tick tick, SideRuntime runtime, Source source, Class<? extends Trigger> kind, Predicate<Trigger> due, Occasion occasion) {
         List<EffectInstance<TriggeredEffect>> passing = new ArrayList<>();
         for (EffectInstance<TriggeredEffect> instance : runtime.instances(source, due)) {
             runtime.countTrigger(instance);
