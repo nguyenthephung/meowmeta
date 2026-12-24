@@ -22,6 +22,7 @@ import dev.meowmeta.engine.event.BattleEnded;
 import dev.meowmeta.engine.event.BattleEvent;
 import dev.meowmeta.engine.event.HeroHealed;
 import dev.meowmeta.engine.event.ItemTriggered;
+import dev.meowmeta.engine.event.MilliStaminaDelta;
 import dev.meowmeta.engine.event.PeriodicStatus;
 import dev.meowmeta.engine.event.Side;
 import dev.meowmeta.engine.event.StaminaChanged;
@@ -154,7 +155,7 @@ class EffectDslTest {
         Tick tick = new Tick(50);
         assertThat(atTick(50, spending)).containsExactly(
                 triggered(tick, Side.LEFT, "beltpch1", "BELT_POUCH", Side.LEFT, 0),
-                new StaminaChanged(tick, Side.LEFT, 500, new MilliStamina(4_300), id("beltpch1")));
+                new StaminaChanged(tick, Side.LEFT, new MilliStaminaDelta(500), new MilliStamina(4_300), id("beltpch1")));
         assertThat(atTick(50, full)).containsExactly(triggered(tick, Side.LEFT, "beltpch1", "BELT_POUCH", Side.LEFT, 0));
     }
 
@@ -226,7 +227,7 @@ class EffectDslTest {
                     assertThat(lid).isEqualTo(triggered(attack.tick(), Side.RIGHT, "potlid01", "POT_LID_SHIELD", Side.LEFT, 0));
                     StaminaChanged drain = (StaminaChanged) events.get(index - 1);
                     assertThat(drain.side()).isEqualTo(Side.LEFT);
-                    assertThat(drain.delta()).isEqualTo(-400);
+                    assertThat(drain.delta()).isEqualTo(new MilliStaminaDelta(-400));
                 } else {
                     assertThat(events.get(index - 1)).isInstanceOf(ItemTriggered.class)
                             .extracting(event -> ((ItemTriggered) event).itemInstanceId()).isEqualTo(id("elgato01"));
@@ -404,7 +405,7 @@ class EffectDslTest {
                 org.assertj.core.groups.Tuple.tuple(new Tick(63), expected.get(2)));
         assertThat(atTick(30, events)).containsExactly(
                 triggered(new Tick(30), Side.LEFT, "powerbk1", "POWER_BANK", Side.LEFT, 1),
-                new StaminaChanged(new Tick(30), Side.LEFT, 100, new MilliStamina(5_000), id("powerbk1")));
+                new StaminaChanged(new Tick(30), Side.LEFT, new MilliStaminaDelta(100), new MilliStamina(5_000), id("powerbk1")));
     }
 
     @Test

@@ -7,4 +7,8 @@ public record Permille(int value) {
             throw new IllegalArgumentException("Permille must be non-negative: " + value);
         }
     }
+
+    public Permille plus(Permille other) {
+        return new Permille(Math.addExact(value, other.value));
+    }
 }

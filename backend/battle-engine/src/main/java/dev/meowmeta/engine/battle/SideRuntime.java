@@ -1,6 +1,8 @@
 package dev.meowmeta.engine.battle;
 
+import dev.meowmeta.engine.catalog.Action;
 import dev.meowmeta.engine.catalog.ModifierTarget;
+import dev.meowmeta.engine.catalog.Permille;
 import dev.meowmeta.engine.catalog.Trigger;
 import dev.meowmeta.engine.event.Side;
 import dev.meowmeta.engine.layout.FoodCombo;
@@ -18,7 +20,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.ObjIntConsumer;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
@@ -141,14 +142,17 @@ final class SideRuntime {
         };
     }
 
-    /**
-     * Applies an item-local modifier value to each target: times the source's star links when {@code perStarMatch}, then
-     * amplified by the target for STAR_TARGETS or by the star target of a starTag instance (GDD 6.3 STAR_EFFECT_AMPLIFY).
-     */
-    void applyItemModifier(EffectInstance<?> instance, ModifierTarget target, boolean perStarMatch, int value, ObjIntConsumer<ItemRuntime> apply) {
-        int base = perStarMatch ? Math.multiplyExact(value, starCount(instance.source())) : value;
-        for (ItemRuntime item : modifierTargets(instance.source(), target)) {
-            apply.accept(item, target == ModifierTarget.STAR_TARGETS ? item.amplified(base) : instance.amplified(base));
+    void applySpeedModifier(EffectInstance<?> instance, Action.SpeedModifier speed) {
+        int base = speed.perStarMatch() ? timesStarLinks(instance.source(), speed.bonus().value()) : speed.bonus().value();
+        for (ItemRuntime item : modifierTargets(instance.source(), speed.target())) {
+            item.addSpeedBonus(new Permille(received(instance, speed.target(), item, base)));
+        }
+    }
+
+    void applyDamageBonus(EffectInstance<?> instance, Action.DamageBonus bonus) {
+        int base = bonus.perStarMatch() ? timesStarLinks(instance.source(), bonus.amount()) : bonus.amount();
+        for (ItemRuntime item : modifierTargets(instance.source(), bonus.target())) {
+            item.addDamageBonus(new FlatDamage(received(instance, bonus.target(), item, base)));
         }
     }
 
@@ -166,6 +170,14 @@ final class SideRuntime {
         }
         blockDepletionSeen = true;
         return true;
+    }
+
+    private int timesStarLinks(Source source, int value) {
+        return Math.multiplyExact(value, starCount(source));
+    }
+
+    private static int received(EffectInstance<?> instance, ModifierTarget target, ItemRuntime item, int value) {
+        return target == ModifierTarget.STAR_TARGETS ? item.amplified(value) : instance.amplified(value);
     }
 
     private <E extends BattleEffect> List<EffectInstance<E>> expand(Source source, E effect) {

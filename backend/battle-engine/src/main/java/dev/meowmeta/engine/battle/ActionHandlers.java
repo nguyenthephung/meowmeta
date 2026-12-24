@@ -8,6 +8,7 @@ import dev.meowmeta.engine.catalog.StatusKind;
 import dev.meowmeta.engine.catalog.StatusType;
 import dev.meowmeta.engine.event.BattleEvent;
 import dev.meowmeta.engine.event.HeroHealed;
+import dev.meowmeta.engine.event.MilliStaminaDelta;
 import dev.meowmeta.engine.event.Side;
 import dev.meowmeta.engine.event.StaminaChanged;
 import dev.meowmeta.engine.event.StatusChanged;
@@ -45,8 +46,7 @@ final class ActionHandlers {
                     handlers.drainEnemyStamina(context, new MilliStamina(context.amplified(drain.amount().value())));
             case Action.DestroyEnemyBlock destroy -> (handlers, context) -> handlers.destroyEnemyBlock(context, context.amplified(destroy.amount()));
             case Action.Cleanse cleanse -> (handlers, context) -> handlers.cleanse(context, cleanse);
-            case Action.DamageBonus bonus -> (handlers, context) -> context.owner().applyItemModifier(
-                    context.instance(), bonus.target(), bonus.perStarMatch(), bonus.amount(), ItemRuntime::addDamageBonus);
+            case Action.DamageBonus bonus -> (handlers, context) -> context.owner().applyDamageBonus(context.instance(), bonus);
             case Action.ReduceIncomingDamage reduce -> (handlers, context) -> reduceIncomingDamage(context, reduce);
             case Action.SpeedModifier speed -> throw EffectInterpreter.outsideMvp(speed);
             case Action.StarEffectAmplify amplify -> throw EffectInterpreter.outsideMvp(amplify);
@@ -79,7 +79,7 @@ final class ActionHandlers {
         SideRuntime defender = opponent(attacker);
         ItemRuntime item = attacker.item(itemId);
         Tick tick = context.tick();
-        AttackResolver.Swing swing = new AttackResolver.Swing(item.placed(), damage, item.damageBonus(), defender.defense().critReduction(),
+        AttackResolver.Swing swing = new AttackResolver.Swing(item.placed(), damage, item.damageBonus().value(), defender.defense().critReduction(),
                 () -> dispatcher.onHitTaken(tick, defender.side(), damage.delivery()));
         AttackResolver.Strike strike = AttackResolver.resolve(tick, attacker.side(), swing, attacker.hero(), defender.hero(), rng);
         events.add(strike.event());
@@ -123,17 +123,19 @@ final class ActionHandlers {
 
     private void stamina(ActionContext context, MilliStamina amount) {
         SideRuntime owner = context.owner();
-        int added = owner.hero().addStamina(amount);
-        if (added > 0) {
-            events.add(new StaminaChanged(context.tick(), owner.side(), added, owner.hero().milliStamina(), context.source().id()));
+        MilliStamina added = owner.hero().addStamina(amount);
+        if (added.value() > 0) {
+            events.add(new StaminaChanged(context.tick(), owner.side(), new MilliStaminaDelta(added.value()), owner.hero().milliStamina(),
+                    context.source().id()));
         }
     }
 
     private void drainEnemyStamina(ActionContext context, MilliStamina amount) {
         SideRuntime enemy = opponent(context.owner());
-        int removed = enemy.hero().drainStamina(amount);
-        if (removed > 0) {
-            events.add(new StaminaChanged(context.tick(), enemy.side(), -removed, enemy.hero().milliStamina(), context.source().id()));
+        MilliStamina removed = enemy.hero().drainStamina(amount);
+        if (removed.value() > 0) {
+            events.add(new StaminaChanged(context.tick(), enemy.side(), new MilliStaminaDelta(-removed.value()), enemy.hero().milliStamina(),
+                    context.source().id()));
         }
     }
 

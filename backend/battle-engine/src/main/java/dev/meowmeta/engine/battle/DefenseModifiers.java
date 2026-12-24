@@ -23,20 +23,20 @@ final class DefenseModifiers {
         }
     }
 
-    private int critReduction;
-    private final Map<StatusType, Integer> statusReduction = new EnumMap<>(StatusType.class);
+    private Permille critReduction = new Permille(0);
+    private final Map<StatusType, Permille> statusReduction = new EnumMap<>(StatusType.class);
     private final List<NegatePool> negatePools = new ArrayList<>();
 
-    void addCritReduction(int permille) {
-        critReduction = Math.addExact(critReduction, permille);
+    void addCritReduction(Permille reduction) {
+        critReduction = critReduction.plus(reduction);
     }
 
     Permille critReduction() {
-        return new Permille((int) Math.min(critReduction, PERMILLE_SCALE));
+        return new Permille((int) Math.min(critReduction.value(), PERMILLE_SCALE));
     }
 
-    void addStatusReduction(List<StatusType> statuses, int permille) {
-        statuses.forEach(status -> statusReduction.merge(status, permille, Math::addExact));
+    void addStatusReduction(List<StatusType> statuses, Permille reduction) {
+        statuses.forEach(status -> statusReduction.merge(status, reduction, Permille::plus));
     }
 
     /** Pools are drained in the order they are added, which is the source scan order. */
@@ -46,7 +46,7 @@ final class DefenseModifiers {
 
     /** Stacks of an incoming APPLY_STATUS that land: reduced first, then absorbed by the negate pools. */
     int incoming(StatusType status, int stacks) {
-        long reduction = Math.min(statusReduction.getOrDefault(status, 0), PERMILLE_SCALE);
+        long reduction = Math.min(statusReduction.getOrDefault(status, new Permille(0)).value(), PERMILLE_SCALE);
         int landing = (int) ((long) stacks * (PERMILLE_SCALE - reduction) / PERMILLE_SCALE);
         for (NegatePool pool : negatePools) {
             if (pool.statuses.contains(status)) {

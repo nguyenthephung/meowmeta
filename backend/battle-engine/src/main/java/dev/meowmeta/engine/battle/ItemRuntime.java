@@ -15,9 +15,9 @@ final class ItemRuntime {
 
     private final PlacedItem placed;
     private final int starCount;
-    private int amplifyPermille;
-    private int speedBonusPermille;
-    private int damageBonus;
+    private Permille amplify = new Permille(0);
+    private Permille speedBonus;
+    private FlatDamage damageBonus = FlatDamage.NONE;
     private Millis progress = new Millis(0);
     private int triggers;
     private int damageDealt;
@@ -27,7 +27,7 @@ final class ItemRuntime {
     ItemRuntime(PlacedItem placed, int starCount, Permille foodComboBonus) {
         this.placed = placed;
         this.starCount = starCount;
-        this.speedBonusPermille = foodComboBonus.value();
+        this.speedBonus = foodComboBonus;
     }
 
     InstanceId id() {
@@ -58,30 +58,30 @@ final class ItemRuntime {
         return progress;
     }
 
-    int damageBonus() {
+    FlatDamage damageBonus() {
         return damageBonus;
     }
 
     /** GDD 6.3 SPEED_MODIFIER: {@code 1000 +} every local speed modifier on this item. */
     Permille itemSpeed() {
-        return new Permille(Math.addExact(Speed.NEUTRAL.value(), speedBonusPermille));
+        return Speed.NEUTRAL.plus(speedBonus);
     }
 
-    void addAmplify(int permille) {
-        amplifyPermille = Math.addExact(amplifyPermille, permille);
+    void addAmplify(Permille bonus) {
+        amplify = amplify.plus(bonus);
     }
 
-    void addSpeedBonus(int permille) {
-        speedBonusPermille = Math.addExact(speedBonusPermille, permille);
+    void addSpeedBonus(Permille bonus) {
+        speedBonus = speedBonus.plus(bonus);
     }
 
-    void addDamageBonus(int amount) {
-        damageBonus = Math.addExact(damageBonus, amount);
+    void addDamageBonus(FlatDamage bonus) {
+        damageBonus = damageBonus.plus(bonus);
     }
 
     /** GDD 6.3 STAR_EFFECT_AMPLIFY: {@code floor(value x (1000 + A) / 1000)} for a value this item receives through a star. */
     int amplified(int value) {
-        return Math.toIntExact((long) value * (PERMILLE_SCALE + amplifyPermille) / PERMILLE_SCALE);
+        return Math.toIntExact((long) value * (PERMILLE_SCALE + amplify.value()) / PERMILLE_SCALE);
     }
 
     void advance(Permille heroSpeed) {

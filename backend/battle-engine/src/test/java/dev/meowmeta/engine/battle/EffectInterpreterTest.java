@@ -49,15 +49,15 @@ class EffectInterpreterTest {
     @Test
     void gdd63_incomingCritReductionIsClampedAtOneThousandPermille() {
         DefenseModifiers defense = new DefenseModifiers();
-        defense.addCritReduction(700);
-        defense.addCritReduction(700);
+        defense.addCritReduction(new Permille(700));
+        defense.addCritReduction(new Permille(700));
         assertThat(defense.critReduction()).isEqualTo(new Permille(1_000));
     }
 
     @Test
     void gdd63_negatePoolsAreSharedByTheirStatusesAndDrainedInScanOrderAfterTheReduction() {
         DefenseModifiers defense = new DefenseModifiers();
-        defense.addStatusReduction(List.of(StatusType.POISON), 500);
+        defense.addStatusReduction(List.of(StatusType.POISON), new Permille(500));
         defense.addNegatePool(List.of(StatusType.POISON, StatusType.BLIND), 2);
         defense.addNegatePool(List.of(StatusType.POISON), 1);
         assertThat(defense.incoming(StatusType.BLIND, 1)).isZero();

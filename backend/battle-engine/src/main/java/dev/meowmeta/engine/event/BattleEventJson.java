@@ -82,7 +82,7 @@ public final class BattleEventJson {
             }
             case StaminaChanged changed -> {
                 node.put("side", changed.side().name());
-                node.put("delta", changed.delta());
+                node.put("delta", changed.delta().value());
                 node.put("newTotal", changed.newTotal().value());
                 node.put("sourceItemId", changed.sourceItemId().value());
             }

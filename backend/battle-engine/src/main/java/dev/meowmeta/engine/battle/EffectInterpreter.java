@@ -3,6 +3,7 @@ package dev.meowmeta.engine.battle;
 import dev.meowmeta.engine.catalog.Action;
 import dev.meowmeta.engine.catalog.Condition;
 import dev.meowmeta.engine.catalog.Effect;
+import dev.meowmeta.engine.catalog.Permille;
 import dev.meowmeta.engine.rng.SeededRng;
 import java.util.ArrayList;
 import java.util.List;
@@ -58,15 +59,13 @@ final class EffectInterpreter {
     private static PassiveEffect.Step passiveStep(Action action) {
         return switch (action) {
             case Action.StarEffectAmplify amplify -> (side, passive) ->
-                    side.modifierTargets(passive.source(), amplify.target()).forEach(item -> item.addAmplify(amplify.bonus().value()));
-            case Action.SpeedModifier speed -> (side, passive) ->
-                    side.applyItemModifier(passive, speed.target(), speed.perStarMatch(), speed.bonus().value(), ItemRuntime::addSpeedBonus);
-            case Action.DamageBonus bonus -> (side, passive) ->
-                    side.applyItemModifier(passive, bonus.target(), bonus.perStarMatch(), bonus.amount(), ItemRuntime::addDamageBonus);
+                    side.modifierTargets(passive.source(), amplify.target()).forEach(item -> item.addAmplify(amplify.bonus()));
+            case Action.SpeedModifier speed -> (side, passive) -> side.applySpeedModifier(passive, speed);
+            case Action.DamageBonus bonus -> (side, passive) -> side.applyDamageBonus(passive, bonus);
             case Action.IncomingCritReduction reduction -> (side, passive) ->
-                    side.defense().addCritReduction(passive.amplified(reduction.reduction().value()));
+                    side.defense().addCritReduction(new Permille(passive.amplified(reduction.reduction().value())));
             case Action.ReduceIncomingStatus reduction -> (side, passive) ->
-                    side.defense().addStatusReduction(reduction.statuses(), passive.amplified(reduction.reduction().value()));
+                    side.defense().addStatusReduction(reduction.statuses(), new Permille(passive.amplified(reduction.reduction().value())));
             case Action.NegateIncomingStatus negate -> (side, passive) ->
                     side.defense().addNegatePool(negate.statuses(), passive.amplified(negate.stacks()));
             case Action.Damage damage -> throw outsideMvp(damage);

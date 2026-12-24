@@ -74,15 +74,15 @@ final class HeroState {
         return new DamageTaken(blockAbsorbed, loseHp(amount - blockAbsorbed), blockDepleted);
     }
 
-    int addStamina(MilliStamina amount) {
-        int added = Math.min(amount.value(), STAMINA_CAP.value() - milliStamina.value());
-        milliStamina = new MilliStamina(milliStamina.value() + added);
+    MilliStamina addStamina(MilliStamina amount) {
+        MilliStamina added = new MilliStamina(Math.min(amount.value(), STAMINA_CAP.value() - milliStamina.value()));
+        milliStamina = milliStamina.plus(added);
         return added;
     }
 
-    int drainStamina(MilliStamina amount) {
-        int removed = Math.min(amount.value(), milliStamina.value());
-        milliStamina = new MilliStamina(milliStamina.value() - removed);
+    MilliStamina drainStamina(MilliStamina amount) {
+        MilliStamina removed = new MilliStamina(Math.min(amount.value(), milliStamina.value()));
+        milliStamina = milliStamina.minus(removed);
         return removed;
     }
 
