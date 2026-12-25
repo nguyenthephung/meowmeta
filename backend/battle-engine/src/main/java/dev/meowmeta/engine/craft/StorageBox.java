@@ -3,16 +3,16 @@ package dev.meowmeta.engine.craft;
 import java.util.List;
 import java.util.stream.Stream;
 
-/** Items kept outside the backpack (GDD 2.1); they never fight, earn gold, or craft. */
-public record StorageBox(List<StoredItem> items) {
+/** Items and bags kept outside the backpack (GDD 2.1); they never fight, earn gold, or craft. */
+public record StorageBox(List<StoredEntry> entries) {
     public static final int CAPACITY = 12;
 
     public StorageBox {
-        items = List.copyOf(items);
-        if (items.size() > CAPACITY) {
-            throw new IllegalArgumentException("the Storage Box holds at most " + CAPACITY + " items: " + items.size());
+        entries = List.copyOf(entries);
+        if (entries.size() > CAPACITY) {
+            throw new IllegalArgumentException("the Storage Box holds at most " + CAPACITY + " entries: " + entries.size());
         }
-        if (items.stream().map(StoredItem::id).distinct().count() != items.size()) {
+        if (entries.stream().map(StoredEntry::id).distinct().count() != entries.size()) {
             throw new IllegalArgumentException("duplicate instance id in the Storage Box");
         }
     }
@@ -22,10 +22,10 @@ public record StorageBox(List<StoredItem> items) {
     }
 
     public boolean isFull() {
-        return items.size() == CAPACITY;
+        return entries.size() == CAPACITY;
     }
 
-    public StorageBox add(StoredItem item) {
-        return new StorageBox(Stream.concat(items.stream(), Stream.of(item)).toList());
+    public StorageBox add(StoredEntry entry) {
+        return new StorageBox(Stream.concat(entries.stream(), Stream.of(entry)).toList());
     }
 }

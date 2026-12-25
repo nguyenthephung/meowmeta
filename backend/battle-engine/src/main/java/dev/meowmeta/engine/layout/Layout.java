@@ -4,6 +4,7 @@ import dev.meowmeta.engine.grid.Backpack;
 import dev.meowmeta.engine.grid.Cell;
 import dev.meowmeta.engine.grid.Placement;
 import dev.meowmeta.engine.grid.PlacementResult;
+import dev.meowmeta.engine.grid.PlacementViolation;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -38,9 +39,7 @@ public final class Layout {
     }
 
     public Layout place(PlacedItem item) {
-        if (items.stream().anyMatch(placed -> placed.id().equals(item.id()))) {
-            throw new IllegalArgumentException("instance " + item.id() + " is already placed");
-        }
+        requireNotPlaced(item);
         return switch (backpack.placeItem(item.placement())) {
             case PlacementResult.Placed placed -> new Layout(placed.backpack(), Stream.concat(items.stream(), Stream.of(item)).toList());
             case PlacementResult.Rejected rejected -> throw new IllegalArgumentException(
@@ -48,8 +47,33 @@ public final class Layout {
         };
     }
 
+    /** STATECHART 2: covering exactly one item swaps it out; covering two or more is {@link PlacementViolation#OVERLAP}. */
+    public DropResult drop(PlacedItem item) {
+        return switch (backpack.placeItem(item.placement())) {
+            case PlacementResult.Placed placed -> new DropResult.Placed(place(item));
+            case PlacementResult.Rejected rejected when rejected.violation() == PlacementViolation.OVERLAP -> swapOrReject(item);
+            case PlacementResult.Rejected rejected -> new DropResult.Rejected(rejected.violation());
+        };
+    }
+
     public Layout remove(PlacedItem item) {
         return new Layout(backpack.removeItem(item.placement()), items.stream().filter(placed -> !placed.equals(item)).toList());
+    }
+
+    private DropResult swapOrReject(PlacedItem item) {
+        requireNotPlaced(item);
+        List<PlacedItem> covered = item.placement().cells().stream().flatMap(cell -> occupant(cell).stream()).distinct().toList();
+        if (covered.size() != 1) {
+            return new DropResult.Rejected(PlacementViolation.OVERLAP);
+        }
+        PlacedItem displaced = covered.getFirst();
+        return new DropResult.Swapped(remove(displaced).place(item), displaced);
+    }
+
+    private void requireNotPlaced(PlacedItem item) {
+        if (items.stream().anyMatch(placed -> placed.id().equals(item.id()))) {
+            throw new IllegalArgumentException("instance " + item.id() + " is already placed");
+        }
     }
 
     public Backpack backpack() {

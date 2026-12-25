@@ -102,7 +102,7 @@ class RecipeCrafterTest {
 
         assertThat(outcome.lines()).containsExactly(line(TYCOON_BELUGA, "beluga01", "piggy001", LineColor.GOLD, false));
         assertThat(outcome.layout().items()).containsExactly(placed("huhcat01", "HUH_CAT", 3, 2));
-        assertThat(outcome.storage().items()).containsExactly(new StoredItem(CRAFTED, item("TYCOON_BELUGA")));
+        assertThat(outcome.storage().entries()).containsExactly(new StoredItem(CRAFTED, item("TYCOON_BELUGA")));
     }
 
     @Test
@@ -143,7 +143,7 @@ class RecipeCrafterTest {
     }
 
     private static StorageBox fullStorage() {
-        List<StoredItem> stored = new ArrayList<>();
+        List<StoredEntry> stored = new ArrayList<>();
         for (int index = 1; index <= StorageBox.CAPACITY; index++) {
             stored.add(new StoredItem(new InstanceId("stored%02d".formatted(index)), item("HUH_CAT")));
         }
