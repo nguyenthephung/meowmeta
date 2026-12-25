@@ -47,7 +47,7 @@ final class SideRuntime {
         }
         this.bagContents = new HashMap<>();
         for (PlacedBag bag : loadout.bags()) {
-            bagContents.put(bag.id(), items.values().stream().filter(item -> bag.placement().cells().contains(item.placed().anchor())).toList());
+            bagContents.put(bag.id(), items.values().stream().filter(item -> bag.holds(item.placed())).toList());
         }
         this.scanOrder = Stream.concat(
                         loadout.bags().stream().map(Source.OfBag::new),
