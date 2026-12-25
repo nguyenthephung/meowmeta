@@ -50,7 +50,6 @@ public class RunService {
         runs.save(changed);
         return mapper.toState(changed);
     }
-    /** STATECHART 1: Shop, Grid, Crafting and FIGHT mutations exist only while the run is in phase {@code SHOP}. */
     public RunSnapshot inShopPhase(RunId runId) {
         RunSnapshot snapshot = snapshot(runId);
         RunPhase phase = snapshot.run().phase();
@@ -59,7 +58,6 @@ public class RunService {
         }
         return snapshot;
     }
-    /** Writes {@code snapshot} over the stored run; the caller holds the run lock and transaction. */
     public void save(RunSnapshot snapshot) {
         runs.save(snapshot);
     }

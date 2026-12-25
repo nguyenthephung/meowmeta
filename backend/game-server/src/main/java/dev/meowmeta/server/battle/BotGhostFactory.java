@@ -7,10 +7,6 @@ import dev.meowmeta.server.run.Round;
 import dev.meowmeta.server.run.StarterLayout;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.springframework.stereotype.Component;
-/**
- * GDD 1.3 Bot Fallback: {@code STARTER_BACKPACK} at (2,2), the class bag at (6,2), the class starter items laid out by
- * the GDD 2.1 rule, and the Max HP of the round. Bot instance ids are fixed, so the same bot is the same replay input.
- */
 @Component
 class BotGhostFactory {
     private static final String BOT_INSTANCE_PREFIX = "botpiece";

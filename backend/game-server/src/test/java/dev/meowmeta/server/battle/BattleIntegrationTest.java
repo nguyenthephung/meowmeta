@@ -21,11 +21,9 @@ abstract class BattleIntegrationTest extends GameServerIntegrationTest {
         assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
         return json(response);
     }
-    /** Ghosts outlive the tests that stored them, so a test that needs a known candidate list starts its round empty. */
     void noGhostsInRound(int round) {
         jdbc.sql("DELETE FROM ghosts WHERE round = ?").param(round).update();
     }
-    /** Stores a ghost of {@code classCode} for {@code round} the way the game does: that run fights in that round. */
     JsonNode ghostFightsIn(int round, String classCode, Consumer<RunRows> arrange) {
         String ghostRun = createRun(classCode);
         RunRows rows = rows(ghostRun).round(round);
@@ -35,14 +33,12 @@ abstract class BattleIntegrationTest extends GameServerIntegrationTest {
     long countFor(String table, String runId) {
         return jdbc.sql("SELECT count(*) FROM " + table + " WHERE run_id = ?::uuid").param(runId).query(Long.class).single();
     }
-    /** GDD 1.3 {@code subSeed(domain, round, n)} written from the formula, independent of the server's implementation. */
-    static long subSeed(long runSeed, long domain, int round, int n) {
+    static long subSeedFromGddFormula(long runSeed, long domain, int round, int n) {
         long tag = (domain << 48) + ((long) round << 32) + n;
         return new SeededRng(runSeed ^ tag).next();
     }
-    /** GDD 1.3: {@code draw mod n}, where draw is the first draw of {@code SeededRng(subSeed(2, round, 0))}. */
     static int matchmakingPick(long runSeed, int round, int n) {
-        return (int) Long.remainderUnsigned(new SeededRng(subSeed(runSeed, MATCHMAKING_DOMAIN, round, 0)).next(), n);
+        return (int) Long.remainderUnsigned(new SeededRng(subSeedFromGddFormula(runSeed, MATCHMAKING_DOMAIN, round, 0)).next(), n);
     }
     static long seedPicking(int round, int n, int index) {
         long seed = 1;

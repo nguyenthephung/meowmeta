@@ -51,11 +51,11 @@ public final class ShopRoller {
     }
 
     /**
-     * Paid roll {@code k} of the round: reserved slots keep their offer, every other slot in slotIndex order draws from
-     * {@code SeededRng(subSeed(1, round, k))}.
+     * Reserved slots keep their offer; every other slot, in slotIndex order, draws from
+     * {@code SeededRng(subSeed(1, round, seedIndex))}.
      */
-    public List<ShopSlot> roll(ClassCode classCode, Round round, RunSeed seed, int paidRoll, List<ShopSlot> slots) {
-        Draws draws = draws(classCode, round, seed, paidRoll);
+    public List<ShopSlot> roll(ClassCode classCode, Round round, RunSeed seed, int seedIndex, List<ShopSlot> slots) {
+        Draws draws = draws(classCode, round, seed, seedIndex);
         List<ShopSlot> rolled = new ArrayList<>();
         for (ShopSlot slot : slots.stream().sorted(Comparator.comparingInt(ShopSlot::slotIndex)).toList()) {
             rolled.add(slot.reserved() ? slot : ShopSlot.offering(slot.slotIndex(), draws.next()));
@@ -63,10 +63,6 @@ public final class ShopRoller {
         return rolled;
     }
 
-    /**
-     * The opening roll of a later round: reserved slots keep their offer through the round change (GDD 2.5), every
-     * other slot in slotIndex order draws from {@code SeededRng(subSeed(1, round, 0))}.
-     */
     public List<ShopSlot> reopen(ClassCode classCode, Round round, RunSeed seed, List<ShopSlot> slots) {
         return roll(classCode, round, seed, 0, slots);
     }
@@ -92,9 +88,9 @@ public final class ShopRoller {
         }
     }
 
-    private Draws draws(ClassCode classCode, Round round, RunSeed seed, int n) {
+    private Draws draws(ClassCode classCode, Round round, RunSeed seed, int seedIndex) {
         Map<Rarity, List<Listing>> buckets = buckets(classCode);
-        return new Draws(new SeededRng(seed.subSeed(RunSeed.Domain.SHOP, round, n)), buckets, weights(round, buckets));
+        return new Draws(new SeededRng(seed.subSeed(RunSeed.Domain.SHOP, round, seedIndex)), buckets, weights(round, buckets));
     }
 
     /** Re-prices a stored offer from the catalog. */

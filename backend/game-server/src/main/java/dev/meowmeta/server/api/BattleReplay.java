@@ -1,11 +1,9 @@
 package dev.meowmeta.server.api;
+import dev.meowmeta.server.run.BattleOutcome;
+import dev.meowmeta.server.run.RunStatus;
 import java.util.List;
 import java.util.Objects;
 import tools.jackson.databind.JsonNode;
-/**
- * {@code BattleReplay} in {@code docs/API_CONTRACT.yaml}. {@code events} is the engine's {@code BattleEvent} JSON as
- * written by {@code BattleEventJson}, and {@code summary} is the {@code combatStatsSummary} of its {@code BattleEnded}.
- */
 public record BattleReplay(
         String battleId,
         String runId,
@@ -15,19 +13,32 @@ public record BattleReplay(
         JsonNode events,
         JsonNode summary,
         List<CraftResult> crafted,
-        String outcome,
+        BattleOutcome outcome,
         int trophyDelta,
         int heartsRemaining,
-        String runStatus) {
+        RunStatus runStatus) {
     public BattleReplay {
         Objects.requireNonNull(battleId, "battleId");
         Objects.requireNonNull(events, "events");
         Objects.requireNonNull(summary, "summary");
+        Objects.requireNonNull(outcome, "outcome");
+        Objects.requireNonNull(runStatus, "runStatus");
         crafted = List.copyOf(crafted);
     }
-    /** {@code subclassCode} and {@code displayName} are optional and stay absent until Phase 5 adds subclasses. */
-    public record Opponent(String kind, String classCode) {
+    public record Opponent(Kind kind, String classCode) {
+        public enum Kind {
+            GHOST, BOT
+        }
+        public Opponent {
+            Objects.requireNonNull(kind, "kind");
+        }
     }
-    public record CraftResult(String recipeCode, String resultInstanceId, String resultItemCode, String placedIn) {
+    public record CraftResult(String recipeCode, String resultInstanceId, String resultItemCode, PlacedIn placedIn) {
+        public enum PlacedIn {
+            GRID, STORAGE
+        }
+        public CraftResult {
+            Objects.requireNonNull(placedIn, "placedIn");
+        }
     }
 }

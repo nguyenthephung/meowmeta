@@ -17,69 +17,65 @@ import dev.meowmeta.server.run.RunSnapshot;
 import dev.meowmeta.server.shop.ShopRoller;
 import java.util.List;
 import org.springframework.stereotype.Service;
-import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
-/**
- * STATECHART 1 {@code Shop -> Battle -> PostBattleCraft -> RoundResult}: SHOP_END, ghost snapshot, matchmaking, the
- * battle-engine simulation, the D2 auto-craft, then the next round's gold, SHOP_START and shop, or the end of the run.
- */
 @Service
 class BattleService {
-    private static final String COMBAT_STATS_SUMMARY = "combatStatsSummary";
     private final GameCatalog catalog;
     private final RunService runs;
     private final LoadoutMapper loadouts;
+    private final GhostRepository ghosts;
     private final GhostMatchmaker matchmaker;
     private final PostBattleCraft craft;
     private final ShopRoller roller;
     private final ReplayRepository replays;
     private final JsonMapper json;
-    BattleService(GameCatalog catalog, RunService runs, LoadoutMapper loadouts, GhostMatchmaker matchmaker, PostBattleCraft craft,
-            ShopRoller roller, ReplayRepository replays, JsonMapper json) {
+    BattleService(GameCatalog catalog, RunService runs, LoadoutMapper loadouts, GhostRepository ghosts, GhostMatchmaker matchmaker,
+            PostBattleCraft craft, ShopRoller roller, ReplayRepository replays, JsonMapper json) {
         this.catalog = catalog;
         this.runs = runs;
         this.loadouts = loadouts;
+        this.ghosts = ghosts;
         this.matchmaker = matchmaker;
         this.craft = craft;
         this.roller = roller;
         this.replays = replays;
         this.json = json;
     }
-    BattleReplay fight(RunId runId) {
+    String fight(RunId runId) {
         RunSnapshot atFight = runs.inShopPhase(runId);
         Run run = atFight.run();
         Loadout player = loadouts.player(atFight);
         Run afterShopEnd = run.withGold(run.gold() + ShopGoldEffects.shopEnd(player));
-        matchmaker.store(GhostSnapshot.of(atFight));
+        ghosts.insert(GhostSnapshot.of(atFight));
         GhostMatchmaker.Opponent opponent = matchmaker.match(run);
         long battleSeed = run.seed().subSeed(RunSeed.Domain.BATTLE, run.round(), 0);
         List<BattleEvent> events = BattleSimulator.simulate(catalog.catalog().rules(), battleSeed, player, opponent.loadout());
-        BattleOutcome outcome = BattleOutcome.of(battleEnded(events).winner());
+        BattleEnded ended = battleEnded(events);
+        BattleOutcome outcome = BattleOutcome.forLeftSide(ended.winner());
         PostBattleCraft.Crafted crafted = craft.craft(atFight.with(afterShopEnd));
         RunSnapshot after = switch (RoundProgression.afterBattle(afterShopEnd, outcome)) {
             case RoundProgression.RoundResult.NextRound next -> openShop(crafted.snapshot().with(next.run()));
-            case RoundProgression.RoundResult.RunEnded ended -> crafted.snapshot().with(ended.run());
+            case RoundProgression.RoundResult.RunEnded runEnded -> crafted.snapshot().with(runEnded.run());
         };
         runs.save(after);
-        JsonNode eventsJson = json.readTree(BattleEventJson.write(events));
         BattleId battleId = BattleId.random();
         BattleReplay replay = new BattleReplay(
                 battleId.toString(),
                 runId.toString(),
                 run.round().value(),
                 Long.toString(battleSeed),
-                new BattleReplay.Opponent(opponent.kind().name(), opponent.loadout().classCode().name()),
-                eventsJson,
-                eventsJson.get(eventsJson.size() - 1).get(COMBAT_STATS_SUMMARY),
+                new BattleReplay.Opponent(opponent.kind(), opponent.loadout().classCode().name()),
+                json.readTree(BattleEventJson.write(events)),
+                json.readTree(BattleEventJson.writeSummary(ended.combatStatsSummary())),
                 crafted.results(),
-                outcome.name(),
+                outcome,
                 outcome.trophiesWon(),
                 after.run().hearts(),
-                after.run().status().name());
-        replays.insert(battleId, runId, run.round(), replay);
-        return replay;
+                after.run().status());
+        String replayJson = json.writeValueAsString(replay);
+        replays.insert(battleId, runId, run.round(), replayJson);
+        return replayJson;
     }
-    /** GDD 2.5: SHOP_START runs after the round gold, on the backpack the auto-craft left; reserved slots keep their offer. */
     private RunSnapshot openShop(RunSnapshot nextRound) {
         Run run = nextRound.run();
         int shopStart = ShopGoldEffects.shopStart(loadouts.player(nextRound));

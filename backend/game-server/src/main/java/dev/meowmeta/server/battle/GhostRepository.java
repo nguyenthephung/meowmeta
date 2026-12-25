@@ -13,7 +13,6 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
-/** Ghost snapshots in stored order ({@code ghost_id}), which GDD 1.3 matchmaking indexes into. */
 @Repository
 class GhostRepository {
     private static final String CANDIDATES = "FROM ghosts WHERE round = ? AND run_id <> ?";
@@ -38,11 +37,9 @@ class GhostRepository {
                     .update();
         }
     }
-    /** GDD 1.3 candidates: ghosts of {@code round} stored by any run other than {@code fighter}. */
     int countCandidates(Round round, RunId fighter) {
         return jdbc.sql("SELECT count(*) " + CANDIDATES).params(round.value(), fighter.value()).query(Integer.class).single();
     }
-    /** The {@code index}-th candidate, oldest first. */
     GhostSnapshot candidate(Round round, RunId fighter, int index) {
         record Stored(long ghostId, RunId runId, ClassCode classCode) {
         }

@@ -50,7 +50,7 @@ class BattleResultIntegrationTest extends BattleIntegrationTest {
         int round = 2;
         rows(runId).seed(runSeed).round(round);
         JsonNode replay = fightOk(runId);
-        String battleSeed = Long.toString(subSeed(runSeed, BATTLE_DOMAIN, round, 0));
+        String battleSeed = Long.toString(subSeedFromGddFormula(runSeed, BATTLE_DOMAIN, round, 0));
         assertThat(replay.get("seed").asString()).isEqualTo(battleSeed);
         assertThat(battleStarted(replay).get("seed").asString()).isEqualTo(battleSeed);
         assertThat(replay.get("runId").asString()).isEqualTo(runId);

@@ -8,7 +8,6 @@ import dev.meowmeta.server.run.RunInventory;
 import dev.meowmeta.server.run.RunSnapshot;
 import java.util.List;
 import org.springframework.stereotype.Component;
-/** Battle-engine {@link Loadout}s of a run or a stored ghost: their grid pieces, with the GDD 1.1 Max HP of the round. */
 @Component
 class LoadoutMapper {
     private final GameCatalog catalog;

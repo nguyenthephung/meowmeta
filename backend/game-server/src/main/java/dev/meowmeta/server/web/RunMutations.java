@@ -23,9 +23,8 @@ public class RunMutations {
             RunId runId, IdempotencyKey key, HttpServletRequest request, Object body, Supplier<RunState> mutation) {
         return runLock.hold(runId, () -> idempotency.execute(key, request, body, HttpStatus.OK, mutation));
     }
-    /** A mutation whose first response is {@code 201 Created} with the resource it made, such as a FIGHT replay. */
     public ResponseEntity<String> create(
-            RunId runId, IdempotencyKey key, HttpServletRequest request, Object body, Supplier<?> mutation) {
-        return runLock.hold(runId, () -> idempotency.execute(key, request, body, HttpStatus.CREATED, mutation));
+            RunId runId, IdempotencyKey key, HttpServletRequest request, Object body, Supplier<String> serializedMutation) {
+        return runLock.hold(runId, () -> idempotency.executeSerialized(key, request, body, HttpStatus.CREATED, serializedMutation));
     }
 }

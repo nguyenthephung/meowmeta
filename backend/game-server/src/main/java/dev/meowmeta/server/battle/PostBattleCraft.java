@@ -17,16 +17,12 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import org.springframework.stereotype.Component;
-/** STATECHART 4: battle-engine's D2 crafter on the run's grid, Storage Box and locks, written back to the run's pieces. */
 @Component
 class PostBattleCraft {
     record Crafted(RunSnapshot snapshot, List<BattleReplay.CraftResult> results) {
         Crafted {
             results = List.copyOf(results);
         }
-    }
-    private enum PlacedIn {
-        GRID, STORAGE
     }
     private final GameCatalog catalog;
     private final RecipeCrafter crafter;
@@ -53,9 +49,11 @@ class PostBattleCraft {
         for (int index = 0; index < crafted.size(); index++) {
             OwnedPiece result = resultPiece(outcome, minted.get(index));
             pieces.add(result);
-            PlacedIn placedIn = result.location() instanceof OwnedPiece.Location.Grid ? PlacedIn.GRID : PlacedIn.STORAGE;
+            BattleReplay.CraftResult.PlacedIn placedIn = result.location() instanceof OwnedPiece.Location.Grid
+                    ? BattleReplay.CraftResult.PlacedIn.GRID
+                    : BattleReplay.CraftResult.PlacedIn.STORAGE;
             results.add(new BattleReplay.CraftResult(crafted.get(index).recipe().value(), result.id().value(), result.code().value(),
-                    placedIn.name()));
+                    placedIn));
         }
         return new Crafted(snapshot.withInventory(pieces), results);
     }

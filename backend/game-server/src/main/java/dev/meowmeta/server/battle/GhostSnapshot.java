@@ -6,7 +6,6 @@ import dev.meowmeta.server.run.RunId;
 import dev.meowmeta.server.run.RunSnapshot;
 import java.util.List;
 import java.util.Objects;
-/** GDD 1.3: a run's class, round and the bags and items in its grid at FIGHT; the Storage Box does not fight, so it is left out. */
 record GhostSnapshot(RunId runId, ClassCode classCode, Round round, List<OwnedPiece> pieces) {
     GhostSnapshot {
         Objects.requireNonNull(runId, "runId");

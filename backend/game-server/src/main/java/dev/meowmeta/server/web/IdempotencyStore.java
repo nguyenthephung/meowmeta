@@ -36,13 +36,18 @@ public class IdempotencyStore {
      */
     public ResponseEntity<String> execute(
             IdempotencyKey key, HttpServletRequest request, Object requestBody, HttpStatus status, Supplier<?> mutation) {
+        return executeSerialized(key, request, requestBody, status, () -> json.writeValueAsString(mutation.get()));
+    }
+    /** {@link #execute} for a mutation that returns its response body as JSON text, which is stored and returned unchanged. */
+    public ResponseEntity<String> executeSerialized(
+            IdempotencyKey key, HttpServletRequest request, Object requestBody, HttpStatus status, Supplier<String> serializedMutation) {
         String fingerprint = fingerprint(request, requestBody);
         Optional<StoredResponse> response = transactions.execute(transaction -> {
             Optional<StoredResponse> stored = find(key);
             if (stored.isPresent()) {
                 return stored;
             }
-            StoredResponse fresh = new StoredResponse(fingerprint, status.value(), json.writeValueAsString(mutation.get()));
+            StoredResponse fresh = new StoredResponse(fingerprint, status.value(), serializedMutation.get());
             if (insert(key, fresh)) {
                 return Optional.of(fresh);
             }

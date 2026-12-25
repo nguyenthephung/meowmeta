@@ -1,16 +1,10 @@
 package dev.meowmeta.server.run;
-/** STATECHART 1 {@code RoundResult} before Phase 5, where SubclassSelect, VictoryChoice and Survival are not reachable. */
 public final class RoundProgression {
     static final int VICTORY_TROPHIES = 10;
     public sealed interface RoundResult {
         Run run();
-        /** {@code round += 1, gold += 10 + min(round, 6)}; the new round's shop opens next and its paid rolls restart at 0. */
         record NextRound(Run run) implements RoundResult {
         }
-        /**
-         * {@code GAME_OVER} at 0 hearts or after Round 18 under 10 trophies, or {@code VICTORY} at 10 trophies, with phase
-         * {@code ENDED}; round and gold stay.
-         */
         record RunEnded(Run run) implements RoundResult {
         }
     }
