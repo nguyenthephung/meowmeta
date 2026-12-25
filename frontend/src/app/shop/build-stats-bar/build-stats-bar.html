@@ -1,0 +1,32 @@
+<section
+  class="flex h-10 items-center gap-5 rounded-sm border-2 border-cell-open bg-cell-locked px-3 font-display text-sm text-parchment"
+  aria-label="Live Build Stats"
+  data-testid="build-stats"
+>
+  <span data-testid="stat-dps"
+    >DPS ước tính <strong class="text-ember">{{ dps() }}</strong></span
+  >
+  <span data-testid="stat-stamina-use"
+    >Stamina dùng/s <strong>{{ staminaUse() }}</strong></span
+  >
+  <span data-testid="stat-stamina-regen"
+    >Stamina hồi/s <strong>{{ staminaRegen() }}</strong></span
+  >
+  <div
+    class="ml-auto h-3 w-40 overflow-hidden rounded-sm bg-wood"
+    role="meter"
+    aria-label="Stamina dùng so với hồi"
+    aria-valuemin="0"
+    aria-valuemax="100"
+    [attr.aria-valuenow]="usePercent()"
+    [attr.data-over-budget]="overBudget()"
+    data-testid="stamina-bar"
+  >
+    <div
+      class="h-full"
+      [class.bg-tag-food]="!overBudget()"
+      [class.bg-danger]="overBudget()"
+      [style.width.%]="usePercent()"
+    ></div>
+  </div>
+</section>

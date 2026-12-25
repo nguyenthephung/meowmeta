@@ -39,7 +39,7 @@ public final class Backpack {
             return new PlacementResult.Rejected(PlacementViolation.OUT_OF_BOUNDS);
         }
         if (cells.stream().anyMatch(openCells::contains)) {
-            return new PlacementResult.Rejected(PlacementViolation.OVERLAP);
+            return new PlacementResult.Rejected(PlacementViolation.BAG_OVERLAP);
         }
         return new PlacementResult.Placed(new Backpack(append(bags, bag), items));
     }
@@ -63,6 +63,25 @@ public final class Backpack {
             throw new IllegalArgumentException("no item is placed at " + item);
         }
         return new Backpack(bags, items.stream().filter(placed -> !placed.equals(item)).toList());
+    }
+
+    /** Bag Mode (D3): only a bag with no item on any of its cells can leave the grid. */
+    public PlacementResult removeBag(Placement bag) {
+        if (!bags.contains(bag)) {
+            throw new IllegalArgumentException("no bag is placed at " + bag);
+        }
+        if (bag.cells().stream().anyMatch(occupiedCells::contains)) {
+            return new PlacementResult.Rejected(PlacementViolation.BAG_NOT_EMPTY);
+        }
+        return new PlacementResult.Placed(new Backpack(bags.stream().filter(placed -> !placed.equals(bag)).toList(), items));
+    }
+
+    /** Bag Mode (D3): lifts an empty bag, then places it at {@code to}, which may reuse cells it covered before. */
+    public PlacementResult moveBag(Placement from, Placement to) {
+        return switch (removeBag(from)) {
+            case PlacementResult.Placed lifted -> lifted.backpack().placeBag(to);
+            case PlacementResult.Rejected rejected -> rejected;
+        };
     }
 
     public boolean isOpen(Cell cell) {

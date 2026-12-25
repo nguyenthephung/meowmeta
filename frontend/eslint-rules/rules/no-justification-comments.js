@@ -20,7 +20,11 @@ module.exports = {
         for (const comment of context.sourceCode.getAllComments()) {
           const match = JUSTIFICATION.exec(comment.value);
           if (match) {
-            context.report({ loc: comment.loc, messageId: 'justification', data: { word: match[1] } });
+            context.report({
+              loc: comment.loc,
+              messageId: 'justification',
+              data: { word: match[1] },
+            });
           }
         }
       },

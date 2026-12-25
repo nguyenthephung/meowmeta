@@ -22,10 +22,12 @@ stateDiagram-v2
     PostBattleCraft --> RoundResult
     state RoundResult <<choice>>
     RoundResult --> GameOver: hearts == 0 and status IN_PROGRESS
-    RoundResult --> VictoryChoice: trophies == 10 and status IN_PROGRESS
+    RoundResult --> GameOver: status IN_PROGRESS and round == 18 and hearts > 0 and trophies < 10, phase ENDED
+    RoundResult --> Victory: before Phase 5, trophies == 10 and status IN_PROGRESS, phase ENDED
+    RoundResult --> VictoryChoice: from Phase 5, trophies == 10 and status IN_PROGRESS
     RoundResult --> Victory: status SURVIVAL and (round == 18 or hearts == 0)
-    RoundResult --> SubclassSelect: next round == 8 and no subclass
-    RoundResult --> Shop: otherwise, round += 1, gold += 10 + min(round, 6)
+    RoundResult --> SubclassSelect: from Phase 5, next round == 8 and no subclass
+    RoundResult --> Shop: otherwise (round < 18), round += 1, gold += 10 + min(round, 6)
     SubclassSelect --> Shop: POST /subclass (1 of 3 relics)
     VictoryChoice --> Victory: STOP
     VictoryChoice --> Survival: SURVIVAL
@@ -35,8 +37,10 @@ stateDiagram-v2
 ```
 
 - Win `+1` trophy, loss `-1` heart, draw changes nothing (GDD 1.1).
+- In every phase, a standard run (`status IN_PROGRESS`) that finishes Round 18 with `hearts > 0` and `trophies < 10` ends with `status GAME_OVER`, `phase ENDED` (GDD 1.1). Every Round-18 result therefore leaves through an explicit branch, so `otherwise` only fires with `round < 18`.
 - N2: once Victory is reached at 10 trophies, Survival can only end in `VICTORY`, never `GAME_OVER`.
 - Survival rounds reuse the same `Shop → Battle → PostBattleCraft` loop with `status = SURVIVAL`.
+- Phase-dependent branches: `SubclassSelect` and `VictoryChoice` are enabled from Phase 5. Before Phase 5, reaching 10 trophies sets `status VICTORY` and `phase ENDED`, round 8 is an ordinary Shop round, and Survival is unreachable.
 
 ## 2. Shop interaction (client, pointer events)
 
@@ -44,8 +48,9 @@ stateDiagram-v2
 stateDiagram-v2
     [*] --> Idle
     Idle --> HoldingItem: pointerdown on item (grid, storage, or shop slot)
+    Idle --> Idle: pointerdown on a shop or stored bag (refused, BAG_MODE_REQUIRED)
     Idle --> BagMode: toggle Bag Mode
-    BagMode --> HoldingBag: pointerdown on an empty movable bag
+    BagMode --> HoldingBag: pointerdown on a movable bag (shop slot, Storage Box, or empty grid bag)
     BagMode --> Idle: toggle Bag Mode
 
     state HoldingItem {
@@ -59,19 +64,45 @@ stateDiagram-v2
     HoldingItem --> Placed: pointerup on GhostValid, no overlap
     HoldingItem --> AutoSwap: pointerup on GhostValid, overlaps exactly 1 item
     HoldingItem --> SnapBack: pointerup on GhostInvalid
-    HoldingItem --> Sold: pointerup over Sell zone
+    HoldingItem --> SnapBack: pointerup from a shop slot on GhostValid or over Storage Box (gold < offer price), no request sent
+    HoldingItem --> SnapBack: pointerup from a shop slot over Sell zone (NOT_OWNED), no request sent
+    HoldingItem --> SnapBack: pointerup outside the grid, Storage Box and Sell zone (NO_DROP_ZONE), no request sent
+    HoldingItem --> SnapBack: shop slot offer changed under the held piece (Roll reply or slot emptied), no request sent
+    HoldingItem --> SnapBack: any failed mutation (409/422, other HTTP error, or network failure) drops queued commands and rolls back to server state, held piece no longer at its origin
+    HoldingItem --> Sold: pointerup over Sell zone (owned item, from grid or Storage Box)
     HoldingItem --> Stored: pointerup over Storage Box (not full)
     AutoSwap --> HoldingItem: displaced item is now held
     Placed --> Idle
-    SnapBack --> Idle: item returns to its origin
+    SnapBack --> Idle: item returns to its origin, or after a rollback is shown where server state has it (gone if the server never had it)
     Sold --> Idle
     Stored --> Idle
 
-    HoldingBag --> BagMode: pointerup (valid: placed, invalid: snap back)
+    state "Bag placed" as BagPlaced
+    state "Bag stored" as BagStored
+    state "Bag sold" as BagSold
+    state "Bag snap back" as BagSnapBack
+
+    HoldingBag --> BagPlaced: pointerup on a valid bag ghost, grid or stored bag moved, shop bag bought onto the grid
+    HoldingBag --> BagStored: pointerup over Storage Box (not full), shop bag bought into it or stored bag kept
+    HoldingBag --> BagSold: pointerup over Sell zone (grid or stored bag, sellable)
+    HoldingBag --> BagSnapBack: pointerup on an invalid bag ghost (off grid or overlaps a bag) or outside every zone
+    HoldingBag --> BagSnapBack: pointerup from a shop slot on a valid bag ghost or over Storage Box (gold < offer price), no request sent
+    HoldingBag --> BagSnapBack: pointerup over Storage Box (grid bag, BAG_STAYS_ON_GRID)
+    HoldingBag --> BagSnapBack: pointerup over Sell zone (shop bag, or sellable false)
+    HoldingBag --> BagSnapBack: shop slot offer changed under the held bag (Roll reply or slot emptied), no request sent
+    HoldingBag --> BagSnapBack: any failed mutation (409/422, other HTTP error, or network failure) drops queued commands and rolls back to server state, held bag no longer at its origin
+    BagPlaced --> BagMode
+    BagStored --> BagMode
+    BagSold --> BagMode
+    BagSnapBack --> BagMode: bag returns to its origin, or after a rollback is shown where server state has it (gone if the server never had it)
 ```
 
-- Every terminal transition (`Placed`, `AutoSwap`, `Sold`, `Stored`, buy) is applied optimistically and sent with an `Idempotency-Key`; a `409`/`422` reply rolls the UI back to server state.
+- Every terminal transition (`Placed`, `AutoSwap`, `Sold`, `Stored`, buy) is applied optimistically and sent with an `Idempotency-Key`; any failed mutation (`409`/`422`, other HTTP error, or network failure) drops the queued commands and rolls the UI back to the last server `RunState`.
 - Bags: `sellable: false` bags never reach `Sold`; only empty `movable: true` bags enter `HoldingBag` (D3).
+- Every bag lifts only in `BagMode`, including a shop bag being bought. A grid bag never moves into the Storage Box: no request does that, so the client snaps it back.
+- A drag from a shop slot is released against `gold >= ShopOffer.price`, which is already the sale price when `onSale` (GDD 2.5). Below that price the piece snaps back and no request is sent, so a shop drag reaches `Placed`, `AutoSwap`, `Stored`, `Bag placed` or `Bag stored` only when the run can pay.
+- Replies can land while a piece is held: mutations apply optimistically, and a just-bought item or bag carries a provisional instance id until its buy reply arrives. When a reply renames the held piece's instance id from the provisional id to the server id, the piece stays held under the server id and the drag continues.
+- A server reply that breaks `docs/API_CONTRACT.yaml` is not a failed mutation; it halts the client. That covers a malformed `RunState`, a `409`/`422` with a malformed problem body, and a buy reply that does not add exactly one new instance id. The error is reported once, a held piece snaps back as after a rollback, the screen shows the last confirmed server `RunState` and asks the player to reload, and no later mutation is predicted or sent. Only a page reload leaves the halted client.
 
 ## 3. Battle tick (engine, D1)
 
@@ -136,5 +167,6 @@ stateDiagram-v2
     Next --> [*]: no pairs left
 ```
 
+- A Lock covers one pair (one recipe line) only and does not reserve its two items: an ingredient that also belongs to another eligible pair can still be crafted through that pair. To keep an item out of every craft, lock every pair that contains it.
 - Results created in this pass never join another pair in the same pass (no chaining).
 - Each craft consumes exactly 2 items and creates exactly 1 (recipe conservation invariant).

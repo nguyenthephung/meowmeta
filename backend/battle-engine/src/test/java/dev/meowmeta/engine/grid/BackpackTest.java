@@ -1,6 +1,7 @@
 package dev.meowmeta.engine.grid;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -80,7 +81,65 @@ class BackpackTest {
 
     @Test
     void d3_bagOverAnotherBag_overlaps() {
-        assertThat(startingLayout().placeBag(at(CLASS_BAG, Rotation.R0, 5, 3))).isEqualTo(rejected(PlacementViolation.OVERLAP));
+        assertThat(startingLayout().placeBag(at(CLASS_BAG, Rotation.R0, 5, 3))).isEqualTo(rejected(PlacementViolation.BAG_OVERLAP));
+    }
+
+    @Test
+    void d3_bagModeRemovingAnEmptyBagClosesItsCells() {
+        Backpack backpack = startingLayout();
+
+        Backpack withoutClassBag = placed(backpack.removeBag(at(CLASS_BAG, Rotation.R0, 6, 2)));
+
+        assertThat(withoutClassBag.bags()).containsExactly(at(STARTER_BACKPACK, Rotation.R0, 2, 2));
+        assertThat(withoutClassBag.isOpen(new Cell(6, 2))).isFalse();
+        assertThat(withoutClassBag.openCells()).hasSize(12);
+    }
+
+    @Test
+    void d3_bagModeRemovingABagThatHoldsAnItem_isBagNotEmpty() {
+        Backpack straddling = placed(startingLayout().placeItem(at(ONE_BY_TWO, Rotation.R90, 5, 3)));
+
+        assertThat(straddling.removeBag(at(CLASS_BAG, Rotation.R0, 6, 2))).isEqualTo(rejected(PlacementViolation.BAG_NOT_EMPTY));
+        assertThat(straddling.removeBag(at(STARTER_BACKPACK, Rotation.R0, 2, 2))).isEqualTo(rejected(PlacementViolation.BAG_NOT_EMPTY));
+    }
+
+    @Test
+    void d3_bagModeRemovingABagThatIsNotPlaced_isAProgrammingError() {
+        assertThatIllegalArgumentException().isThrownBy(() -> startingLayout().removeBag(at(CLASS_BAG, Rotation.R0, 0, 0)));
+    }
+
+    @Test
+    void d3_bagModeMovingAnEmptyBagRotatesItOntoItsNewCells() {
+        Backpack moved = placed(startingLayout().moveBag(at(STARTER_BACKPACK, Rotation.R0, 2, 2), at(STARTER_BACKPACK, Rotation.R90, 0, 0)));
+
+        assertThat(moved.bags()).containsExactlyInAnyOrder(at(CLASS_BAG, Rotation.R0, 6, 2), at(STARTER_BACKPACK, Rotation.R90, 0, 0));
+        assertThat(moved.isOpen(new Cell(2, 3))).isTrue();
+        assertThat(moved.isOpen(new Cell(3, 2))).isFalse();
+    }
+
+    @Test
+    void d3_bagModeMovingABagOntoCellsItAlreadyCovers_isAllowed() {
+        Backpack moved = placed(startingLayout().moveBag(at(CLASS_BAG, Rotation.R0, 6, 2), at(CLASS_BAG, Rotation.R0, 6, 3)));
+
+        assertThat(moved.isOpen(new Cell(6, 4))).isTrue();
+        assertThat(moved.isOpen(new Cell(6, 2))).isFalse();
+    }
+
+    @Test
+    void d3_bagModeMovingABagThatHoldsAnItem_isBagNotEmpty() {
+        Backpack withItem = placed(startingLayout().placeItem(at(ONE_BY_ONE, Rotation.R0, 7, 3)));
+
+        assertThat(withItem.moveBag(at(CLASS_BAG, Rotation.R0, 6, 2), at(CLASS_BAG, Rotation.R0, 0, 0)))
+                .isEqualTo(rejected(PlacementViolation.BAG_NOT_EMPTY));
+    }
+
+    @Test
+    void d3_bagModeMovingABagOntoAnotherBagOrOffTheGrid_isRejected() {
+        Backpack backpack = startingLayout();
+        Placement classBag = at(CLASS_BAG, Rotation.R0, 6, 2);
+
+        assertThat(backpack.moveBag(classBag, at(CLASS_BAG, Rotation.R0, 5, 3))).isEqualTo(rejected(PlacementViolation.BAG_OVERLAP));
+        assertThat(backpack.moveBag(classBag, at(CLASS_BAG, Rotation.R0, 8, 0))).isEqualTo(rejected(PlacementViolation.OUT_OF_BOUNDS));
     }
 
     private static Backpack startingLayout() {

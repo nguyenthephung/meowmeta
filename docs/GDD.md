@@ -16,6 +16,7 @@
   - Đạt **10 Cúp** → **Victory** (lưu Balo vào **Hall of Fame**).
   - Sau khi đạt 10 Cúp, người chơi được chọn **Dừng ăn mừng** hoặc tiếp tục **Survival Mode (Round 11 → 18)** để săn điểm Rank cao và hoàn thiện các công thức Thần Thoại.
   - Mất hết **5 Tim** → **Game Over**.
+  - **Hết Round 18 mà chưa đủ 10 Cúp:** Lượt chơi chuẩn (`status IN_PROGRESS`) xong Round 18 mà còn Tim và dưới 10 Cúp (chỉ xảy ra khi có trận Hòa) → **Game Over** (`status GAME_OVER`, `phase ENDED`), không có Round 19. Đạt 10 Cúp ngay ở Round 18 vẫn là **Victory**.
   - **Kết thúc Survival (N2):** Survival kết thúc khi xong Round 18 hoặc khi mất hết Tim. Cả hai trường hợp giữ nguyên trạng thái **Victory** đã đạt ở 10 Cúp (không chuyển thành Game Over).
 - **Chỉ số Hero theo Round:**
   - **Max HP Hero:** `25 + (Round - 1) × 5` (Round 1 = `25 HP`, Round 10 = `70 HP`, Round 18 = `110 HP`).
@@ -32,6 +33,15 @@
    - Chạy mô phỏng trên `battle-engine` (Pure Java 21, `100ms/tick`, tối đa `600 ticks = 60s`), trả về `BattleEvent[]` và `CombatStatsSummary` để Angular diễn hoạt mượt mà ở tốc độ `1x / 2x / 4x` hoặc **Skip**.
    - Sau trận: Toàn bộ các cặp đồ đang kích hoạt **tia nối Vàng kim** sẽ tự động **Dung hợp (Craft)** thành món mới trong Balo (nếu thiếu ô tự đẩy ra Storage Box).
 
+### 1.3. Seed của Run, Ghost Matchmaking & Bot Fallback
+- **Seed của Run:** Khi tạo Run, server sinh 1 `runSeed` 64-bit và lưu cùng Run. Mọi ngẫu nhiên phía server của Run (Shop, ghép đối thủ, trận đấu) dẫn xuất từ `runSeed`, nên cùng `runSeed` và cùng chuỗi thao tác luôn cho cùng kết quả.
+- **Seed con:** `subSeed(domain, round, n)` = lần rút đầu tiên của `SeededRng(runSeed XOR tag)` (mục 6.1), với `tag = domain × 2^48 + round × 2^32 + n` và `0 ≤ n < 2^32`. `domain`: `1` = Shop (mục 2.5), `2` = ghép đối thủ, `3` = trận đấu.
+- **`battleSeed`:** `subSeed(3, round, 0)`.
+- **Ghost snapshot:** Lúc FIGHT, sau `SHOP_END` (mục 2.5), server lưu ghost snapshot của Run: Class, Round, các Túi và món đang nằm trong lưới. Storage Box không tham chiến nên không có trong snapshot.
+- **Ghép đối thủ:** Ứng viên là các ghost cùng Round thuộc Run khác, sắp theo thứ tự lưu (cũ trước). Không bao giờ ghép với ghost của chính Run đó. Gọi `draw` là lần rút đầu tiên của `SeededRng(subSeed(2, round, 0))`:
+  - Có `n ≥ 1` ứng viên: chọn ứng viên thứ `draw mod n` (`opponent.kind = GHOST`).
+  - Không có ứng viên: **BOT** (`opponent.kind = BOT`). Class của BOT là phần tử thứ `draw mod 4` của `ClassCode` (`CHAOS, RICH, EMO, TECH`). Balo BOT gồm `STARTER_BACKPACK` tại `(x=2, y=2)`, Túi Class tại `(x=6, y=2)` và đồ khởi đầu xếp theo luật ở mục 2.1. Max HP của BOT theo Round (mục 1.1).
+
 ---
 
 ## Phần 2: Cơ chế Balo Lưới 2D, Ô Sao (`★`) & Ghép Công Thức
@@ -42,8 +52,20 @@
 - **Khởi đầu trận (D3):** Mở khóa sẵn **1 Balo Khởi Đầu `STARTER_BACKPACK` (`4×3` = 4 cột × 3 hàng = 12 ô)** đặt tại `(x=2, y=2)` + **1 Túi Class độc quyền (`2×2` = 4 ô)** đặt tại `(x=6, y=2)`. Cả hai có `sellable: false` (không bán được) và `movable: true` (di chuyển/xoay được trong **Bag Mode** khi túi đang trống đồ). Người chơi mua thêm **Túi Mở Rộng (Bags)** để lắp ghép mở rộng dần lên tối đa 63 ô.
 - **Quy ước Shape (D3):** Shape ghi theo `W×H` (**cột × hàng**, khớp `tools/pixelize.py`: `1×2 → 32×64`), nên `1×2` là món dựng đứng và `2×1` là món nằm ngang. Mỗi món/túi khai báo hình khối là một **polyomino tổng quát**: danh sách ô `(dx, dy)` đã chuẩn hóa (min `dx` = min `dy` = `0`). Không có enum hình khối cố định; thêm hình mới (L, T, ...) chỉ cần sửa `catalog/`, không sửa engine.
 - **Quy tắc đặt đồ:** Mọi ô của món phải nằm trên ô **mở**, không đè ô của món khác, không vượt lưới `7 hàng × 9 cột`. *(Tên gọi "lưới 7×9" là hàng × cột; riêng shape món/túi ghi theo `W×H`.)*
+- **Túi không chồng nhau:** Túi không được đè ô của Túi khác đã đặt trong lưới (`422 PLACEMENT_OVERLAPS_BAG`).
 - **Xoay 90° (D3):** Hỗ trợ 4 góc xoay (`0°, 90°, 180°, 270°`) theo chiều kim đồng hồ. Mỗi bước xoay áp `(dx, dy) → (-dy, dx)` lên từng ô đồ **và** từng ô Sao, sau đó dịch toàn bộ để min `dx` = min `dy` = `0` (chuẩn hóa). Xoay 4 lần luôn trả về hình ban đầu. **Anchor** của món là ô có `(y, x)` nhỏ nhất sau chuẩn hóa.
 - **Khu vực cất tạm (Storage Box):** Chứa tối đa 12 món ngoài Balo. Đồ nằm trong Storage Box **không tham chiến, không tạo vàng, không ghép công thức**, nhưng không bị mất khi qua Round.
+- **Giới hạn Storage Box:** Storage Box không bao giờ chứa quá 12 mục (món + Túi). Túi mua vào Storage Box được và tính vào giới hạn này. Mutation chỉ trả `422 STORAGE_FULL` (giữ nguyên state) khi áp xong sẽ làm Storage Box có từ 13 mục trở lên. Vì vậy auto-swap với món đang cầm lấy từ Storage Box vẫn hợp lệ khi Storage Box có 12 mục: món cầm ra 1, món bị đổi vào 1, Storage Box giữ 12.
+- **Xếp đồ khởi đầu:** Sắp `starterItems` của Class (`catalog/classes.json`) theo số ô giảm dần; bằng nhau thì giữ thứ tự catalog (thứ tự trong `starterItems`). Lần lượt đặt từng món ở góc `0°` vào anchor có `(y, x)` nhỏ nhất mà mọi ô của món nằm trên ô còn trống của Túi đang quét: quét Túi Class trước, rồi tới `STARTER_BACKPACK`. Luật không cần thêm trường schema. Kết quả với Túi Class tại `(x=6, y=2)` và `STARTER_BACKPACK` tại `(x=2, y=2)`, anchor ghi `(x, y)`:
+
+  | Class | Đồ khởi đầu và anchor |
+  | :--- | :--- |
+  | `CHAOS` | Pop Cat `(6,2)`, Dép Tổ Ong `(7,2)` |
+  | `RICH` | Mũ Bảo Hiểm `(6,2)` (lấp đầy Vali Tiền Mặt), Beluga `(2,2)` (trong `STARTER_BACKPACK`) |
+  | `EMO` | Banana Cat `(6,2)`, Khẩu Trang Y Tế `(7,2)` |
+  | `TECH` | Chổi Lông Gà `(6,2)`, Huh Cat `(7,2)`, Cá Khô `(7,3)` |
+
+  Phase 5 dùng lại luật này để đặt Subclass Relic.
 
 ### 2.2. Hệ thống Ô Sao Liên Kết (`★` Star Adjacency)
 - Nhiều Mèo, Đồ ăn và Phụ kiện có các **ô Sao (`★`)** ở các tọa độ xung quanh chúng (tối đa 4–8 sao).
@@ -57,7 +79,7 @@
 - Đặt **2 món nguyên liệu** cạnh nhau (chạm ít nhất 1 cạnh ngang/dọc) trong Balo → hệ thống vẽ **tia nối**:
   - **Tia Vàng kim:** Cặp **sẽ được dung hợp** ngay sau Battle Phase theo quy tắc giải xung đột bên dưới.
   - **Tia Xanh dương:** Cặp kề cạnh hợp lệ theo công thức nhưng **không** được dung hợp: thua xung đột, đang bị **Lock**, hoặc không còn chỗ đặt món đích (Balo không vừa và Storage Box đã đầy 12 món).
-- Người chơi có thể bấm vào tia nối để **Khóa (Lock)** nếu muốn tạm giữ 2 món gốc.
+- Người chơi có thể bấm vào tia nối để **Khóa (Lock)** cặp đó. Lock chỉ áp cho đúng **1 cặp (1 tia)** và không giữ riêng 2 món của cặp: món nào còn tia hợp lệ khác thì vẫn có thể được dung hợp qua tia đó. Muốn giữ 1 món khỏi mọi lần dung hợp thì khóa mọi tia chạm vào món đó.
 - **Giải xung đột tất định (D2):**
   1. Liệt kê mọi cặp kề cạnh khớp công thức. "Món chính" là **Nguyên Liệu 1**, "món phụ" là **Nguyên Liệu 2**.
   2. Sắp các cặp theo `(y, x)` của anchor món chính, rồi theo thứ tự công thức trong mảng `catalog/recipes.json`, rồi theo `(y, x)` của anchor món phụ.
@@ -77,6 +99,21 @@
 | **12 – 18** | 10% | 22% | 30% | 25% | 13% |
 
 *(Độ hiếm thứ 6: **`UNIQUE`** — chỉ nhận từ Subclass Relic ở Round 8 hoặc một số Công thức Thần Thoại).*
+
+### 2.5. Kinh tế Shop
+- **Pool:** món (`catalog/items.json`) và Túi (`catalog/bags.json`) có `shopEligible: true` và `classPool` là `ALL` hoặc Class của Run.
+- **Bucket độ hiếm rỗng:** Bucket độ hiếm không còn món nào trong Pool bị bỏ; tỉ lệ được chia lại trên các bucket còn món theo trọng số của bảng mục 2.4. Ví dụ bộ MVP không có món `LEGENDARY`, nên Round 5–7 rút `COMMON` : `RARE` : `EPIC` = `35 : 35 : 22` trên tổng `92`.
+- **Seed Shop:** Lần mở Shop đầu Round dùng `SeededRng(subSeed(1, round, 0))` (mục 1.3); lần Roll trả tiền thứ `k` trong Round dùng `SeededRng(subSeed(1, round, k))`. Các ô được roll lại xử lý theo `slotIndex` tăng dần, mỗi ô rút 3 lần theo thứ tự:
+  1. Độ hiếm: `draw mod W`, với `W` = tổng trọng số các bucket còn món, duyệt bucket theo thứ tự `Rarity`.
+  2. Món: `draw mod m` trên `m` món của bucket đó theo thứ tự catalog (`items.json` rồi `bags.json`).
+  3. On Sale khi `draw mod 1000 < 100` (10% mỗi ô, mục 1.2).
+- **Giá On Sale:** `floor(price × 500 / 1000)`. `ShopOffer.price` là giá phải trả.
+- **Bán:** hoàn `floor(price × sellRefundPermille / 1000)` trên giá gốc `price` trong catalog (mục 2.3), mặc định `sellRefundPermille = 500`; Túi không khai báo trường này nên hoàn theo mặc định. Mua lúc On Sale không đổi tiền hoàn.
+- **Ô đã mua:** để trống tới lần Roll hoặc Round sau. Mua ô đang Reserve thì bỏ Reserve của ô đó.
+- **Reserve:** ô Reserve giữ nguyên món qua Roll và qua Round. Reserve ô trống trả `422 SHOP_SLOT_EMPTY` và giữ nguyên state. Vì vậy không ô nào vừa Reserve vừa trống.
+- **`SHOP_START`:** chạy mỗi lần mở Shop của một Round, sau khi cộng Vàng Round (mục 1.2).
+- **`SHOP_END`:** chạy lúc FIGHT, trước khi chụp ghost snapshot (mục 1.3).
+- `SHOP_START`, `SHOP_END` và action `GOLD` chỉ chạy cho món và Túi trong lưới (Storage Box không tạo vàng, mục 2.1). Condition xét như mục 6.3.
 
 ---
 
@@ -348,7 +385,7 @@ Schema JSON chính thức của 14 event nằm trong `docs/API_CONTRACT.yaml`.
 **Ghi công theo món:** Kết quả của một action ghi cho món khai báo effect đó; effect Đá Quý cấp qua ô `★` ghi cho Đá Quý. `triggers` đếm số `ItemTriggered` của món. `damageDealt` cộng `hpLost` từ action `DAMAGE` của món. `blockGained` cộng Block mà action `GAIN_STATUS BLOCK` của món thực sự tạo ra. `hpHealed` cộng `HeroHealed.hpHealed` từ action `HEAL` của món và `vampirismHealed` từ các đòn của nó. Sát thương và hồi máu từ status tick (`BURN`, `POISON`, `REGEN`) và sát thương phản `THORNS` không ghi cho món nào. Túi không có mặt trong `combatStatsSummary`, nên kết quả từ effect của Túi không ghi cho ai.
 
 ### 6.3. Effect DSL trong trận (bộ MVP)
-Mục này chốt cách engine chạy các Trigger, Condition và Action mà 26 món và 7 Túi ở Phụ lục A dùng. `SHOP_START`, `SHOP_END` và `GOLD` chỉ được parse; engine không chạy.
+Mục này chốt cách engine chạy các Trigger, Condition và Action mà 26 món và 7 Túi ở Phụ lục A dùng. `SHOP_START`, `SHOP_END` và `GOLD` không chạy trong trận; thời điểm chạy ở Shop Phase nằm ở mục 2.5.
 
 **Nguồn và thứ tự quét:**
 - Nguồn effect là món và Túi đang nằm trong lưới. Mỗi bên quét nguồn theo `(y, x)` anchor; Túi đứng trước món khi trùng anchor. Thứ tự này dùng ở Tick `0`, Bước 3 và mọi chỗ nhiều nguồn cùng phản ứng.
@@ -419,7 +456,13 @@ Mục này chốt cách engine chạy các Trigger, Condition và Action mà 26 
 - **Center Dual-Arena:**
   - **Shop Phase:**
     - **Balo Lưới 2D (`7×9`):** Kéo thả mượt (*optimistic UI*), xoay 90° (`R` / chuột phải), hiện bóng hình khối (xanh = đặt được, đỏ = vướng), ô Sao `★` sáng vàng tức thời khi khớp loại, **tia nối Recipe (Xanh/Vàng)** kèm nút khóa ghép.
-    - **Live Build Stats Bar:** Tự động tính `DPS ước tính`, `Stamina tiêu thụ / giây` vs `Stamina hồi / giây` (cảnh báo đỏ nếu quá tải Stamina!).
+    - **Live Build Stats Bar:** Hiển thị `DPS ước tính`, `Stamina tiêu thụ / giây` và `Stamina hồi / giây` từ `RunState.buildStats`. `battle-engine` tính tĩnh từ layout trong lưới (ô Sao, Túi, Food Combo), bỏ qua status, Crit và độ chính xác; frontend chỉ hiển thị, không tính lại luật tốc độ.
+      - Mỗi món có `cooldownMs`: `itemSpeedPermille` lấy từ các `SPEED_MODIFIER` `PASSIVE` đúng như Tick `0` (mục 6.3), tốc độ Hero `1000`. `progressPerTick = floor(100 × itemSpeedPermille / 1000)` (Bước 2, mục 6.1). Quy đổi lượng `q` mỗi lần kích hoạt sang mỗi giây: `rate(q) = floor(q × progressPerTick × 10 / cooldownMs)`.
+      - `dpsMilli = Σ rate(d)` trên các món, với `d` = tổng `(min + max) × 500 + bonus × 1000` trên các action `DAMAGE` của effect `ON_COOLDOWN` không có condition, `bonus` = tổng `DAMAGE_BONUS` `PASSIVE` áp lên món.
+      - `staminaUseMilliPerSec = Σ rate(staminaCostMilli)` trên các món.
+      - `staminaRegenMilliPerSec = 1000 + Σ rate(milliStamina)` của action `STAMINA` trong effect `ON_COOLDOWN` không có condition `+ Σ floor(milliStamina × 1000 / intervalMs)` của action `STAMINA` trong effect `EVERY_MS` không có condition, trên mọi món và Túi trong lưới. `1000` là hồi cơ bản `100` milli-stamina mỗi tick (Bước 1).
+      - Thanh Stamina chuyển đỏ khi `staminaUseMilliPerSec > staminaRegenMilliPerSec`.
+      - Ví dụ: Pop Cat đứng một mình cho `dpsMilli = rate(4000) = floor(4000 × 100 × 10 / 2000) = 2000`; thêm 1 Đồ ăn ở ô `★` đưa `itemSpeedPermille` lên `1100` và `dpsMilli` lên `2200`.
     - **Storage Box (Bên cạnh):** Khu cất đồ tạm ngoài Balo.
   - **Battle Phase:**
     - Hai Balo đứng đối diện nhau, thanh HP + Block + Stamina + hàng icon Buff/Debuff stacks của 2 Hero ở giữa.
@@ -439,7 +482,7 @@ Mục này chốt cách engine chạy các Trigger, Condition và Action mà 26 
   - `catalog/` (Data-Driven JSON/YAML cho 80 món đồ, 26 công thức, 4 Class & 12 Subclass).
   - `tools/pixelize.py` (pipeline chuẩn hóa pixel art Endesga 32).
   - `backend/battle-engine`: Pure Java 21 (zero Spring/JPA, fixed-point integer math).
-  - `backend/game-server`: Spring Boot 4, PostgreSQL + Flyway, Redis + Redisson (Distributed Lock & Idempotency cho Shop/Grid API, Ghost Matchmaking cache + Bot Fallback).
+  - `backend/game-server`: Spring Boot 4, PostgreSQL + Flyway, Redis + Redisson (Distributed Lock cho Shop/Grid API: `tryLock` không chờ theo `runId`, tranh chấp trả `409 RUN_LOCKED`; Ghost Matchmaking cache + Bot Fallback). Bản ghi Idempotency nằm trong bảng Postgres, ghi cùng transaction DB với mutation.
   - Phase 6: Kafka + Prometheus/Grafana dựng **Meta Winrate Dashboard** (Winrate theo Class, Subclass, Crafted Item).
   - `frontend`: Angular 21 (Standalone, Signals, OnPush, Tailwind CSS).
 - **4 Chốt chặn Deterministic (Shift Left theo Lauren Tan):**

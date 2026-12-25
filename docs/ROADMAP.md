@@ -10,11 +10,11 @@ Rule: Chỉ code trong phạm vi Phase đang Active. Mọi tính năng thuộc P
 - Output: Grid `7×9` Polyomino, Rotate `90°` + normalize, Star `★` Solver, Recipe Crafter, Fixed-point Tick `100ms` (`MAX_TICKS = 600`), 11 Statuses, Stamina, Fatigue, `SeededRng`, `BattleEvent[]` + `CombatStatsSummary`. Nạp bộ MVP trong `catalog/`: 20 món lõi + 6 công thức + 4 Class. Pass 60+ JUnit 5 tests & 6 `jqwik` properties.
 - Out of scope: Spring Boot controllers, DB, Angular UI, Subclasses Round 8, 60 món mở rộng.
 
-## [ACTIVE] Phase 3: Shop Backend & 2D Backpack UI
+## [x] Phase 3: Shop Backend & 2D Backpack UI
 - Output: Shop & Grid API (mua/bán/roll/reserve/đặt/xoay/Storage Box/auto-craft sau trận) + Redisson Lock & Idempotency + Ghost Matchmaking (kèm Bot Fallback) + Testcontainers. Frontend: Pure TS Grid Geometry (tested), Angular 21 Balo `7×9` Drag-Drop-Rotate, ô Sao `★` sáng live, tia nối Recipe (Xanh/Vàng + Lock), Stamina/DPS meter, gen DTO từ OpenAPI.
 - Out of scope: Battle Replay animation, SFX, Kafka.
 
-## [ ] Phase 4: Tick Replay Player & MVP v0.1
+## [ACTIVE] Phase 4: Tick Replay Player & MVP v0.1
 - Output: Angular Tick Replay Player (vòng Cooldown, hitstop `60ms`, Crit flash, `1x/2x/4x`, Skip, Post-Battle Combat Log Breakdown), nạp 20 sprite pixel qua `pixelize.py`, Playwright E2E chơi trọn 1 Run, dọn `/unslop` & `/no-comments`.
 - Exit gate: Tag `v0.1-playable`.
 

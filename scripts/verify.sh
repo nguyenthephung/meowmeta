@@ -132,13 +132,33 @@ verify_backend() {
   echo "backend tests passed"
 }
 
-verify_frontend() {
-  step "Frontend: install, lint, lint-rule tests, unit tests, build"
+GENERATED_API_DIR="frontend/src/app/api/generated"
+install_frontend() {
+  step "Frontend: install"
   (
     cd frontend
     if [[ ! -d node_modules || package-lock.json -nt node_modules/.package-lock.json ]]; then
       npm ci --no-audit --no-fund
     fi
+  )
+}
+verify_generated_api() {
+  step "Frontend: API types in $GENERATED_API_DIR match gen:api from docs/API_CONTRACT.yaml"
+  local regenerate="run: (cd frontend && npm run gen:api), then commit $GENERATED_API_DIR"
+  git diff --quiet -- "$GENERATED_API_DIR" \
+    || fail "$GENERATED_API_DIR differs from the committed output (hand-edited?); $regenerate"
+  (cd frontend && npm run --silent gen:api)
+  git diff --exit-code -- "$GENERATED_API_DIR" \
+    || fail "$GENERATED_API_DIR is stale against docs/API_CONTRACT.yaml; $regenerate"
+  [[ -z "$(git ls-files --others --exclude-standard -- "$GENERATED_API_DIR")" ]] \
+    || fail "$GENERATED_API_DIR has uncommitted generated files; $regenerate"
+  echo "generated API types are up to date"
+}
+verify_frontend() {
+  step "Frontend: prettier, lint, lint-rule tests, unit tests, build"
+  (
+    cd frontend
+    npx prettier --check src eslint-rules eslint.config.js
     npm run lint
     npm run test:lint-rules
     npm test -- --watch=false
@@ -156,6 +176,8 @@ preflight
 check_python_deps
 verify_tools
 verify_contract
+install_frontend
+verify_generated_api
 verify_mermaid
 verify_compose
 verify_backend

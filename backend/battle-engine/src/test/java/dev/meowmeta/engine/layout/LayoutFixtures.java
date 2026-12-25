@@ -1,6 +1,7 @@
 package dev.meowmeta.engine.layout;
 
 import dev.meowmeta.engine.EngineLimits;
+import dev.meowmeta.engine.catalog.Bag;
 import dev.meowmeta.engine.catalog.Catalog;
 import dev.meowmeta.engine.catalog.CatalogLoader;
 import dev.meowmeta.engine.catalog.Item;
@@ -25,6 +26,9 @@ public final class LayoutFixtures {
         return MVP.items().stream().filter(item -> item.code().value().equals(code)).findFirst().orElseThrow();
     }
 
+    public static Bag bag(String code) {
+        return MVP.bags().stream().filter(bag -> bag.code().value().equals(code)).findFirst().orElseThrow();
+    }
     public static Polyomino rectangle(int width, int height) {
         List<Cell> cells = new ArrayList<>();
         for (int y = 0; y < height; y++) {

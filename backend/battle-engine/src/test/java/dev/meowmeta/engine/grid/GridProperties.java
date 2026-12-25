@@ -137,7 +137,7 @@ class GridProperties {
             return Optional.of(PlacementViolation.OUT_OF_BOUNDS);
         }
         if (bag.cells().stream().anyMatch(backpack::isOpen)) {
-            return Optional.of(PlacementViolation.OVERLAP);
+            return Optional.of(PlacementViolation.BAG_OVERLAP);
         }
         return Optional.empty();
     }

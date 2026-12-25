@@ -1,0 +1,75 @@
+package dev.meowmeta.server.battle;
+import static org.assertj.core.api.Assertions.assertThat;
+import dev.meowmeta.engine.catalog.ClassCode;
+import dev.meowmeta.server.run.Round;
+import dev.meowmeta.server.run.RunSeed;
+import dev.meowmeta.server.shop.ShopOffer;
+import dev.meowmeta.server.shop.ShopRoller;
+import java.util.List;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import tools.jackson.databind.JsonNode;
+class RoundAdvanceIntegrationTest extends BattleIntegrationTest {
+    private static final int ROUND_2_GOLD = 12;
+    @Autowired
+    private ShopRoller roller;
+    @Test
+    void t4_stm1_gdd1_2_round2GoldIsTheLeftoverGoldPlusTwelveWithoutShopGoldEffects() {
+        String runId = createRun("CHAOS");
+        rows(runId).gold(5);
+        fightOk(runId);
+        JsonNode after = run(runId);
+        assertThat(after.get("round").asInt()).isEqualTo(2);
+        assertThat(after.get("phase").asString()).isEqualTo("SHOP");
+        assertThat(after.get("status").asString()).isEqualTo("IN_PROGRESS");
+        assertThat(after.get("gold").asInt()).isEqualTo(5 + ROUND_2_GOLD);
+    }
+    @Test
+    void t4_gdd2_5_aRichRunAddsBelugaShopEndAndPiggyBankShopStartGoldButNothingFromItsStorageBox() {
+        String runId = createRun("RICH");
+        rows(runId).gold(5)
+                .gridItem("piggy001", "PIGGY_BANK", 4, 4, 0)
+                .storedItem("piggy002", "PIGGY_BANK")
+                .storedItem("beluga02", "BELUGA");
+        assertThat(run(runId).get("backpack").get("recipeLinks")).isEmpty();
+        fightOk(runId);
+        int belugaShopEnd = 1;
+        int piggyBankShopStart = 1;
+        assertThat(run(runId).get("gold").asInt()).isEqualTo(5 + belugaShopEnd + ROUND_2_GOLD + piggyBankShopStart);
+    }
+    @Test
+    void t4_gdd2_5_shopEndRunsBeforeTheAutoCraftAndShopStartRunsOnTheCraftedBackpack() {
+        String runId = createRun("RICH");
+        rows(runId).gold(5).withoutItems()
+                .gridItem("beluga01", "BELUGA", 2, 2, 0)
+                .gridItem("piggy001", "PIGGY_BANK", 3, 2, 0);
+        fightOk(runId);
+        int belugaShopEnd = 1;
+        int tycoonBelugaShopStart = 3;
+        assertThat(run(runId).get("gold").asInt()).isEqualTo(5 + belugaShopEnd + ROUND_2_GOLD + tycoonBelugaShopStart);
+    }
+    @Test
+    void t4_gdd2_5_theNewRoundShopKeepsTheReservedSlotAndRedrawsTheOthersFromSubSeedShopRound2Zero() {
+        String runId = createRun("CHAOS");
+        long seed = 31_337L;
+        rows(runId).seed(seed).offer(2, "EL_GATO", true, true).emptySlot(0);
+        mutateOk(runId, "shop/roll", "");
+        fightOk(runId);
+        JsonNode slots = run(runId).get("shop").get("slots");
+        JsonNode reserved = slots.get(2);
+        assertThat(reserved.get("reserved").asBoolean()).isTrue();
+        assertThat(reserved.get("offer").get("itemCode").asString()).isEqualTo("EL_GATO");
+        assertThat(reserved.get("offer").get("onSale").asBoolean()).isTrue();
+        List<ShopOffer> opening = roller.open(ClassCode.CHAOS, new Round(2), new RunSeed(seed));
+        int[] redrawnSlots = {0, 1, 3, 4};
+        for (int draw = 0; draw < redrawnSlots.length; draw++) {
+            JsonNode slot = slots.get(redrawnSlots[draw]);
+            ShopOffer expected = opening.get(draw);
+            assertThat(slot.get("reserved").asBoolean()).isFalse();
+            assertThat(slot.get("offer").get("itemCode").asString()).isEqualTo(expected.itemCode().value());
+            assertThat(slot.get("offer").get("price").asInt()).isEqualTo(expected.price());
+            assertThat(slot.get("offer").get("onSale").asBoolean()).isEqualTo(expected.onSale());
+        }
+        assertThat(jdbc.sql("SELECT paid_rolls FROM runs WHERE run_id = ?::uuid").param(runId).query(Integer.class).single()).isZero();
+    }
+}

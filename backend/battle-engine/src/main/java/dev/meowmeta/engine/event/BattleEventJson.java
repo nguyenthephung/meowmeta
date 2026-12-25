@@ -23,6 +23,10 @@ public final class BattleEventJson {
         return MAPPER.writeValueAsString(array);
     }
 
+    public static String writeSummary(CombatStatsSummary summary) {
+        return MAPPER.writeValueAsString(summary(summary));
+    }
+
     private static ObjectNode node(BattleEvent event) {
         ObjectNode node = MAPPER.createObjectNode();
         node.put("type", event.getClass().getSimpleName());

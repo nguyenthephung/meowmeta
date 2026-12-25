@@ -32,7 +32,11 @@ Setup: only `cd frontend && npm start` (no backend needed).
 ## F-01 Choose a class and enter Round 1 (Phase 3)
 1. On the class screen, pick each of the 4 classes in a fresh run.
 2. Expect HUD `5/5` hearts, `0/10` trophies, Round `1`, `11` gold.
-3. Expect `STARTER_BACKPACK` at `(2,2)` and the class bag at `(6,2)` with the class starter items inside.
+3. Expect `STARTER_BACKPACK` at `(2,2)`, the class bag at `(6,2)`, and the starter items at `0°` on these anchors `(x, y)` (GDD 2.1 starter layout rule):
+   - `CHAOS`: `POP_CAT` `(6,2)`, `HONEYCOMB_SANDAL` `(7,2)`.
+   - `RICH`: `MOTORBIKE_HELMET` `(6,2)` filling the class bag, `BELUGA` `(2,2)` in `STARTER_BACKPACK`.
+   - `EMO`: `BANANA_CAT` `(6,2)`, `MEDICAL_MASK` `(7,2)`.
+   - `TECH`: `FEATHER_DUSTER` `(6,2)`, `HUH_CAT` `(7,2)`, `DRIED_FISH` `(7,3)`.
 
 ## F-02 Buy, place, rotate, auto-swap, snap-back (Phase 3)
 1. Drag a shop item over the grid; expect a green ghost on open cells and red over locked cells.
@@ -51,9 +55,11 @@ Setup: only `cd frontend && npm start` (no backend needed).
 2. Place a 2×2 item touching two stars of the same item; expect it counted once.
 3. Place two Pop Cats adjacent to one Chili; expect one gold line (lower `(y, x)` Pop Cat) and one blue line.
 4. Lock the gold line; expect it to turn blue.
+5. Note the Live Build Stats Bar DPS, then place a food item on a free star of a Pop Cat; expect the DPS to rise (GDD 7.1).
+6. Add weapons until stamina use per second exceeds stamina regen per second; expect the stamina bar to turn red.
 
 ## F-05 Sell, roll, reserve (Phase 3)
-1. Sell an item; expect `floor(price × 50%)` refunded.
+1. Sell an item; expect `floor(price × sellRefundPermille / 1000)` refunded, using the item's catalog `price` (not the On Sale price paid) and its `sellRefundPermille` (default `500`, GDD 2.5). A `5g` item at the default refunds half rounded down, `2g`; `PIGGY_BANK` (`1000`) refunds its full `4g`.
 2. Reserve a slot and roll; expect `-2` gold and the reserved slot unchanged.
 
 ## F-06 Fight and watch the replay (Phase 4)

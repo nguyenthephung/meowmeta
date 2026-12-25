@@ -7,6 +7,7 @@ const meow = require('./eslint-rules');
 
 const ARENA_TS = 'src/app/arena/**/*.ts';
 const REPLAY_SCHEDULER = 'src/app/arena/replay/battle-replay-scheduler.ts';
+const GENERATED_API = 'src/app/api/generated/**/*.ts';
 
 module.exports = defineConfig([
   {
@@ -29,8 +30,14 @@ module.exports = defineConfig([
     processor: angular.processInlineTemplates,
     plugins: { meow },
     rules: {
-      '@angular-eslint/directive-selector': ['error', { type: 'attribute', prefix: 'mm', style: 'camelCase' }],
-      '@angular-eslint/component-selector': ['error', { type: 'element', prefix: 'mm', style: 'kebab-case' }],
+      '@angular-eslint/directive-selector': [
+        'error',
+        { type: 'attribute', prefix: 'mm', style: 'camelCase' },
+      ],
+      '@angular-eslint/component-selector': [
+        'error',
+        { type: 'element', prefix: 'mm', style: 'kebab-case' },
+      ],
       '@angular-eslint/prefer-on-push-component-change-detection': 'error',
       'meow/no-justification-comments': 'error',
       'meow/no-native-drag': 'error',
@@ -59,6 +66,12 @@ module.exports = defineConfig([
     files: [REPLAY_SCHEDULER],
     rules: {
       'meow/no-arena-timers': ['error', { allowAnimationFrame: true }],
+    },
+  },
+  {
+    files: [GENERATED_API],
+    rules: {
+      '@typescript-eslint/consistent-indexed-object-style': 'off',
     },
   },
   {

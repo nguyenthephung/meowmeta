@@ -64,7 +64,7 @@ class CraftProperties {
         assertThat(minted).hasSize(gold.size());
         assertThat(minted.stream().map(after::get).toList())
                 .containsExactlyInAnyOrderElementsOf(gold.stream().map(line -> resultOf(line.recipe())).toList());
-        assertThat(outcome.storage().items()).hasSizeLessThanOrEqualTo(StorageBox.CAPACITY);
+        assertThat(outcome.storage().entries()).hasSizeLessThanOrEqualTo(StorageBox.CAPACITY);
     }
 
     @Property
@@ -90,7 +90,7 @@ class CraftProperties {
             }
             Statistics.label("line").collect(kindOf(line, noRoom));
         }
-        Statistics.label("toStorage").collect(outcome.storage().items().size() > storage.items().size());
+        Statistics.label("toStorage").collect(outcome.storage().entries().size() > storage.entries().size());
         Statistics.label("line").coverage(lines -> {
             for (String kind : List.of("gold", "locked", "conflict", "noRoom")) {
                 lines.check(kind).count(count -> count > 0);
@@ -137,7 +137,7 @@ class CraftProperties {
     }
 
     private static StorageBox storageOf(int count) {
-        List<StoredItem> stored = new ArrayList<>();
+        List<StoredEntry> stored = new ArrayList<>();
         for (int index = 0; index < count; index++) {
             stored.add(new StoredItem(new InstanceId("stored%02d".formatted(index)), item("HUH_CAT")));
         }
@@ -147,7 +147,7 @@ class CraftProperties {
     private static Map<InstanceId, ItemCode> codesById(Layout layout, StorageBox storage) {
         Map<InstanceId, ItemCode> codes = new HashMap<>(
                 layout.items().stream().collect(Collectors.toMap(PlacedItem::id, PlacedItem::code)));
-        storage.items().forEach(stored -> assertThat(codes.put(stored.id(), stored.item().code())).isNull());
+        storage.entries().forEach(stored -> assertThat(codes.put(stored.id(), stored.code())).isNull());
         return codes;
     }
 

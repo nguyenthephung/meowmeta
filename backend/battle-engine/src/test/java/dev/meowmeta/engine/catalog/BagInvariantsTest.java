@@ -23,6 +23,16 @@ class BagInvariantsTest {
                 .hasMessageContaining("THIS_ITEM");
     }
 
+    @Test
+    void gdd6_3_starTargetCountConditionOnABag_isRejected() {
+        String counted = "{'trigger':{'type':'SHOP_START'},'conditions':[{'type':'STAR_TARGET_COUNT_AT_LEAST','count':2}],"
+                + "'actions':[{'type':'GOLD','amount':1}]}";
+        assertThatThrownBy(() -> CatalogLoader.parseBags(bags(counted)))
+                .isInstanceOf(CatalogException.class)
+                .hasMessageContaining("$[0]")
+                .hasMessageContaining("STAR_TARGET_COUNT_AT_LEAST");
+    }
+
     private static tools.jackson.databind.JsonNode bags(String effects) {
         return CatalogFiles.json("[{'code':'TEST_BAG','name':{'vi':'Thử'},'rarity':'COMMON','classPool':'ALL','price':3,"
                 + "'shopEligible':true,'sellable':true,'movable':true,'cells':[{'dx':0,'dy':0}],'effects':[" + effects + "]}]");

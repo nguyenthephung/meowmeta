@@ -34,4 +34,8 @@ public record Effect(Trigger trigger, List<Condition> conditions, Optional<Tag> 
     boolean countsBagItems() {
         return conditions.stream().anyMatch(Condition.BagItemCountAtLeast.class::isInstance);
     }
+
+    boolean countsStarTargets() {
+        return conditions.stream().anyMatch(Condition.StarTargetCountAtLeast.class::isInstance);
+    }
 }

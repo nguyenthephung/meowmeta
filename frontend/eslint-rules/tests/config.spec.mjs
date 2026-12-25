@@ -27,30 +27,42 @@ describe('eslint.config.js scoping', () => {
 
   it('lets only the replay scheduler use requestAnimationFrame (N3)', async () => {
     expect(await ruleIds(RAF, 'src/app/arena/replay/battle-replay-scheduler.ts')).toEqual([]);
-    expect(await ruleIds(TIMER, 'src/app/arena/replay/battle-replay-scheduler.ts')).toEqual(['meow/no-arena-timers']);
+    expect(await ruleIds(TIMER, 'src/app/arena/replay/battle-replay-scheduler.ts')).toEqual([
+      'meow/no-arena-timers',
+    ]);
     expect(await ruleIds(RAF, 'src/app/arena/replay/other.ts')).toEqual(['meow/no-arena-timers']);
   });
 
   it('rejects CDK drag-drop imports with an instructive message', async () => {
-    const [result] = await eslint.lintText("import { CdkDrag } from '@angular/cdk/drag-drop';\nexport { CdkDrag };\n", {
-      filePath: 'src/app/shop/grid.ts',
-    });
+    const [result] = await eslint.lintText(
+      "import { CdkDrag } from '@angular/cdk/drag-drop';\nexport { CdkDrag };\n",
+      {
+        filePath: 'src/app/shop/grid.ts',
+      },
+    );
     expect(result.messages.map((m) => m.ruleId)).toEqual(['no-restricted-imports']);
     expect(result.messages[0].message).toContain('Pointer Events');
   });
 
   it('rejects native drag in templates', async () => {
-    expect(await ruleIds('<div draggable="true"></div>\n', 'src/app/shop/grid.html')).toEqual(['meow/no-native-drag']);
+    expect(await ruleIds('<div draggable="true"></div>\n', 'src/app/shop/grid.html')).toEqual([
+      'meow/no-native-drag',
+    ]);
   });
 
   it('rejects eslint-disable comments instead of honouring them', async () => {
-    const ids = await ruleIds('// eslint-disable-next-line meow/no-arena-timers\nsetTimeout(() => flash(), 60);\n', 'src/app/arena/hud/hp-bar.ts');
+    const ids = await ruleIds(
+      '// eslint-disable-next-line meow/no-arena-timers\nsetTimeout(() => flash(), 60);\n',
+      'src/app/arena/hud/hp-bar.ts',
+    );
     expect(ids).toContain('meow/no-arena-timers');
   });
 
   it('requires OnPush components', async () => {
     const component =
       "import { Component } from '@angular/core';\n@Component({ selector: 'mm-x', template: '' })\nexport class X {}\n";
-    expect(await ruleIds(component, 'src/app/shop/x.ts')).toEqual(['@angular-eslint/prefer-on-push-component-change-detection']);
+    expect(await ruleIds(component, 'src/app/shop/x.ts')).toEqual([
+      '@angular-eslint/prefer-on-push-component-change-detection',
+    ]);
   });
 });

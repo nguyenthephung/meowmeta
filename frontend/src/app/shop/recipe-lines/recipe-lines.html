@@ -1,0 +1,46 @@
+<svg
+  class="pointer-events-none absolute inset-0"
+  [attr.width]="widthPx"
+  [attr.height]="heightPx"
+  [attr.viewBox]="'0 0 ' + widthPx + ' ' + heightPx"
+  aria-hidden="true"
+  data-layer="L3-links"
+>
+  @for (link of links(); track link.key) {
+    <line
+      [attr.x1]="link.from.x * cellPx"
+      [attr.y1]="link.from.y * cellPx"
+      [attr.x2]="link.to.x * cellPx"
+      [attr.y2]="link.to.y * cellPx"
+      stroke-width="4"
+      stroke-linecap="round"
+      [class.stroke-link-gold]="link.color === 'GOLD'"
+      [class.stroke-link-blue]="link.color === 'BLUE'"
+      [attr.stroke-dasharray]="link.locked ? '6 4' : null"
+      [attr.data-link-color]="link.color"
+      [attr.data-link]="link.key"
+    />
+  }
+</svg>
+@for (link of links(); track link.key) {
+  <button
+    type="button"
+    class="absolute flex items-center justify-center rounded-full border-2 border-wood font-display text-[10px] leading-none font-bold text-wood"
+    [class.pointer-events-auto]="interactive()"
+    [class.bg-link-gold]="link.color === 'GOLD'"
+    [class.bg-link-blue]="link.color === 'BLUE'"
+    [style.left.px]="midpoint(link, 'x')"
+    [style.top.px]="midpoint(link, 'y')"
+    [style.width.px]="buttonPx"
+    [style.height.px]="buttonPx"
+    [attr.aria-label]="(link.locked ? 'Mở khóa tia ' : 'Khóa tia ') + link.recipeCode"
+    [attr.aria-pressed]="link.locked"
+    [attr.data-link-color]="link.color"
+    [attr.data-link]="link.key"
+    data-testid="recipe-lock"
+    (pointerdown)="$event.stopPropagation()"
+    (click)="toggleLock.emit(link)"
+  >
+    {{ link.locked ? '🔒' : '🔓' }}
+  </button>
+}

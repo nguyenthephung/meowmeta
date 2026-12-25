@@ -1,17 +1,30 @@
 'use strict';
 
-const DRAG_EVENTS = new Set(['drag', 'dragstart', 'dragend', 'dragenter', 'dragleave', 'dragover', 'drop']);
+const DRAG_EVENTS = new Set([
+  'drag',
+  'dragstart',
+  'dragend',
+  'dragenter',
+  'dragleave',
+  'dragover',
+  'drop',
+]);
 const DRAGGABLE = 'draggable';
 
 function isDragEventLiteral(node) {
-  return node?.type === 'Literal' && typeof node.value === 'string' && DRAG_EVENTS.has(node.value.split(':').pop());
+  return (
+    node?.type === 'Literal' &&
+    typeof node.value === 'string' &&
+    DRAG_EVENTS.has(node.value.split(':').pop())
+  );
 }
 
 module.exports = {
   meta: {
     type: 'problem',
     docs: {
-      description: 'Ban HTML5 native drag and drop; the backpack uses Pointer Events and a floating layer.',
+      description:
+        'Ban HTML5 native drag and drop; the backpack uses Pointer Events and a floating layer.',
     },
     schema: [],
     messages: {
@@ -20,7 +33,8 @@ module.exports = {
     },
   },
   create(context) {
-    const report = (node, name) => context.report({ node, messageId: 'nativeDrag', data: { name } });
+    const report = (node, name) =>
+      context.report({ node, messageId: 'nativeDrag', data: { name } });
     return {
       BoundEvent(node) {
         if (DRAG_EVENTS.has(node.name)) {
@@ -49,7 +63,9 @@ module.exports = {
       Decorator(node) {
         const call = node.expression;
         const isHostListener =
-          call.type === 'CallExpression' && call.callee.type === 'Identifier' && call.callee.name === 'HostListener';
+          call.type === 'CallExpression' &&
+          call.callee.type === 'Identifier' &&
+          call.callee.name === 'HostListener';
         if (isHostListener && isDragEventLiteral(call.arguments[0])) {
           report(node, `@HostListener('${call.arguments[0].value}')`);
         }
