@@ -7,11 +7,14 @@ function render(stats: BuildStats) {
   fixture.componentRef.setInput('stats', stats);
   fixture.detectChanges();
   const root: HTMLElement = fixture.nativeElement;
-  const shown = (testId: string) => root.querySelector(`[data-testid="${testId}"] strong`)?.textContent?.trim() ?? '';
+  const shown = (testId: string) =>
+    root.querySelector(`[data-testid="${testId}"] strong`)?.textContent?.trim() ?? '';
   return {
     use: shown('stat-stamina-use'),
     regen: shown('stat-stamina-regen'),
-    red: root.querySelector('[data-testid="stamina-bar"]')?.getAttribute('data-over-budget') === 'true',
+    red:
+      root.querySelector('[data-testid="stamina-bar"]')?.getAttribute('data-over-budget') ===
+      'true',
   };
 }
 
@@ -31,8 +34,11 @@ describe('BuildStatsBar', () => {
     [666, 667],
     [873, 1000],
     [5000, 4999],
-  ])('shows use %i and regen %i milli/s as numbers that agree with the bar colour', (use, regen) => {
-    const shown = render(stamina(use, regen));
-    expect(shown.red).toBe(Number(shown.use) > Number(shown.regen));
-  });
+  ])(
+    'shows use %i and regen %i milli/s as numbers that agree with the bar colour',
+    (use, regen) => {
+      const shown = render(stamina(use, regen));
+      expect(shown.red).toBe(Number(shown.use) > Number(shown.regen));
+    },
+  );
 });

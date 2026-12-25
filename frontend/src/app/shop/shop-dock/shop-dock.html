@@ -20,13 +20,17 @@
         <span class="flex items-center justify-between gap-1 text-sm">
           <strong class="text-ember" data-testid="slot-price">{{ offer.price }}g</strong>
           @if (offer.onSale) {
-            <span class="rounded-sm bg-danger px-1 text-[10px] font-bold text-parchment">-50% SALE</span>
+            <span class="rounded-sm bg-danger px-1 text-[10px] font-bold text-parchment"
+              >-50% SALE</span
+            >
           }
           <button
             type="button"
             class="ml-auto rounded-sm border px-1 text-[10px] font-bold"
             [class]="
-              slot.reserved ? 'border-link-blue bg-link-blue text-parchment' : 'border-parchment/50 text-parchment/80'
+              slot.reserved
+                ? 'border-link-blue bg-link-blue text-parchment'
+                : 'border-parchment/50 text-parchment/80'
             "
             [attr.aria-pressed]="slot.reserved"
             [attr.aria-label]="(slot.reserved ? 'Bỏ Reserve ô ' : 'Reserve ô ') + slot.slotIndex"

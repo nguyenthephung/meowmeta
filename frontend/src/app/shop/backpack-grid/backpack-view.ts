@@ -87,7 +87,12 @@ function withEdges(cells: readonly GridPoint[]): PieceCell[] {
   return cells.map(({ x, y }) => ({
     x,
     y,
-    edges: { top: missing(x, y - 1), right: missing(x + 1, y), bottom: missing(x, y + 1), left: missing(x - 1, y) },
+    edges: {
+      top: missing(x, y - 1),
+      right: missing(x + 1, y),
+      bottom: missing(x, y + 1),
+      left: missing(x - 1, y),
+    },
   }));
 }
 
@@ -103,14 +108,21 @@ function centre(box: Box): GridPoint {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
-export function backpackView(backpack: Backpack, catalog: GameCatalog, preview?: StarPreview): BackpackView {
+export function backpackView(
+  backpack: Backpack,
+  catalog: GameCatalog,
+  preview?: StarPreview,
+): BackpackView {
   const bags = boardBags(backpack, catalog);
   const placed = boardItems(backpack, catalog);
   const layout = buildGridLayout({ bags, items: placed });
   const starLayout =
     preview === undefined
       ? layout
-      : buildGridLayout({ bags, items: [...placed.filter((item) => item.id !== preview.displaced), preview.held] });
+      : buildGridLayout({
+          bags,
+          items: [...placed.filter((item) => item.id !== preview.displaced), preview.held],
+        });
   const solution = solveStars(starLayout);
   const activeLinks = new Map<InstanceId, number>();
   for (const { source } of solution.links) {
@@ -134,7 +146,8 @@ export function backpackView(backpack: Backpack, catalog: GameCatalog, preview?:
   const boxes = new Map(items.map((item) => [item.id, item.box]));
   const boxOf = (id: InstanceId): Box => {
     const box = boxes.get(id);
-    if (box === undefined) throw new Error(`recipe link references ${id}, which is not in the backpack grid`);
+    if (box === undefined)
+      throw new Error(`recipe link references ${id}, which is not in the backpack grid`);
     return box;
   };
 
@@ -143,7 +156,11 @@ export function backpackView(backpack: Backpack, catalog: GameCatalog, preview?:
       const point = { x: index % GRID_COLUMNS, y: Math.floor(index / GRID_COLUMNS) };
       return { ...point, open: layout.openCells.has(cellKey(point)) };
     }),
-    bags: bags.map((bag) => ({ id: bag.id, code: bag.def.code, cells: withEdges(placeShape(bag)) })),
+    bags: bags.map((bag) => ({
+      id: bag.id,
+      code: bag.def.code,
+      cells: withEdges(placeShape(bag)),
+    })),
     items,
     stars: solution.cells.flatMap(({ source, position, state }) =>
       state.kind === 'IGNORED'

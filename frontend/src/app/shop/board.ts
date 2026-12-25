@@ -28,7 +28,12 @@ export function pieceDef(catalog: GameCatalog, code: ItemCode): CatalogPiece {
   return piece;
 }
 
-export function boardItem(def: ItemDef, id: InstanceId, anchor: GridPoint, rotation: Rotation): BoardItem {
+export function boardItem(
+  def: ItemDef,
+  id: InstanceId,
+  anchor: GridPoint,
+  rotation: Rotation,
+): BoardItem {
   return { id, def, cells: def.cells, rotation, anchor, tags: def.tags, starSlots: def.starSlots };
 }
 

@@ -1,9 +1,19 @@
 import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting, type TestRequest } from '@angular/common/http/testing';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+  type TestRequest,
+} from '@angular/common/http/testing';
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { catalogDocument, instanceId } from '../../testing/catalog-fixture';
-import { RUN_ID, chaosRun, chaosRunDocument, CHAOS_ITEMS, CHAOS_OFFERS } from '../../testing/run-fixture';
+import {
+  RUN_ID,
+  chaosRun,
+  chaosRunDocument,
+  CHAOS_ITEMS,
+  CHAOS_OFFERS,
+} from '../../testing/run-fixture';
 import type { InstanceId } from '../api/contract';
 import type { RunCommand } from '../api/run-command';
 import { RunStore } from './run-store';
@@ -91,7 +101,9 @@ describe('RunStore', () => {
   it('applies a mutation before the server answers, then shows the server RunState', async () => {
     const { store, http } = await openStore();
     const settled = store.dispatch(moveSandal);
-    expect(store.state()?.backpack.items.find((item) => item.itemInstanceId === 'item0002')?.anchor).toEqual({
+    expect(
+      store.state()?.backpack.items.find((item) => item.itemInstanceId === 'item0002')?.anchor,
+    ).toEqual({
       x: 2,
       y: 2,
     });
@@ -167,12 +179,20 @@ describe('RunStore', () => {
     };
     buy.flush(chaosRunDocument(bought));
     await first;
-    expect(store.state()?.backpack.storage).toEqual([{ instanceId: 'fish0001', itemCode: 'DRIED_FISH' }]);
+    expect(store.state()?.backpack.storage).toEqual([
+      { instanceId: 'fish0001', itemCode: 'DRIED_FISH' },
+    ]);
     expect(store.state()?.shop.slots[1].reserved).toBe(true);
 
     const reserve = await nextMutation(http, 'shop/reserve');
-    expect(reserve.request.headers.get('Idempotency-Key')).not.toBe(buy.request.headers.get('Idempotency-Key'));
-    const reservedOffers = [undefined, { ...CHAOS_OFFERS[1], reserved: true }, ...CHAOS_OFFERS.slice(2)];
+    expect(reserve.request.headers.get('Idempotency-Key')).not.toBe(
+      buy.request.headers.get('Idempotency-Key'),
+    );
+    const reservedOffers = [
+      undefined,
+      { ...CHAOS_OFFERS[1], reserved: true },
+      ...CHAOS_OFFERS.slice(2),
+    ];
     reserve.flush(chaosRunDocument({ ...bought, offers: reservedOffers }));
     await second;
 
@@ -190,7 +210,10 @@ describe('RunStore', () => {
 
     const move = await nextMutation(http, 'grid/place');
     expect(move.request.body).toEqual(moveTo44Body(instanceId('fish0001')));
-    const moved = { ...fishBoughtAt33, items: [...CHAOS_ITEMS, { id: 'fish0001', code: 'DRIED_FISH', x: 4, y: 4 }] };
+    const moved = {
+      ...fishBoughtAt33,
+      items: [...CHAOS_ITEMS, { id: 'fish0001', code: 'DRIED_FISH', x: 4, y: 4 }],
+    };
     move.flush(chaosRunDocument(moved));
     await moving;
 
@@ -208,7 +231,10 @@ describe('RunStore', () => {
 
     http.expectNone(`${RUN_URL}/grid/place`);
     expect(store.state()).toEqual(chaosRun());
-    expect(store.failure()).toEqual({ kind: 'FAILED', message: expect.stringContaining('exactly 1 instance') });
+    expect(store.failure()).toEqual({
+      kind: 'FAILED',
+      message: expect.stringContaining('exactly 1 instance'),
+    });
   });
 
   it('rolls back and reports a failure that is not a rule rejection', async () => {

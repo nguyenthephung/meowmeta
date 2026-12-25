@@ -25,7 +25,10 @@ function starsOf(cells: readonly StarCell[], source: LayoutItem): Omit<StarCell,
     .map(({ position, state }) => ({ position, state }));
 }
 
-const starterBags = [bag('STARTER_BACKPACK', { x: 2, y: 2 }), bag('CHAOS_POTTY_BAG', { x: 6, y: 2 })];
+const starterBags = [
+  bag('STARTER_BACKPACK', { x: 2, y: 2 }),
+  bag('CHAOS_POTTY_BAG', { x: 6, y: 2 }),
+];
 
 describe('solveStars', () => {
   it('leaves Pop Cat stars grey when nothing matching FOOD touches them (A1)', () => {
@@ -58,7 +61,9 @@ describe('solveStars', () => {
     const bongo = item('bongocat1', 'BONGO_CAT', { x: 2, y: 3 });
     const beluga = item('beluga001', 'BELUGA', { x: 2, y: 2 });
     const fish = item('driedfish1', 'DRIED_FISH', { x: 3, y: 4 });
-    const solution = solveStars(buildGridLayout({ bags: starterBags, items: [bongo, beluga, fish] }));
+    const solution = solveStars(
+      buildGridLayout({ bags: starterBags, items: [bongo, beluga, fish] }),
+    );
 
     expect(starsOf(solution.cells, bongo)).toEqual([
       { position: { x: 2, y: 2 }, state: { kind: 'LIT', target: beluga.id } },
@@ -79,7 +84,9 @@ describe('solveStars', () => {
       { x: 2, y: 3 },
       { x: 3, y: 3 },
     ]);
-    expect(solution.links).toEqual([{ source: piggy.id, target: helmet.id, matchedTags: ['ARMOR'] }]);
+    expect(solution.links).toEqual([
+      { source: piggy.id, target: helmet.id, matchedTags: ['ARMOR'] },
+    ]);
   });
 
   it('keeps star cells on locked cells dark', () => {
@@ -133,7 +140,9 @@ describe('solveStars', () => {
     };
     const solution = solveStars(buildGridLayout({ bags: starterBags, items: [ruby, spikedHook] }));
 
-    expect(starsOf(solution.cells, ruby).filter((star) => star.state.kind === 'LIT')).toHaveLength(2);
+    expect(starsOf(solution.cells, ruby).filter((star) => star.state.kind === 'LIT')).toHaveLength(
+      2,
+    );
     expect(solution.links).toEqual([
       { source: ruby.id, target: spikedHook.id, matchedTags: ['WEAPON', 'ARMOR'] },
     ]);

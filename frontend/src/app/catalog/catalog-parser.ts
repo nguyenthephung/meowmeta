@@ -30,7 +30,9 @@ export type ItemDef = Branded<Pick<Schemas['Item'], 'name' | 'rarity' | 'price'>
   readonly sellRefundPermille: number;
 };
 
-export type BagDef = Branded<Pick<Schemas['Bag'], 'name' | 'rarity' | 'price' | 'sellable' | 'movable'>> & {
+export type BagDef = Branded<
+  Pick<Schemas['Bag'], 'name' | 'rarity' | 'price' | 'sellable' | 'movable'>
+> & {
   readonly kind: 'BAG';
   readonly code: ItemCode;
   readonly cells: Shape;
@@ -84,7 +86,8 @@ function item(json: JsonReader): ItemDef {
     rarity: json.field('rarity').oneOf(RARITIES),
     price: json.field('price').int({ min: 0, max: MAX_GOLD }),
     cells: json.field('cells').nonEmptyArray(cell),
-    starSlots: json.optional('starSlots', (field) => field.array(starSlot, { max: MAX_STAR_SLOTS })) ?? [],
+    starSlots:
+      json.optional('starSlots', (field) => field.array(starSlot, { max: MAX_STAR_SLOTS })) ?? [],
     sellRefundPermille:
       json.optional('sellRefundPermille', (field) => field.int({ min: 0, max: PERMILLE })) ??
       DEFAULT_SELL_REFUND_PERMILLE,
@@ -118,9 +121,24 @@ export function sellRefund(piece: CatalogPiece): number {
 
 export function parseCatalog(value: unknown): GameCatalog {
   const json = new JsonReader(value);
-  const items = new Map(json.field('items').array(item).map((def) => [def.code, def] as const));
-  const bags = new Map(json.field('bags').array(bag).map((def) => [def.code, def] as const));
-  const classes = new Map(json.field('classes').array(heroClass).map((def) => [def.code, def] as const));
+  const items = new Map(
+    json
+      .field('items')
+      .array(item)
+      .map((def) => [def.code, def] as const),
+  );
+  const bags = new Map(
+    json
+      .field('bags')
+      .array(bag)
+      .map((def) => [def.code, def] as const),
+  );
+  const classes = new Map(
+    json
+      .field('classes')
+      .array(heroClass)
+      .map((def) => [def.code, def] as const),
+  );
   return {
     items,
     bags,

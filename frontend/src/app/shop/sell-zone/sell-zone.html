@@ -1,6 +1,8 @@
 <section
   class="flex h-full w-48 flex-col items-center justify-center gap-1 rounded-sm border-2 border-dashed p-3 text-center font-display text-parchment select-none"
-  [class]="preview().kind === 'REFUND' ? 'border-ember bg-ember/10' : 'border-cell-open bg-cell-locked'"
+  [class]="
+    preview().kind === 'REFUND' ? 'border-ember bg-ember/10' : 'border-cell-open bg-cell-locked'
+  "
   aria-label="Bán đồ"
   data-testid="sell-zone"
   data-drop-zone="SELL"

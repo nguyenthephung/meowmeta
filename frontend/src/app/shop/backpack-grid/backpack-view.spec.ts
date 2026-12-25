@@ -3,7 +3,10 @@ import { catalogItem, instanceId, realCatalog } from '../../../testing/catalog-f
 import { boardItem } from '../board';
 import { backpackView } from './backpack-view';
 
-function backpackOf(items: { id: string; code: string; x: number; y: number }[], recipeLinks: unknown[] = []) {
+function backpackOf(
+  items: { id: string; code: string; x: number; y: number }[],
+  recipeLinks: unknown[] = [],
+) {
   return parseRunState({
     runId: '7f9a3c52-1d4e-4b8a-9c3f-2e6d8b1a0c47',
     classCode: 'CHAOS',
@@ -15,8 +18,18 @@ function backpackOf(items: { id: string; code: string; x: number; y: number }[],
     phase: 'SHOP',
     backpack: {
       bags: [
-        { bagInstanceId: 'bag00001', bagCode: 'STARTER_BACKPACK', anchor: { x: 2, y: 2 }, rotation: 0 },
-        { bagInstanceId: 'bag00002', bagCode: 'CHAOS_POTTY_BAG', anchor: { x: 6, y: 2 }, rotation: 0 },
+        {
+          bagInstanceId: 'bag00001',
+          bagCode: 'STARTER_BACKPACK',
+          anchor: { x: 2, y: 2 },
+          rotation: 0,
+        },
+        {
+          bagInstanceId: 'bag00002',
+          bagCode: 'CHAOS_POTTY_BAG',
+          anchor: { x: 6, y: 2 },
+          rotation: 0,
+        },
       ],
       items: items.map(({ id, code, x, y }) => ({
         itemInstanceId: id,
@@ -50,15 +63,22 @@ describe('backpackView', () => {
   });
 
   it('draws each item on its cells with its catalog name and rarity', () => {
-    expect(chaos.items.map(({ code, name, rarity, box }) => ({ code, name, rarity, box }))).toEqual([
-      { code: 'POP_CAT', name: 'Pop Cat', rarity: 'COMMON', box: { x: 6, y: 2, width: 1, height: 2 } },
-      {
-        code: 'HONEYCOMB_SANDAL',
-        name: 'Dép Tổ Ong',
-        rarity: 'COMMON',
-        box: { x: 7, y: 2, width: 1, height: 2 },
-      },
-    ]);
+    expect(chaos.items.map(({ code, name, rarity, box }) => ({ code, name, rarity, box }))).toEqual(
+      [
+        {
+          code: 'POP_CAT',
+          name: 'Pop Cat',
+          rarity: 'COMMON',
+          box: { x: 6, y: 2, width: 1, height: 2 },
+        },
+        {
+          code: 'HONEYCOMB_SANDAL',
+          name: 'Dép Tổ Ong',
+          rarity: 'COMMON',
+          box: { x: 7, y: 2, width: 1, height: 2 },
+        },
+      ],
+    );
   });
 
   it('borders only the outer edges of a multi-cell item', () => {
@@ -141,7 +161,12 @@ describe('backpackView', () => {
       { id: 'item0001', code: 'POP_CAT', x: 6, y: 2 },
       { id: 'item0002', code: 'HONEYCOMB_SANDAL', x: 7, y: 2 },
     ]);
-    const chili = boardItem(catalogItem('BIRD_EYE_CHILI'), instanceId('heldpreview'), { x: 7, y: 3 }, 0);
+    const chili = boardItem(
+      catalogItem('BIRD_EYE_CHILI'),
+      instanceId('heldpreview'),
+      { x: 7, y: 3 },
+      0,
+    );
     const view = backpackView(backpack, realCatalog, {
       held: chili,
       displaced: instanceId('item0002'),
@@ -154,8 +179,8 @@ describe('backpackView', () => {
   });
 
   it('fails loudly when the run references an item missing from the catalog', () => {
-    expect(() => backpackView(backpackOf([{ id: 'item0009', code: 'UNKNOWN_ITEM', x: 2, y: 2 }]), realCatalog)).toThrow(
-      /UNKNOWN_ITEM/,
-    );
+    expect(() =>
+      backpackView(backpackOf([{ id: 'item0009', code: 'UNKNOWN_ITEM', x: 2, y: 2 }]), realCatalog),
+    ).toThrow(/UNKNOWN_ITEM/);
   });
 });

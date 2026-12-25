@@ -6,7 +6,9 @@
 >
   <h2 class="font-display text-sm font-bold text-parchment">
     Storage Box
-    <span class="text-parchment/60" data-testid="storage-count">{{ storage().length }}/{{ capacity }}</span>
+    <span class="text-parchment/60" data-testid="storage-count"
+      >{{ storage().length }}/{{ capacity }}</span
+    >
   </h2>
   <ul class="grid grid-cols-2 gap-1">
     @for (entry of entries(); track entry.id) {
@@ -22,7 +24,10 @@
       </li>
     }
     @for (slot of emptySlots(); track slot) {
-      <li class="h-11 w-28 rounded-sm border-2 border-dashed border-cell-open" aria-label="Ô trống"></li>
+      <li
+        class="h-11 w-28 rounded-sm border-2 border-dashed border-cell-open"
+        aria-label="Ô trống"
+      ></li>
     }
   </ul>
 </section>

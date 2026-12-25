@@ -1,14 +1,20 @@
 import type { InstanceId, ItemCode } from '../api/contract';
 import type { RunCommand } from '../api/run-command';
 import { STORAGE_CAPACITY } from '../api/contract-limits';
-import type { Backpack, BagPlacement, ItemPlacement, RunState, ShopSlot, StoredItem } from '../api/run-state';
+import type {
+  Backpack,
+  BagPlacement,
+  ItemPlacement,
+  RunState,
+  ShopSlot,
+  StoredItem,
+} from '../api/run-state';
 import { sellRefund, type GameCatalog } from '../catalog/catalog-parser';
 import { classifyBagDrop, classifyDrop, isBagEmpty } from '../grid-geometry/placement';
 import { boardBags, boardLayout, pieceDef, withoutInstance } from './board';
 
 export type Prediction =
-  | { readonly kind: 'PREDICTED'; readonly run: RunState }
-  | { readonly kind: 'LEFT_TO_SERVER' };
+  { readonly kind: 'PREDICTED'; readonly run: RunState } | { readonly kind: 'LEFT_TO_SERVER' };
 
 const LEFT_TO_SERVER: Prediction = { kind: 'LEFT_TO_SERVER' };
 
@@ -60,7 +66,11 @@ function stored(backpack: Backpack, entry: StoredItem): Backpack | undefined {
     : { ...backpack, storage: [...backpack.storage, entry] };
 }
 
-function droppedItem(backpack: Backpack, catalog: GameCatalog, placement: ItemPlacement): Backpack | undefined {
+function droppedItem(
+  backpack: Backpack,
+  catalog: GameCatalog,
+  placement: ItemPlacement,
+): Backpack | undefined {
   const def = catalog.items.get(placement.itemCode);
   if (def === undefined) return undefined;
   const { anchor, rotation } = placement;
@@ -86,7 +96,11 @@ function droppedItem(backpack: Backpack, catalog: GameCatalog, placement: ItemPl
   }
 }
 
-function droppedBag(backpack: Backpack, catalog: GameCatalog, placement: BagPlacement): Backpack | undefined {
+function droppedBag(
+  backpack: Backpack,
+  catalog: GameCatalog,
+  placement: BagPlacement,
+): Backpack | undefined {
   const def = catalog.bags.get(placement.bagCode);
   if (def === undefined) return undefined;
   const { anchor, rotation } = placement;
@@ -95,7 +109,9 @@ function droppedBag(backpack: Backpack, catalog: GameCatalog, placement: BagPlac
     anchor,
     rotation,
   });
-  return verdict.kind === 'PLACE' ? { ...backpack, bags: [...backpack.bags, placement] } : undefined;
+  return verdict.kind === 'PLACE'
+    ? { ...backpack, bags: [...backpack.bags, placement] }
+    : undefined;
 }
 
 function boughtInto(
@@ -116,7 +132,12 @@ function predicted(run: RunState): Prediction {
   return { kind: 'PREDICTED', run };
 }
 
-function bought(run: RunState, body: BodyOf<'BUY'>, catalog: GameCatalog, id: InstanceId): Prediction {
+function bought(
+  run: RunState,
+  body: BodyOf<'BUY'>,
+  catalog: GameCatalog,
+  id: InstanceId,
+): Prediction {
   const offer = run.shop.slots[body.slotIndex]?.offer;
   if (offer === undefined || offer.price > run.gold) return LEFT_TO_SERVER;
   const backpack = boughtInto(run.backpack, catalog, body.destination, offer.itemCode, id);
@@ -138,7 +159,8 @@ function sold(run: RunState, id: InstanceId, catalog: GameCatalog): Prediction {
   const piece = pieceDef(catalog, codeOf(owned));
   const refused =
     piece.kind === 'BAG' &&
-    (!piece.sellable || (owned.at === 'GRID_BAG' && !isEmptyGridBag(run.backpack, catalog, owned.bag)));
+    (!piece.sellable ||
+      (owned.at === 'GRID_BAG' && !isEmptyGridBag(run.backpack, catalog, owned.bag)));
   return refused
     ? LEFT_TO_SERVER
     : predicted({
@@ -147,7 +169,11 @@ function sold(run: RunState, id: InstanceId, catalog: GameCatalog): Prediction {
       });
 }
 
-function placedItem(backpack: Backpack, body: BodyOf<'PLACE_ITEM'>, catalog: GameCatalog): Backpack | undefined {
+function placedItem(
+  backpack: Backpack,
+  body: BodyOf<'PLACE_ITEM'>,
+  catalog: GameCatalog,
+): Backpack | undefined {
   const owned = findOwned(backpack, body.itemInstanceId);
   if (owned === undefined || owned.at === 'GRID_BAG') return undefined;
   return droppedItem(withoutInstance(backpack, body.itemInstanceId), catalog, {
@@ -162,7 +188,11 @@ function storedItem(backpack: Backpack, id: InstanceId): Backpack | undefined {
   return stored(withoutInstance(backpack, id), { instanceId: id, itemCode: owned.item.itemCode });
 }
 
-function placedBag(backpack: Backpack, body: BodyOf<'PLACE_BAG'>, catalog: GameCatalog): Backpack | undefined {
+function placedBag(
+  backpack: Backpack,
+  body: BodyOf<'PLACE_BAG'>,
+  catalog: GameCatalog,
+): Backpack | undefined {
   const owned = findOwned(backpack, body.bagInstanceId);
   if (owned === undefined || owned.at === 'GRID_ITEM') return undefined;
   if (owned.at === 'GRID_BAG' && !isEmptyGridBag(backpack, catalog, owned.bag)) return undefined;
@@ -174,12 +204,15 @@ function placedBag(backpack: Backpack, body: BodyOf<'PLACE_BAG'>, catalog: GameC
 
 function lockSet(backpack: Backpack, body: BodyOf<'SET_LOCK'>): Backpack | undefined {
   const isLine = (link: Backpack['recipeLinks'][number]) =>
-    link.primaryInstanceId === body.primaryInstanceId && link.secondaryInstanceId === body.secondaryInstanceId;
+    link.primaryInstanceId === body.primaryInstanceId &&
+    link.secondaryInstanceId === body.secondaryInstanceId;
   if (!backpack.recipeLinks.some(isLine)) return undefined;
   return {
     ...backpack,
     recipeLinks: backpack.recipeLinks.map((link) =>
-      isLine(link) ? { ...link, locked: body.locked, color: body.locked ? 'BLUE' : link.color } : link,
+      isLine(link)
+        ? { ...link, locked: body.locked, color: body.locked ? 'BLUE' : link.color }
+        : link,
     ),
   };
 }
@@ -202,7 +235,9 @@ function linksBetweenUnmovedItems(before: Backpack, next: Backpack): Backpack['r
   const was = new Map(before.items.map((item) => [item.itemInstanceId, placementKey(item)]));
   const now = new Map(next.items.map((item) => [item.itemInstanceId, placementKey(item)]));
   const unmoved = (id: InstanceId) => now.has(id) && now.get(id) === was.get(id);
-  return next.recipeLinks.filter((link) => unmoved(link.primaryInstanceId) && unmoved(link.secondaryInstanceId));
+  return next.recipeLinks.filter(
+    (link) => unmoved(link.primaryInstanceId) && unmoved(link.secondaryInstanceId),
+  );
 }
 
 function withBackpack(run: RunState, next: Backpack): RunState {
@@ -239,7 +274,9 @@ export function applyOptimistic(
         : predicted({ ...run, gold: run.gold - run.shop.rollCost });
     case 'RESERVE': {
       const { slotIndex, reserved } = command.body;
-      const slots = run.shop.slots.map((slot) => (slot.slotIndex === slotIndex ? { ...slot, reserved } : slot));
+      const slots = run.shop.slots.map((slot) =>
+        slot.slotIndex === slotIndex ? { ...slot, reserved } : slot,
+      );
       return predicted({ ...run, shop: { ...run.shop, slots } });
     }
     case 'PLACE_ITEM':

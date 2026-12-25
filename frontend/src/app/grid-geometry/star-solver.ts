@@ -61,7 +61,11 @@ function linksFrom(layout: GridLayout, source: LayoutItem): StarLink[] {
   }
   return [...matched.entries()]
     .sort(([a], [b]) => byAnchor(a, b))
-    .map(([target, tags]) => ({ source: source.id, target: target.id, matchedTags: [...tags].sort(byTagOrder) }));
+    .map(([target, tags]) => ({
+      source: source.id,
+      target: target.id,
+      matchedTags: [...tags].sort(byTagOrder),
+    }));
 }
 
 export function solveStars(layout: GridLayout): StarSolution {

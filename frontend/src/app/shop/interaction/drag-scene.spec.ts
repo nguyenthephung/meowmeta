@@ -1,7 +1,14 @@
 import { instanceId, realCatalog } from '../../../testing/catalog-fixture';
 import { CHAOS_ITEMS, chaosRun } from '../../../testing/run-fixture';
 import { backpackView } from '../backpack-grid/backpack-view';
-import { BAG_MODE, IDLE, transition, type Board, type DragEvent, type DragState } from './drag-machine';
+import {
+  BAG_MODE,
+  IDLE,
+  transition,
+  type Board,
+  type DragEvent,
+  type DragState,
+} from './drag-machine';
 import { dragScene } from './drag-scene';
 
 const linked = chaosRun({
@@ -37,8 +44,14 @@ describe('dragScene', () => {
   });
 
   it('lifts a held grid item off the grid with its recipe lines and floats its rotated shape', () => {
-    const scene = dragScene(board, after([{ type: 'GRAB', source: { from: 'GRID', cell: { x: 5, y: 2 } } }]));
-    expect(scene.backpack.items.map((item) => item.itemCode)).toEqual(['POP_CAT', 'HONEYCOMB_SANDAL']);
+    const scene = dragScene(
+      board,
+      after([{ type: 'GRAB', source: { from: 'GRID', cell: { x: 5, y: 2 } } }]),
+    );
+    expect(scene.backpack.items.map((item) => item.itemCode)).toEqual([
+      'POP_CAT',
+      'HONEYCOMB_SANDAL',
+    ]);
     expect(scene.backpack.recipeLinks).toEqual([]);
     expect(scene.floating?.piece.code).toBe('BIRD_EYE_CHILI');
     expect(scene.sell).toEqual({ kind: 'REFUND', gold: 2 });
@@ -83,10 +96,16 @@ describe('dragScene', () => {
   });
 
   it('previews the catalog refund of the held piece, so Heo Đất refunds its full 4g', () => {
-    const piggy = { run: chaosRun({ storage: [{ id: 'piggy001', code: 'PIGGY_BANK' }] }), catalog: realCatalog };
+    const piggy = {
+      run: chaosRun({ storage: [{ id: 'piggy001', code: 'PIGGY_BANK' }] }),
+      catalog: realCatalog,
+    };
     const scene = dragScene(
       piggy,
-      after([{ type: 'GRAB', source: { from: 'STORAGE', instanceId: instanceId('piggy001') } }], piggy),
+      after(
+        [{ type: 'GRAB', source: { from: 'STORAGE', instanceId: instanceId('piggy001') } }],
+        piggy,
+      ),
     );
     expect(scene.sell).toEqual({ kind: 'REFUND', gold: 4 });
   });
@@ -113,7 +132,13 @@ describe('dragScene', () => {
     const plain = { run: chaosRun(), catalog: realCatalog };
     const scene = dragScene(
       plain,
-      after([{ type: 'TOGGLE_BAG_MODE' }, { type: 'GRAB', source: { from: 'GRID', cell: { x: 2, y: 4 } } }], plain),
+      after(
+        [
+          { type: 'TOGGLE_BAG_MODE' },
+          { type: 'GRAB', source: { from: 'GRID', cell: { x: 2, y: 4 } } },
+        ],
+        plain,
+      ),
     );
     expect(scene.bagMode).toBe(true);
     expect(scene.sell).toEqual({ kind: 'NOT_SELLABLE' });

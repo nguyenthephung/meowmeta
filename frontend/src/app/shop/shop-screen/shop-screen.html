@@ -1,4 +1,7 @@
-<main class="mx-auto flex min-h-screen w-[1280px] flex-col gap-3 bg-wood p-4" [class.cursor-grabbing]="holding()">
+<main
+  class="mx-auto flex min-h-screen w-[1280px] flex-col gap-3 bg-wood p-4"
+  [class.cursor-grabbing]="holding()"
+>
   @if (screen(); as screen) {
     <mm-hud [run]="screen.run" [heroClass]="screen.heroClass" />
     <mm-build-stats-bar [stats]="screen.run.buildStats" />
@@ -6,7 +9,11 @@
       <button
         type="button"
         class="h-full rounded-sm border-2 px-3 font-display text-sm font-bold"
-        [class]="screen.scene.bagMode ? 'border-ember bg-ember text-wood' : 'border-cell-open text-parchment'"
+        [class]="
+          screen.scene.bagMode
+            ? 'border-ember bg-ember text-wood'
+            : 'border-cell-open text-parchment'
+        "
         [attr.aria-pressed]="screen.scene.bagMode"
         data-testid="bag-mode-toggle"
         (click)="toggleBagMode()"
@@ -75,7 +82,10 @@
       </div>
     }
   } @else if (failure(); as failure) {
-    <section class="m-auto flex flex-col items-center gap-3 font-display text-parchment" role="alert">
+    <section
+      class="m-auto flex flex-col items-center gap-3 font-display text-parchment"
+      role="alert"
+    >
       <p class="text-lg">{{ failure }}</p>
       <a class="text-ember underline" routerLink="/">Chọn Class để bắt đầu Run mới</a>
     </section>

@@ -1,5 +1,16 @@
-import { catalogDocument, catalogItem, instanceId, realCatalog } from '../../../testing/catalog-fixture';
-import { CHAOS_BAGS, CHAOS_OFFERS, chaosRun, storageOf, type RunDocumentPatch } from '../../../testing/run-fixture';
+import {
+  catalogDocument,
+  catalogItem,
+  instanceId,
+  realCatalog,
+} from '../../../testing/catalog-fixture';
+import {
+  CHAOS_BAGS,
+  CHAOS_OFFERS,
+  chaosRun,
+  storageOf,
+  type RunDocumentPatch,
+} from '../../../testing/run-fixture';
 import { parseCatalog, type GameCatalog } from '../../catalog/catalog-parser';
 import type { GridPoint } from '../../grid-geometry/polyomino';
 import {
@@ -96,7 +107,9 @@ describe('drag machine (STATECHART 2)', () => {
 
     it('pointerdown on an empty cell or an empty shop slot stays Idle', () => {
       expect(play(chaos, [grabCell(3, 3)]).state).toBe(IDLE);
-      expect(play(boardOf({ offers: [undefined, ...CHAOS_OFFERS.slice(1)] }), [grabSlot(0)]).state).toBe(IDLE);
+      expect(
+        play(boardOf({ offers: [undefined, ...CHAOS_OFFERS.slice(1)] }), [grabSlot(0)]).state,
+      ).toBe(IDLE);
     });
 
     it('a bag does not lift outside Bag Mode', () => {
@@ -140,7 +153,9 @@ describe('drag machine (STATECHART 2)', () => {
     it('a bag that is not movable does not lift', () => {
       const pinned = parseCatalog({
         ...catalogDocument,
-        bags: catalogDocument.bags.map((bag) => (bag.code === 'STARTER_BACKPACK' ? { ...bag, movable: false } : bag)),
+        bags: catalogDocument.bags.map((bag) =>
+          bag.code === 'STARTER_BACKPACK' ? { ...bag, movable: false } : bag,
+        ),
       });
       const result = play(boardOf({}, pinned), [TOGGLE, grabCell(2, 2)]);
       expect(result.state).toBe(BAG_MODE);
@@ -226,7 +241,9 @@ describe('drag machine (STATECHART 2)', () => {
     it('grips only a cell of the piece as it is rotated', () => {
       const popCat = catalogItem('POP_CAT');
       expect(gripOn(popCat, 90, { dx: 1, dy: 0 })).toEqual({ dx: 1, dy: 0 });
-      expect(() => gripOn(popCat, 0, { dx: 1, dy: 0 })).toThrow('POP_CAT at 0° has no cell 1,0 to grip');
+      expect(() => gripOn(popCat, 0, { dx: 1, dy: 0 })).toThrow(
+        'POP_CAT at 0° has no cell 1,0 to grip',
+      );
     });
 
     it('4 rotations restore the rotation and grip', () => {
@@ -300,7 +317,9 @@ describe('drag machine (STATECHART 2)', () => {
 
     it('AutoSwap from the Storage Box is allowed with 12 stored entries', () => {
       const full = boardOf({ storage: [...storageOf(11), { id: 'item0003', code: 'DRIED_FISH' }] });
-      expect(play(full, [grabStored('item0003'), moveTo({ x: 6, y: 2 }), RELEASE]).effect?.kind).toBe('AUTO_SWAP');
+      expect(
+        play(full, [grabStored('item0003'), moveTo({ x: 6, y: 2 }), RELEASE]).effect?.kind,
+      ).toBe('AUTO_SWAP');
     });
 
     it('AutoSwap that would leave 13 stored entries snaps back instead', () => {
@@ -319,7 +338,9 @@ describe('drag machine (STATECHART 2)', () => {
     });
 
     it('SnapBack: a shop item the run cannot afford', () => {
-      expect(play(boardOf({ gold: 2 }), [grabSlot(0), moveTo({ x: 3, y: 3 }), RELEASE]).effect).toEqual({
+      expect(
+        play(boardOf({ gold: 2 }), [grabSlot(0), moveTo({ x: 3, y: 3 }), RELEASE]).effect,
+      ).toEqual({
         kind: 'SNAP_BACK',
         reason: 'NOT_ENOUGH_GOLD',
       });
@@ -371,7 +392,10 @@ describe('drag machine (STATECHART 2)', () => {
     });
 
     it('a full Storage Box snaps back', () => {
-      expect(play(boardOf({ storage: storageOf(12) }), [grabCell(7, 2), moveOver('STORAGE'), RELEASE]).effect).toEqual({
+      expect(
+        play(boardOf({ storage: storageOf(12) }), [grabCell(7, 2), moveOver('STORAGE'), RELEASE])
+          .effect,
+      ).toEqual({
         kind: 'SNAP_BACK',
         reason: 'STORAGE_FULL',
       });
@@ -401,10 +425,12 @@ describe('drag machine (STATECHART 2)', () => {
     });
 
     it('pointerup off the grid snaps back → BagMode', () => {
-      expect(play(chaos, [TOGGLE, grabCell(2, 2), moveTo({ x: 0, y: 5 }), RELEASE]).effect).toEqual({
-        kind: 'SNAP_BACK',
-        reason: 'PLACEMENT_OUT_OF_BOUNDS',
-      });
+      expect(play(chaos, [TOGGLE, grabCell(2, 2), moveTo({ x: 0, y: 5 }), RELEASE]).effect).toEqual(
+        {
+          kind: 'SNAP_BACK',
+          reason: 'PLACEMENT_OUT_OF_BOUNDS',
+        },
+      );
     });
 
     it('a bag with sellable false never reaches Sold', () => {
@@ -450,7 +476,9 @@ describe('drag machine (STATECHART 2)', () => {
 
     it('a stored bag is placed from the Storage Box', () => {
       const board = boardOf({ storage: [{ id: 'bag00003', code: 'BELT_POUCH' }] });
-      expect(play(board, [TOGGLE, grabStored('bag00003'), moveTo({ x: 0, y: 0 }), RELEASE]).effect).toEqual({
+      expect(
+        play(board, [TOGGLE, grabStored('bag00003'), moveTo({ x: 0, y: 0 }), RELEASE]).effect,
+      ).toEqual({
         kind: 'PLACED',
         command: {
           kind: 'PLACE_BAG',

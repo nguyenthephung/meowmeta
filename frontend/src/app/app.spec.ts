@@ -22,9 +22,9 @@ describe('App routes', () => {
 
   it('offers exactly the 4 classes of the contract', async () => {
     const harness = await RouterTestingHarness.create('/');
-    const codes = [...(harness.routeNativeElement?.querySelectorAll('button[data-class-code]') ?? [])].map(
-      (button) => button.getAttribute('data-class-code'),
-    );
+    const codes = [
+      ...(harness.routeNativeElement?.querySelectorAll('button[data-class-code]') ?? []),
+    ].map((button) => button.getAttribute('data-class-code'));
     expect(codes).toEqual(['CHAOS', 'RICH', 'EMO', 'TECH']);
   });
 });

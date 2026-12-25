@@ -38,7 +38,11 @@ export class ShopDock {
       offer:
         offer === undefined
           ? undefined
-          : { ...describePiece(this.catalog(), offer.itemCode), price: offer.price, onSale: offer.onSale },
+          : {
+              ...describePiece(this.catalog(), offer.itemCode),
+              price: offer.price,
+              onSale: offer.onSale,
+            },
     })),
   );
   protected readonly canRoll = computed(() => this.gold() >= this.shop().rollCost);

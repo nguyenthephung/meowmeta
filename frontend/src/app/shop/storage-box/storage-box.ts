@@ -23,7 +23,10 @@ export class StorageBox {
 
   protected readonly capacity = STORAGE_CAPACITY;
   protected readonly entries = computed(() =>
-    this.storage().map((stored) => ({ id: stored.instanceId, ...describePiece(this.catalog(), stored.itemCode) })),
+    this.storage().map((stored) => ({
+      id: stored.instanceId,
+      ...describePiece(this.catalog(), stored.itemCode),
+    })),
   );
   protected readonly emptySlots = computed(() =>
     Array.from({ length: STORAGE_CAPACITY - this.storage().length }, (_, index) => index),

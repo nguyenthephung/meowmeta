@@ -122,7 +122,9 @@
       @for (cell of ghost.cells; track $index) {
         <div
           class="absolute border-2"
-          [class]="ghost.valid ? 'border-ghost-valid bg-ghost-valid/45' : 'border-danger bg-danger/45'"
+          [class]="
+            ghost.valid ? 'border-ghost-valid bg-ghost-valid/45' : 'border-danger bg-danger/45'
+          "
           [style.left.px]="cell.x * cellPx"
           [style.top.px]="cell.y * cellPx"
           [style.width.px]="cellPx"
@@ -143,7 +145,9 @@
     >
       <strong class="font-display text-sm">{{ item.name }}</strong>
       @if (item.stars.total > 0) {
-        <span data-testid="tooltip-stars">{{ item.stars.active }}/{{ item.stars.total }} ★ active</span>
+        <span data-testid="tooltip-stars"
+          >{{ item.stars.active }}/{{ item.stars.total }} ★ active</span
+        >
       }
     </div>
   }

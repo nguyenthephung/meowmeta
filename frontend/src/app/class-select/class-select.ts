@@ -28,7 +28,11 @@ export class ClassSelect {
       await this.router.navigate(['/runs', run.runId]);
     } catch (error) {
       const message =
-        error instanceof HttpErrorResponse ? `HTTP ${error.status}` : error instanceof Error ? error.message : String(error);
+        error instanceof HttpErrorResponse
+          ? `HTTP ${error.status}`
+          : error instanceof Error
+            ? error.message
+            : String(error);
       this.state.set({ kind: 'FAILED', message: `Không tạo được Run (${message}).` });
     }
   }

@@ -33,11 +33,15 @@ export class BackpackGrid {
 
   private readonly hoveredCell = signal<GridPoint | undefined>(undefined);
 
-  protected readonly view = computed(() => backpackView(this.backpack(), this.catalog(), this.preview()));
+  protected readonly view = computed(() =>
+    backpackView(this.backpack(), this.catalog(), this.preview()),
+  );
   protected readonly tooltip = computed(() => {
     const cell = this.hoveredCell();
     if (cell === undefined || this.holding() || this.bagMode()) return undefined;
-    return this.view().items.find((item) => item.cells.some(({ x, y }) => x === cell.x && y === cell.y));
+    return this.view().items.find((item) =>
+      item.cells.some(({ x, y }) => x === cell.x && y === cell.y),
+    );
   });
   protected readonly cellPx = CELL_PX;
   protected readonly gap = 2;

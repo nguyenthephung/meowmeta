@@ -33,7 +33,9 @@ function boughtInstanceId(before: RunState, after: RunState): InstanceId {
   const added = [...ownedInstanceIds(after)].filter((id) => !owned.has(id));
   const [bought, ...extra] = added;
   if (bought === undefined || extra.length > 0) {
-    throw new Error(`a buy reply must add exactly 1 instance id, it added ${added.length} [${added.join(', ')}]`);
+    throw new Error(
+      `a buy reply must add exactly 1 instance id, it added ${added.length} [${added.join(', ')}]`,
+    );
   }
   return bought;
 }
@@ -48,22 +50,37 @@ function renameInstance(command: RunCommand, from: InstanceId, to: InstanceId): 
     case 'SELL':
       return { kind: 'SELL', body: { instanceId: rename(command.body.instanceId) } };
     case 'PLACE_ITEM':
-      return { kind: 'PLACE_ITEM', body: { ...command.body, itemInstanceId: rename(command.body.itemInstanceId) } };
+      return {
+        kind: 'PLACE_ITEM',
+        body: { ...command.body, itemInstanceId: rename(command.body.itemInstanceId) },
+      };
     case 'STORE_ITEM':
       return { kind: 'STORE_ITEM', body: { itemInstanceId: rename(command.body.itemInstanceId) } };
     case 'PLACE_BAG':
-      return { kind: 'PLACE_BAG', body: { ...command.body, bagInstanceId: rename(command.body.bagInstanceId) } };
+      return {
+        kind: 'PLACE_BAG',
+        body: { ...command.body, bagInstanceId: rename(command.body.bagInstanceId) },
+      };
     case 'SET_LOCK': {
       const { primaryInstanceId, secondaryInstanceId, locked } = command.body;
       return {
         kind: 'SET_LOCK',
-        body: { primaryInstanceId: rename(primaryInstanceId), secondaryInstanceId: rename(secondaryInstanceId), locked },
+        body: {
+          primaryInstanceId: rename(primaryInstanceId),
+          secondaryInstanceId: rename(secondaryInstanceId),
+          locked,
+        },
       };
     }
   }
 }
 
-function afterAnswer(queue: readonly Pending[], answered: Pending, before: RunState, answer: RunState): Pending[] {
+function afterAnswer(
+  queue: readonly Pending[],
+  answered: Pending,
+  before: RunState,
+  answer: RunState,
+): Pending[] {
   const rest = queue.filter((queued) => queued.provisionalId !== answered.provisionalId);
   if (answered.command.kind !== 'BUY') return rest;
   const serverId = boughtInstanceId(before, answer);
@@ -74,7 +91,8 @@ function afterAnswer(queue: readonly Pending[], answered: Pending, before: RunSt
 }
 
 function failureOf(error: unknown): MutationFailure {
-  if (error instanceof RunRejected) return { kind: 'REJECTED', status: error.status, code: error.code };
+  if (error instanceof RunRejected)
+    return { kind: 'REJECTED', status: error.status, code: error.code };
   const described = error instanceof Error || error instanceof HttpErrorResponse;
   return { kind: 'FAILED', message: described ? error.message : String(error) };
 }
@@ -92,7 +110,9 @@ export class RunStore {
   private sending: Promise<void> = Promise.resolve();
 
   readonly failure = signal<MutationFailure | undefined>(undefined);
-  readonly catalog = computed(() => (this.catalogResource.hasValue() ? this.catalogResource.value() : undefined));
+  readonly catalog = computed(() =>
+    this.catalogResource.hasValue() ? this.catalogResource.value() : undefined,
+  );
   readonly loadError = computed(() => this.loaded.error() ?? this.catalogResource.error());
   readonly state = computed((): RunState | undefined => {
     const confirmed = this.confirmed();
@@ -123,7 +143,8 @@ export class RunStore {
     if (pending === undefined) return;
     try {
       const before = this.confirmed();
-      if (before === undefined) throw new Error('a mutation was sent before GET /api/runs/{runId} loaded');
+      if (before === undefined)
+        throw new Error('a mutation was sent before GET /api/runs/{runId} loaded');
       const answer = await this.api.mutate(before.runId, pending.command);
       this.queue.set(afterAnswer(this.queue(), pending, before, answer));
       this.confirmed.set(answer);

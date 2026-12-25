@@ -5,7 +5,9 @@ export type { GridPoint, Rotation, Tag };
 
 export type Offset = Readonly<Schemas['Cell']>;
 export type Shape = readonly [Offset, ...Offset[]];
-export type StarSlot = Readonly<Omit<Schemas['StarSlot'], 'accepts'>> & { readonly accepts: readonly Tag[] };
+export type StarSlot = Readonly<Omit<Schemas['StarSlot'], 'accepts'>> & {
+  readonly accepts: readonly Tag[];
+};
 
 export interface Placement {
   readonly cells: Shape;

@@ -21,7 +21,9 @@ export class BuildStatsBar {
 
   protected readonly dps = computed(() => formatMilli(this.stats().dpsMilli));
   protected readonly staminaUse = computed(() => formatMilli(this.stats().staminaUseMilliPerSec));
-  protected readonly staminaRegen = computed(() => formatMilli(this.stats().staminaRegenMilliPerSec));
+  protected readonly staminaRegen = computed(() =>
+    formatMilli(this.stats().staminaRegenMilliPerSec),
+  );
   protected readonly overBudget = computed(
     () => this.stats().staminaUseMilliPerSec > this.stats().staminaRegenMilliPerSec,
   );

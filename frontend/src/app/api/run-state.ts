@@ -143,7 +143,10 @@ export function parseRunState(value: unknown): RunState {
     ...(subclassOffer === undefined ? {} : { subclassOffer }),
     backpack: backpack(json.field('backpack')),
     shop: {
-      slots: json.field('shop').field('slots').array(shopSlot, { min: SHOP_SLOTS, max: SHOP_SLOTS }),
+      slots: json
+        .field('shop')
+        .field('slots')
+        .array(shopSlot, { min: SHOP_SLOTS, max: SHOP_SLOTS }),
       rollCost: json.field('shop').field('rollCost').int(GOLD),
     },
     buildStats: buildStats(json.field('buildStats')),

@@ -24,7 +24,14 @@ import {
   type Rotation,
   type Shape,
 } from '../../grid-geometry/polyomino';
-import { boardBags, boardItems, boardLayout, pieceDef, withoutInstance, type Board } from '../board';
+import {
+  boardBags,
+  boardItems,
+  boardLayout,
+  pieceDef,
+  withoutInstance,
+  type Board,
+} from '../board';
 
 export type { Board };
 
@@ -100,7 +107,8 @@ export type SnapBackReason =
   | 'NO_DROP_ZONE'
   | 'BAG_STAYS_ON_GRID';
 
-export type LiftRefusal = 'BAG_NOT_EMPTY' | 'NOT_MOVABLE' | 'BAG_MODE_REQUIRED' | 'ITEM_MODE_REQUIRED';
+export type LiftRefusal =
+  'BAG_NOT_EMPTY' | 'NOT_MOVABLE' | 'BAG_MODE_REQUIRED' | 'ITEM_MODE_REQUIRED';
 
 export type DragEffect =
   | { readonly kind: 'PLACED'; readonly command?: RunCommand }
@@ -137,7 +145,10 @@ function centreCell(shape: Shape): Offset {
   return shape.find((cell) => cell.dx === dx && cell.dy === dy) ?? shape[0];
 }
 
-function gripAt(placement: { cells: Shape; rotation: Rotation; anchor: GridPoint }, cell: GridPoint): Offset {
+function gripAt(
+  placement: { cells: Shape; rotation: Rotation; anchor: GridPoint },
+  cell: GridPoint,
+): Offset {
   const anchor = anchorOf(rotateShape(placement.cells, placement.rotation));
   return {
     dx: cell.x - (placement.anchor.x - anchor.dx),
@@ -145,7 +156,10 @@ function gripAt(placement: { cells: Shape; rotation: Rotation; anchor: GridPoint
   };
 }
 
-function covers(placement: { cells: Shape; rotation: Rotation; anchor: GridPoint }, cell: GridPoint): boolean {
+function covers(
+  placement: { cells: Shape; rotation: Rotation; anchor: GridPoint },
+  cell: GridPoint,
+): boolean {
   return placeShape(placement).some((own) => cellKey(own) === cellKey(cell));
 }
 
@@ -159,7 +173,9 @@ function heldPlacement(held: Held, anchor: GridPoint) {
 }
 
 function backpackWithoutHeld(board: Board, held: Held): Backpack {
-  return held.origin.from === 'SHOP' ? board.run.backpack : withoutInstance(board.run.backpack, held.origin.instanceId);
+  return held.origin.from === 'SHOP'
+    ? board.run.backpack
+    : withoutInstance(board.run.backpack, held.origin.instanceId);
 }
 
 function itemHover(held: Held<ItemDef>, target: PointerTarget, board: Board): Hover<DropVerdict> {
@@ -193,7 +209,11 @@ function targetOf<Verdict>(hover: Hover<Verdict>): PointerTarget {
 function rotated<Piece extends CatalogPiece>(held: Held<Piece>): Held<Piece> {
   const shape = rotateShape(held.piece.cells, held.rotation);
   const rotation = clockwise(held.rotation);
-  return { ...held, rotation, grip: gripOn(held.piece, rotation, carryAttached(shape, held.grip, 90)) };
+  return {
+    ...held,
+    rotation,
+    grip: gripOn(held.piece, rotation, carryAttached(shape, held.grip, 90)),
+  };
 }
 
 function liftFrom(source: GrabSource, board: Board, resting: Resting): Held | undefined {
@@ -264,7 +284,8 @@ function grab(source: GrabSource, board: Board, resting: Resting): Transition {
   const held = liftFrom(source, board, resting);
   if (held === undefined) return { state: resting };
   const refusal = liftRefusal(held, board, resting);
-  if (refusal !== undefined) return { state: resting, effect: { kind: 'REFUSED', reason: refusal } };
+  if (refusal !== undefined)
+    return { state: resting, effect: { kind: 'REFUSED', reason: refusal } };
   const { origin, piece, rotation, grip } = held;
   const target = initialTarget(source);
   if (piece.kind === 'ITEM') {
@@ -323,7 +344,12 @@ function sell(held: Held, state: Resting): Transition {
   };
 }
 
-function buyIntoStorage(held: Held, board: Board, state: Resting, slotIndex: ShopSlotIndex): Transition {
+function buyIntoStorage(
+  held: Held,
+  board: Board,
+  state: Resting,
+  slotIndex: ShopSlotIndex,
+): Transition {
   if (isUnaffordable(held, board)) return snapBack(state, 'NOT_ENOUGH_GOLD');
   if (storageAfter(board, held, 1) > STORAGE_CAPACITY) return snapBack(state, 'STORAGE_FULL');
   return {
@@ -367,10 +393,18 @@ function storeBag(held: Held<BagDef>, board: Board): Transition {
   }
 }
 
-function autoSwap(held: Held<ItemDef>, board: Board, anchor: GridPoint, displacedId: InstanceId): Transition {
+function autoSwap(
+  held: Held<ItemDef>,
+  board: Board,
+  anchor: GridPoint,
+  displacedId: InstanceId,
+): Transition {
   if (storageAfter(board, held, 1) > STORAGE_CAPACITY) return snapBack(IDLE, 'STORAGE_FULL');
-  const displaced = boardItems(board.run.backpack, board.catalog).find((item) => item.id === displacedId);
-  if (displaced === undefined) throw new Error(`auto-swap displaced ${displacedId}, which is not on the grid`);
+  const displaced = boardItems(board.run.backpack, board.catalog).find(
+    (item) => item.id === displacedId,
+  );
+  if (displaced === undefined)
+    throw new Error(`auto-swap displaced ${displacedId}, which is not on the grid`);
   const { def, rotation } = displaced;
   const nowHeld: Held<ItemDef> = {
     origin: { from: 'STORAGE', instanceId: displaced.id },
@@ -384,7 +418,10 @@ function autoSwap(held: Held<ItemDef>, board: Board, anchor: GridPoint, displace
   };
 }
 
-function releaseItem(state: Extract<DragState, { kind: 'HOLDING_ITEM' }>, board: Board): Transition {
+function releaseItem(
+  state: Extract<DragState, { kind: 'HOLDING_ITEM' }>,
+  board: Board,
+): Transition {
   const { held } = state;
   const hover = itemHover(held, targetOf(state.hover), board);
   switch (hover.zone) {
@@ -395,7 +432,9 @@ function releaseItem(state: Extract<DragState, { kind: 'HOLDING_ITEM' }>, board:
       if (verdict.kind === 'SWAP') return autoSwap(held, board, anchor, verdict.displaced);
       return {
         state: IDLE,
-        effect: isAtOrigin(held, anchor) ? { kind: 'PLACED' } : { kind: 'PLACED', command: placeCommand(held, anchor) },
+        effect: isAtOrigin(held, anchor)
+          ? { kind: 'PLACED' }
+          : { kind: 'PLACED', command: placeCommand(held, anchor) },
       };
     }
     case 'SELL':
@@ -417,7 +456,9 @@ function releaseBag(state: Extract<DragState, { kind: 'HOLDING_BAG' }>, board: B
       if (isUnaffordable(held, board)) return snapBack(BAG_MODE, 'NOT_ENOUGH_GOLD');
       return {
         state: BAG_MODE,
-        effect: isAtOrigin(held, anchor) ? { kind: 'PLACED' } : { kind: 'PLACED', command: placeCommand(held, anchor) },
+        effect: isAtOrigin(held, anchor)
+          ? { kind: 'PLACED' }
+          : { kind: 'PLACED', command: placeCommand(held, anchor) },
       };
     }
     case 'SELL':

@@ -30,7 +30,11 @@ module.exports = {
       },
       CallExpression(node) {
         if (node.callee.type === 'Identifier' && bannedLocals.has(node.callee.name)) {
-          context.report({ node, messageId: 'effect', data: { name: bannedLocals.get(node.callee.name) } });
+          context.report({
+            node,
+            messageId: 'effect',
+            data: { name: bannedLocals.get(node.callee.name) },
+          });
         }
       },
     };

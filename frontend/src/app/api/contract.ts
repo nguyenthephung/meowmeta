@@ -64,8 +64,18 @@ export const CLASS_CODES = allOf<ClassCode>()(['CHAOS', 'RICH', 'EMO', 'TECH']);
 export const RARITIES = allOf<Rarity>()(['COMMON', 'RARE', 'EPIC', 'LEGENDARY', 'GODLY', 'UNIQUE']);
 export const TAGS = allOf<Tag>()(['CAT', 'WEAPON', 'FOOD', 'ARMOR', 'GEM', 'ACCESSORY', 'BAG']);
 export const ROTATIONS = allOf<Rotation>()([0, 90, 180, 270]);
-export const RUN_STATUSES = allOf<Schemas['RunStatus']>()(['IN_PROGRESS', 'SURVIVAL', 'VICTORY', 'GAME_OVER']);
-export const RUN_PHASES = allOf<Schemas['RunPhase']>()(['SHOP', 'SUBCLASS_SELECT', 'VICTORY_CHOICE', 'ENDED']);
+export const RUN_STATUSES = allOf<Schemas['RunStatus']>()([
+  'IN_PROGRESS',
+  'SURVIVAL',
+  'VICTORY',
+  'GAME_OVER',
+]);
+export const RUN_PHASES = allOf<Schemas['RunPhase']>()([
+  'SHOP',
+  'SUBCLASS_SELECT',
+  'VICTORY_CHOICE',
+  'ENDED',
+]);
 export const LINK_COLORS = allOf<Schemas['RecipeLink']['color']>()(['GOLD', 'BLUE']);
 export const ERROR_CODES = allOf<ErrorCode>()([
   'VALIDATION_FAILED',

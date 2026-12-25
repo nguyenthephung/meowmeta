@@ -155,9 +155,10 @@ verify_generated_api() {
   echo "generated API types are up to date"
 }
 verify_frontend() {
-  step "Frontend: lint, lint-rule tests, unit tests, build"
+  step "Frontend: prettier, lint, lint-rule tests, unit tests, build"
   (
     cd frontend
+    npx prettier --check src eslint-rules eslint.config.js
     npm run lint
     npm run test:lint-rules
     npm test -- --watch=false

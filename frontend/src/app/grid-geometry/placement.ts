@@ -1,5 +1,12 @@
 import type { ErrorCode, InstanceId } from '../api/contract';
-import { isOnGrid, placeShape, type GridPoint, type Placement, type StarSlot, type Tag } from './polyomino';
+import {
+  isOnGrid,
+  placeShape,
+  type GridPoint,
+  type Placement,
+  type StarSlot,
+  type Tag,
+} from './polyomino';
 
 export type CellKey = `${number},${number}`;
 
@@ -29,7 +36,10 @@ export type DropVerdict =
   | { readonly kind: 'SWAP'; readonly displaced: InstanceId }
   | { readonly kind: 'SNAP_BACK'; readonly reason: SnapBackReason };
 
-export type BagSnapBackReason = Extract<ErrorCode, 'PLACEMENT_OUT_OF_BOUNDS' | 'PLACEMENT_OVERLAPS_BAG'>;
+export type BagSnapBackReason = Extract<
+  ErrorCode,
+  'PLACEMENT_OUT_OF_BOUNDS' | 'PLACEMENT_OVERLAPS_BAG'
+>;
 
 export type BagDropVerdict =
   { readonly kind: 'PLACE' } | { readonly kind: 'SNAP_BACK'; readonly reason: BagSnapBackReason };
@@ -46,7 +56,8 @@ export function buildGridLayout({
   for (const item of items) {
     for (const key of placeShape(item).map(cellKey)) {
       const occupant = occupants.get(key);
-      if (occupant !== undefined) throw new Error(`${item.id} overlaps ${occupant.id} at cell ${key}`);
+      if (occupant !== undefined)
+        throw new Error(`${item.id} overlaps ${occupant.id} at cell ${key}`);
       occupants.set(key, item);
     }
   }

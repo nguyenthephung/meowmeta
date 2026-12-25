@@ -13,12 +13,27 @@ function chaosRoundOne() {
     phase: 'SHOP',
     backpack: {
       bags: [
-        { bagInstanceId: 'bag00001', bagCode: 'STARTER_BACKPACK', anchor: { x: 2, y: 2 }, rotation: 0 },
-        { bagInstanceId: 'bag00002', bagCode: 'CHAOS_POTTY_BAG', anchor: { x: 6, y: 2 }, rotation: 0 },
+        {
+          bagInstanceId: 'bag00001',
+          bagCode: 'STARTER_BACKPACK',
+          anchor: { x: 2, y: 2 },
+          rotation: 0,
+        },
+        {
+          bagInstanceId: 'bag00002',
+          bagCode: 'CHAOS_POTTY_BAG',
+          anchor: { x: 6, y: 2 },
+          rotation: 0,
+        },
       ],
       items: [
         { itemInstanceId: 'item0001', itemCode: 'POP_CAT', anchor: { x: 6, y: 2 }, rotation: 0 },
-        { itemInstanceId: 'item0002', itemCode: 'HONEYCOMB_SANDAL', anchor: { x: 7, y: 2 }, rotation: 0 },
+        {
+          itemInstanceId: 'item0002',
+          itemCode: 'HONEYCOMB_SANDAL',
+          anchor: { x: 7, y: 2 },
+          rotation: 0,
+        },
       ],
       storage: [{ instanceId: 'item0003', itemCode: 'DRIED_FISH' }],
       recipeLinks: [
@@ -33,11 +48,27 @@ function chaosRoundOne() {
     },
     shop: {
       slots: [
-        { slotIndex: 0, reserved: false, offer: { itemCode: 'BIRD_EYE_CHILI', rarity: 'COMMON', price: 4, onSale: false } },
-        { slotIndex: 1, reserved: true, offer: { itemCode: 'RUBY_GEM', rarity: 'RARE', price: 2, onSale: true } },
+        {
+          slotIndex: 0,
+          reserved: false,
+          offer: { itemCode: 'BIRD_EYE_CHILI', rarity: 'COMMON', price: 4, onSale: false },
+        },
+        {
+          slotIndex: 1,
+          reserved: true,
+          offer: { itemCode: 'RUBY_GEM', rarity: 'RARE', price: 2, onSale: true },
+        },
         { slotIndex: 2, reserved: false },
-        { slotIndex: 3, reserved: false, offer: { itemCode: 'LEATHER_POUCH', rarity: 'COMMON', price: 4, onSale: false } },
-        { slotIndex: 4, reserved: false, offer: { itemCode: 'DRIED_FISH', rarity: 'COMMON', price: 3, onSale: false } },
+        {
+          slotIndex: 3,
+          reserved: false,
+          offer: { itemCode: 'LEATHER_POUCH', rarity: 'COMMON', price: 4, onSale: false },
+        },
+        {
+          slotIndex: 4,
+          reserved: false,
+          offer: { itemCode: 'DRIED_FISH', rarity: 'COMMON', price: 3, onSale: false },
+        },
       ],
       rollCost: 2,
     },

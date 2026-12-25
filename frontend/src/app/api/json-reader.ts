@@ -31,7 +31,10 @@ export class JsonReader {
 
   field(key: string): JsonReader {
     const record = this.record();
-    return new JsonReader(Object.hasOwn(record, key) ? record[key] : undefined, `${this.path}.${key}`);
+    return new JsonReader(
+      Object.hasOwn(record, key) ? record[key] : undefined,
+      `${this.path}.${key}`,
+    );
   }
 
   optional<T>(key: string, read: (field: JsonReader) => T): T | undefined {
@@ -52,15 +55,21 @@ export class JsonReader {
   int({ min, max }: IntRange): number {
     const value = this.value;
     const inRange =
-      typeof value === 'number' && Number.isInteger(value) && value >= min && (max === undefined || value <= max);
-    if (!inRange) this.fail(max === undefined ? `an integer >= ${min}` : `an integer in ${min}..${max}`);
+      typeof value === 'number' &&
+      Number.isInteger(value) &&
+      value >= min &&
+      (max === undefined || value <= max);
+    if (!inRange)
+      this.fail(max === undefined ? `an integer >= ${min}` : `an integer in ${min}..${max}`);
     return value;
   }
 
   array<T>(read: (item: JsonReader) => T, { min = 0, max }: LengthRange = {}): T[] {
     const value = this.value;
-    const sized = Array.isArray(value) && value.length >= min && (max === undefined || value.length <= max);
-    if (!sized) this.fail(max === undefined ? `an array of at least ${min}` : `an array of ${min}..${max}`);
+    const sized =
+      Array.isArray(value) && value.length >= min && (max === undefined || value.length <= max);
+    if (!sized)
+      this.fail(max === undefined ? `an array of at least ${min}` : `an array of ${min}..${max}`);
     return value.map((item, index) => read(new JsonReader(item, `${this.path}[${index}]`)));
   }
 

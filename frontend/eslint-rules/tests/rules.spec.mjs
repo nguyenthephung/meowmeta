@@ -22,9 +22,18 @@ ts.run('meow/no-arena-timers', meow.rules['no-arena-timers'], {
     { code: 'requestAnimationFrame(step);', options: [{ allowAnimationFrame: true }] },
   ],
   invalid: [
-    { code: 'setTimeout(() => hit(), 60);', errors: [{ messageId: 'timer', data: { name: 'setTimeout' } }] },
-    { code: 'window.setInterval(tick, 100);', errors: [{ messageId: 'timer', data: { name: 'setInterval' } }] },
-    { code: 'globalThis.requestAnimationFrame(step);', errors: [{ messageId: 'timer', data: { name: 'requestAnimationFrame' } }] },
+    {
+      code: 'setTimeout(() => hit(), 60);',
+      errors: [{ messageId: 'timer', data: { name: 'setTimeout' } }],
+    },
+    {
+      code: 'window.setInterval(tick, 100);',
+      errors: [{ messageId: 'timer', data: { name: 'setInterval' } }],
+    },
+    {
+      code: 'globalThis.requestAnimationFrame(step);',
+      errors: [{ messageId: 'timer', data: { name: 'requestAnimationFrame' } }],
+    },
     {
       code: 'setTimeout(flash, 60);',
       options: [{ allowAnimationFrame: true }],
@@ -60,17 +69,35 @@ ts.run('meow/no-justification-comments', meow.rules['no-justification-comments']
     'const temporaryBuffer = []; const hackathon = "x";',
   ],
   invalid: [
-    { code: '// HACK: skip hitstop\nconst a = 1;', errors: [{ messageId: 'justification', data: { word: 'HACK' } }] },
-    { code: '/* workaround for drift */ const a = 1;', errors: [{ messageId: 'justification', data: { word: 'workaround' } }] },
-    { code: '// fine for now\nconst a = 1;', errors: [{ messageId: 'justification', data: { word: 'for now' } }] },
-    { code: '/**\n * Temporary clamp.\n */\nconst a = 1;', errors: [{ messageId: 'justification', data: { word: 'Temporary' } }] },
+    {
+      code: '// HACK: skip hitstop\nconst a = 1;',
+      errors: [{ messageId: 'justification', data: { word: 'HACK' } }],
+    },
+    {
+      code: '/* workaround for drift */ const a = 1;',
+      errors: [{ messageId: 'justification', data: { word: 'workaround' } }],
+    },
+    {
+      code: '// fine for now\nconst a = 1;',
+      errors: [{ messageId: 'justification', data: { word: 'for now' } }],
+    },
+    {
+      code: '/**\n * Temporary clamp.\n */\nconst a = 1;',
+      errors: [{ messageId: 'justification', data: { word: 'Temporary' } }],
+    },
   ],
 });
 
 ts.run('meow/no-native-drag (TypeScript)', meow.rules['no-native-drag'], {
-  valid: ["el.addEventListener('pointerdown', onDown);", "class A { @HostListener('pointermove') move() {} }"],
+  valid: [
+    "el.addEventListener('pointerdown', onDown);",
+    "class A { @HostListener('pointermove') move() {} }",
+  ],
   invalid: [
-    { code: "el.addEventListener('dragstart', onDrag);", errors: [{ messageId: 'nativeDrag', data: { name: 'dragstart' } }] },
+    {
+      code: "el.addEventListener('dragstart', onDrag);",
+      errors: [{ messageId: 'nativeDrag', data: { name: 'dragstart' } }],
+    },
     {
       code: "class A { @HostListener('drop', ['$event']) onDrop() {} }",
       errors: [{ messageId: 'nativeDrag', data: { name: "@HostListener('drop')" } }],
@@ -85,8 +112,14 @@ ts.run('meow/no-native-drag (TypeScript)', meow.rules['no-native-drag'], {
 html.run('meow/no-native-drag (template)', meow.rules['no-native-drag'], {
   valid: ['<div (pointerdown)="grab($event)" (pointerup)="release()"></div>'],
   invalid: [
-    { code: '<div draggable="true"></div>', errors: [{ messageId: 'nativeDrag', data: { name: 'draggable' } }] },
-    { code: '<div [draggable]="canDrag"></div>', errors: [{ messageId: 'nativeDrag', data: { name: '[draggable]' } }] },
+    {
+      code: '<div draggable="true"></div>',
+      errors: [{ messageId: 'nativeDrag', data: { name: 'draggable' } }],
+    },
+    {
+      code: '<div [draggable]="canDrag"></div>',
+      errors: [{ messageId: 'nativeDrag', data: { name: '[draggable]' } }],
+    },
     {
       code: '<div (dragstart)="a()" (drop)="b()"></div>',
       errors: [

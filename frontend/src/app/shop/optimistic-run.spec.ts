@@ -1,5 +1,10 @@
 import { instanceId, realCatalog } from '../../testing/catalog-fixture';
-import { CHAOS_BAGS, CHAOS_OFFERS, chaosRun, type RunDocumentPatch } from '../../testing/run-fixture';
+import {
+  CHAOS_BAGS,
+  CHAOS_OFFERS,
+  chaosRun,
+  type RunDocumentPatch,
+} from '../../testing/run-fixture';
 import type { RunCommand } from '../api/run-command';
 import type { RunState } from '../api/run-state';
 import { applyOptimistic, type Prediction } from './optimistic-run';
@@ -13,7 +18,8 @@ function predict(command: RunCommand, patch: RunDocumentPatch = {}): Prediction 
 
 function apply(command: RunCommand, patch: RunDocumentPatch = {}): RunState {
   const prediction = predict(command, patch);
-  if (prediction.kind !== 'PREDICTED') throw new Error(`expected a prediction, got ${prediction.kind}`);
+  if (prediction.kind !== 'PREDICTED')
+    throw new Error(`expected a prediction, got ${prediction.kind}`);
   return prediction.run;
 }
 
@@ -62,7 +68,10 @@ describe('applyOptimistic', () => {
       kind: 'BUY',
       body: { slotIndex: 0, destination: { type: 'GRID', anchor: { x: 6, y: 3 }, rotation: 0 } },
     });
-    expect(run.backpack.items.map((item) => item.itemInstanceId)).toEqual(['item0002', PROVISIONAL]);
+    expect(run.backpack.items.map((item) => item.itemInstanceId)).toEqual([
+      'item0002',
+      PROVISIONAL,
+    ]);
     expect(run.backpack.storage).toEqual([{ instanceId: 'item0001', itemCode: 'POP_CAT' }]);
   });
 
@@ -78,7 +87,9 @@ describe('applyOptimistic', () => {
       rotation: 0,
     });
     const stored = apply({ kind: 'BUY', body: { slotIndex: 2, destination: { type: 'STORAGE' } } });
-    expect(stored.backpack.storage).toEqual([{ instanceId: PROVISIONAL, itemCode: 'LEATHER_POUCH' }]);
+    expect(stored.backpack.storage).toEqual([
+      { instanceId: PROVISIONAL, itemCode: 'LEATHER_POUCH' },
+    ]);
     expect(stored.gold).toBe(7);
   });
 
@@ -88,7 +99,9 @@ describe('applyOptimistic', () => {
       body: { slotIndex: 0, destination: { type: 'STORAGE' } },
     };
     expect(predict(command, { gold: 2 })).toEqual(LEFT_TO_SERVER);
-    expect(predict(command, { offers: [undefined, ...CHAOS_OFFERS.slice(1)] })).toEqual(LEFT_TO_SERVER);
+    expect(predict(command, { offers: [undefined, ...CHAOS_OFFERS.slice(1)] })).toEqual(
+      LEFT_TO_SERVER,
+    );
   });
 
   it('SELL refunds floor(price × 50%) and removes the piece from the grid, storage or bags', () => {
@@ -137,7 +150,9 @@ describe('applyOptimistic', () => {
       { id: 'item0001', anchor: { x: 6, y: 2 }, rotation: 0 },
       { id: 'item0003', anchor: { x: 7, y: 3 }, rotation: 0 },
     ]);
-    expect(run.backpack.storage).toEqual([{ instanceId: 'item0002', itemCode: 'HONEYCOMB_SANDAL' }]);
+    expect(run.backpack.storage).toEqual([
+      { instanceId: 'item0002', itemCode: 'HONEYCOMB_SANDAL' },
+    ]);
   });
 
   it('PLACE_ITEM that the client geometry rejects is left to the server', () => {
@@ -151,7 +166,9 @@ describe('applyOptimistic', () => {
   it('STORE_ITEM moves a grid item into the Storage Box', () => {
     const run = apply({ kind: 'STORE_ITEM', body: { itemInstanceId: instanceId('item0002') } });
     expect(itemsOf(run).map((item) => item.id)).toEqual(['item0001']);
-    expect(run.backpack.storage).toEqual([{ instanceId: 'item0002', itemCode: 'HONEYCOMB_SANDAL' }]);
+    expect(run.backpack.storage).toEqual([
+      { instanceId: 'item0002', itemCode: 'HONEYCOMB_SANDAL' },
+    ]);
   });
 
   it('PLACE_BAG moves a grid bag or opens a stored one', () => {
@@ -179,7 +196,9 @@ describe('applyOptimistic', () => {
   it('ROLL pays the roll cost; RESERVE flips the slot flag', () => {
     expect(apply({ kind: 'ROLL' }).gold).toBe(9);
     expect(predict({ kind: 'ROLL' }, { gold: 1 })).toEqual(LEFT_TO_SERVER);
-    expect(apply({ kind: 'RESERVE', body: { slotIndex: 3, reserved: true } }).shop.slots[3].reserved).toBe(true);
+    expect(
+      apply({ kind: 'RESERVE', body: { slotIndex: 3, reserved: true } }).shop.slots[3].reserved,
+    ).toBe(true);
   });
 
   it('SET_LOCK locks a line, which turns it blue', () => {

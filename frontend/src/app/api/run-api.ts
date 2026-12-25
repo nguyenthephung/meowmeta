@@ -47,7 +47,9 @@ export class RunApi {
     const url = `/api/runs/${encodeURIComponent(runId)}/${COMMAND_PATHS[command.kind]}`;
     const body = command.kind === 'ROLL' ? null : command.body;
     try {
-      const response = await firstValueFrom(this.http.post<unknown>(url, body, { headers: idempotencyHeaders() }));
+      const response = await firstValueFrom(
+        this.http.post<unknown>(url, body, { headers: idempotencyHeaders() }),
+      );
       return parseRunState(response);
     } catch (error) {
       throw rejectionOf(error);

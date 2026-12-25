@@ -78,7 +78,11 @@ describe('parseCatalog', () => {
 
   it('rejects a tag outside the contract enum with the JSON path', () => {
     expect(() => parseCatalog(withFirstItem({ tags: ['CAT', 'LASER'] }))).toThrowError(
-      new ContractViolation('$.items[0].tags[1]', 'one of CAT, WEAPON, FOOD, ARMOR, GEM, ACCESSORY, BAG', 'LASER'),
+      new ContractViolation(
+        '$.items[0].tags[1]',
+        'one of CAT, WEAPON, FOOD, ARMOR, GEM, ACCESSORY, BAG',
+        'LASER',
+      ),
     );
   });
 

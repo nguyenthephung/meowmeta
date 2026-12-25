@@ -1,5 +1,11 @@
 import { catalogBag, catalogItem, instanceId } from '../../testing/catalog-fixture';
-import { buildGridLayout, classifyBagDrop, classifyDrop, isBagEmpty, type LayoutItem } from './placement';
+import {
+  buildGridLayout,
+  classifyBagDrop,
+  classifyDrop,
+  isBagEmpty,
+  type LayoutItem,
+} from './placement';
 import type { GridPoint, Placement, Rotation } from './polyomino';
 
 function bag(code: string, anchor: GridPoint): Placement {
@@ -22,7 +28,10 @@ function held(code: string, anchor: GridPoint, rotation: Rotation = 0): Placemen
   return { cells: catalogItem(code).cells, rotation, anchor };
 }
 
-const starterBags = [bag('STARTER_BACKPACK', { x: 2, y: 2 }), bag('CHAOS_POTTY_BAG', { x: 6, y: 2 })];
+const starterBags = [
+  bag('STARTER_BACKPACK', { x: 2, y: 2 }),
+  bag('CHAOS_POTTY_BAG', { x: 6, y: 2 }),
+];
 const popCat = item('popcat01', 'POP_CAT', { x: 6, y: 2 });
 const sandal = item('sandal01', 'HONEYCOMB_SANDAL', { x: 7, y: 2 });
 const chaosStart = buildGridLayout({ bags: starterBags, items: [popCat, sandal] });
@@ -113,7 +122,9 @@ describe('classifyBagDrop (D3 Bag Mode)', () => {
   const [starter, classBag] = starterBags;
 
   it('places a bag fully on the grid that covers no other bag, reusing its own old cells', () => {
-    expect(classifyBagDrop([classBag], { ...starter, rotation: 90, anchor: { x: 2, y: 1 } })).toEqual({
+    expect(
+      classifyBagDrop([classBag], { ...starter, rotation: 90, anchor: { x: 2, y: 1 } }),
+    ).toEqual({
       kind: 'PLACE',
     });
     expect(classifyBagDrop([classBag], starter)).toEqual({ kind: 'PLACE' });

@@ -24,10 +24,19 @@ describe('pointerTarget', () => {
       const grid = zone(document, 'GRID');
       const floating = document.createElement('div');
       document.body.append(floating);
-      return [floating, grid.firstElementChild ?? grid, grid, document.body, document.documentElement];
+      return [
+        floating,
+        grid.firstElementChild ?? grid,
+        grid,
+        document.body,
+        document.documentElement,
+      ];
     });
 
-    expect(pointerTarget(hitTested, { x: 100, y: 60 })).toEqual({ zone: 'GRID', cell: { x: 2, y: 1 } });
+    expect(pointerTarget(hitTested, { x: 100, y: 60 })).toEqual({
+      zone: 'GRID',
+      cell: { x: 2, y: 1 },
+    });
   });
 
   it('is NONE when no drop zone is under the point', () => {

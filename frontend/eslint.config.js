@@ -30,8 +30,14 @@ module.exports = defineConfig([
     processor: angular.processInlineTemplates,
     plugins: { meow },
     rules: {
-      '@angular-eslint/directive-selector': ['error', { type: 'attribute', prefix: 'mm', style: 'camelCase' }],
-      '@angular-eslint/component-selector': ['error', { type: 'element', prefix: 'mm', style: 'kebab-case' }],
+      '@angular-eslint/directive-selector': [
+        'error',
+        { type: 'attribute', prefix: 'mm', style: 'camelCase' },
+      ],
+      '@angular-eslint/component-selector': [
+        'error',
+        { type: 'element', prefix: 'mm', style: 'kebab-case' },
+      ],
       '@angular-eslint/prefer-on-push-component-change-detection': 'error',
       'meow/no-justification-comments': 'error',
       'meow/no-native-drag': 'error',

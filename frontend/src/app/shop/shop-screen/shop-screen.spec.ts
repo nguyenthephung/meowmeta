@@ -20,11 +20,26 @@ const richRoundOne = {
   phase: 'SHOP',
   backpack: {
     bags: [
-      { bagInstanceId: 'bag00001', bagCode: 'STARTER_BACKPACK', anchor: { x: 2, y: 2 }, rotation: 0 },
-      { bagInstanceId: 'bag00002', bagCode: 'RICH_CASH_SUITCASE', anchor: { x: 6, y: 2 }, rotation: 0 },
+      {
+        bagInstanceId: 'bag00001',
+        bagCode: 'STARTER_BACKPACK',
+        anchor: { x: 2, y: 2 },
+        rotation: 0,
+      },
+      {
+        bagInstanceId: 'bag00002',
+        bagCode: 'RICH_CASH_SUITCASE',
+        anchor: { x: 6, y: 2 },
+        rotation: 0,
+      },
     ],
     items: [
-      { itemInstanceId: 'item0001', itemCode: 'MOTORBIKE_HELMET', anchor: { x: 6, y: 2 }, rotation: 0 },
+      {
+        itemInstanceId: 'item0001',
+        itemCode: 'MOTORBIKE_HELMET',
+        anchor: { x: 6, y: 2 },
+        rotation: 0,
+      },
       { itemInstanceId: 'item0002', itemCode: 'BELUGA', anchor: { x: 2, y: 2 }, rotation: 0 },
     ],
     storage: [],
@@ -32,11 +47,31 @@ const richRoundOne = {
   },
   shop: {
     slots: [
-      { slotIndex: 0, reserved: false, offer: { itemCode: 'PIGGY_BANK', rarity: 'COMMON', price: 4, onSale: false } },
-      { slotIndex: 1, reserved: false, offer: { itemCode: 'RUBY_GEM', rarity: 'RARE', price: 2, onSale: true } },
-      { slotIndex: 2, reserved: false, offer: { itemCode: 'LEATHER_POUCH', rarity: 'COMMON', price: 4, onSale: false } },
-      { slotIndex: 3, reserved: false, offer: { itemCode: 'DRIED_FISH', rarity: 'COMMON', price: 3, onSale: false } },
-      { slotIndex: 4, reserved: false, offer: { itemCode: 'BELUGA', rarity: 'COMMON', price: 5, onSale: false } },
+      {
+        slotIndex: 0,
+        reserved: false,
+        offer: { itemCode: 'PIGGY_BANK', rarity: 'COMMON', price: 4, onSale: false },
+      },
+      {
+        slotIndex: 1,
+        reserved: false,
+        offer: { itemCode: 'RUBY_GEM', rarity: 'RARE', price: 2, onSale: true },
+      },
+      {
+        slotIndex: 2,
+        reserved: false,
+        offer: { itemCode: 'LEATHER_POUCH', rarity: 'COMMON', price: 4, onSale: false },
+      },
+      {
+        slotIndex: 3,
+        reserved: false,
+        offer: { itemCode: 'DRIED_FISH', rarity: 'COMMON', price: 3, onSale: false },
+      },
+      {
+        slotIndex: 4,
+        reserved: false,
+        offer: { itemCode: 'BELUGA', rarity: 'COMMON', price: 5, onSale: false },
+      },
     ],
     rollCost: 2,
   },
@@ -59,13 +94,19 @@ async function openRun(run: object): Promise<HTMLElement> {
 }
 
 function text(root: HTMLElement, testId: string): string {
-  return root.querySelector(`[data-testid="${testId}"]`)?.textContent?.replace(/\s+/g, ' ').trim() ?? '';
+  return (
+    root.querySelector(`[data-testid="${testId}"]`)?.textContent?.replace(/\s+/g, ' ').trim() ?? ''
+  );
 }
 
 describe('ShopScreen', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
-      providers: [provideRouter(routes, withComponentInputBinding()), provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideRouter(routes, withComponentInputBinding()),
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
     });
   });
 
