@@ -52,7 +52,7 @@ Tiêu chí pass:
 - [x] F-04 có bước kiểm Live Build Stats Bar.
 - [x] `git diff` không chạm dòng nào của D1–D5, A1–A3, N1–N3.
 
-## [ ] T2: Tạo và đọc Run dưới Lock + Idempotency
+## [x] T2: Tạo và đọc Run dưới Lock + Idempotency
 
 - **Subagent:** `engine-dev`
 - **Bị chặn bởi:** T1, Q1
@@ -69,12 +69,12 @@ Tiêu chí pass:
   - `feat(game-server): create and read runs under per-run lock and idempotency`
 
 Tiêu chí pass (`:game-server:test` trong `./scripts/verify.sh`):
-- [ ] Tạo Run cho từng Class trong 4 Class: `201`, Tim `5`, Cúp `0`, Round `1`, Vàng `11`, 5 ô Shop, `STARTER_BACKPACK` ở `(2,2)`, Túi Class ở `(6,2)`, đồ khởi đầu đúng tọa độ ghi ở F-01.
-- [ ] Shop Round 1 chỉ có món `COMMON`/`RARE` thuộc `ALL` hoặc Class của Run (kiểm trên ít nhất 200 seed).
-- [ ] Gửi lại cùng `Idempotency-Key` và cùng body: trả cùng status và body, DB chỉ có 1 Run. Cùng key, body khác: `409 IDEMPOTENCY_KEY_REUSED`. Thiếu header: `400 VALIDATION_FAILED`.
-- [ ] Test giữ lock của Run rồi gọi mutation: `409 RUN_LOCKED`.
-- [ ] Mọi lỗi trả `application/problem+json` có `code`. Run không tồn tại: `404 NOT_FOUND`.
-- [ ] `./scripts/verify.sh` exit 0, ArchUnit của `battle-engine` vẫn xanh.
+- [x] Tạo Run cho từng Class trong 4 Class: `201`, Tim `5`, Cúp `0`, Round `1`, Vàng `11`, 5 ô Shop, `STARTER_BACKPACK` ở `(2,2)`, Túi Class ở `(6,2)`, đồ khởi đầu đúng tọa độ ghi ở F-01.
+- [x] Shop Round 1 chỉ có món `COMMON`/`RARE` thuộc `ALL` hoặc Class của Run (kiểm trên ít nhất 200 seed).
+- [x] Gửi lại cùng `Idempotency-Key` và cùng body: trả cùng status và body, DB chỉ có 1 Run. Cùng key, body khác: `409 IDEMPOTENCY_KEY_REUSED`. Thiếu header: `400 VALIDATION_FAILED`.
+- [x] Test giữ lock của Run rồi gọi mutation: `409 RUN_LOCKED`.
+- [x] Mọi lỗi trả `application/problem+json` có `code`. Run không tồn tại: `404 NOT_FOUND`.
+- [x] `./scripts/verify.sh` exit 0, ArchUnit của `battle-engine` vẫn xanh.
 
 ## [ ] T3: Shop & Grid mutations + khóa tia Recipe
 

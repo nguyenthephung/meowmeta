@@ -1,0 +1,52 @@
+package dev.meowmeta.server.run;
+import dev.meowmeta.engine.catalog.ClassCode;
+import dev.meowmeta.engine.layout.InstanceId;
+import dev.meowmeta.server.api.RunState;
+import dev.meowmeta.server.catalog.GameCatalog;
+import dev.meowmeta.server.shop.ShopOffer;
+import dev.meowmeta.server.shop.ShopRoller;
+import dev.meowmeta.server.shop.ShopSlot;
+import dev.meowmeta.server.web.ApiProblem;
+import dev.meowmeta.server.web.ErrorCode;
+import java.security.SecureRandom;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.stream.IntStream;
+import org.springframework.stereotype.Service;
+@Service
+public class RunService {
+    private final GameCatalog catalog;
+    private final ShopRoller shop;
+    private final RunRepository runs;
+    private final RunStateMapper mapper;
+    private final SecureRandom seeds = new SecureRandom();
+    RunService(GameCatalog catalog, ShopRoller shop, RunRepository runs, RunStateMapper mapper) {
+        this.catalog = catalog;
+        this.shop = shop;
+        this.runs = runs;
+        this.mapper = mapper;
+    }
+    /** STATECHART 1 {@code ClassSelect -> Shop}: Round 1 with the GDD 2.1 starter layout and the GDD 2.5 opening shop. */
+    public RunState create(ClassCode classCode) {
+        Run run = Run.start(RunId.random(), new RunSeed(seeds.nextLong()), classCode);
+        StarterLayout.Starter starter = StarterLayout.of(catalog, catalog.heroClass(classCode), RunService::newInstanceId);
+        List<OwnedPiece> inventory = new ArrayList<>();
+        starter.bags().forEach(bag -> inventory.add(new OwnedPiece(bag.id(), OwnedPiece.Kind.BAG, bag.bag().code(),
+                new OwnedPiece.Location.Grid(bag.anchor(), bag.rotation()))));
+        starter.items().forEach(item -> inventory.add(new OwnedPiece(item.id(), OwnedPiece.Kind.ITEM, item.code(),
+                new OwnedPiece.Location.Grid(item.anchor(), item.rotation()))));
+        List<ShopOffer> offers = shop.open(classCode, run.round(), run.seed());
+        List<ShopSlot> slots = IntStream.range(0, offers.size()).mapToObj(index -> ShopSlot.offering(index, offers.get(index))).toList();
+        runs.insert(new RunSnapshot(run, inventory, slots));
+        return get(run.runId());
+    }
+    public RunState get(RunId runId) {
+        return runs.find(runId)
+                .map(mapper::toState)
+                .orElseThrow(() -> new ApiProblem(ErrorCode.NOT_FOUND, "run " + runId + " does not exist"));
+    }
+    private static InstanceId newInstanceId() {
+        return new InstanceId(UUID.randomUUID().toString().replace("-", ""));
+    }
+}
