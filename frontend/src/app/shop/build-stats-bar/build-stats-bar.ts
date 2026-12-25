@@ -1,7 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import type { BuildStats } from '../../api/run-state';
 
-const perSecond = new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+const MILLI_DIGITS = 3;
+const perSecond = new Intl.NumberFormat('en-US', {
+  minimumFractionDigits: MILLI_DIGITS,
+  maximumFractionDigits: MILLI_DIGITS,
+});
 
 export function formatMilli(milli: number): string {
   return perSecond.format(milli / 1000);
