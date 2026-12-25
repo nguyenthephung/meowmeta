@@ -30,7 +30,7 @@ Viết tắt đường dẫn:
 
 - [x] **Q1 — Ai sở hữu `backend/game-server/**`.** Chưa subagent nào có scope này: `engine-dev` chỉ được sửa `backend/battle-engine/**`, `backend/gradle/**`, `catalog/**`, `tools/**`. Đề xuất: mở rộng scope `engine-dev` thêm `backend/game-server/**`, sửa `.kiro/agents/engine-dev.md` và `.agents/agents/engine-dev.md` cùng lúc (`tools/check_agent_mirror.py`), commit `chore(agents): extend engine-dev scope to game-server`. Phương án khác: tạo agent `server-dev` riêng.
 
-## [ ] T1: Chốt các chỗ hở của hợp đồng Phase 3
+## [x] T1: Chốt các chỗ hở của hợp đồng Phase 3
 
 - **Subagent:** `architect`
 - **Bị chặn bởi:** Không
@@ -47,10 +47,10 @@ Viết tắt đường dẫn:
 - **Commit:** `docs(contract): settle Phase 3 starter layout, shop economy, matchmaking and build stats`
 
 Tiêu chí pass:
-- [ ] `./scripts/verify.sh --full` exit 0 (Redocly lint xanh với `GET /api/catalog` và `RunState.buildStats`; Mermaid STATECHART render được).
-- [ ] F-01 bước 3 ghi tọa độ đồ khởi đầu cho cả 4 Class, khớp luật (1). T5 kiểm lại bằng Playwright.
-- [ ] F-04 có bước kiểm Live Build Stats Bar.
-- [ ] `git diff` không chạm dòng nào của D1–D5, A1–A3, N1–N3.
+- [x] `./scripts/verify.sh --full` exit 0 (Redocly lint xanh với `GET /api/catalog` và `RunState.buildStats`; Mermaid STATECHART render được).
+- [x] F-01 bước 3 ghi tọa độ đồ khởi đầu cho cả 4 Class, khớp luật (1). T5 kiểm lại bằng Playwright.
+- [x] F-04 có bước kiểm Live Build Stats Bar.
+- [x] `git diff` không chạm dòng nào của D1–D5, A1–A3, N1–N3.
 
 ## [ ] T2: Tạo và đọc Run dưới Lock + Idempotency
 

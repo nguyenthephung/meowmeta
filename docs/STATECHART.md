@@ -22,9 +22,10 @@ stateDiagram-v2
     PostBattleCraft --> RoundResult
     state RoundResult <<choice>>
     RoundResult --> GameOver: hearts == 0 and status IN_PROGRESS
-    RoundResult --> VictoryChoice: trophies == 10 and status IN_PROGRESS
+    RoundResult --> Victory: before Phase 5, trophies == 10 and status IN_PROGRESS, phase ENDED
+    RoundResult --> VictoryChoice: from Phase 5, trophies == 10 and status IN_PROGRESS
     RoundResult --> Victory: status SURVIVAL and (round == 18 or hearts == 0)
-    RoundResult --> SubclassSelect: next round == 8 and no subclass
+    RoundResult --> SubclassSelect: from Phase 5, next round == 8 and no subclass
     RoundResult --> Shop: otherwise, round += 1, gold += 10 + min(round, 6)
     SubclassSelect --> Shop: POST /subclass (1 of 3 relics)
     VictoryChoice --> Victory: STOP
@@ -37,6 +38,7 @@ stateDiagram-v2
 - Win `+1` trophy, loss `-1` heart, draw changes nothing (GDD 1.1).
 - N2: once Victory is reached at 10 trophies, Survival can only end in `VICTORY`, never `GAME_OVER`.
 - Survival rounds reuse the same `Shop → Battle → PostBattleCraft` loop with `status = SURVIVAL`.
+- Phase-dependent branches: `SubclassSelect` and `VictoryChoice` are enabled from Phase 5. Before Phase 5, reaching 10 trophies sets `status VICTORY` and `phase ENDED`, round 8 is an ordinary Shop round, and Survival is unreachable.
 
 ## 2. Shop interaction (client, pointer events)
 

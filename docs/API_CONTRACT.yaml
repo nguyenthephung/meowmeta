@@ -31,8 +31,25 @@ tags:
     description: Recipe line locks.
   - name: Battles
     description: Ghost matchmaking, deterministic battle simulation and replays.
+  - name: Catalog
+    description: Read-only catalog data loaded by game-server.
 
 paths:
+  /api/catalog:
+    get:
+      tags: [Catalog]
+      operationId: getCatalog
+      summary: The catalog game-server loaded (items, bags, recipes, classes, layout rules).
+      responses:
+        '200':
+          description: Loaded catalog; shapes are owned by catalog/schema.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Catalog'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+
   /api/runs:
     post:
       tags: [Runs]
@@ -176,7 +193,7 @@ paths:
       tags: [Grid]
       operationId: placeItem
       summary: Move an item from the grid or Storage Box to a grid anchor and rotation.
-      description: Placing onto exactly one item swaps it into the Storage Box hand (auto-swap); overlapping 2+ items or locked cells is rejected (snap-back).
+      description: Placing onto exactly one item swaps it into the Storage Box hand (auto-swap); overlapping 2+ items or locked cells is rejected (snap-back). The Storage Box never holds more than 12 entries (items + bags); the request returns 422 STORAGE_FULL and leaves the state unchanged only if applying it would leave 13 or more entries, so auto-swapping an item taken from the Storage Box is allowed at 12 (GDD 2.1).
       parameters:
         - $ref: '#/components/parameters/RunIdPath'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -568,6 +585,23 @@ components:
         - RECIPE_LINK_NOT_FOUND
         - SUBCLASS_NOT_OFFERED
 
+    Catalog:
+      description: Catalog data as loaded by game-server from catalog/*.json. Each property has the shape of the matching file in catalog/schema.
+      type: object
+      required: [items, bags, recipes, classes, rules]
+      properties:
+        items:
+          $ref: '../catalog/schema/item.schema.json'
+        bags:
+          $ref: '../catalog/schema/bag.schema.json'
+        recipes:
+          $ref: '../catalog/schema/recipes.schema.json'
+        classes:
+          $ref: '../catalog/schema/class.schema.json'
+        rules:
+          $ref: '../catalog/schema/rules.schema.json'
+      additionalProperties: false
+
     CreateRunRequest:
       type: object
       required: [classCode]
@@ -605,6 +639,7 @@ components:
           $ref: '#/components/schemas/Rotation'
       additionalProperties: false
     StorageDestination:
+      description: Items and bags can be bought into the Storage Box; both count toward its 12-entry limit.
       type: object
       required: [type]
       properties:
@@ -694,7 +729,7 @@ components:
 
     RunState:
       type: object
-      required: [runId, classCode, round, hearts, trophies, gold, status, phase, backpack, shop]
+      required: [runId, classCode, round, hearts, trophies, gold, status, phase, backpack, shop, buildStats]
       properties:
         runId:
           $ref: '#/components/schemas/RunId'
@@ -729,6 +764,23 @@ components:
           $ref: '#/components/schemas/Backpack'
         shop:
           $ref: '#/components/schemas/ShopState'
+        buildStats:
+          $ref: '#/components/schemas/BuildStats'
+      additionalProperties: false
+    BuildStats:
+      description: GDD 7.1 Live Build Stats Bar. Computed by battle-engine from the grid layout only (stars, bags, food combo), ignoring statuses, crit and accuracy. The client only displays these values and shows the stamina bar red when staminaUseMilliPerSec > staminaRegenMilliPerSec.
+      type: object
+      required: [dpsMilli, staminaUseMilliPerSec, staminaRegenMilliPerSec]
+      properties:
+        dpsMilli:
+          description: Estimated damage per second in thousandths.
+          $ref: '#/components/schemas/NonNegative'
+        staminaUseMilliPerSec:
+          description: Milli-stamina spent per second by item activations.
+          $ref: '#/components/schemas/NonNegative'
+        staminaRegenMilliPerSec:
+          description: Milli-stamina regenerated per second, base 1000 plus STAMINA actions.
+          $ref: '#/components/schemas/NonNegative'
       additionalProperties: false
     RunStatus:
       description: N2 - Survival ends in VICTORY after Round 18 or when hearts reach 0.
@@ -835,7 +887,7 @@ components:
         slotIndex:
           $ref: '#/components/schemas/ShopSlotIndex'
         offer:
-          description: Absent when the slot was bought this round.
+          description: Absent after the slot is bought, until the next roll or round. Buying clears reserved, and reserving an empty slot returns 422 SHOP_SLOT_EMPTY, so a reserved slot always has an offer (GDD 2.5).
           $ref: '#/components/schemas/ShopOffer'
         reserved:
           type: boolean
@@ -849,6 +901,7 @@ components:
         rarity:
           $ref: '#/components/schemas/Rarity'
         price:
+          description: Price to pay. floor(catalog price x 500 / 1000) when onSale, otherwise the catalog price (GDD 2.5).
           $ref: '#/components/schemas/Gold'
         onSale:
           type: boolean
