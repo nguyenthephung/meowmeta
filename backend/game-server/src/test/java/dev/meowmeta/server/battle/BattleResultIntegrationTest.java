@@ -12,6 +12,7 @@ class BattleResultIntegrationTest extends BattleIntegrationTest {
     private static final List<String> BATTLE_REPLAY_FIELDS = List.of(
             "battleId", "runId", "round", "seed", "opponent", "events", "summary", "crafted",
             "outcome", "trophyDelta", "heartsRemaining", "runStatus");
+    private static final int LAST_ROUND = 18;
     @ParameterizedTest
     @ValueSource(strings = {"CHAOS", "RICH", "EMO", "TECH"})
     void t4_gdd6_2_eventsRunFromBattleStartedToBattleEndedAndTheResultFollowsTheWinner(String classCode) {
@@ -112,6 +113,51 @@ class BattleResultIntegrationTest extends BattleIntegrationTest {
                 "{\"primaryInstanceId\":\"%s\",\"secondaryInstanceId\":\"%s\",\"locked\":true}".formatted(fish, bag), 422, "WRONG_PHASE");
         assertRejectedUnchanged(runId, BATTLES, "", 422, "WRONG_PHASE");
         assertThat(countFor("battles", runId)).isEqualTo(1);
+    }
+    @Test
+    void t4_gdd1_1_stm1_aStandardRunThatDrawsRound18UnderTenTrophiesEndsInGameOverWithoutRound19() {
+        ghostWithoutItemsIn(LAST_ROUND);
+        String runId = createRun("CHAOS");
+        RunRows rows = rows(runId).round(LAST_ROUND).trophies(9).withoutItems().storedItem("fish0001", "DRIED_FISH");
+        JsonNode before = run(runId);
+        JsonNode replay = fightOk(runId);
+        assertThat(replay.get("opponent").get("kind").asString()).isEqualTo("GHOST");
+        assertThat(battleEnded(replay).get("winner").asString()).isEqualTo("DRAW");
+        assertThat(replay.get("outcome").asString()).isEqualTo("DRAW");
+        assertThat(replay.get("trophyDelta").asInt()).isZero();
+        assertThat(replay.get("heartsRemaining").asInt()).isEqualTo(5);
+        assertThat(replay.get("runStatus").asString()).isEqualTo("GAME_OVER");
+        JsonNode after = run(runId);
+        assertThat(after.get("status").asString()).isEqualTo("GAME_OVER");
+        assertThat(after.get("phase").asString()).isEqualTo("ENDED");
+        assertThat(after.get("round").asInt()).isEqualTo(LAST_ROUND);
+        assertThat(after.get("hearts").asInt()).isEqualTo(5);
+        assertThat(after.get("trophies").asInt()).isEqualTo(9);
+        assertThat(after.get("gold").asInt()).isEqualTo(before.get("gold").asInt());
+        assertThat(after.get("shop")).isEqualTo(before.get("shop"));
+        String place = "{\"itemInstanceId\":\"%s\",\"anchor\":{\"x\":2,\"y\":2},\"rotation\":0}".formatted(rows.id("fish0001"));
+        assertRejectedUnchanged(runId, "shop/roll", "", 422, "WRONG_PHASE");
+        assertRejectedUnchanged(runId, "shop/buy", "{\"slotIndex\":0,\"destination\":{\"type\":\"STORAGE\"}}", 422, "WRONG_PHASE");
+        assertRejectedUnchanged(runId, "grid/place", place, 422, "WRONG_PHASE");
+        assertRejectedUnchanged(runId, BATTLES, "", 422, "WRONG_PHASE");
+    }
+    @Test
+    void t4_gdd1_1_stm1_reachingTenTrophiesInRound18EndsTheRunInVictory() {
+        ghostWithoutItemsIn(LAST_ROUND);
+        String runId = createRun("CHAOS");
+        rows(runId).round(LAST_ROUND).trophies(9);
+        JsonNode replay = fightOk(runId);
+        assertThat(battleEnded(replay).get("winner").asString()).isEqualTo("LEFT");
+        assertThat(replay.get("runStatus").asString()).isEqualTo("VICTORY");
+        JsonNode after = run(runId);
+        assertThat(after.get("trophies").asInt()).isEqualTo(10);
+        assertThat(after.get("status").asString()).isEqualTo("VICTORY");
+        assertThat(after.get("phase").asString()).isEqualTo("ENDED");
+        assertThat(after.get("round").asInt()).isEqualTo(LAST_ROUND);
+    }
+    private void ghostWithoutItemsIn(int round) {
+        noGhostsInRound(round);
+        ghostFightsIn(round, "CHAOS", RunRows::withoutItems);
     }
     private JsonNode fightToGameOver() {
         int round = 7;

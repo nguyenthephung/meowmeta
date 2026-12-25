@@ -10,6 +10,9 @@ public record Round(int value) {
             throw new IllegalArgumentException("round must be 1..18: " + value);
         }
     }
+    public boolean isLast() {
+        return value == LAST_VALUE;
+    }
     public Round next() {
         return new Round(value + 1);
     }

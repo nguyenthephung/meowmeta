@@ -7,7 +7,10 @@ public final class RoundProgression {
         /** {@code round += 1, gold += 10 + min(round, 6)}; the new round's shop opens next and its paid rolls restart at 0. */
         record NextRound(Run run) implements RoundResult {
         }
-        /** {@code GAME_OVER} at 0 hearts or {@code VICTORY} at 10 trophies, with phase {@code ENDED}; round and gold stay. */
+        /**
+         * {@code GAME_OVER} at 0 hearts or after Round 18 under 10 trophies, or {@code VICTORY} at 10 trophies, with phase
+         * {@code ENDED}; round and gold stay.
+         */
         record RunEnded(Run run) implements RoundResult {
         }
     }
@@ -28,6 +31,9 @@ public final class RoundProgression {
         }
         if (trophies == VICTORY_TROPHIES) {
             return new RoundResult.RunEnded(ended(run, hearts, trophies, RunStatus.VICTORY));
+        }
+        if (run.round().isLast()) {
+            return new RoundResult.RunEnded(ended(run, hearts, trophies, RunStatus.GAME_OVER));
         }
         Round next = run.round().next();
         return new RoundResult.NextRound(new Run(run.runId(), run.seed(), run.classCode(), next, hearts, trophies,
