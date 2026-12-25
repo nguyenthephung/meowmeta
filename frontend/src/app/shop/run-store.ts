@@ -90,11 +90,16 @@ function afterAnswer(
   }));
 }
 
-function failureOf(error: unknown): MutationFailure {
-  if (error instanceof RunRejected)
-    return { kind: 'REJECTED', status: error.status, code: error.code };
-  const described = error instanceof Error || error instanceof HttpErrorResponse;
-  return { kind: 'FAILED', message: described ? error.message : String(error) };
+type RequestFailure = RunRejected | HttpErrorResponse;
+
+function isRequestFailure(error: unknown): error is RequestFailure {
+  return error instanceof RunRejected || error instanceof HttpErrorResponse;
+}
+
+function failureOf(error: RequestFailure): MutationFailure {
+  return error instanceof RunRejected
+    ? { kind: 'REJECTED', status: error.status, code: error.code }
+    : { kind: 'FAILED', message: error.message };
 }
 
 /**
@@ -129,7 +134,10 @@ export class RunStore {
     this.confirmed = linkedSignal(() => (this.loaded.hasValue() ? this.loaded.value() : undefined));
   }
 
-  /** Applies `command` optimistically and resolves once the server has answered it or it was dropped. */
+  /**
+   * Applies `command` optimistically and resolves once the server has answered it or it was dropped. Rejects, and
+   * sends nothing more, when an answer breaks the contract.
+   */
   dispatch(command: RunCommand): Promise<void> {
     const pending: Pending = { command, provisionalId: provisionalInstanceId() };
     this.failure.set(undefined);
@@ -141,16 +149,19 @@ export class RunStore {
   private async send(provisionalId: InstanceId): Promise<void> {
     const pending = this.queue().find((queued) => queued.provisionalId === provisionalId);
     if (pending === undefined) return;
+    const before = this.confirmed();
+    if (before === undefined)
+      throw new Error('a mutation was sent before GET /api/runs/{runId} loaded');
+    let answer: RunState;
     try {
-      const before = this.confirmed();
-      if (before === undefined)
-        throw new Error('a mutation was sent before GET /api/runs/{runId} loaded');
-      const answer = await this.api.mutate(before.runId, pending.command);
-      this.queue.set(afterAnswer(this.queue(), pending, before, answer));
-      this.confirmed.set(answer);
+      answer = await this.api.mutate(before.runId, pending.command);
     } catch (error) {
+      if (!isRequestFailure(error)) throw error;
       this.queue.set([]);
       this.failure.set(failureOf(error));
+      return;
     }
+    this.queue.set(afterAnswer(this.queue(), pending, before, answer));
+    this.confirmed.set(answer);
   }
 }
