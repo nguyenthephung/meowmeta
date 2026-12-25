@@ -107,8 +107,7 @@ export type SnapBackReason =
   | 'NOT_OWNED'
   | 'NO_DROP_ZONE'
   | 'BAG_STAYS_ON_GRID'
-  | 'OFFER_CHANGED'
-  | 'ROLLED_BACK';
+  | 'OFFER_CHANGED';
 
 export type LiftRefusal =
   'BAG_NOT_EMPTY' | 'NOT_MOVABLE' | 'BAG_MODE_REQUIRED' | 'ITEM_MODE_REQUIRED';
@@ -119,7 +118,10 @@ export type DragEffect =
   | { readonly kind: 'SOLD'; readonly command: RunCommand }
   | { readonly kind: 'STORED'; readonly command?: RunCommand }
   | { readonly kind: 'SNAP_BACK'; readonly reason: SnapBackReason }
+  | { readonly kind: 'ROLLED_BACK' }
   | { readonly kind: 'REFUSED'; readonly reason: LiftRefusal };
+
+type LostOrigin = Extract<DragEffect, { readonly kind: 'SNAP_BACK' | 'ROLLED_BACK' }>;
 
 export interface Transition {
   readonly state: DragState;
@@ -572,14 +574,17 @@ function lostOrigin(
   change: ServerChange,
   before: Board,
   after: Board,
-): SnapBackReason | undefined {
+): LostOrigin | undefined {
   if (origin.from === 'SHOP') {
-    return sameOffer(origin.slotIndex, before, after) ? undefined : 'OFFER_CHANGED';
+    return sameOffer(origin.slotIndex, before, after)
+      ? undefined
+      : { kind: 'SNAP_BACK', reason: 'OFFER_CHANGED' };
   }
-  return change.kind === 'ROLLED_BACK' && !isStillAt(origin, after) ? 'ROLLED_BACK' : undefined;
+  return change.kind === 'ROLLED_BACK' && !isStillAt(origin, after)
+    ? { kind: 'ROLLED_BACK' }
+    : undefined;
 }
 
-/** STATECHART 2: what a held piece does when the store commits a server reply or a rollback (`before` → `after`). */
 export function afterServerChange(
   drag: DragState,
   change: ServerChange,
@@ -589,7 +594,8 @@ export function afterServerChange(
   if (drag.kind === 'IDLE' || drag.kind === 'BAG_MODE') return { state: drag };
   const origin = renamedOrigin(drag.held.origin, change);
   const lost = lostOrigin(origin, change, before, after);
-  if (lost !== undefined) return snapBack(drag.kind === 'HOLDING_ITEM' ? IDLE : BAG_MODE, lost);
+  if (lost !== undefined)
+    return { state: drag.kind === 'HOLDING_ITEM' ? IDLE : BAG_MODE, effect: lost };
   if (origin === drag.held.origin) return { state: drag };
   switch (drag.kind) {
     case 'HOLDING_ITEM':

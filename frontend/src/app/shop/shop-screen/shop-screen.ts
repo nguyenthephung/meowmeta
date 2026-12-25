@@ -39,7 +39,7 @@ import { CELL_PX, describePiece } from '../piece-style';
 import { RunStore, type StateCommit } from '../run-store';
 import { SellZone } from '../sell-zone/sell-zone';
 import { ShopDock, type SlotGrab, type SlotReserve } from '../shop-dock/shop-dock';
-import { dragNoticeText, failureText, type DragNotice } from '../shop-notice';
+import { HALTED_TEXT, dragNoticeText, failureText, type DragNotice } from '../shop-notice';
 import { StorageBox, type StoredGrab } from '../storage-box/storage-box';
 
 const NOT_FOUND = 404;
@@ -113,6 +113,7 @@ export class ShopScreen {
   });
 
   protected readonly message = computed(() => {
+    if (this.store.halted()) return HALTED_TEXT;
     const failure = this.store.failure();
     if (failure !== undefined) return failureText(failure);
     const notice = this.notice();
@@ -230,6 +231,8 @@ export class ShopScreen {
       case 'REFUSED':
         this.notice.set(effect.reason);
         return;
+      case 'ROLLED_BACK':
+        return;
       case 'PLACED':
       case 'STORED':
       case 'AUTO_SWAP':
@@ -240,6 +243,6 @@ export class ShopScreen {
 
   private send(command: RunCommand): void {
     this.notice.set(undefined);
-    void this.store.dispatch(command);
+    this.store.dispatch(command);
   }
 }

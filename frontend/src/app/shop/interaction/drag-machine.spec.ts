@@ -639,7 +639,7 @@ describe('drag machine (STATECHART 2)', () => {
       const held = play(fishAt33('prov0001'), [grabCell(3, 3)]);
       expect(afterServerChange(held.state, ROLLED_BACK, fishAt33('prov0001'), chaos)).toEqual({
         state: IDLE,
-        effect: { kind: 'SNAP_BACK', reason: 'ROLLED_BACK' },
+        effect: { kind: 'ROLLED_BACK' },
       });
     });
 
@@ -650,7 +650,7 @@ describe('drag machine (STATECHART 2)', () => {
       const held = play(moved, [grabCell(4, 3)]);
       expect(afterServerChange(held.state, ROLLED_BACK, moved, chaos)).toEqual({
         state: IDLE,
-        effect: { kind: 'SNAP_BACK', reason: 'ROLLED_BACK' },
+        effect: { kind: 'ROLLED_BACK' },
       });
     });
 
@@ -662,7 +662,7 @@ describe('drag machine (STATECHART 2)', () => {
       const held = play(swapped, [grabStored('item0001')]);
       expect(afterServerChange(held.state, ROLLED_BACK, swapped, chaos)).toEqual({
         state: IDLE,
-        effect: { kind: 'SNAP_BACK', reason: 'ROLLED_BACK' },
+        effect: { kind: 'ROLLED_BACK' },
       });
     });
 
@@ -677,7 +677,7 @@ describe('drag machine (STATECHART 2)', () => {
       const held = play(pouchAt00('prov0001'), [TOGGLE, grabCell(0, 0)]);
       expect(afterServerChange(held.state, ROLLED_BACK, pouchAt00('prov0001'), chaos)).toEqual({
         state: BAG_MODE,
-        effect: { kind: 'SNAP_BACK', reason: 'ROLLED_BACK' },
+        effect: { kind: 'ROLLED_BACK' },
       });
     });
 

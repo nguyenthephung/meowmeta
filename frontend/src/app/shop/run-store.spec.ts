@@ -4,7 +4,7 @@ import {
   provideHttpClientTesting,
   type TestRequest,
 } from '@angular/common/http/testing';
-import { ApplicationRef } from '@angular/core';
+import { ApplicationRef, ErrorHandler } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { catalogDocument, instanceId } from '../../testing/catalog-fixture';
 import {
@@ -93,10 +93,20 @@ function nextMutation(http: HttpTestingController, path: string): Promise<TestRe
   return vi.waitFor(() => http.expectOne({ method: 'POST', url: `${RUN_URL}/${path}` }));
 }
 
+let reported: unknown[] = [];
+
 describe('RunStore', () => {
   beforeEach(() => {
+    reported = [];
     TestBed.configureTestingModule({
-      providers: [provideHttpClient(), provideHttpClientTesting()],
+      providers: [
+        provideHttpClient(),
+        provideHttpClientTesting(),
+        {
+          provide: ErrorHandler,
+          useValue: { handleError: (error: unknown) => reported.push(error) },
+        },
+      ],
     });
   });
 
@@ -232,31 +242,72 @@ describe('RunStore', () => {
     expect(store.failure()).toBeUndefined();
   });
 
-  it('throws a buy reply that does not add exactly one instance id instead of rolling back, and sends nothing after it', async () => {
+  it('halts on a buy reply that does not add exactly one instance id, reporting it once and sending nothing after it', async () => {
     const { store, http, commits } = await openStore();
     const buying = store.dispatch(buyFishOntoGrid);
     const moving = store.dispatch(moveTo44(itemIdAt(store, 3, 3)));
+    const shownBefore = store.state();
 
     (await nextMutation(http, 'shop/buy')).flush(chaosRunDocument());
-    const broken = 'a buy reply must add exactly 1 instance id, it added 0';
-    await Promise.all([
-      expect(buying).rejects.toThrow(broken),
-      expect(moving).rejects.toThrow(broken),
-    ]);
+    await Promise.all([buying, moving]);
 
-    http.expectNone(`${RUN_URL}/grid/place`);
+    expect(reported).toEqual([
+      expect.objectContaining({
+        message: expect.stringContaining('a buy reply must add exactly 1 instance id, it added 0'),
+      }),
+    ]);
+    expect(store.halted()).toBe(true);
+    expect(store.state()).toEqual(chaosRun());
     expect(store.failure()).toBeUndefined();
-    expect(commits).toEqual([]);
+    expect(commits).toEqual([
+      {
+        change: { kind: 'ROLLED_BACK' },
+        before: { run: shownBefore, catalog: store.catalog() },
+        after: { run: chaosRun(), catalog: store.catalog() },
+      },
+    ]);
+    http.expectNone(`${RUN_URL}/grid/place`);
   });
 
-  it('throws a 200 reply that breaks the RunState contract instead of rolling back', async () => {
-    const { store, http, commits } = await openStore();
+  it('halts on a 200 reply that breaks the RunState contract', async () => {
+    const { store, http } = await openStore();
     const settled = store.dispatch(moveSandal);
     (await nextMutation(http, 'grid/place')).flush({ ...chaosRunDocument(), hearts: 9 });
+    await settled;
 
-    await expect(settled).rejects.toThrow('$.hearts');
+    expect(reported).toEqual([
+      expect.objectContaining({ message: expect.stringContaining('$.hearts') }),
+    ]);
+    expect(store.halted()).toBe(true);
+    expect(store.state()).toEqual(chaosRun());
     expect(store.failure()).toBeUndefined();
-    expect(commits).toEqual([]);
+  });
+
+  it('halts on a 422 whose problem body breaks the contract', async () => {
+    const { store, http } = await openStore();
+    const settled = store.dispatch(sellSandal);
+    const { options } = problem(422, 'NOT_SELLABLE');
+    (await nextMutation(http, 'shop/sell')).flush({ title: 'Rejected' }, options);
+    await settled;
+
+    expect(reported).toHaveLength(1);
+    expect(store.halted()).toBe(true);
+    expect(store.state()).toEqual(chaosRun());
+    expect(store.failure()).toBeUndefined();
+  });
+
+  it('once halted, neither predicts nor sends a later mutation', async () => {
+    const { store, http } = await openStore();
+    const settled = store.dispatch(moveSandal);
+    (await nextMutation(http, 'grid/place')).flush({ ...chaosRunDocument(), hearts: 9 });
+    await settled;
+
+    const later = store.dispatch(sellSandal);
+    expect(store.state()).toEqual(chaosRun());
+    await later;
+
+    http.expectNone(`${RUN_URL}/shop/sell`);
+    expect(reported).toHaveLength(1);
   });
 
   it('rolls back on a network failure', async () => {

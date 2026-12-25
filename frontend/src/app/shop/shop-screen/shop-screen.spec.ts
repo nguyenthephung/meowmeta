@@ -4,14 +4,14 @@ import {
   provideHttpClientTesting,
   type TestRequest,
 } from '@angular/common/http/testing';
-import { ApplicationRef } from '@angular/core';
+import { ApplicationRef, ErrorHandler } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { catalogDocument } from '../../../testing/catalog-fixture';
 import { routes } from '../../app.routes';
 import { CELL_PX } from '../piece-style';
-import { dragNoticeText } from '../shop-notice';
+import { HALTED_TEXT, dragNoticeText } from '../shop-notice';
 
 const RUN_ID = '0b6d2c1e-8f3a-4e5b-9a7c-1d2e3f4a5b6c';
 
@@ -155,13 +155,20 @@ async function settle(): Promise<void> {
   await TestBed.inject(ApplicationRef).whenStable();
 }
 
+let reported: unknown[] = [];
+
 describe('ShopScreen', () => {
   beforeEach(() => {
+    reported = [];
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes, withComponentInputBinding()),
         provideHttpClient(),
         provideHttpClientTesting(),
+        {
+          provide: ErrorHandler,
+          useValue: { handleError: (error: unknown) => reported.push(error) },
+        },
       ],
     });
   });
@@ -214,6 +221,25 @@ describe('ShopScreen', () => {
   it('reports a RunState that breaks the contract instead of rendering it', async () => {
     const root = await openRun({ ...richRoundOne, hearts: 9 });
     expect(root.querySelector('[role="alert"]')?.textContent).toContain('$.hearts');
+  });
+
+  it('asks for a reload and stops sending once a reply breaks the contract', async () => {
+    const root = await openRun(richRoundOne);
+    const rollButton = () =>
+      root.querySelector<HTMLButtonElement>('[data-testid="roll-button"]')?.click();
+    rollButton();
+    (await nextMutation('shop/roll')).flush({ ...richRoundOne, hearts: 9 });
+    await settle();
+
+    expect(text(root, 'shop-message')).toBe(HALTED_TEXT);
+    expect(text(root, 'hud-gold')).toContain('11');
+    expect(reported).toHaveLength(1);
+
+    rollButton();
+    await settle();
+    expect(text(root, 'hud-gold')).toContain('11');
+    expect(text(root, 'shop-message')).toBe(HALTED_TEXT);
+    TestBed.inject(HttpTestingController).expectNone(`${RUN_URL}/shop/roll`);
   });
 
   describe('a server reply landing while a piece is held (STATECHART 2)', () => {

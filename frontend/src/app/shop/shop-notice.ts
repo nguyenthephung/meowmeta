@@ -15,7 +15,6 @@ const DRAG_NOTICE: Readonly<Record<DragNotice, string>> = {
   NO_DROP_ZONE: 'Thả ra ngoài, món quay về chỗ cũ.',
   BAG_STAYS_ON_GRID: 'Túi trong Balo chỉ rời lưới khi bán.',
   OFFER_CHANGED: 'Ô Shop đã đổi món, món quay về chỗ cũ.',
-  ROLLED_BACK: 'Món về đúng chỗ máy chủ đang giữ.',
   BAG_NOT_EMPTY: 'Túi còn đồ, không nhấc được.',
   NOT_MOVABLE: 'Túi này không di chuyển được.',
   BAG_MODE_REQUIRED: 'Bật Bag Mode để kéo Túi.',
@@ -25,6 +24,9 @@ const DRAG_NOTICE: Readonly<Record<DragNotice, string>> = {
 export function dragNoticeText(notice: DragNotice): string {
   return DRAG_NOTICE[notice];
 }
+
+export const HALTED_TEXT =
+  'Máy chủ trả dữ liệu sai hợp đồng, đã ngừng gửi thao tác. Hãy tải lại trang (F5).';
 
 export function failureText(failure: MutationFailure): string {
   return failure.kind === 'REJECTED'
