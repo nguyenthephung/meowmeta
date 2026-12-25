@@ -14,7 +14,9 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
+import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -70,10 +72,48 @@ class ShopRollerTest {
         assertThat(ROLLER.open(ClassCode.EMO, Round.FIRST, seed)).isEqualTo(ROLLER.open(ClassCode.EMO, Round.FIRST, seed));
     }
     @Test
+    void gdd2_5_paidRollZeroWouldRedrawEverySlotExactlyLikeTheOpeningShop() {
+        RunSeed seed = new RunSeed(77L);
+        List<ShopOffer> opening = ROLLER.open(ClassCode.TECH, Round.FIRST, seed);
+
+        List<ShopSlot> rerolled = ROLLER.roll(ClassCode.TECH, Round.FIRST, seed, 0, unreserved(opening));
+
+        assertThat(rerolled).isEqualTo(unreserved(opening));
+    }
+
+    @Test
+    void gdd2_5_paidRollKRedrawsOnlyUnreservedSlotsInSlotOrderFromSubSeedShopRoundK() {
+        RunSeed seed = new RunSeed(-9_001L);
+        Round round = new Round(3);
+        List<ShopOffer> everySlotRolled = ROLLER.roll(ClassCode.CHAOS, round, seed, 2, unreserved(ROLLER.open(ClassCode.CHAOS, round, seed)))
+                .stream().map(slot -> slot.offer().orElseThrow()).toList();
+        ShopOffer kept = new ShopOffer(new ItemCode("EL_GATO"), Rarity.EPIC, 8, false);
+        List<ShopSlot> before = List.of(
+                ShopSlot.bought(0),
+                new ShopSlot(1, Optional.of(kept), true),
+                ShopSlot.bought(2),
+                new ShopSlot(3, Optional.of(kept), true),
+                ShopSlot.offering(4, kept));
+
+        List<ShopSlot> after = ROLLER.roll(ClassCode.CHAOS, round, seed, 2, before);
+
+        assertThat(after).containsExactly(
+                ShopSlot.offering(0, everySlotRolled.get(0)),
+                new ShopSlot(1, Optional.of(kept), true),
+                ShopSlot.offering(2, everySlotRolled.get(1)),
+                new ShopSlot(3, Optional.of(kept), true),
+                ShopSlot.offering(4, everySlotRolled.get(2)));
+    }
+
+    @Test
     void gdd2_5_aStoredOfferIsRepricedFromTheCatalog() {
         assertThat(ROLLER.offer(new ItemCode("EL_GATO"), true)).isEqualTo(new ShopOffer(new ItemCode("EL_GATO"), Rarity.EPIC, 4, true));
         assertThat(ROLLER.offer(new ItemCode("BELT_POUCH"), false)).isEqualTo(new ShopOffer(new ItemCode("BELT_POUCH"), Rarity.COMMON, 3, false));
     }
+    private static List<ShopSlot> unreserved(List<ShopOffer> offers) {
+        return IntStream.range(0, offers.size()).mapToObj(index -> ShopSlot.offering(index, offers.get(index))).toList();
+    }
+
     private static Map<ItemCode, Listing> listings() {
         Map<ItemCode, Listing> listings = new HashMap<>();
         Stream<Item> items = CATALOG.catalog().items().stream();

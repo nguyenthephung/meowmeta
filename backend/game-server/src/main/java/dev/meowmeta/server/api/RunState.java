@@ -1,5 +1,6 @@
 package dev.meowmeta.server.api;
 import com.fasterxml.jackson.annotation.JsonInclude;
+import dev.meowmeta.engine.grid.Cell;
 import java.util.List;
 import java.util.Objects;
 /**
@@ -24,7 +25,17 @@ public record RunState(
         Objects.requireNonNull(shop, "shop");
         Objects.requireNonNull(buildStats, "buildStats");
     }
+    /** {@code GridPoint}: x is the column 0-8, y is the row 0-6. */
     public record GridPoint(int x, int y) {
+        public GridPoint {
+            if (!dev.meowmeta.engine.grid.Backpack.isOnGrid(new Cell(x, y))) {
+                throw new IllegalArgumentException("a GridPoint is a cell of the 7x9 grid: (" + x + "," + y + ")");
+            }
+        }
+
+        public Cell cell() {
+            return new Cell(x, y);
+        }
     }
     public record Backpack(List<BagPlacement> bags, List<ItemPlacement> items, List<StoredItem> storage, List<RecipeLink> recipeLinks) {
         public Backpack {

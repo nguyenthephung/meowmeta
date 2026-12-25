@@ -1,13 +1,9 @@
 package dev.meowmeta.server.run;
 import dev.meowmeta.engine.battle.BuildStats;
 import dev.meowmeta.engine.battle.Loadout;
-import dev.meowmeta.engine.catalog.Bag;
-import dev.meowmeta.engine.catalog.Item;
-import dev.meowmeta.engine.catalog.ItemCode;
 import dev.meowmeta.engine.craft.RecipeCrafter;
 import dev.meowmeta.engine.craft.RecipeLine;
 import dev.meowmeta.engine.craft.StorageBox;
-import dev.meowmeta.engine.craft.StoredItem;
 import dev.meowmeta.engine.grid.Cell;
 import dev.meowmeta.engine.layout.InstanceId;
 import dev.meowmeta.engine.layout.PlacedBag;
@@ -16,9 +12,7 @@ import dev.meowmeta.server.api.RunState;
 import dev.meowmeta.server.catalog.GameCatalog;
 import dev.meowmeta.server.shop.ShopRoller;
 import dev.meowmeta.server.shop.ShopSlot;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Supplier;
 import org.springframework.stereotype.Component;
@@ -33,22 +27,12 @@ public class RunStateMapper {
     }
     public RunState toState(RunSnapshot snapshot) {
         Run run = snapshot.run();
-        List<PlacedBag> bags = new ArrayList<>();
-        List<PlacedItem> items = new ArrayList<>();
-        List<OwnedPiece> stored = new ArrayList<>();
-        for (OwnedPiece piece : snapshot.inventory()) {
-            switch (piece.location()) {
-                case OwnedPiece.Location.Grid grid -> {
-                    switch (piece.kind()) {
-                        case BAG -> bags.add(new PlacedBag(piece.id(), bag(piece.code()), grid.rotation(), grid.anchor()));
-                        case ITEM -> items.add(new PlacedItem(piece.id(), item(piece.code()), grid.rotation(), grid.anchor()));
-                    }
-                }
-                case OwnedPiece.Location.Storage storage -> stored.add(piece);
-            }
-        }
+        RunInventory inventory = new RunInventory(catalog, snapshot.inventory());
+        List<PlacedBag> bags = inventory.gridBags();
+        List<PlacedItem> items = inventory.gridItems();
+        StorageBox storage = inventory.storage();
         Loadout loadout = Loadout.of(run.classCode(), run.round().heroMaxHp(), bags, items);
-        List<RecipeLine> lines = crafter.craft(loadout.layout(), storageBox(stored), Set.of(), previewIds()).lines();
+        List<RecipeLine> lines = recipeLines(loadout, storage, snapshot);
         BuildStats stats = BuildStats.of(catalog.catalog().rules(), loadout);
         return new RunState(
                 run.runId().toString(),
@@ -62,24 +46,23 @@ public class RunStateMapper {
                 new RunState.Backpack(
                         bags.stream().map(RunStateMapper::bagPlacement).toList(),
                         items.stream().map(RunStateMapper::itemPlacement).toList(),
-                        stored.stream().map(piece -> new RunState.StoredItem(piece.id().value(), piece.code().value())).toList(),
+                        storage.entries().stream().map(entry -> new RunState.StoredItem(entry.id().value(), entry.code().value())).toList(),
                         lines.stream().map(RunStateMapper::recipeLink).toList()),
                 new RunState.ShopState(snapshot.shop().stream().map(RunStateMapper::shopSlot).toList(), ShopRoller.ROLL_COST),
                 new RunState.BuildStats(stats.dpsMilli(), stats.staminaUseMilliPerSec(), stats.staminaRegenMilliPerSec()));
     }
-    private StorageBox storageBox(List<OwnedPiece> stored) {
-        return new StorageBox(stored.stream().map(piece -> switch (piece.kind()) {
-            case ITEM -> new StoredItem(piece.id(), item(piece.code()));
-            case BAG -> throw new IllegalStateException(
-                    "engine StorageBox holds items only; a stored bag " + piece.id() + " needs StorageBox support first");
-        }).toList());
+
+    /** D2 lines of the snapshot's grid with its locks, as the post-battle craft would see them now. */
+    public List<RecipeLine> recipeLines(RunSnapshot snapshot) {
+        RunInventory inventory = new RunInventory(catalog, snapshot.inventory());
+        Loadout loadout = Loadout.of(snapshot.run().classCode(), snapshot.run().round().heroMaxHp(), inventory.gridBags(), inventory.gridItems());
+        return recipeLines(loadout, inventory.storage(), snapshot);
     }
-    private Item item(ItemCode code) {
-        return catalog.item(code).orElseThrow(() -> new IllegalStateException("stored item code is not in the catalog: " + code));
+
+    private List<RecipeLine> recipeLines(Loadout loadout, StorageBox storage, RunSnapshot snapshot) {
+        return crafter.craft(loadout.layout(), storage, snapshot.locks(), previewIds()).lines();
     }
-    private Bag bag(ItemCode code) {
-        return catalog.bag(code).orElseThrow(() -> new IllegalStateException("stored bag code is not in the catalog: " + code));
-    }
+
     private static Supplier<InstanceId> previewIds() {
         AtomicInteger next = new AtomicInteger();
         return () -> new InstanceId("craftpreview" + next.getAndIncrement());

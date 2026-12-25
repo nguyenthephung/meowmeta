@@ -10,6 +10,7 @@ import dev.meowmeta.server.catalog.GameCatalog;
 import dev.meowmeta.server.run.Round;
 import dev.meowmeta.server.run.RunSeed;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -41,19 +42,54 @@ public final class ShopRoller {
     }
     /** The opening roll of a round: every slot, drawn from {@code SeededRng(subSeed(1, round, 0))}. */
     public List<ShopOffer> open(ClassCode classCode, Round round, RunSeed seed) {
-        SeededRng rng = new SeededRng(seed.subSeed(RunSeed.Domain.SHOP, round, 0));
-        Map<Rarity, List<Listing>> buckets = buckets(classCode);
-        Map<Rarity, Integer> weights = weights(round, buckets);
-        int totalWeight = weights.values().stream().mapToInt(Integer::intValue).sum();
+        Draws draws = draws(classCode, round, seed, 0);
         List<ShopOffer> offers = new ArrayList<>();
         for (int slot = 0; slot < SLOT_COUNT; slot++) {
-            List<Listing> bucket = buckets.get(pickRarity(weights, rng.below(totalWeight)));
-            Listing listing = bucket.get(rng.below(bucket.size()));
-            boolean onSale = rng.below(PERMILLE) < SALE_CHANCE_PERMILLE;
-            offers.add(offer(listing, onSale));
+            offers.add(draws.next());
         }
         return offers;
     }
+
+    /**
+     * Paid roll {@code k} of the round: reserved slots keep their offer, every other slot in slotIndex order draws from
+     * {@code SeededRng(subSeed(1, round, k))}.
+     */
+    public List<ShopSlot> roll(ClassCode classCode, Round round, RunSeed seed, int paidRoll, List<ShopSlot> slots) {
+        Draws draws = draws(classCode, round, seed, paidRoll);
+        List<ShopSlot> rolled = new ArrayList<>();
+        for (ShopSlot slot : slots.stream().sorted(Comparator.comparingInt(ShopSlot::slotIndex)).toList()) {
+            rolled.add(slot.reserved() ? slot : ShopSlot.offering(slot.slotIndex(), draws.next()));
+        }
+        return rolled;
+    }
+
+    private static final class Draws {
+        private final SeededRng rng;
+        private final Map<Rarity, List<Listing>> buckets;
+        private final Map<Rarity, Integer> weights;
+        private final int totalWeight;
+
+        private Draws(SeededRng rng, Map<Rarity, List<Listing>> buckets, Map<Rarity, Integer> weights) {
+            this.rng = rng;
+            this.buckets = buckets;
+            this.weights = weights;
+            this.totalWeight = weights.values().stream().mapToInt(Integer::intValue).sum();
+        }
+
+        /** GDD 2.5: three draws per slot, rarity, then entry, then On Sale. */
+        private ShopOffer next() {
+            List<Listing> bucket = buckets.get(pickRarity(weights, rng.below(totalWeight)));
+            Listing listing = bucket.get(rng.below(bucket.size()));
+            boolean onSale = rng.below(PERMILLE) < SALE_CHANCE_PERMILLE;
+            return offer(listing, onSale);
+        }
+    }
+
+    private Draws draws(ClassCode classCode, Round round, RunSeed seed, int n) {
+        Map<Rarity, List<Listing>> buckets = buckets(classCode);
+        return new Draws(new SeededRng(seed.subSeed(RunSeed.Domain.SHOP, round, n)), buckets, weights(round, buckets));
+    }
+
     /** Re-prices a stored offer from the catalog. */
     public ShopOffer offer(ItemCode code, boolean onSale) {
         Listing listing = byCode.get(code);

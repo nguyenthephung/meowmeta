@@ -11,6 +11,7 @@ import dev.meowmeta.server.shop.ShopRoller;
 import dev.meowmeta.server.shop.ShopSlot;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 class RunStateMapperTest {
@@ -28,13 +29,13 @@ class RunStateMapperTest {
         assertThat(state.buildStats()).isEqualTo(new RunState.BuildStats(2_200, 440, 1_000));
     }
     private static RunSnapshot popCatNextToChili() {
-        Run run = new Run(RunId.random(), new RunSeed(1L), ClassCode.CHAOS, Round.FIRST, 5, 0, 11, RunStatus.IN_PROGRESS, RunPhase.SHOP);
+        Run run = new Run(RunId.random(), new RunSeed(1L), ClassCode.CHAOS, Round.FIRST, 5, 0, 11, RunStatus.IN_PROGRESS, RunPhase.SHOP, 0);
         List<OwnedPiece> inventory = List.of(
                 grid("backpak1", OwnedPiece.Kind.BAG, "STARTER_BACKPACK", 2, 2),
                 grid("popcat01", OwnedPiece.Kind.ITEM, "POP_CAT", 2, 2),
                 grid("chili001", OwnedPiece.Kind.ITEM, "BIRD_EYE_CHILI", 3, 2));
         List<ShopSlot> shop = IntStream.range(0, ShopRoller.SLOT_COUNT).mapToObj(ShopSlot::bought).toList();
-        return new RunSnapshot(run, inventory, shop);
+        return new RunSnapshot(run, inventory, shop, Set.of());
     }
     private static OwnedPiece grid(String id, OwnedPiece.Kind kind, String code, int x, int y) {
         return new OwnedPiece(new InstanceId(id), kind, new ItemCode(code), new OwnedPiece.Location.Grid(new Cell(x, y), Rotation.R0));
