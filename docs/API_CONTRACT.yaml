@@ -97,6 +97,7 @@ paths:
       tags: [Shop]
       operationId: buyItem
       summary: Buy a shop slot into the backpack grid or the Storage Box.
+      description: When the destination is GRID and the offer is a bag, a bag overlapping another placed bag returns 422 PLACEMENT_OVERLAPS_BAG and leaves the state unchanged (GDD 2.1).
       parameters:
         - $ref: '#/components/parameters/RunIdPath'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -272,6 +273,7 @@ paths:
       tags: [Grid]
       operationId: placeBag
       summary: Move or rotate an empty movable bag in Bag Mode.
+      description: A bag overlapping another placed bag returns 422 PLACEMENT_OVERLAPS_BAG and leaves the state unchanged (GDD 2.1).
       parameters:
         - $ref: '#/components/parameters/RunIdPath'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -578,6 +580,7 @@ components:
         - PLACEMENT_OUT_OF_BOUNDS
         - PLACEMENT_ON_LOCKED_CELL
         - PLACEMENT_OVERLAPS_MULTIPLE
+        - PLACEMENT_OVERLAPS_BAG
         - STORAGE_FULL
         - BAG_NOT_EMPTY
         - NOT_SELLABLE
