@@ -17,11 +17,10 @@ function labelOf(preview: SellPreview): string {
     case 'NOT_OWNED':
       return 'Chưa mua thì không bán được';
     case 'IDLE':
-      return 'Thả đồ vào đây, hoàn 50% giá';
+      return 'Thả đồ vào đây để bán';
   }
 }
 
-/** GDD 7.1 Sell area of the Shop Dock: shows the 50% refund of the held piece. */
 @Component({
   selector: 'mm-sell-zone',
   templateUrl: './sell-zone.html',

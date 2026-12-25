@@ -1,4 +1,4 @@
-import { realCatalog } from '../../../testing/catalog-fixture';
+import { instanceId, realCatalog } from '../../../testing/catalog-fixture';
 import { chaosRun } from '../../../testing/run-fixture';
 import { BAG_MODE, IDLE, transition, type Board, type DragEvent, type DragState } from './drag-machine';
 import { dragScene } from './drag-scene';
@@ -79,6 +79,15 @@ describe('dragScene', () => {
     );
     expect(scene.preview?.displaced).toBe('item0003');
     expect(scene.backpack.recipeLinks).toEqual([]);
+  });
+
+  it('previews the catalog refund of the held piece, so Heo Đất refunds its full 4g', () => {
+    const piggy = { run: chaosRun({ storage: [{ id: 'piggy001', code: 'PIGGY_BANK' }] }), catalog: realCatalog };
+    const scene = dragScene(
+      piggy,
+      after([{ type: 'GRAB', source: { from: 'STORAGE', instanceId: instanceId('piggy001') } }], piggy),
+    );
+    expect(scene.sell).toEqual({ kind: 'REFUND', gold: 4 });
   });
 
   it('marks a held starter bag as not sellable in Bag Mode', () => {
