@@ -16,6 +16,7 @@
   - Đạt **10 Cúp** → **Victory** (lưu Balo vào **Hall of Fame**).
   - Sau khi đạt 10 Cúp, người chơi được chọn **Dừng ăn mừng** hoặc tiếp tục **Survival Mode (Round 11 → 18)** để săn điểm Rank cao và hoàn thiện các công thức Thần Thoại.
   - Mất hết **5 Tim** → **Game Over**.
+  - **Hết Round 18 mà chưa đủ 10 Cúp:** Lượt chơi chuẩn (`status IN_PROGRESS`) xong Round 18 mà còn Tim và dưới 10 Cúp (chỉ xảy ra khi có trận Hòa) → **Game Over** (`status GAME_OVER`, `phase ENDED`), không có Round 19. Đạt 10 Cúp ngay ở Round 18 vẫn là **Victory**.
   - **Kết thúc Survival (N2):** Survival kết thúc khi xong Round 18 hoặc khi mất hết Tim. Cả hai trường hợp giữ nguyên trạng thái **Victory** đã đạt ở 10 Cúp (không chuyển thành Game Over).
 - **Chỉ số Hero theo Round:**
   - **Max HP Hero:** `25 + (Round - 1) × 5` (Round 1 = `25 HP`, Round 10 = `70 HP`, Round 18 = `110 HP`).
