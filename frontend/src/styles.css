@@ -20,6 +20,17 @@
   --color-rarity-legendary: #f77622;
   --color-rarity-godly: #e43b44;
   --color-rarity-unique: #2ce8f5;
+  --color-tag-cat: #b86f50;
+  --color-tag-weapon: #733e39;
+  --color-tag-food: #3e8948;
+  --color-tag-armor: #3a4466;
+  --color-tag-gem: #68386c;
+  --color-tag-accessory: #265c42;
+  --color-tag-bag: #5a6988;
+  --color-star-idle: #8b9bb4;
+  --color-link-gold: #feae34;
+  --color-link-blue: #0099db;
+  --color-danger: #e43b44;
 
   --spacing-cell: 48px;
   --radius-sm: 2px;

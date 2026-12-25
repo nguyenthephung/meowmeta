@@ -1,0 +1,32 @@
+<section
+  class="flex items-stretch gap-3 rounded-sm border-2 border-cell-open bg-cell-locked p-3"
+  aria-label="Shop"
+  data-testid="shop-dock"
+>
+  @for (slot of slots(); track slot.slotIndex) {
+    <article
+      class="relative flex h-24 w-40 flex-col justify-between rounded-sm border-2 p-2 font-display text-parchment"
+      [class]="slot.offer?.classes ?? 'border-dashed border-cell-open'"
+      [attr.data-slot]="slot.slotIndex"
+      [attr.data-item-code]="slot.offer?.code ?? null"
+      [attr.data-reserved]="slot.reserved"
+    >
+      @if (slot.offer; as offer) {
+        <span class="text-sm leading-tight font-semibold">{{ offer.name }}</span>
+        <span class="flex items-center justify-between text-sm">
+          <strong class="text-ember">{{ offer.price }}g</strong>
+          @if (offer.onSale) {
+            <span class="rounded-sm bg-danger px-1 text-[10px] font-bold text-parchment">-50% SALE</span>
+          }
+        </span>
+      } @else {
+        <span class="m-auto text-xs text-parchment/50">Đã mua</span>
+      }
+      @if (slot.reserved) {
+        <span class="absolute -top-2 right-1 rounded-sm bg-link-blue px-1 text-[10px] font-bold text-parchment">
+          Reserve
+        </span>
+      }
+    </article>
+  }
+</section>

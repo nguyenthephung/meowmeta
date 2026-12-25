@@ -1,0 +1,22 @@
+<header
+  class="flex h-14 items-center gap-6 rounded-sm border-2 border-cell-open bg-cell-locked px-4 font-display text-parchment"
+  aria-label="HUD"
+>
+  <span
+    class="rounded-sm border-2 border-ember px-2 py-0.5 text-sm font-bold tracking-wide text-ember"
+    data-testid="hud-class"
+  >
+    {{ heroClass().name.vi }} · {{ run().classCode }}
+  </span>
+  <span class="text-lg" data-testid="hud-round">Round {{ run().round }}</span>
+  <span class="text-lg" data-testid="hud-hearts" [attr.aria-label]="'Tim ' + run().hearts + '/' + maxHearts">
+    <span class="text-danger" aria-hidden="true">♥</span> {{ run().hearts }}/{{ maxHearts }}
+  </span>
+  <span class="text-lg" data-testid="hud-trophies" [attr.aria-label]="'Cúp ' + run().trophies + '/' + trophyGoal">
+    <span class="text-ember" aria-hidden="true">🏆</span> {{ run().trophies }}/{{ trophyGoal }}
+  </span>
+  <span class="text-lg" data-testid="hud-gold" [attr.aria-label]="'Vàng ' + run().gold">
+    <span class="text-ember" aria-hidden="true">●</span> {{ run().gold }}g
+  </span>
+  <a class="ml-auto font-body text-sm text-parchment/70 underline hover:text-ember" routerLink="/">Run mới</a>
+</header>

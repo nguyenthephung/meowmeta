@@ -124,7 +124,7 @@ Tiêu chí pass (`:game-server:test`):
 - [x] Run `IN_PROGRESS` xong Round 18 mà chưa đủ 10 Cúp và còn Tim: `status GAME_OVER`, `phase ENDED`, không sang Round 19.
 - [x] `./scripts/verify.sh` exit 0.
 
-## [ ] T5: DTO từ OpenAPI, Pure TS Grid Geometry, màn chọn Class + HUD + Balo
+## [x] T5: DTO từ OpenAPI, Pure TS Grid Geometry, màn chọn Class + HUD + Balo
 
 - **Subagent:** `ui-dev`
 - **Bị chặn bởi:** T1 (bắt đầu); T2 xong (nghiệm thu F-01)
@@ -140,11 +140,11 @@ Tiêu chí pass (`:game-server:test`):
   - `feat(frontend): add class select, HUD and backpack view`
 
 Tiêu chí pass:
-- [ ] Vitest (`npm test` trong `./scripts/verify.sh`): xoay 4 lần ra lại hình gốc cho mọi shape trong catalog; ô Sao xoay theo món; 2×2 chạm 2 ô Sao của cùng 1 món tính 1 liên kết; ô Sao ngoài lưới hoặc trên ô khóa không sáng; thả đè 0/1/≥2 món ra đúng hợp lệ/auto-swap/snap-back.
-- [ ] Sửa tay 1 file generated thì `./scripts/verify.sh` fail ở bước kiểm DTO; chạy lại `gen:api` thì xanh.
-- [ ] Không có interface DTO viết tay song song với type generated.
-- [ ] Playwright F-01 với backend T2: cả 4 Class đúng HUD (`5/5`, `0/10`, Round `1`, `11` Vàng) và đúng tọa độ đồ khởi đầu; `0` console/page error; đính kèm screenshot.
-- [ ] `./scripts/verify.sh` exit 0 (ESLint `meow/*` xanh, không có `eslint-disable`).
+- [x] Vitest (`npm test` trong `./scripts/verify.sh`): xoay 4 lần ra lại hình gốc cho mọi shape trong catalog; ô Sao xoay theo món; 2×2 chạm 2 ô Sao của cùng 1 món tính 1 liên kết; ô Sao ngoài lưới hoặc trên ô khóa không sáng; thả đè 0/1/≥2 món ra đúng hợp lệ/auto-swap/snap-back.
+- [x] Sửa tay 1 file generated thì `./scripts/verify.sh` fail ở bước kiểm DTO; chạy lại `gen:api` thì xanh.
+- [x] Không có interface DTO viết tay song song với type generated.
+- [x] Playwright F-01 với backend T2: cả 4 Class đúng HUD (`5/5`, `0/10`, Round `1`, `11` Vàng) và đúng tọa độ đồ khởi đầu; `0` console/page error; đính kèm screenshot.
+- [x] `./scripts/verify.sh` exit 0 (ESLint `meow/*` xanh, không có `eslint-disable`).
 
 ## [ ] T6: Kéo-Thả-Xoay bằng Pointer Events + mutation lạc quan
 

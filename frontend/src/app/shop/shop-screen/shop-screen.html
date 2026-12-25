@@ -1,0 +1,18 @@
+<main class="mx-auto flex min-h-screen w-[1280px] flex-col gap-3 bg-wood p-4">
+  @if (screen(); as screen) {
+    <mm-hud [run]="screen.run" [heroClass]="screen.heroClass" />
+    <mm-build-stats-bar [stats]="screen.run.buildStats" />
+    <div class="flex items-start justify-center gap-4">
+      <mm-backpack-grid [backpack]="screen.run.backpack" [catalog]="screen.catalog" />
+      <mm-storage-box [storage]="screen.run.backpack.storage" [catalog]="screen.catalog" />
+    </div>
+    <mm-shop-dock class="self-center" [shop]="screen.run.shop" [catalog]="screen.catalog" />
+  } @else if (failure(); as failure) {
+    <section class="m-auto flex flex-col items-center gap-3 font-display text-parchment" role="alert">
+      <p class="text-lg">{{ failure }}</p>
+      <a class="text-ember underline" routerLink="/">Chọn Class để bắt đầu Run mới</a>
+    </section>
+  } @else {
+    <p class="m-auto font-display text-parchment/70">Đang tải Run…</p>
+  }
+</main>

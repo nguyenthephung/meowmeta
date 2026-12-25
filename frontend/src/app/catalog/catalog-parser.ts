@@ -14,7 +14,7 @@ import type { Offset, Shape, StarSlot, Tag } from '../grid-geometry/polyomino';
 export type ItemDef = Branded<Pick<Schemas['Item'], 'name' | 'rarity'>> & {
   readonly kind: 'ITEM';
   readonly code: ItemCode;
-  readonly tags: readonly Tag[];
+  readonly tags: readonly [Tag, ...Tag[]];
   readonly cells: Shape;
   readonly starSlots: readonly StarSlot[];
 };
@@ -74,7 +74,7 @@ function item(json: JsonReader): ItemDef {
     kind: 'ITEM',
     code: code(json.field('code')),
     name: localizedName(json.field('name')),
-    tags: json.field('tags').array((tag) => tag.oneOf(TAGS), { min: 1 }),
+    tags: json.field('tags').nonEmptyArray((tag) => tag.oneOf(TAGS)),
     rarity: json.field('rarity').oneOf(RARITIES),
     cells: json.field('cells').nonEmptyArray(cell),
     starSlots: json.optional('starSlots', (field) => field.array(starSlot, { max: MAX_STAR_SLOTS })) ?? [],

@@ -1,0 +1,112 @@
+<section
+  class="relative box-content select-none rounded-sm border-2 border-cell-locked"
+  [style.width.px]="widthPx"
+  [style.height.px]="heightPx"
+  aria-label="Balo 7×9"
+  data-testid="backpack-grid"
+>
+  <div class="absolute inset-0 grid grid-cols-9 grid-rows-7" data-layer="L1">
+    @for (cell of view().cells; track $index) {
+      <div
+        class="border border-wood/70"
+        [class.bg-cell-open]="cell.open"
+        [class.bg-cell-locked]="!cell.open"
+        [attr.data-cell]="cell.x + ',' + cell.y"
+        [attr.data-open]="cell.open"
+      ></div>
+    }
+  </div>
+
+  <div class="pointer-events-none absolute inset-0" data-layer="L1-bags">
+    @for (bag of view().bags; track bag.id) {
+      @for (cell of bag.cells; track $index) {
+        <div
+          class="absolute border-dashed border-parchment/35"
+          [style.left.px]="cell.x * cellPx"
+          [style.top.px]="cell.y * cellPx"
+          [style.width.px]="cellPx"
+          [style.height.px]="cellPx"
+          [class.border-t-2]="cell.edges.top"
+          [class.border-r-2]="cell.edges.right"
+          [class.border-b-2]="cell.edges.bottom"
+          [class.border-l-2]="cell.edges.left"
+          [attr.data-bag-code]="bag.code"
+        ></div>
+      }
+    }
+  </div>
+
+  <div class="absolute inset-0" data-layer="L2">
+    @for (item of view().items; track item.id) {
+      <div
+        role="img"
+        [attr.aria-label]="item.name + ' (' + item.anchor.x + ',' + item.anchor.y + ')'"
+        data-testid="backpack-item"
+        [attr.data-item-code]="item.code"
+        [attr.data-anchor]="item.anchor.x + ',' + item.anchor.y"
+      >
+        @for (cell of item.cells; track $index) {
+          <div
+            class="absolute"
+            [class]="tagFill[item.primaryTag] + ' ' + rarityBorder[item.rarity]"
+            [style.left.px]="cell.x * cellPx + (cell.edges.left ? gap : 0)"
+            [style.top.px]="cell.y * cellPx + (cell.edges.top ? gap : 0)"
+            [style.width.px]="cellPx - (cell.edges.left ? gap : 0) - (cell.edges.right ? gap : 0)"
+            [style.height.px]="cellPx - (cell.edges.top ? gap : 0) - (cell.edges.bottom ? gap : 0)"
+            [class.border-t-2]="cell.edges.top"
+            [class.border-r-2]="cell.edges.right"
+            [class.border-b-2]="cell.edges.bottom"
+            [class.border-l-2]="cell.edges.left"
+          ></div>
+        }
+        <div
+          class="pointer-events-none absolute flex items-center justify-center p-1 text-center font-display text-[11px] leading-tight font-semibold text-parchment"
+          [style.left.px]="item.box.x * cellPx"
+          [style.top.px]="item.box.y * cellPx"
+          [style.width.px]="item.box.width * cellPx"
+          [style.height.px]="item.box.height * cellPx"
+        >
+          {{ item.name }}
+        </div>
+      </div>
+    }
+  </div>
+
+  <svg
+    class="pointer-events-none absolute inset-0"
+    [attr.width]="widthPx"
+    [attr.height]="heightPx"
+    [attr.viewBox]="'0 0 ' + widthPx + ' ' + heightPx"
+    aria-hidden="true"
+    data-layer="L3"
+  >
+    @for (link of view().links; track link.key) {
+      <line
+        [attr.x1]="link.from.x * cellPx"
+        [attr.y1]="link.from.y * cellPx"
+        [attr.x2]="link.to.x * cellPx"
+        [attr.y2]="link.to.y * cellPx"
+        stroke-width="4"
+        stroke-linecap="round"
+        [class.stroke-link-gold]="link.color === 'GOLD'"
+        [class.stroke-link-blue]="link.color === 'BLUE'"
+        [attr.stroke-dasharray]="link.locked ? '6 4' : null"
+        [attr.data-link-color]="link.color"
+      />
+    }
+    @for (star of view().stars; track star.key) {
+      <text
+        [attr.x]="(star.x + 1) * cellPx - 9"
+        [attr.y]="star.y * cellPx + 15"
+        text-anchor="middle"
+        font-size="14"
+        [class.fill-star-idle]="!star.lit"
+        [class.fill-link-gold]="star.lit"
+        [attr.data-star]="star.lit ? 'lit' : 'idle'"
+        [attr.data-cell]="star.x + ',' + star.y"
+      >
+        ★
+      </text>
+    }
+  </svg>
+</section>
