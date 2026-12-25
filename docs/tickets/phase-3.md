@@ -1,6 +1,6 @@
 # Phase 3 Tickets: Shop Backend & 2D Backpack UI
 
-Trạng thái: **chờ user duyệt**. Ticket viết theo các đề xuất trong T1; nếu user chọn phương án khác ở T1 thì sửa file dự kiến của T2–T6 cho khớp.
+Trạng thái: **đã duyệt**. User duyệt cả 8 đề xuất của T1 (gồm sửa GDD 7.3) và chốt Q1: mở rộng scope `engine-dev`.
 
 Tiêu chí pass đo bằng `./scripts/verify.sh` (gồm `:game-server:test` chạy Testcontainers và `npm test` của frontend) và Playwright theo `docs/FEATURE_MAP.md` (F-01 → F-05, `0` console/page error).
 
@@ -10,32 +10,25 @@ Viết tắt đường dẫn:
 - `engine/` = `backend/battle-engine/src/main/java/dev/meowmeta/engine/`
 - `app/` = `frontend/src/app/`
 
-| # | Ticket | Subagent | Worktree | Chặn bắt đầu | Chặn nghiệm thu |
-|:-:|:--|:--|:-:|:--|:--|
-| T1 | Chốt các chỗ hở của hợp đồng Phase 3 | `architect` | main | Không | — |`
-| T2 | Tạo và đọc Run dưới Lock + Idempotency | `engine-dev` | A | T1, Q1 | — |
-| T3 | Shop & Grid mutations + khóa tia Recipe | `engine-dev` | A | T2 | — |
-| T4 | FIGHT: Ghost, Bot Fallback, mô phỏng, auto-craft, sang Round | `engine-dev` | A | T3 | — |
-| T5 | DTO từ OpenAPI, Pure TS Grid Geometry, màn chọn Class + HUD + Balo | `ui-dev` | B | T1 | T2 đã merge (F-01) |
-| T6 | Kéo-Thả-Xoay bằng Pointer Events + mutation lạc quan | `ui-dev` | B | T5 | T3 đã merge (F-02 → F-05) |
+| # | Ticket | Subagent | Chặn bắt đầu | Chặn nghiệm thu |
+|:-:|:--|:--|:--|:--|
+| T1 | Chốt các chỗ hở của hợp đồng Phase 3 | `architect` | Không | — |
+| T2 | Tạo và đọc Run dưới Lock + Idempotency | `engine-dev` | T1, Q1 | — |
+| T3 | Shop & Grid mutations + khóa tia Recipe | `engine-dev` | T2 | — |
+| T4 | FIGHT: Ghost, Bot Fallback, mô phỏng, auto-craft, sang Round | `engine-dev` | T3 | — |
+| T5 | DTO từ OpenAPI, Pure TS Grid Geometry, màn chọn Class + HUD + Balo | `ui-dev` | T1 | T2 xong (F-01) |
+| T6 | Kéo-Thả-Xoay bằng Pointer Events + mutation lạc quan | `ui-dev` | T5 | T3 xong (F-02 → F-05) |
 
-"Chặn nghiệm thu" nghĩa là ticket code được ngay khi hết chặn bắt đầu, nhưng chỉ chạy được Playwright để đóng ticket khi backend tương ứng đã có trên `main`.
+"Chặn nghiệm thu" nghĩa là ticket code được ngay khi hết chặn bắt đầu, nhưng chỉ chạy được Playwright để đóng ticket khi backend tương ứng đã commit trên nhánh `feat/phase-3-shop`.
 
-## Chạy song song trên 2 Git Worktree
-
-- **Worktree A** (`feat/phase-3-shop-api`, thư mục `../meow-be`): T2 → T3 → T4. Chỉ sửa `backend/**` (`game-server`, `battle-engine` khi cần hàm thuần mới, `backend/gradle/libs.versions.toml`).
-- **Worktree B** (`feat/phase-3-grid-ui`, thư mục `../meow-fe`): T5 → T6. Chỉ sửa `frontend/**` và `scripts/verify.sh` (bước kiểm tra DTO lệch).
-- Hai tập file không giao nhau. T1 và Q1 làm trên `main` trước khi tách worktree.
-- Ghép cặp chạy song song: T2 ‖ T5, rồi T3 → T4 ‖ T6.
-- Thứ tự merge vào `main`: T2 trước khi nghiệm thu T5; T3 trước khi nghiệm thu T6. Worktree B merge `main` vào nhánh của mình rồi mới chạy Playwright.
-- Chỗ dễ conflict và cách tránh:
-  - `docs/**` và `catalog/schema/**`: chỉ sửa trên `main` qua `architect`. Lane nào phát hiện chỗ hở mới thì dừng, sửa hợp đồng trên `main`, rồi cả 2 lane merge lại `main`.
-  - `docs/tickets/phase-3.md`: chỉ tick checkbox trên `main` sau khi merge, không tick trong lane.
-  - `catalog/*.json`: chỉ Worktree A sửa, nếu T1 chốt phương án cần đổi dữ liệu.
+## Một nhánh, chạy tuần tự
+- Mọi ticket làm tuần tự trên nhánh `feat/phase-3-shop`, không tách worktree, không tạo nhánh phụ: Q1 → T1 → T2 → T3 → T4 → T5 → T6.
+- `docs/**` và `catalog/schema/**` chỉ sửa qua `architect`. Ticket nào phát hiện chỗ hở hợp đồng thì dừng và sửa hợp đồng trước khi code tiếp.
+- Tick checkbox trong file này ngay trong commit của ticket vừa xong.
 
 ## Quyết định cần chốt trước khi bắt đầu
 
-- [ ] **Q1 — Ai sở hữu `backend/game-server/**`.** Chưa subagent nào có scope này: `engine-dev` chỉ được sửa `backend/battle-engine/**`, `backend/gradle/**`, `catalog/**`, `tools/**`. Đề xuất: mở rộng scope `engine-dev` thêm `backend/game-server/**`, sửa `.kiro/agents/engine-dev.md` và `.agents/agents/engine-dev.md` cùng lúc (`tools/check_agent_mirror.py`), commit `chore(agents): extend engine-dev scope to game-server` trên `main`. Phương án khác: tạo agent `server-dev` riêng.
+- [x] **Q1 — Ai sở hữu `backend/game-server/**`.** Chưa subagent nào có scope này: `engine-dev` chỉ được sửa `backend/battle-engine/**`, `backend/gradle/**`, `catalog/**`, `tools/**`. Đề xuất: mở rộng scope `engine-dev` thêm `backend/game-server/**`, sửa `.kiro/agents/engine-dev.md` và `.agents/agents/engine-dev.md` cùng lúc (`tools/check_agent_mirror.py`), commit `chore(agents): extend engine-dev scope to game-server`. Phương án khác: tạo agent `server-dev` riêng.
 
 ## [ ] T1: Chốt các chỗ hở của hợp đồng Phase 3
 
@@ -133,7 +126,7 @@ Tiêu chí pass (`:game-server:test`):
 ## [ ] T5: DTO từ OpenAPI, Pure TS Grid Geometry, màn chọn Class + HUD + Balo
 
 - **Subagent:** `ui-dev`
-- **Bị chặn bởi:** T1 (bắt đầu); T2 đã merge (nghiệm thu F-01)
+- **Bị chặn bởi:** T1 (bắt đầu); T2 xong (nghiệm thu F-01)
 - **Làm gì:**
   - Script `gen:api` sinh type từ `docs/API_CONTRACT.yaml` vào thư mục generated (commit cả output). Chọn generator chỉ sinh type; kiểm bằng context7 rằng nó resolve được `$ref` sang `../catalog/schema/common.schema.json` trước khi cài. Thêm bước vào `scripts/verify.sh`: chạy lại `gen:api` rồi `git diff --exit-code` trên thư mục generated.
   - Parse `GET /api/catalog` và `RunState` một lần ở biên thành model có kiểu.
@@ -155,7 +148,7 @@ Tiêu chí pass:
 ## [ ] T6: Kéo-Thả-Xoay bằng Pointer Events + mutation lạc quan
 
 - **Subagent:** `ui-dev`
-- **Bị chặn bởi:** T5 (bắt đầu); T3 đã merge (nghiệm thu F-02 → F-05)
+- **Bị chặn bởi:** T5 (bắt đầu); T3 xong (nghiệm thu F-02 → F-05)
 - **Làm gì:**
   - Máy trạng thái thuần cho STATECHART mục 2 (`Idle`, `HoldingItem`, `BagMode`, `HoldingBag`, các nhánh kết thúc), có unit test, nằm ngoài component.
   - `pointerdown/move/up` trên lưới `48px` + floating layer L4: kéo từ Shop, Grid, Storage; ghost xanh/đỏ dùng Pure TS Geometry của T5; xoay `90°` bằng `R` và chuột phải (`preventDefault`, không hiện context menu); ô Sao sáng vàng ngay khi đang kéo.
@@ -177,8 +170,8 @@ Tiêu chí pass:
 
 ## Cổng hoàn tất Phase 3
 
-- [ ] Merge cả Worktree A và B vào `main`; `./scripts/verify.sh --full` exit 0 trên `main`.
-- [ ] `qa-slop-hunter` chạy lại F-01 → F-05 trên `main`: `0` console/page error.
+- [ ] `./scripts/verify.sh --full` exit 0 trên `feat/phase-3-shop`.
+- [ ] `qa-slop-hunter` chạy lại F-01 → F-05 trên `feat/phase-3-shop`: `0` console/page error.
 - [ ] User đánh dấu Phase 3 hoàn tất trong `docs/ROADMAP.md`.
 
 Ngoài scope Phase 3: Replay animation, nút FIGHT trên UI, overlay auto-craft, sprite pixel (Phase 4); endpoint `/subclass`, `/victory-choice`, Survival (Phase 5); SFX; Kafka.
