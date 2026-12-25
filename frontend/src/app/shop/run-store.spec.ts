@@ -3,7 +3,8 @@ import { HttpTestingController, provideHttpClientTesting, type TestRequest } fro
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { catalogDocument, instanceId } from '../../testing/catalog-fixture';
-import { RUN_ID, chaosRun, chaosRunDocument, CHAOS_OFFERS } from '../../testing/run-fixture';
+import { RUN_ID, chaosRun, chaosRunDocument, CHAOS_ITEMS, CHAOS_OFFERS } from '../../testing/run-fixture';
+import type { InstanceId } from '../api/contract';
 import type { RunCommand } from '../api/run-command';
 import { RunStore } from './run-store';
 
@@ -22,6 +23,29 @@ const buyFishIntoStorage: RunCommand = {
   body: { slotIndex: 0, destination: { type: 'STORAGE' } },
 };
 const reserveHelmet: RunCommand = { kind: 'RESERVE', body: { slotIndex: 1, reserved: true } };
+const buyFishOntoGrid: RunCommand = {
+  kind: 'BUY',
+  body: { slotIndex: 0, destination: { type: 'GRID', anchor: { x: 3, y: 3 }, rotation: 0 } },
+};
+const fishBoughtAt33 = {
+  gold: 8,
+  items: [...CHAOS_ITEMS, { id: 'fish0001', code: 'DRIED_FISH', x: 3, y: 3 }],
+  offers: [undefined, ...CHAOS_OFFERS.slice(1)],
+};
+
+function moveTo44Body(itemInstanceId: InstanceId) {
+  return { itemInstanceId, anchor: { x: 4, y: 4 }, rotation: 0 } as const;
+}
+
+function moveTo44(itemInstanceId: InstanceId): RunCommand {
+  return { kind: 'PLACE_ITEM', body: moveTo44Body(itemInstanceId) };
+}
+
+function itemIdAt(store: RunStore, x: number, y: number): InstanceId {
+  const item = store.state()?.backpack.items.find(({ anchor }) => anchor.x === x && anchor.y === y);
+  if (item === undefined) throw new Error(`no item anchored at (${x}, ${y})`);
+  return item.itemInstanceId;
+}
 
 function problem(status: number, code: string) {
   return {
@@ -153,6 +177,38 @@ describe('RunStore', () => {
     await second;
 
     expect(store.state()).toEqual(chaosRun({ ...bought, offers: reservedOffers }));
+  });
+
+  it('sends a move queued on a just-bought item with the instance id of the buy reply', async () => {
+    const { store, http } = await openStore();
+    const buying = store.dispatch(buyFishOntoGrid);
+    const moving = store.dispatch(moveTo44(itemIdAt(store, 3, 3)));
+
+    (await nextMutation(http, 'shop/buy')).flush(chaosRunDocument(fishBoughtAt33));
+    await buying;
+    expect(itemIdAt(store, 4, 4)).toBe('fish0001');
+
+    const move = await nextMutation(http, 'grid/place');
+    expect(move.request.body).toEqual(moveTo44Body(instanceId('fish0001')));
+    const moved = { ...fishBoughtAt33, items: [...CHAOS_ITEMS, { id: 'fish0001', code: 'DRIED_FISH', x: 4, y: 4 }] };
+    move.flush(chaosRunDocument(moved));
+    await moving;
+
+    expect(store.state()).toEqual(chaosRun(moved));
+    expect(store.failure()).toBeUndefined();
+  });
+
+  it('fails a buy reply that does not add exactly one instance and drops the mutations queued behind it', async () => {
+    const { store, http } = await openStore();
+    const buying = store.dispatch(buyFishOntoGrid);
+    const moving = store.dispatch(moveTo44(itemIdAt(store, 3, 3)));
+
+    (await nextMutation(http, 'shop/buy')).flush(chaosRunDocument());
+    await Promise.all([buying, moving]);
+
+    http.expectNone(`${RUN_URL}/grid/place`);
+    expect(store.state()).toEqual(chaosRun());
+    expect(store.failure()).toEqual({ kind: 'FAILED', message: expect.stringContaining('exactly 1 instance') });
   });
 
   it('rolls back and reports a failure that is not a rule rejection', async () => {

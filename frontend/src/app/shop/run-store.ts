@@ -20,6 +20,59 @@ function provisionalInstanceId(): InstanceId {
   return asInstanceId(crypto.randomUUID().replaceAll('-', ''));
 }
 
+function ownedInstanceIds({ backpack }: RunState): Set<InstanceId> {
+  return new Set([
+    ...backpack.bags.map((bag) => bag.bagInstanceId),
+    ...backpack.items.map((item) => item.itemInstanceId),
+    ...backpack.storage.map((entry) => entry.instanceId),
+  ]);
+}
+
+function boughtInstanceId(before: RunState, after: RunState): InstanceId {
+  const owned = ownedInstanceIds(before);
+  const added = [...ownedInstanceIds(after)].filter((id) => !owned.has(id));
+  const [bought, ...extra] = added;
+  if (bought === undefined || extra.length > 0) {
+    throw new Error(`a buy reply must add exactly 1 instance id, it added ${added.length} [${added.join(', ')}]`);
+  }
+  return bought;
+}
+
+function renameInstance(command: RunCommand, from: InstanceId, to: InstanceId): RunCommand {
+  const rename = (id: InstanceId) => (id === from ? to : id);
+  switch (command.kind) {
+    case 'BUY':
+    case 'ROLL':
+    case 'RESERVE':
+      return command;
+    case 'SELL':
+      return { kind: 'SELL', body: { instanceId: rename(command.body.instanceId) } };
+    case 'PLACE_ITEM':
+      return { kind: 'PLACE_ITEM', body: { ...command.body, itemInstanceId: rename(command.body.itemInstanceId) } };
+    case 'STORE_ITEM':
+      return { kind: 'STORE_ITEM', body: { itemInstanceId: rename(command.body.itemInstanceId) } };
+    case 'PLACE_BAG':
+      return { kind: 'PLACE_BAG', body: { ...command.body, bagInstanceId: rename(command.body.bagInstanceId) } };
+    case 'SET_LOCK': {
+      const { primaryInstanceId, secondaryInstanceId, locked } = command.body;
+      return {
+        kind: 'SET_LOCK',
+        body: { primaryInstanceId: rename(primaryInstanceId), secondaryInstanceId: rename(secondaryInstanceId), locked },
+      };
+    }
+  }
+}
+
+function afterAnswer(queue: readonly Pending[], answered: Pending, before: RunState, answer: RunState): Pending[] {
+  const rest = queue.filter((queued) => queued.provisionalId !== answered.provisionalId);
+  if (answered.command.kind !== 'BUY') return rest;
+  const serverId = boughtInstanceId(before, answer);
+  return rest.map((queued) => ({
+    ...queued,
+    command: renameInstance(queued.command, answered.provisionalId, serverId),
+  }));
+}
+
 function failureOf(error: unknown): MutationFailure {
   if (error instanceof RunRejected) return { kind: 'REJECTED', status: error.status, code: error.code };
   const described = error instanceof Error || error instanceof HttpErrorResponse;
@@ -62,16 +115,19 @@ export class RunStore {
     const pending: Pending = { command, provisionalId: provisionalInstanceId() };
     this.failure.set(undefined);
     this.queue.update((queue) => [...queue, pending]);
-    this.sending = this.sending.then(() => this.send(pending));
+    this.sending = this.sending.then(() => this.send(pending.provisionalId));
     return this.sending;
   }
 
-  private async send(pending: Pending): Promise<void> {
-    if (!this.queue().includes(pending)) return;
+  private async send(provisionalId: InstanceId): Promise<void> {
+    const pending = this.queue().find((queued) => queued.provisionalId === provisionalId);
+    if (pending === undefined) return;
     try {
       const answer = await this.api.mutate(this.runId(), pending.command);
+      const before = this.confirmed();
+      if (before === undefined) throw new Error('a mutation was answered before GET /api/runs/{runId} loaded');
+      this.queue.set(afterAnswer(this.queue(), pending, before, answer));
       this.confirmed.set(answer);
-      this.queue.update((queue) => queue.filter((queued) => queued !== pending));
     } catch (error) {
       this.queue.set([]);
       this.failure.set(failureOf(error));
