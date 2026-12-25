@@ -3,6 +3,16 @@
     <mm-hud [run]="screen.run" [heroClass]="screen.heroClass" />
     <mm-build-stats-bar [stats]="screen.run.buildStats" />
     <div class="flex h-8 items-center gap-4">
+      <button
+        type="button"
+        class="h-full rounded-sm border-2 px-3 font-display text-sm font-bold"
+        [class]="screen.scene.bagMode ? 'border-ember bg-ember text-wood' : 'border-cell-open text-parchment'"
+        [attr.aria-pressed]="screen.scene.bagMode"
+        data-testid="bag-mode-toggle"
+        (click)="toggleBagMode()"
+      >
+        Bag Mode {{ screen.scene.bagMode ? 'BẬT' : 'TẮT' }}
+      </button>
       <p class="font-body text-sm text-parchment/80" role="status" data-testid="shop-message">
         {{ message() }}
       </p>
@@ -14,7 +24,9 @@
         [preview]="screen.scene.preview"
         [ghost]="screen.scene.ghost"
         [holding]="holding()"
+        [bagMode]="screen.scene.bagMode"
         (grab)="grabFromGrid($event)"
+        (toggleLock)="toggleLock($event)"
       />
       <mm-storage-box
         [storage]="screen.scene.backpack.storage"
@@ -26,9 +38,13 @@
       <mm-shop-dock
         [shop]="screen.run.shop"
         [catalog]="screen.catalog"
+        [gold]="screen.run.gold"
         [heldSlot]="screen.scene.heldSlot"
         (grab)="grabFromShop($event)"
+        (reserve)="reserve($event)"
+        (roll)="roll()"
       />
+      <mm-sell-zone [preview]="screen.scene.sell" />
     </div>
 
     @if (floating(); as floating) {

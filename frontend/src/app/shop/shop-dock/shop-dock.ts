@@ -10,6 +10,11 @@ export interface SlotGrab {
   readonly event: PointerEvent;
 }
 
+export interface SlotReserve {
+  readonly slotIndex: ShopSlotIndex;
+  readonly reserved: boolean;
+}
+
 @Component({
   selector: 'mm-shop-dock',
   templateUrl: './shop-dock.html',
@@ -18,9 +23,12 @@ export interface SlotGrab {
 export class ShopDock {
   readonly shop = input.required<ShopState>();
   readonly catalog = input.required<GameCatalog>();
+  readonly gold = input.required<number>();
   readonly heldSlot = input<number>();
 
   readonly grab = output<SlotGrab>();
+  readonly reserve = output<SlotReserve>();
+  readonly roll = output();
 
   protected readonly slots = computed(() =>
     this.shop().slots.map(({ slotIndex, reserved, offer }) => ({
@@ -33,6 +41,7 @@ export class ShopDock {
           : { ...describePiece(this.catalog(), offer.itemCode), price: offer.price, onSale: offer.onSale },
     })),
   );
+  protected readonly canRoll = computed(() => this.gold() >= this.shop().rollCost);
 
   protected onPointerDown(slotIndex: ShopSlotIndex, event: PointerEvent): void {
     if (event.button === PRIMARY_BUTTON) this.grab.emit({ slotIndex, event });

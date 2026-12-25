@@ -5,7 +5,8 @@ import { GRID_COLUMNS, GRID_ROWS, type GridPoint } from '../../grid-geometry/pol
 import type { Ghost } from '../interaction/drag-scene';
 import { clientPoint, gridCellAt, PRIMARY_BUTTON } from '../interaction/pointer-drag';
 import { CELL_PX, RARITY_BORDER, TAG_FILL } from '../piece-style';
-import { backpackView, type StarPreview } from './backpack-view';
+import { RecipeLines } from '../recipe-lines/recipe-lines';
+import { backpackView, type LinkView, type StarPreview } from './backpack-view';
 
 export interface GridGrab {
   readonly cell: GridPoint;
@@ -14,6 +15,7 @@ export interface GridGrab {
 
 @Component({
   selector: 'mm-backpack-grid',
+  imports: [RecipeLines],
   templateUrl: './backpack-grid.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -23,15 +25,17 @@ export class BackpackGrid {
   readonly preview = input<StarPreview>();
   readonly ghost = input<Ghost>();
   readonly holding = input(false);
+  readonly bagMode = input(false);
 
   readonly grab = output<GridGrab>();
+  readonly toggleLock = output<LinkView>();
 
   private readonly hoveredCell = signal<GridPoint | undefined>(undefined);
 
   protected readonly view = computed(() => backpackView(this.backpack(), this.catalog(), this.preview()));
   protected readonly tooltip = computed(() => {
     const cell = this.hoveredCell();
-    if (cell === undefined || this.holding()) return undefined;
+    if (cell === undefined || this.holding() || this.bagMode()) return undefined;
     return this.view().items.find((item) => item.cells.some(({ x, y }) => x === cell.x && y === cell.y));
   });
   protected readonly cellPx = CELL_PX;

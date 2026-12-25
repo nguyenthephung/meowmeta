@@ -146,7 +146,7 @@ Tiêu chí pass:
 - [x] Playwright F-01 với backend T2: cả 4 Class đúng HUD (`5/5`, `0/10`, Round `1`, `11` Vàng) và đúng tọa độ đồ khởi đầu; `0` console/page error; đính kèm screenshot.
 - [x] `./scripts/verify.sh` exit 0 (ESLint `meow/*` xanh, không có `eslint-disable`).
 
-## [ ] T6: Kéo-Thả-Xoay bằng Pointer Events + mutation lạc quan
+## [x] T6: Kéo-Thả-Xoay bằng Pointer Events + mutation lạc quan
 
 - **Subagent:** `ui-dev`
 - **Bị chặn bởi:** T5 (bắt đầu); T3 xong (nghiệm thu F-02 → F-05)
@@ -161,13 +161,13 @@ Tiêu chí pass:
   - `feat(frontend): add bag mode, sell, roll, reserve and recipe locks`
 
 Tiêu chí pass:
-- [ ] Vitest: mọi chuyển trạng thái ở STATECHART mục 2 có test; phản hồi `409`/`422` đưa store về đúng `RunState` của server.
-- [ ] Playwright F-02: ghost xanh/đỏ, xoay bằng `R` và chuột phải, auto-swap, snap-back giữ nguyên Vàng, reload ra đúng state server.
-- [ ] Playwright F-03: dời và xoay Túi trống; Túi có đồ không nhấc được; bán Túi khởi đầu bị từ chối.
-- [ ] Playwright F-04: ô Sao vàng + tooltip `1/N ★ active`, 2×2 tính 1 lần, 1 tia Vàng + 1 tia Xanh, Lock chuyển Xanh, Live Build Stats Bar đổi theo bước T1 thêm vào.
-- [ ] Playwright F-05: bán hoàn `floor(price × 50%)`, Reserve rồi Roll trừ `2` Vàng và ô Reserve giữ nguyên.
-- [ ] Mọi flow `0` console/page error, có screenshot và tóm tắt console.
-- [ ] `./scripts/verify.sh` exit 0 (`meow/no-native-drag` xanh: không `draggable`, không CDK drag-drop).
+- [x] Vitest: mọi chuyển trạng thái ở STATECHART mục 2 có test; phản hồi `409`/`422` đưa store về đúng `RunState` của server.
+- [x] Playwright F-02: ghost xanh/đỏ, xoay bằng `R` và chuột phải, auto-swap, snap-back giữ nguyên Vàng, reload ra đúng state server.
+- [x] Playwright F-03: dời và xoay Túi trống; Túi có đồ không nhấc được; bán Túi khởi đầu bị từ chối.
+- [x] Playwright F-04: ô Sao vàng + tooltip `1/N ★ active`, 2×2 tính 1 lần, 1 tia Vàng + 1 tia Xanh, Lock chuyển Xanh, Live Build Stats Bar đổi theo bước T1 thêm vào.
+- [x] Playwright F-05: bán hoàn `floor(price × 50%)`, Reserve rồi Roll trừ `2` Vàng và ô Reserve giữ nguyên.
+- [x] Mọi flow `0` console/page error, có screenshot và tóm tắt console.
+- [x] `./scripts/verify.sh` exit 0 (`meow/no-native-drag` xanh: không `draggable`, không CDK drag-drop).
 
 ## Cổng hoàn tất Phase 3
 

@@ -17,20 +17,39 @@
     >
       @if (slot.offer; as offer) {
         <span class="text-sm leading-tight font-semibold">{{ offer.name }}</span>
-        <span class="flex items-center justify-between text-sm">
+        <span class="flex items-center justify-between gap-1 text-sm">
           <strong class="text-ember" data-testid="slot-price">{{ offer.price }}g</strong>
           @if (offer.onSale) {
             <span class="rounded-sm bg-danger px-1 text-[10px] font-bold text-parchment">-50% SALE</span>
           }
+          <button
+            type="button"
+            class="ml-auto rounded-sm border px-1 text-[10px] font-bold"
+            [class]="
+              slot.reserved ? 'border-link-blue bg-link-blue text-parchment' : 'border-parchment/50 text-parchment/80'
+            "
+            [attr.aria-pressed]="slot.reserved"
+            [attr.aria-label]="(slot.reserved ? 'Bỏ Reserve ô ' : 'Reserve ô ') + slot.slotIndex"
+            data-testid="reserve-button"
+            (pointerdown)="$event.stopPropagation()"
+            (click)="reserve.emit({ slotIndex: slot.slotIndex, reserved: !slot.reserved })"
+          >
+            {{ slot.reserved ? 'Reserved' : 'Reserve' }}
+          </button>
         </span>
       } @else {
         <span class="m-auto text-xs text-parchment/50">Đã mua</span>
       }
-      @if (slot.reserved) {
-        <span class="absolute -top-2 right-1 rounded-sm bg-link-blue px-1 text-[10px] font-bold text-parchment">
-          Reserve
-        </span>
-      }
     </article>
   }
+  <button
+    type="button"
+    class="flex w-24 flex-col items-center justify-center rounded-sm border-2 border-ember font-display font-bold text-ember enabled:hover:bg-ember enabled:hover:text-wood disabled:opacity-40"
+    [disabled]="!canRoll()"
+    data-testid="roll-button"
+    (click)="roll.emit()"
+  >
+    <span class="text-lg">Roll</span>
+    <span class="text-sm">{{ shop().rollCost }}g</span>
+  </button>
 </section>

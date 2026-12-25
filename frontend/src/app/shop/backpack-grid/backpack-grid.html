@@ -7,6 +7,7 @@
   aria-label="Balo 7×9"
   data-testid="backpack-grid"
   data-drop-zone="GRID"
+  [attr.data-bag-mode]="bagMode()"
   (pointerdown)="onPointerDown($event, grid)"
   (pointermove)="onHover($event, grid)"
   (pointerleave)="onLeave()"
@@ -27,7 +28,8 @@
     @for (bag of view().bags; track bag.id) {
       @for (cell of bag.cells; track $index) {
         <div
-          class="absolute border-dashed border-parchment/35"
+          class="absolute border-dashed"
+          [class]="bagMode() ? 'border-ember' : 'border-parchment/35'"
           [style.left.px]="cell.x * cellPx"
           [style.top.px]="cell.y * cellPx"
           [style.width.px]="cellPx"
@@ -42,7 +44,7 @@
     }
   </div>
 
-  <div class="absolute inset-0" data-layer="L2">
+  <div class="absolute inset-0" data-layer="L2" [class.opacity-40]="bagMode()">
     @for (item of view().items; track item.id) {
       <div
         role="img"
@@ -55,7 +57,7 @@
           <div
             class="absolute"
             [class]="tagFill[item.primaryTag] + ' ' + rarityBorder[item.rarity]"
-            [class.cursor-grab]="!holding()"
+            [class.cursor-grab]="!holding() && !bagMode()"
             [style.left.px]="cell.x * cellPx + (cell.edges.left ? gap : 0)"
             [style.top.px]="cell.y * cellPx + (cell.edges.top ? gap : 0)"
             [style.width.px]="cellPx - (cell.edges.left ? gap : 0) - (cell.edges.right ? gap : 0)"
@@ -87,20 +89,6 @@
     aria-hidden="true"
     data-layer="L3"
   >
-    @for (link of view().links; track link.key) {
-      <line
-        [attr.x1]="link.from.x * cellPx"
-        [attr.y1]="link.from.y * cellPx"
-        [attr.x2]="link.to.x * cellPx"
-        [attr.y2]="link.to.y * cellPx"
-        stroke-width="4"
-        stroke-linecap="round"
-        [class.stroke-link-gold]="link.color === 'GOLD'"
-        [class.stroke-link-blue]="link.color === 'BLUE'"
-        [attr.stroke-dasharray]="link.locked ? '6 4' : null"
-        [attr.data-link-color]="link.color"
-      />
-    }
     @for (star of view().stars; track star.key) {
       <text
         [attr.x]="(star.x + 1) * cellPx - 9"
@@ -116,6 +104,13 @@
       </text>
     }
   </svg>
+
+  <mm-recipe-lines
+    class="pointer-events-none absolute inset-0"
+    [links]="view().links"
+    [interactive]="!holding()"
+    (toggleLock)="toggleLock.emit($event)"
+  />
 
   @if (ghost(); as ghost) {
     <div

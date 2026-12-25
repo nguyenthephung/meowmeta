@@ -2,6 +2,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DOCUMENT, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { RunCommand } from '../../api/run-command';
+import type { LinkView } from '../backpack-grid/backpack-view';
 import { BackpackGrid, type GridGrab } from '../backpack-grid/backpack-grid';
 import { BuildStatsBar } from '../build-stats-bar/build-stats-bar';
 import { Hud } from '../hud/hud';
@@ -25,7 +26,8 @@ import {
 import { isRotateKey } from '../interaction/rotation-keys';
 import { CELL_PX, describePiece } from '../piece-style';
 import { RunStore } from '../run-store';
-import { ShopDock, type SlotGrab } from '../shop-dock/shop-dock';
+import { SellZone } from '../sell-zone/sell-zone';
+import { ShopDock, type SlotGrab, type SlotReserve } from '../shop-dock/shop-dock';
 import { dragNoticeText, failureText, type DragNotice } from '../shop-notice';
 import { StorageBox, type StoredGrab } from '../storage-box/storage-box';
 
@@ -44,7 +46,7 @@ function isHolding(state: DragState): boolean {
 
 @Component({
   selector: 'mm-shop-screen',
-  imports: [Hud, BuildStatsBar, BackpackGrid, StorageBox, ShopDock, RouterLink],
+  imports: [Hud, BuildStatsBar, BackpackGrid, StorageBox, ShopDock, SellZone, RouterLink],
   templateUrl: './shop-screen.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -113,6 +115,30 @@ export class ShopScreen {
 
   protected grabFromShop({ slotIndex, event }: SlotGrab): void {
     this.grab({ from: 'SHOP', slotIndex }, event);
+  }
+
+  protected toggleBagMode(): void {
+    this.notice.set(undefined);
+    this.step({ type: 'TOGGLE_BAG_MODE' });
+  }
+
+  protected roll(): void {
+    this.send({ kind: 'ROLL' });
+  }
+
+  protected reserve({ slotIndex, reserved }: SlotReserve): void {
+    this.send({ kind: 'RESERVE', body: { slotIndex, reserved } });
+  }
+
+  protected toggleLock(link: LinkView): void {
+    this.send({
+      kind: 'SET_LOCK',
+      body: {
+        primaryInstanceId: link.primary,
+        secondaryInstanceId: link.secondary,
+        locked: !link.locked,
+      },
+    });
   }
 
   protected onPointerMove(event: PointerEvent): void {
