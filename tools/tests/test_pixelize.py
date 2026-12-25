@@ -29,7 +29,14 @@ def opaque(pixel: tuple[int, int, int, int]) -> bool:
 
 @pytest.mark.parametrize(
     ("size", "expected"),
-    [("1x1", (32, 32)), ("1x2", (32, 64)), ("1x3", (32, 96)), ("2x2", (64, 64)), ("2x1", (64, 32))],
+    [
+        ("1x1", (64, 64)),
+        ("1x2", (64, 128)),
+        ("2x1", (128, 64)),
+        ("2x2", (128, 128)),
+        ("1x3", (64, 192)),
+        ("4x3", (256, 192)),
+    ],
 )
 def test_canvas_matches_grid_cells(size: str, expected: tuple[int, int]) -> None:
     sprite = pixelize.pixelize(raw_art(), pixelize.SpriteSize.parse(size), white_to_transparent)
@@ -90,6 +97,16 @@ def test_bad_size_is_rejected(text: str) -> None:
         pixelize.SpriteSize.parse(text)
 
 
+def test_box_resize_does_not_bleed_transparent_rgb() -> None:
+    image = Image.new("RGBA", (256, 256), (255, 0, 0, 0))
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((64, 64, 192, 192), fill=(255, 255, 255, 255))
+
+    sprite = pixelize.pixelize(image, pixelize.SpriteSize.parse("1x1"), None)
+    art_colours = {pixel[:3] for pixel in sprite.getdata() if opaque(pixel) and pixel != pixelize.OUTLINE_RGBA}
+    assert art_colours == {(255, 255, 255)}
+
+
 def test_cli_writes_sprite_without_rembg(tmp_path: Path) -> None:
     source = tmp_path / "raw.png"
     white_to_transparent(raw_art()).save(source)
@@ -97,7 +114,7 @@ def test_cli_writes_sprite_without_rembg(tmp_path: Path) -> None:
     assert pixelize.main(["--input", str(source), "--code", "POP_CAT", "--size", "1x2", "--out", str(tmp_path), "--no-rembg"]) == 0
 
     with Image.open(tmp_path / "POP_CAT.png") as written:
-        assert written.size == (32, 64)
+        assert written.size == (64, 128)
 
 
 def test_cli_rejects_non_item_code(tmp_path: Path) -> None:

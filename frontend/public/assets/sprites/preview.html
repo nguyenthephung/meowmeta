@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <title>MeowMeta Sprite Preview — Lô 1 & Lô 2 (64px/ô)</title>
+  <style>
+    :root {
+      --bg: #1f1712;
+      --panel: #2b2019;
+      --cell: #3a2a1e;
+      --border: #5a4332;
+      --text: #ead4aa;
+      --muted: #b89f7d;
+      --accent: #feae34;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 32px;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    h1 {
+      margin: 0 0 8px;
+      font-size: 20px;
+    }
+    h2.batch {
+      margin: 28px 0 14px;
+      font-size: 16px;
+      color: var(--accent);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+    }
+    p.sub {
+      margin: 0 0 20px;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+    .card {
+      background: var(--panel);
+      border: 2px solid var(--border);
+      border-radius: 4px;
+      padding: 14px 18px;
+    }
+    .card h3 {
+      margin: 0 0 12px;
+      font-size: 14px;
+      display: flex;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .card h3 span {
+      color: var(--muted);
+      font-weight: 400;
+    }
+    .pair {
+      display: flex;
+      align-items: flex-end;
+      gap: 18px;
+    }
+    .stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+    .slot {
+      background-image:
+        linear-gradient(45deg, #2d2118 25%, transparent 25%),
+        linear-gradient(-45deg, #2d2118 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #2d2118 75%),
+        linear-gradient(-45deg, transparent 75%, #2d2118 75%);
+      background-size: 16px 16px;
+      background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+      background-color: #3a2a1e;
+      border: 2px solid var(--border);
+      padding: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    img.pixel {
+      display: block;
+      image-rendering: -moz-crisp-edges;
+      image-rendering: crisp-edges;
+      image-rendering: pixelated;
+    }
+    .label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <h1>MeowMeta Sprite Preview — 31/37 Sprites (64px/ô · BOX + Endesga 32)</h1>
+  <p class="sub">Bật <code>image-rendering: pixelated;</code> — so sánh song song 1× (kích thước thật) và 2× (phóng đôi) trên nền ô balo tối ấm.</p>
+
+  <h2 class="batch">Lô 4 — Khiên &amp; 7 Túi (8/8 · Chế độ B)</h2>
+  <div class="grid">
+    <section class="card">
+      <h3>POT_LID_SHIELD <span>2×2 · 128×128</span></h3>
+      <div class="pair">
+        <div class="stage"><div class="slot"><img class="pixel" src="./POT_LID_SHIELD.png" width="128" height="128" alt="POT_LID_SHIELD 1x" /></div><div class="label">1×</div></div>
+        <div class="stage"><div class="slot"><img class="pixel" src="./POT_LID_SHIELD.png" width="256" height="256" alt="POT_LID_SHIELD 2x" /></div><div class="label">2×</div></div>
+      </div>
+    </section>
+    <section class="card">
+      <h3>STARTER_BACKPACK <span>4×3 · 256×192</span></h3>
+      <div class="pair">
+        <div class="stage"><div class="slot"><img class="pixel" src="./STARTER_BACKPACK.png" width="256" height="192" alt="STARTER_BACKPACK 1x" /></div><div class="label">1×</div></div>
+        <div class="stage"><div class="slot"><img class="pixel" src="./STARTER_BACKPACK.png" width="512" height="384" alt="STARTER_BACKPACK 2x" /></div><div class="label">2×</div></div>
+      </div>
+    </section>
+    <section class="card">
+      <h3>CHAOS_POTTY_BAG <span>2×2 · 128×128</span></h3>
+      <div class="pair">
+        <div class="stage"><div class="slot"><img class="pixel" src="./CHAOS_POTTY_BAG.png" width="128" height="128" alt="CHAOS_POTTY_BAG 1x" /></div><div class="label">1×</div></div>
+        <div class="stage"><div class="slot"><img class="pixel" src="./CHAOS_POTTY_BAG.png" width="256" height="256" alt="CHAOS_POTTY_BAG 2x" /></div><div class="label">2×</div></div>
+      </div>
+    </section>
+    <section class="card">
+      <h3>RICH_CASH_SUITCASE <span>2×2 · 128×128</span></h3>
+      <div class="pair">
+        <div class="stage"><div class="slot"><img class="pixel" src="./RICH_CASH_SUITCASE.png" width="128" height="128" alt="RICH_CASH_SUITCASE 1x" /></div><div class="label">1×</div></div>
+        <div class="stage"><div class="slot"><img class="pixel" src="./RICH_CASH_SUITCASE.png" width="256" height="256" alt="RICH_CASH_SUITCASE 2x" /></div><div class="label">2×</div></div>
+      </div>
+    </section>
+    <section class="card">
+      <h3>EMO_TEAR_POUCH <span>2×2 · 128×128</span></h3>
+      <div class="pair">
+        <div class="stage"><div class="slot"><img class="pixel" src="./EMO_TEAR_POUCH.png" width="128" height="128" alt="EMO_TEAR_POUCH 1x" /></div><div class="label">1×</div></div>
+        <div class="stage"><div class="slot"><img class="pixel" src="./EMO_TEAR_POUCH.png" width="256" height="256" alt="EMO_TEAR_POUCH 2x" /></div><div class="label">2×</div></div>
+      </div>
+    </section>
+    <section class="card">
+      <h3>TECH_CHARGER_BACKPACK <span>2×2 · 128×128</span></h3>
+      <div class="pair">
+        <div class="stage"><div class="slot"><img class="pixel" src="./TECH_CHARGER_BACKPACK.png" width="128" height="128" alt="TECH_CHARGER_BACKPACK 1x" /></div><div class="label">1×</div></div>
+        <div class="stage"><div class="slot"><img class="pixel" src="./TECH_CHARGER_BACKPACK.png" width="256" height="256" alt="TECH_CHARGER_BACKPACK 2x" /></div><div class="label">2×</div></div>
+      </div>
+    </section>
+    <section class="card">
+      <h3>LEATHER_POUCH <span>2×2 · 128×128</span></h3>
+      <div class="pair">
+        <div class="stage"><div class="slot"><img class="pixel" src="./LEATHER_POUCH.png" width="128" height="128" alt="LEATHER_POUCH 1x" /></div><div class="label">1×</div></div>
+        <div class="stage"><div class="slot"><img class="pixel" src="./LEATHER_POUCH.png" width="256" height="256" alt="LEATHER_POUCH 2x" /></div><div class="label">2×</div></div>
+      </div>
+    </section>
+    <section class="card">
+      <h3>BELT_POUCH <span>1×2 · 64×128</span></h3>
+      <div class="pair">
+        <div class="stage"><div class="slot"><img class="pixel" src="./BELT_POUCH.png" width="64" height="128" alt="BELT_POUCH 1x" /></div><div class="label">1×</div></div>
+        <div class="stage"><div class="slot"><img class="pixel" src="./BELT_POUCH.png" width="128" height="256" alt="BELT_POUCH 2x" /></div><div class="label">2×</div></div>
+      </div>
+    </section>
+  </div>
+
+  <h2 class="batch">Lô 3 — Đồ ăn, Đá quý, Phụ kiện, Giáp (8/8 · Chế độ B)</h2>
+  <div class="grid">
+    <section class="card">
+      <h3>BUBBLE_MILK_TEA <span>1×2 · 64×128</span></h3>
+      <div class="pair">
+        <div class="stage"><div class="slot"><img class="pixel" src="./BUBBLE_MILK_TEA.png" width="64" height="128" alt="BUBBLE_MILK_TEA 1x" /></div><div class="label">1×</div></div>
+        <div class="stage"><div class="slot"><img class="pixel" src="./BUBBLE_MILK_TEA.png" width="128" height="256" alt="BUBBLE_MILK_TEA 2x" /></div><div class="label">2×</div></div>
+      </div>
+    </section>
+    <section class="card">
+      <h3>RUBY_GEM <span>1×1 · 64×64</span></h3>
+      <div class="pair">
+        <div class="stage"><div class="slot"><img class="pixel" src="./RUBY_GEM.png" width="64" height="64" alt="RUBY_GEM 1x" /></div><div class="label">1×</div></div>
+        <div class="stage"><div class="slot"><img class="pixel" src="./RUBY_GEM.png" width="128" height="128" alt="RUBY_GEM 2x" /></div><div class="label">2×</div></div>
+      </div>
+    </section>
+    <section class="card">
+      <h3>EMERALD_GEM <span>1×1 · 64×64</span></h3>
+      <div class="pair">
+        <div class="stage"><div class="slot"><img class="pixel" src="./EMERALD_GEM.png" width="64" height="64" alt="EMERALD_GEM 1x" /></div><div class="label">1×</div></div>
+        <div class="stage"><div class="slot"><img class="pixel" src="./EMERALD_GEM.png" width="128" height="128" alt="EMERALD_GEM 2x" /></div><div class="label">2×</div></div>
+      </div>
+    </section>
+    <section class="card">
+      <h3>PIGGY_BANK <span>2×1 · 128×64</span></h3>
+      <div class="pair">
+        <div class="stage"><div class="slot"><img class="pixel" src="./PIGGY_BANK.png" width="128" height="64" alt="PIGGY_BANK 1x" /></div><div class="label">1×</div></div>
+        <div class="stage"><div class="slot"><img class="pixel" src="./PIGGY_BANK.png" width="256" height="128" alt="PIGGY_BANK 2x" /></div><div class="label">2×</div></div>
+      </div>
+    </section>
+    <section class="card">
+      <h3>POWER_BANK <span>1×2 · 64×128</span></h3>
+      <div class="pair">
+        <div class="stage"><div class="slot"><img class="pixel" src="./POWER_BANK.png" width="64" height="128" alt="POWER_BANK 1x" /></div><div class="label">1×</div></div>
+        <div class="stage"><div class="slot"><img class="pixel" src="./POWER_BANK.png" width="128" height="256" alt="POWER_BANK 2x" /></div><div class="label">2×</div></div>
+      </div>
+    </section>
+    <section class="card">
+      <h3>MEDICAL_MASK <span>1×1 · 64×64</span></h3>
+      <div class="pair">
+        <div class="stage"><div class="slot"><img class="pixel" src="./MEDICAL_MASK.png" width="64" height="64" alt="MEDICAL_MASK 1x" /></div><div class="label">1×</div></div>
+        <div class="stage"><div class="slot"><img class="pixel" src="./MEDICAL_MASK.png" width="128" height="128" alt="MEDICAL_MASK 2x" /></div><div class="label">2×</div></div>
+      </div>
+    </section>
+    <section class="card">
+      <h3>MOTORBIKE_HELMET <span>2×2 · 128×128</span></h3>
+      <div class="pair">
+        <div class="stage"><div class="slot"><img class="pixel" src="./MOTORBIKE_HELMET.png" width="128" height="128" alt="MOTORBIKE_HELMET 1x" /></div><div class="label">1×</div></div>
+        <div class="stage"><div class="slot"><img class="pixel" src="./MOTORBIKE_HELMET.png" width="256" height="256" alt="MOTORBIKE_HELMET 2x" /></div><div class="label">2×</div></div>
+      </div>
+    </section>
+    <section class="card">
+      <h3>CARDBOARD_ARMOR <span>2×2 · 128×128</span></h3>
+      <div class="pair">
+        <div class="stage"><div class="slot"><img class="pixel" src="./CARDBOARD_ARMOR.png" width="128" height="128" alt="CARDBOARD_ARMOR 1x" /></div><div class="label">1×</div></div>
+        <div class="stage"><div class="slot"><img class="pixel" src="./CARDBOARD_ARMOR.png" width="256" height="256" alt="CARDBOARD_ARMOR 2x" /></div><div class="label">2×</div></div>
+      </div>
+    </section>
+  </div>
+
+  <h2 class="batch">Lô 2 — 4 Class + 3 Vũ khí + 2 Đồ ăn (9/9 · Chế độ B)</h2>
+  <div class="grid">
+    <section class="card">
+      <h3>CHAOS <span>2×2 · 128×128</span></h3>
+      <div class="pair">
+        <div class="stage"><div class="slot"><img class="pixel" src="./CHAOS.png" width="128" height="128" alt="CHAOS 1x" /></div><div class="label">1×</div></div>
+        <div class="stage"><div class="slot"><img class="pixel" src="./CHAOS.png" width="256" height="256" alt="CHAOS 2x" /></div><div class="label">2×</div></div>
+      </div>
+    </section>
+    <section class="card">
+      <h3>RICH <span>2×2 · 128×128</span></h3>
+      <div class="pair">
+        <div class="stage"><div class="slot"><img class="pixel" src="./RICH.png" width="128" height="128" alt="RICH 1x" /></div><div class="label">1×</div></div>
+        <div class="stage"><div class="slot"><img class="pixel" src="./RICH.png" width="256" height="256" alt="RICH 2x" /></div><div class="label">2×</div></div>
+      </div>
+    </section>
+    <section class="card">
+      <h3>EMO <span>2×2 · 128×128</span></h3>
+      <div class="pair">
+        <div class="stage"><div class="slot"><img class="pixel" src="./EMO.png" width="128" height="128" alt="EMO 1x" /></div><div class="label">1×</div></div>
+        <div class="stage"><div class="slot"><img class="pixel" src="./EMO.png" width="256" height="256" alt="EMO 2x" /></div><div class="label">2×</div></div>
+      </div>
+    </section>
+    <section class="card">
+      <h3>TECH <span>2×2 · 128×128</span></h3>
+      <div class="pair">
+        <div class="stage"><div class="slot"><img class="pixel" src="./TECH.png" width="128" height="128" alt="TECH 1x" /></div><div class="label">1×</div></div>
+        <div class="stage"><div class="slot"><img class="pixel" src="./TECH.png" width="256" height="256" alt="TECH 2x" /></div><div class="label">2×</div></div>
+      </div>
+    </section>
+    <section class="card">
+      <h3>HONEYCOMB_SANDAL <span>1×2 · 64×128</span></h3>
+      <div class="pair">
+        <div class="stage"><div class="slot"><img class="pixel" src="./HONEYCOMB_SANDAL.png" width="64" height="128" alt="HONEYCOMB_SANDAL 1x" /></div><div class="label">1×</div></div>
+        <div class="stage"><div class="slot"><img class="pixel" src="./HONEYCOMB_SANDAL.png" width="128" height="256" alt="HONEYCOMB_SANDAL 2x" /></div><div class="label">2×</div></div>
+      </div>
+    </section>
+    <section class="card">
+      <h3>FEATHER_DUSTER <span>1×2 · 64×128</span></h3>
+      <div class="pair">
+        <div class="stage"><div class="slot"><img class="pixel" src="./FEATHER_DUSTER.png" width="64" height="128" alt="FEATHER_DUSTER 1x" /></div><div class="label">1×</div></div>
+        <div class="stage"><div class="slot"><img class="pixel" src="./FEATHER_DUSTER.png" width="128" height="256" alt="FEATHER_DUSTER 2x" /></div><div class="label">2×</div></div>
+      </div>
+    </section>
+    <section class="card">
+      <h3>PIXEL_PIG_SPEAR <span>1×3 · 64×192</span></h3>
+      <div class="pair">
+        <div class="stage"><div class="slot"><img class="pixel" src="./PIXEL_PIG_SPEAR.png" width="64" height="192" alt="PIXEL_PIG_SPEAR 1x" /></div><div class="label">1×</div></div>
+        <div class="stage"><div class="slot"><img class="pixel" src="./PIXEL_PIG_SPEAR.png" width="128" height="384" alt="PIXEL_PIG_SPEAR 2x" /></div><div class="label">2×</div></div>
+      </div>
+    </section>
+    <section class="card">
+      <h3>BIRD_EYE_CHILI <span>1×1 · 64×64</span></h3>
+      <div class="pair">
+        <div class="stage"><div class="slot"><img class="pixel" src="./BIRD_EYE_CHILI.png" width="64" height="64" alt="BIRD_EYE_CHILI 1x" /></div><div class="label">1×</div></div>
+        <div class="stage"><div class="slot"><img class="pixel" src="./BIRD_EYE_CHILI.png" width="128" height="128" alt="BIRD_EYE_CHILI 2x" /></div><div class="label">2×</div></div>
+      </div>
+    </section>
+    <section class="card">
+      <h3>DRIED_FISH <span>1×1 · 64×64</span></h3>
+      <div class="pair">
+        <div class="stage"><div class="slot"><img class="pixel" src="./DRIED_FISH.png" width="64" height="64" alt="DRIED_FISH 1x" /></div><div class="label">1×</div></div>
+        <div class="stage"><div class="slot"><img class="pixel" src="./DRIED_FISH.png" width="128" height="128" alt="DRIED_FISH 2x" /></div><div class="label">2×</div></div>
+      </div>
+    </section>
+  </div>
+
+  <h2 class="batch">Lô 1 — 6 Mèo Meme (6/6 · Chế độ A)</h2>
+  <div class="grid">
+    <section class="card">
+      <h3>POP_CAT <span>1×2 · 64×128</span></h3>
+      <div class="pair">
+        <div class="stage"><div class="slot"><img class="pixel" src="./POP_CAT.png" width="64" height="128" alt="POP_CAT 1x" /></div><div class="label">1×</div></div>
+        <div class="stage"><div class="slot"><img class="pixel" src="./POP_CAT.png" width="128" height="256" alt="POP_CAT 2x" /></div><div class="label">2×</div></div>
+      </div>
+    </section>
+    <section class="card">
+      <h3>EL_GATO <span>1×2 · 64×128</span></h3>
+      <div class="pair">
+        <div class="stage"><div class="slot"><img class="pixel" src="./EL_GATO.png" width="64" height="128" alt="EL_GATO 1x" /></div><div class="label">1×</div></div>
+        <div class="stage"><div class="slot"><img class="pixel" src="./EL_GATO.png" width="128" height="256" alt="EL_GATO 2x" /></div><div class="label">2×</div></div>
+      </div>
+    </section>
+    <section class="card">
+      <h3>BELUGA <span>1×1 · 64×64</span></h3>
+      <div class="pair">
+        <div class="stage"><div class="slot"><img class="pixel" src="./BELUGA.png" width="64" height="64" alt="BELUGA 1x" /></div><div class="label">1×</div></div>
+        <div class="stage"><div class="slot"><img class="pixel" src="./BELUGA.png" width="128" height="128" alt="BELUGA 2x" /></div><div class="label">2×</div></div>
+      </div>
+    </section>
+    <section class="card">
+      <h3>BANANA_CAT <span>1×2 · 64×128</span></h3>
+      <div class="pair">
+        <div class="stage"><div class="slot"><img class="pixel" src="./BANANA_CAT.png" width="64" height="128" alt="BANANA_CAT 1x" /></div><div class="label">1×</div></div>
+        <div class="stage"><div class="slot"><img class="pixel" src="./BANANA_CAT.png" width="128" height="256" alt="BANANA_CAT 2x" /></div><div class="label">2×</div></div>
+      </div>
+    </section>
+    <section class="card">
+      <h3>HUH_CAT <span>1×1 · 64×64</span></h3>
+      <div class="pair">
+        <div class="stage"><div class="slot"><img class="pixel" src="./HUH_CAT.png" width="64" height="64" alt="HUH_CAT 1x" /></div><div class="label">1×</div></div>
+        <div class="stage"><div class="slot"><img class="pixel" src="./HUH_CAT.png" width="128" height="128" alt="HUH_CAT 2x" /></div><div class="label">2×</div></div>
+      </div>
+    </section>
+    <section class="card">
+      <h3>BONGO_CAT <span>2×1 · 128×64</span></h3>
+      <div class="pair">
+        <div class="stage"><div class="slot"><img class="pixel" src="./BONGO_CAT.png" width="128" height="64" alt="BONGO_CAT 1x" /></div><div class="label">1×</div></div>
+        <div class="stage"><div class="slot"><img class="pixel" src="./BONGO_CAT.png" width="256" height="128" alt="BONGO_CAT 2x" /></div><div class="label">2×</div></div>
+      </div>
+    </section>
+  </div>
+</body>
+</html>
