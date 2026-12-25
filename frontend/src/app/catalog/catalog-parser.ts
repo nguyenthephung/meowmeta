@@ -112,12 +112,10 @@ function heroClass(json: JsonReader): HeroClassDef {
   };
 }
 
-/** GDD 2.5: `floor(price × sellRefundPermille / 1000)` on the catalog price, whatever was paid. */
 export function sellRefund(piece: CatalogPiece): number {
   return Math.floor((piece.price * piece.sellRefundPermille) / PERMILLE);
 }
 
-/** Parses `GET /api/catalog` into lookups by code; only the fields the client renders are kept. */
 export function parseCatalog(value: unknown): GameCatalog {
   const json = new JsonReader(value);
   const items = new Map(json.field('items').array(item).map((def) => [def.code, def] as const));

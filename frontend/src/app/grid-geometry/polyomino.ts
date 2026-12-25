@@ -60,14 +60,12 @@ export function anchorOf(cells: Shape): Offset {
   return cells.reduce((best, cell) => (byRowThenColumn(cell, best) < 0 ? cell : best));
 }
 
-/** D3: each clockwise quarter turn maps (dx, dy) to (-dy, dx); the result is shifted back to min dx = min dy = 0. */
 export function rotateShape(cells: Shape, rotation: Rotation): Shape {
   const rotated = mapShape(cells, turnAndShift(cells, rotation));
   const anchor = anchorOf(rotated);
   return [anchor, ...rotated.filter((cell) => cell !== anchor).sort(byRowThenColumn)];
 }
 
-/** Maps a cell attached to the unrotated shape, such as a star slot, through the same turn and shift as the shape. */
 export function carryAttached(cells: Shape, attached: Offset, rotation: Rotation): Offset {
   return turnAndShift(cells, rotation)(attached);
 }
@@ -77,7 +75,6 @@ function gridOffset({ cells, rotation, anchor }: Placement): GridPoint {
   return { x: anchor.x - rotatedAnchor.dx, y: anchor.y - rotatedAnchor.dy };
 }
 
-/** Grid cells of a shape whose rotated anchor cell lands on `anchor`; cells may fall off the grid. */
 export function placeShape(placement: Placement): GridPoint[] {
   const offset = gridOffset(placement);
   return rotateShape(placement.cells, placement.rotation).map(({ dx, dy }) => ({

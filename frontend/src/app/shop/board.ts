@@ -4,7 +4,6 @@ import type { BagDef, CatalogPiece, GameCatalog, ItemDef } from '../catalog/cata
 import { buildGridLayout, type GridLayout, type LayoutItem } from '../grid-geometry/placement';
 import type { GridPoint, Placement, Rotation } from '../grid-geometry/polyomino';
 
-/** What a shop interaction reads: the run as currently shown and the catalog it references. */
 export interface Board {
   readonly run: RunState;
   readonly catalog: GameCatalog;
@@ -56,7 +55,6 @@ export function boardLayout(backpack: Backpack, catalog: GameCatalog): GridLayou
   });
 }
 
-/** The backpack without one owned instance, wherever it sits, and without the recipe lines that reference it. */
 export function withoutInstance(backpack: Backpack, id: InstanceId): Backpack {
   return {
     bags: backpack.bags.filter((bag) => bag.bagInstanceId !== id),

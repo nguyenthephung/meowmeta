@@ -13,7 +13,6 @@ export interface StarCell {
   readonly state: StarCellState;
 }
 
-/** One link per (source, target) pair, so a large target touching several stars of one item counts once. */
 export interface StarLink {
   readonly source: InstanceId;
   readonly target: InstanceId;
@@ -65,7 +64,6 @@ function linksFrom(layout: GridLayout, source: LayoutItem): StarLink[] {
     .map(([target, tags]) => ({ source: source.id, target: target.id, matchedTags: [...tags].sort(byTagOrder) }));
 }
 
-/** A1 tag-matched star cells of every placed item, carried through its rotation; off-grid and locked star cells stay dark (D3). */
 export function solveStars(layout: GridLayout): StarSolution {
   const sources = [...layout.items].sort(byAnchor);
   return {

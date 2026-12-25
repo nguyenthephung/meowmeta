@@ -9,7 +9,6 @@ import { parseRunState, type RunState } from './run-state';
 const CONFLICT = 409;
 const UNPROCESSABLE = 422;
 
-/** A `409` or `422` problem+json answer: the server kept its RunState unchanged. */
 export class RunRejected extends Error {
   constructor(
     readonly status: typeof CONFLICT | typeof UNPROCESSABLE,
@@ -44,7 +43,6 @@ export class RunApi {
     return parseRunState(response);
   }
 
-  /** Sends one mutation with a fresh `Idempotency-Key`; a 409/422 answer throws {@link RunRejected}. */
   async mutate(runId: RunId, command: RunCommand): Promise<RunState> {
     const url = `/api/runs/${encodeURIComponent(runId)}/${COMMAND_PATHS[command.kind]}`;
     const body = command.kind === 'ROLL' ? null : command.body;

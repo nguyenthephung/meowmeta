@@ -23,7 +23,6 @@ function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-/** Walks untrusted JSON once at the API boundary, failing with the JSON path of the first value that breaks the contract. */
 export class JsonReader {
   constructor(
     private readonly value: unknown,

@@ -5,7 +5,6 @@ import { CELL_PX } from '../piece-style';
 
 const LOCK_BUTTON_PX = 20;
 
-/** L3 recipe lines (GDD 2.3): gold crafts after the battle, blue does not; the button on a line toggles its Lock. */
 @Component({
   selector: 'mm-recipe-lines',
   templateUrl: './recipe-lines.html',

@@ -15,7 +15,6 @@ export function clientPoint(event: PointerEvent): ClientPoint {
   return { x: event.clientX, y: event.clientY };
 }
 
-/** The 48px grid cell under a client point, measured from the grid's padding box (inside its border). */
 export function gridCellAt(grid: Element, point: ClientPoint): GridPoint {
   const rect = grid.getBoundingClientRect();
   return {
@@ -46,7 +45,6 @@ export function sameTarget(a: PointerTarget, b: PointerTarget): boolean {
   return a.zone === b.zone;
 }
 
-/** CSS translate of the floating piece so the centre of its gripped cell sits on the pointer. */
 export function floatingTranslate(pointer: ClientPoint, grip: Grip): string {
   const x = pointer.x - grip.dx * CELL_PX - CELL_PX / 2;
   const y = pointer.y - grip.dy * CELL_PX - CELL_PX / 2;

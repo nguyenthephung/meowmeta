@@ -35,7 +35,6 @@ export interface BagView {
   readonly cells: readonly PieceCell[];
 }
 
-/** GDD 7.1.1 tooltip `X/Y ★ active`: star links of this item (one per target, A1) out of its star slots. */
 export interface StarCount {
   readonly active: number;
   readonly total: number;
@@ -69,7 +68,6 @@ export interface LinkView {
   readonly locked: boolean;
 }
 
-/** A held item drawn at its ghost anchor so its star cells light while dragging; an auto-swap target drops out. */
 export interface StarPreview {
   readonly held: LayoutItem;
   readonly displaced?: InstanceId;
@@ -105,7 +103,6 @@ function centre(box: Box): GridPoint {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
-/** Joins a RunState backpack with the catalog into what layers L1-L3 draw, in grid cell units. */
 export function backpackView(backpack: Backpack, catalog: GameCatalog, preview?: StarPreview): BackpackView {
   const bags = boardBags(backpack, catalog);
   const placed = boardItems(backpack, catalog);

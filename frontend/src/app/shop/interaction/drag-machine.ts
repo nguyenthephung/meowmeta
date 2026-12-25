@@ -102,7 +102,6 @@ export type SnapBackReason =
 
 export type LiftRefusal = 'BAG_NOT_EMPTY' | 'NOT_MOVABLE' | 'BAG_MODE_REQUIRED' | 'ITEM_MODE_REQUIRED';
 
-/** The STATECHART 2 terminal a transition passed through, with the mutation to send optimistically. */
 export type DragEffect =
   | { readonly kind: 'PLACED'; readonly command?: RunCommand }
   | { readonly kind: 'AUTO_SWAP'; readonly command: RunCommand }
@@ -486,7 +485,6 @@ export function reevaluate(drag: DragState, board: Board): DragState {
   }
 }
 
-/** One step of the STATECHART 2 shop interaction; pure, so the screen only feeds pointer and key events in. */
 export function transition(state: DragState, event: DragEvent, board: Board): Transition {
   switch (state.kind) {
     case 'IDLE':

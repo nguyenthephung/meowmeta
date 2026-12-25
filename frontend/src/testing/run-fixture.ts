@@ -57,7 +57,6 @@ export const CHAOS_OFFERS: readonly Offer[] = [
   { code: 'POP_CAT', price: 4 },
 ];
 
-/** Raw `RunState` JSON of a Round 1 CHAOS run (F-01 starter layout), as `GET /api/runs/{runId}` sends it. */
 export function chaosRunDocument(patch: RunDocumentPatch = {}): object {
   const offers = patch.offers ?? CHAOS_OFFERS;
   return {

@@ -14,13 +14,11 @@ import type { StarPreview } from '../backpack-grid/backpack-view';
 import { boardItem, withoutInstance, type Board } from '../board';
 import { reevaluate, type DragState, type Grip, type Held } from './drag-machine';
 
-/** L4 ghost: the on-grid cells the held piece would cover, green when the drop is valid, red when it snaps back. */
 export interface Ghost {
   readonly cells: readonly GridPoint[];
   readonly valid: boolean;
 }
 
-/** L4 piece under the pointer, drawn from its rotated shape with the gripped cell centred on the pointer. */
 export interface FloatingPiece {
   readonly piece: CatalogPiece;
   readonly cells: Shape;
@@ -76,7 +74,6 @@ function ghostOf({ piece, rotation }: Held, anchor: GridPoint, valid: boolean): 
   return { cells: placeShape({ cells: piece.cells, rotation, anchor }).filter(isOnGrid), valid };
 }
 
-/** What every layer draws for one drag state: the held piece leaves its origin and follows the pointer. */
 export function dragScene(board: Board, drag: DragState): DragScene {
   const { run } = board;
   const judged = reevaluate(drag, board);

@@ -27,7 +27,6 @@ interface BrandedFields {
   readonly secondaryInstanceId: InstanceId;
 }
 
-/** A generated schema type, deeply readonly, with its item code and instance id fields branded. */
 export type Branded<T> = T extends readonly (infer E)[]
   ? readonly Branded<E>[]
   : T extends object
@@ -56,7 +55,6 @@ export function asInstanceId(value: string): InstanceId {
   return value;
 }
 
-/** Lists every member of the union `T` exactly as written; the compiler rejects a missing or extra member. */
 export const allOf =
   <T>() =>
   <const L extends readonly T[]>(members: L & ([T] extends [L[number]] ? unknown : never)): L =>
