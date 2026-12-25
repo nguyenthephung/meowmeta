@@ -101,7 +101,8 @@ stateDiagram-v2
 - Bags: `sellable: false` bags never reach `Sold`; only empty `movable: true` bags enter `HoldingBag` (D3).
 - Every bag lifts only in `BagMode`, including a shop bag being bought. A grid bag never moves into the Storage Box: no request does that, so the client snaps it back.
 - A drag from a shop slot is released against `gold >= ShopOffer.price`, which is already the sale price when `onSale` (GDD 2.5). Below that price the piece snaps back and no request is sent, so a shop drag reaches `Placed`, `AutoSwap`, `Stored`, `Bag placed` or `Bag stored` only when the run can pay.
-- Replies can land while a piece is held: mutations apply optimistically, and a just-bought item or bag carries a provisional instance id until its buy reply arrives (`frontend/src/app/shop/run-store.ts`). When a reply renames the held piece's instance id from the provisional id to the server id, the piece stays held under the server id and the drag continues.
+- Replies can land while a piece is held: mutations apply optimistically, and a just-bought item or bag carries a provisional instance id until its buy reply arrives. When a reply renames the held piece's instance id from the provisional id to the server id, the piece stays held under the server id and the drag continues.
+- A server reply that breaks `docs/API_CONTRACT.yaml` is not a failed mutation; it halts the client. That covers a malformed `RunState`, a `409`/`422` with a malformed problem body, and a buy reply that does not add exactly one new instance id. The error is reported once, a held piece snaps back as after a rollback, the screen shows the last confirmed server `RunState` and asks the player to reload, and no later mutation is predicted or sent. Only a page reload leaves the halted client.
 
 ## 3. Battle tick (engine, D1)
 
