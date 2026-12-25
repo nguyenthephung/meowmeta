@@ -50,7 +50,7 @@
 - **Kích thước tối đa:** Lưới **`7 hàng × 9 cột`** (63 ô).
 - **Hệ tọa độ (D3):** Ô lưới là `(x, y)` với `x ∈ 0..8` (cột, trái → phải) và `y ∈ 0..6` (hàng, trên → dưới). Một ô chỉ **mở** khi có Túi phủ lên.
 - **Khởi đầu trận (D3):** Mở khóa sẵn **1 Balo Khởi Đầu `STARTER_BACKPACK` (`4×3` = 4 cột × 3 hàng = 12 ô)** đặt tại `(x=2, y=2)` + **1 Túi Class độc quyền (`2×2` = 4 ô)** đặt tại `(x=6, y=2)`. Cả hai có `sellable: false` (không bán được) và `movable: true` (di chuyển/xoay được trong **Bag Mode** khi túi đang trống đồ). Người chơi mua thêm **Túi Mở Rộng (Bags)** để lắp ghép mở rộng dần lên tối đa 63 ô.
-- **Quy ước Shape (D3):** Shape ghi theo `W×H` (**cột × hàng**, khớp `tools/pixelize.py`: `1×2 → 32×64`), nên `1×2` là món dựng đứng và `2×1` là món nằm ngang. Mỗi món/túi khai báo hình khối là một **polyomino tổng quát**: danh sách ô `(dx, dy)` đã chuẩn hóa (min `dx` = min `dy` = `0`). Không có enum hình khối cố định; thêm hình mới (L, T, ...) chỉ cần sửa `catalog/`, không sửa engine.
+- **Quy ước Shape (D3):** Shape ghi theo `W×H` (**cột × hàng**, khớp `tools/pixelize.py`: `1×2 → 64×128`), nên `1×2` là món dựng đứng và `2×1` là món nằm ngang. Mỗi món/túi khai báo hình khối là một **polyomino tổng quát**: danh sách ô `(dx, dy)` đã chuẩn hóa (min `dx` = min `dy` = `0`). Không có enum hình khối cố định; thêm hình mới (L, T, ...) chỉ cần sửa `catalog/`, không sửa engine.
 - **Quy tắc đặt đồ:** Mọi ô của món phải nằm trên ô **mở**, không đè ô của món khác, không vượt lưới `7 hàng × 9 cột`. *(Tên gọi "lưới 7×9" là hàng × cột; riêng shape món/túi ghi theo `W×H`.)*
 - **Túi không chồng nhau:** Túi không được đè ô của Túi khác đã đặt trong lưới (`422 PLACEMENT_OVERLAPS_BAG`).
 - **Xoay 90° (D3):** Hỗ trợ 4 góc xoay (`0°, 90°, 180°, 270°`) theo chiều kim đồng hồ. Mỗi bước xoay áp `(dx, dy) → (-dy, dx)` lên từng ô đồ **và** từng ô Sao, sau đó dịch toàn bộ để min `dx` = min `dy` = `0` (chuẩn hóa). Xoay 4 lần luôn trả về hình ban đầu. **Anchor** của món là ô có `(y, x)` nhỏ nhất sau chuẩn hóa.
@@ -472,7 +472,7 @@ Mục này chốt cách engine chạy các Trigger, Condition và Action mà 26 
 
 ### 7.2. Quy chuẩn Đồ họa 0 đồng (`tools/pixelize.py`)
 - Ảnh gốc sinh từ AI lưu vào `raw-assets/` (gitignored), chạy `tools/pixelize.py` xuất ra `frontend/public/assets/sprites/`.
-- Tự động scale theo đúng kích thước ô lưới (`1×1 → 32×32`, `1×2 → 32×64`, `1×3 → 32×96`, `2×2 → 64×64`) bằng **Nearest Neighbor**, xóa nền `rembg`, ép bảng màu **Endesga 32**, viền đen `1px`.
+- Tự động scale theo đúng kích thước ô lưới `64px/ô` (`1×1 → 64×64`, `1×2 → 64×128`, `2×1 → 128×64`, `2×2 → 128×128`, `1×3 → 64×192`, `4×3 → 256×192`) bằng **`BOX`** với premultiplied alpha (tránh ám viền từ pixel trong suốt), xóa nền `rembg`, ép bảng màu **Endesga 32**, viền đen `1px`.
 - Angular render bằng `image-rendering: pixelated;`.
 
 ### 7.3. Kiến trúc Backend, 4 Chốt chặn Lauren Tan & An toàn Tài khoản Kiro

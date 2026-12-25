@@ -1,5 +1,5 @@
-"""Turn a raw AI image into a MeowMeta grid sprite: background removal, nearest-neighbor scale to the
-item's W×H cells (32 px per cell), Endesga 32 palette, 1 px black outline."""
+"""Turn a raw AI image into a MeowMeta grid sprite: background removal, premultiplied BOX scale to the
+item's W×H cells (64 px per cell), Endesga 32 palette, 1 px black outline."""
 
 from __future__ import annotations
 
@@ -12,7 +12,7 @@ from pathlib import Path
 
 from PIL import Image
 
-CELL_PX = 32
+CELL_PX = 64
 OUTLINE_PX = 1
 ALPHA_THRESHOLD = 128
 OUTLINE_RGBA = (0, 0, 0, 255)
@@ -75,11 +75,23 @@ def crop_to_content(image: Image.Image) -> Image.Image:
     return image.crop(bbox)
 
 
-def fit_nearest(image: Image.Image, box: tuple[int, int]) -> Image.Image:
+def strip_transparent_rgb(image: Image.Image) -> Image.Image:
+    out = Image.new("RGBA", image.size, TRANSPARENT)
+    out.putdata(
+        [
+            (red, green, blue, 255) if alpha >= ALPHA_THRESHOLD else TRANSPARENT
+            for red, green, blue, alpha in image.getdata()
+        ]
+    )
+    return out
+
+
+def fit_box(image: Image.Image, box: tuple[int, int]) -> Image.Image:
     scale_num, scale_den = min((box[0], image.width), (box[1], image.height), key=lambda r: r[0] / r[1])
     width = max(1, image.width * scale_num // scale_den)
     height = max(1, image.height * scale_num // scale_den)
-    return image.resize((width, height), Image.Resampling.NEAREST)
+    sanitized = strip_transparent_rgb(image)
+    return sanitized.convert("RGBa").resize((width, height), Image.Resampling.BOX).convert("RGBA")
 
 
 def quantize(image: Image.Image) -> Image.Image:
@@ -116,7 +128,7 @@ def pixelize(source: Image.Image, size: SpriteSize, remove_background: Backgroun
     image = source.convert("RGBA")
     if remove_background is not None:
         image = remove_background(image).convert("RGBA")
-    art = quantize(fit_nearest(crop_to_content(image), size.art_box))
+    art = quantize(fit_box(crop_to_content(image), size.art_box))
     canvas = Image.new("RGBA", size.canvas, TRANSPARENT)
     offset = ((size.canvas[0] - art.width) // 2, (size.canvas[1] - art.height) // 2)
     canvas.paste(art, offset)
