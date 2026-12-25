@@ -3,7 +3,9 @@ import dev.meowmeta.engine.rng.SeededRng;
 /** GDD 1.3: the 64-bit seed every server-side random decision of a run derives from. */
 public record RunSeed(long value) {
     public enum Domain {
-        SHOP(1);
+        SHOP(1),
+        MATCHMAKING(2),
+        BATTLE(3);
         private final long code;
         Domain(long code) {
             this.code = code;

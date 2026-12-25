@@ -25,6 +25,18 @@ public final class RunRows {
         return this;
     }
 
+    public RunRows round(int round) {
+        jdbc.sql("UPDATE runs SET round = ? WHERE run_id = ?").params(round, runId).update();
+        return this;
+    }
+    public RunRows hearts(int hearts) {
+        jdbc.sql("UPDATE runs SET hearts = ? WHERE run_id = ?").params(hearts, runId).update();
+        return this;
+    }
+    public RunRows trophies(int trophies) {
+        jdbc.sql("UPDATE runs SET trophies = ? WHERE run_id = ?").params(trophies, runId).update();
+        return this;
+    }
     public RunRows seed(long seed) {
         jdbc.sql("UPDATE runs SET run_seed = ? WHERE run_id = ?").params(seed, runId).update();
         return this;

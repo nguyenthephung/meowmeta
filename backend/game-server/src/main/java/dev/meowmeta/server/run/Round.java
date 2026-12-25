@@ -10,6 +10,9 @@ public record Round(int value) {
             throw new IllegalArgumentException("round must be 1..18: " + value);
         }
     }
+    public Round next() {
+        return new Round(value + 1);
+    }
     /** GDD 1.2: {@code 10 + min(round, 6)} gold at the start of the round. */
     public int roundGold() {
         return 10 + Math.min(value, 6);

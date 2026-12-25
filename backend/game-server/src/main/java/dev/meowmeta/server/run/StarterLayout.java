@@ -21,15 +21,15 @@ import java.util.function.Supplier;
  * GDD 2.1 starting backpack: {@code STARTER_BACKPACK} at (2,2), the class bag at (6,2), then each starter item at 0°
  * on the smallest (y, x) anchor whose cells are all free cells of the bag being scanned, class bag first.
  */
-final class StarterLayout {
+public final class StarterLayout {
     static final ItemCode STARTER_BACKPACK = new ItemCode("STARTER_BACKPACK");
     static final Cell STARTER_BACKPACK_ANCHOR = new Cell(2, 2);
     static final Cell CLASS_BAG_ANCHOR = new Cell(6, 2);
-    record Starter(List<PlacedBag> bags, List<PlacedItem> items) {
+    public record Starter(List<PlacedBag> bags, List<PlacedItem> items) {
     }
     private StarterLayout() {
     }
-    static Starter of(GameCatalog catalog, HeroClass heroClass, Supplier<InstanceId> newId) {
+    public static Starter of(GameCatalog catalog, HeroClass heroClass, Supplier<InstanceId> newId) {
         PlacedBag classBag = new PlacedBag(newId.get(), bag(catalog, heroClass.starterBag()), Rotation.R0, CLASS_BAG_ANCHOR);
         PlacedBag backpack = new PlacedBag(newId.get(), bag(catalog, STARTER_BACKPACK), Rotation.R0, STARTER_BACKPACK_ANCHOR);
         List<PlacedBag> scanOrder = List.of(classBag, backpack);

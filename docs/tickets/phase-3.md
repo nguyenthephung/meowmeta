@@ -100,7 +100,7 @@ Tiêu chí pass (`:game-server:test`):
 - [x] Run `CHAOS` có 2 Pop Cat cùng kề 1 Ớt: `recipeLinks` có 1 `GOLD` (Pop Cat có `(y, x)` nhỏ hơn) và 1 `BLUE`. Khóa tia `GOLD` thì tia đó thành `BLUE`, `locked: true`. Cặp không tồn tại: `422 RECIPE_LINK_NOT_FOUND`.
 - [x] `./scripts/verify.sh` exit 0.
 
-## [ ] T4: FIGHT: Ghost, Bot Fallback, mô phỏng, auto-craft, sang Round
+## [x] T4: FIGHT: Ghost, Bot Fallback, mô phỏng, auto-craft, sang Round
 
 - **Subagent:** `engine-dev`
 - **Bị chặn bởi:** T3
@@ -115,13 +115,13 @@ Tiêu chí pass (`:game-server:test`):
   - `feat(game-server): fight ghosts or bots, auto-craft and advance the round`
 
 Tiêu chí pass (`:game-server:test`):
-- [ ] DB chưa có ghost cùng Round: `opponent.kind = BOT`. Có ghost cùng Round của Run khác: `opponent.kind = GHOST`. Không bao giờ ghép với ghost của chính Run đó.
-- [ ] `events` mở đầu bằng `BattleStarted`, kết thúc bằng `BattleEnded`. `outcome`, `trophyDelta`, `heartsRemaining`, `runStatus` khớp `winner`.
-- [ ] Run có 1 tia `GOLD` (Beluga + Heo Đất): sau trận `crafted` có Beluga Tỉ Phú với `placedIn` đúng, 2 nguyên liệu biến mất khỏi `RunState`.
-- [ ] Sang Round 2: Vàng = Vàng dư + `12` + Vàng từ `SHOP_END`/`SHOP_START`; Run `RICH` có Heo Đất nhận thêm `+1g`.
-- [ ] Tim về `0`: `status GAME_OVER`, `phase ENDED`. Đạt 10 Cúp: theo luật T1 (6). Mutation Shop/Grid khi `phase ENDED`: `422 WRONG_PHASE`.
-- [ ] Gửi lại FIGHT cùng `Idempotency-Key`: cùng `battleId`, không sinh trận thứ 2. `GET /api/battles/{battleId}/replay` trả body giống hệt từng byte.
-- [ ] `./scripts/verify.sh` exit 0.
+- [x] DB chưa có ghost cùng Round: `opponent.kind = BOT`. Có ghost cùng Round của Run khác: `opponent.kind = GHOST`. Không bao giờ ghép với ghost của chính Run đó.
+- [x] `events` mở đầu bằng `BattleStarted`, kết thúc bằng `BattleEnded`. `outcome`, `trophyDelta`, `heartsRemaining`, `runStatus` khớp `winner`.
+- [x] Run có 1 tia `GOLD` (Beluga + Heo Đất): sau trận `crafted` có Beluga Tỉ Phú với `placedIn` đúng, 2 nguyên liệu biến mất khỏi `RunState`.
+- [x] Sang Round 2: Vàng = Vàng dư + `12` + Vàng từ `SHOP_END`/`SHOP_START`; Run `RICH` có Heo Đất nhận thêm `+1g`.
+- [x] Tim về `0`: `status GAME_OVER`, `phase ENDED`. Đạt 10 Cúp: theo luật T1 (6). Mutation Shop/Grid khi `phase ENDED`: `422 WRONG_PHASE`.
+- [x] Gửi lại FIGHT cùng `Idempotency-Key`: cùng `battleId`, không sinh trận thứ 2. `GET /api/battles/{battleId}/replay` trả body giống hệt từng byte.
+- [x] `./scripts/verify.sh` exit 0.
 
 ## [ ] T5: DTO từ OpenAPI, Pure TS Grid Geometry, màn chọn Class + HUD + Balo
 

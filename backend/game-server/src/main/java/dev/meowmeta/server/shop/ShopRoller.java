@@ -63,6 +63,13 @@ public final class ShopRoller {
         return rolled;
     }
 
+    /**
+     * The opening roll of a later round: reserved slots keep their offer through the round change (GDD 2.5), every
+     * other slot in slotIndex order draws from {@code SeededRng(subSeed(1, round, 0))}.
+     */
+    public List<ShopSlot> reopen(ClassCode classCode, Round round, RunSeed seed, List<ShopSlot> slots) {
+        return roll(classCode, round, seed, 0, slots);
+    }
     private static final class Draws {
         private final SeededRng rng;
         private final Map<Rarity, List<Listing>> buckets;

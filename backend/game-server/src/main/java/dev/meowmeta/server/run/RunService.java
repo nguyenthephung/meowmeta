@@ -46,9 +46,22 @@ public class RunService {
     }
     /** Applies {@code change} to the stored run and returns the new state; the caller holds the run lock and transaction. */
     public RunState mutate(RunId runId, UnaryOperator<RunSnapshot> change) {
-        RunSnapshot changed = change.apply(snapshot(runId));
+        RunSnapshot changed = change.apply(inShopPhase(runId));
         runs.save(changed);
         return mapper.toState(changed);
+    }
+    /** STATECHART 1: Shop, Grid, Crafting and FIGHT mutations exist only while the run is in phase {@code SHOP}. */
+    public RunSnapshot inShopPhase(RunId runId) {
+        RunSnapshot snapshot = snapshot(runId);
+        RunPhase phase = snapshot.run().phase();
+        if (phase != RunPhase.SHOP) {
+            throw new ApiProblem(ErrorCode.WRONG_PHASE, "run " + runId + " is in phase " + phase + ", not SHOP");
+        }
+        return snapshot;
+    }
+    /** Writes {@code snapshot} over the stored run; the caller holds the run lock and transaction. */
+    public void save(RunSnapshot snapshot) {
+        runs.save(snapshot);
     }
 
     public RunSnapshot snapshot(RunId runId) {
