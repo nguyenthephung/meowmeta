@@ -102,6 +102,18 @@ describe('ShopScreen', () => {
     expect(text(root, 'shop-dock')).toContain('-50% SALE');
   });
 
+  it('reports a run id that is not a UUID as not found without asking the server', async () => {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl('/runs/not-a-run');
+    TestBed.tick();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectNone((request) => request.url.startsWith('/api/runs'));
+    harness.detectChanges();
+    expect(harness.routeNativeElement?.querySelector('[role="alert"]')?.textContent).toContain(
+      'Không tìm thấy Run này.',
+    );
+  });
+
   it('reports a RunState that breaks the contract instead of rendering it', async () => {
     const root = await openRun({ ...richRoundOne, hearts: 9 });
     expect(root.querySelector('[role="alert"]')?.textContent).toContain('$.hearts');

@@ -1,4 +1,5 @@
 import type { GridPoint, Rotation, Schemas, Tag } from '../api/contract';
+import { GRID_COLUMNS, GRID_ROWS } from '../api/contract-limits';
 
 export type { GridPoint, Rotation, Tag };
 
@@ -11,9 +12,6 @@ export interface Placement {
   readonly rotation: Rotation;
   readonly anchor: GridPoint;
 }
-
-export const GRID_COLUMNS = 9;
-export const GRID_ROWS = 7;
 
 const QUARTER_TURNS: Readonly<Record<Rotation, number>> = { 0: 0, 90: 1, 180: 2, 270: 3 };
 const NEXT_CLOCKWISE: Readonly<Record<Rotation, Rotation>> = { 0: 90, 90: 180, 180: 270, 270: 0 };

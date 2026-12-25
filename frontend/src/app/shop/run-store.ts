@@ -1,6 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { computed, inject, linkedSignal, signal, type WritableSignal } from '@angular/core';
-import { asInstanceId, type ErrorCode, type InstanceId } from '../api/contract';
+import { asInstanceId, type ErrorCode, type InstanceId, type RunId } from '../api/contract';
 import { RunApi, RunRejected, runResource } from '../api/run-api';
 import type { RunCommand } from '../api/run-command';
 import type { RunState } from '../api/run-state';
@@ -104,7 +104,7 @@ export class RunStore {
     }, confirmed);
   });
 
-  constructor(private readonly runId: () => string) {
+  constructor(runId: () => RunId | undefined) {
     this.loaded = runResource(runId);
     this.confirmed = linkedSignal(() => (this.loaded.hasValue() ? this.loaded.value() : undefined));
   }
@@ -122,9 +122,9 @@ export class RunStore {
     const pending = this.queue().find((queued) => queued.provisionalId === provisionalId);
     if (pending === undefined) return;
     try {
-      const answer = await this.api.mutate(this.runId(), pending.command);
       const before = this.confirmed();
-      if (before === undefined) throw new Error('a mutation was answered before GET /api/runs/{runId} loaded');
+      if (before === undefined) throw new Error('a mutation was sent before GET /api/runs/{runId} loaded');
+      const answer = await this.api.mutate(before.runId, pending.command);
       this.queue.set(afterAnswer(this.queue(), pending, before, answer));
       this.confirmed.set(answer);
     } catch (error) {

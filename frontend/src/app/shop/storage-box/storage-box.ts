@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import type { InstanceId } from '../../api/contract';
-import { STORAGE_CAPACITY, type StoredItem } from '../../api/run-state';
+import { STORAGE_CAPACITY } from '../../api/contract-limits';
+import type { StoredItem } from '../../api/run-state';
 import type { GameCatalog } from '../../catalog/catalog-parser';
 import { PRIMARY_BUTTON } from '../interaction/pointer-drag';
 import { describePiece } from '../piece-style';

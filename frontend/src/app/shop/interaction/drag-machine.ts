@@ -1,6 +1,7 @@
 import type { Brand, InstanceId } from '../../api/contract';
 import type { RunCommand, ShopSlotIndex } from '../../api/run-command';
-import { STORAGE_CAPACITY, type Backpack } from '../../api/run-state';
+import { STORAGE_CAPACITY } from '../../api/contract-limits';
+import type { Backpack } from '../../api/run-state';
 import type { BagDef, CatalogPiece, ItemDef } from '../../catalog/catalog-parser';
 import {
   cellKey,

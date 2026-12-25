@@ -24,7 +24,7 @@ export class ShopDock {
   readonly shop = input.required<ShopState>();
   readonly catalog = input.required<GameCatalog>();
   readonly gold = input.required<number>();
-  readonly heldSlot = input<number>();
+  readonly heldSlot = input<ShopSlotIndex>();
 
   readonly grab = output<SlotGrab>();
   readonly reserve = output<SlotReserve>();

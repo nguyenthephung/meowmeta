@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { GRID_COLUMNS, GRID_ROWS } from '../../grid-geometry/polyomino';
+import { GRID_COLUMNS, GRID_ROWS } from '../../api/contract-limits';
 import type { LinkView } from '../backpack-grid/backpack-view';
 import { CELL_PX } from '../piece-style';
 

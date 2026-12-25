@@ -1,6 +1,12 @@
+import { isRunId, type RunId } from '../app/api/contract';
 import { parseRunState, type RunState } from '../app/api/run-state';
 
-export const RUN_ID = '7f9a3c52-1d4e-4b8a-9c3f-2e6d8b1a0c47';
+function runId(value: string): RunId {
+  if (!isRunId(value)) throw new Error(`not a RunId: ${value}`);
+  return value;
+}
+
+export const RUN_ID = runId('7f9a3c52-1d4e-4b8a-9c3f-2e6d8b1a0c47');
 
 interface PieceAt {
   readonly id: string;

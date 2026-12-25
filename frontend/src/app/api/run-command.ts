@@ -1,8 +1,8 @@
 import type { Branded, Schemas } from './contract';
+import type { paths } from './generated/api-contract';
 
 type Body<Name extends keyof Schemas> = Branded<Schemas[Name]>;
 
-/** One Shop, Grid or Crafting mutation of `docs/API_CONTRACT.yaml`, with its request body. */
 export type RunCommand =
   | { readonly kind: 'BUY'; readonly body: Body<'BuyRequest'> }
   | { readonly kind: 'SELL'; readonly body: Body<'SellRequest'> }
@@ -15,7 +15,15 @@ export type RunCommand =
 
 export type ShopSlotIndex = Schemas['ShopSlotIndex'];
 
-export const COMMAND_PATHS: Readonly<Record<RunCommand['kind'], string>> = {
+type RunPostPath = {
+  [Path in keyof paths]: Path extends `/api/runs/{runId}/${infer Rest}`
+    ? paths[Path] extends { readonly post: object }
+      ? Rest
+      : never
+    : never;
+}[keyof paths];
+
+export const COMMAND_PATHS = {
   BUY: 'shop/buy',
   SELL: 'shop/sell',
   ROLL: 'shop/roll',
@@ -24,4 +32,4 @@ export const COMMAND_PATHS: Readonly<Record<RunCommand['kind'], string>> = {
   STORE_ITEM: 'grid/storage',
   PLACE_BAG: 'grid/bags/place',
   SET_LOCK: 'crafting/locks',
-};
+} as const satisfies Readonly<Record<RunCommand['kind'], RunPostPath>>;

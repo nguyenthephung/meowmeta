@@ -89,6 +89,10 @@ describe('parseRunState', () => {
     expectViolationAt(json, '$.backpack.items[1].itemInstanceId');
   });
 
+  it('rejects a runId that is not a UUID', () => {
+    expectViolationAt({ ...chaosRoundOne(), runId: 'run-1' }, '$.runId');
+  });
+
   it('rejects hearts above 5', () => {
     expectViolationAt({ ...chaosRoundOne(), hearts: 6 }, '$.hearts');
   });

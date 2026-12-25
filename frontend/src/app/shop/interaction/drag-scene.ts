@@ -1,4 +1,5 @@
 import { asInstanceId } from '../../api/contract';
+import type { ShopSlotIndex } from '../../api/run-command';
 import type { Backpack } from '../../api/run-state';
 import { sellRefund, type CatalogPiece } from '../../catalog/catalog-parser';
 import {
@@ -40,7 +41,7 @@ export interface DragScene {
   readonly preview?: StarPreview;
   readonly ghost?: Ghost;
   readonly floating?: FloatingPiece;
-  readonly heldSlot?: number;
+  readonly heldSlot?: ShopSlotIndex;
 }
 
 const HELD_PREVIEW_ID = asInstanceId('heldpreview');

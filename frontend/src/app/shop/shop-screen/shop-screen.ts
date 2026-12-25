@@ -1,6 +1,7 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DOCUMENT, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { isRunId, type RunId } from '../../api/contract';
 import type { RunCommand } from '../../api/run-command';
 import type { LinkView } from '../backpack-grid/backpack-view';
 import { BackpackGrid, type GridGrab } from '../backpack-grid/backpack-grid';
@@ -32,12 +33,17 @@ import { dragNoticeText, failureText, type DragNotice } from '../shop-notice';
 import { StorageBox, type StoredGrab } from '../storage-box/storage-box';
 
 const NOT_FOUND = 404;
+const RUN_NOT_FOUND = 'Không tìm thấy Run này.';
 
 function describeFailure(error: Error): string {
   if (error instanceof HttpErrorResponse) {
-    return error.status === NOT_FOUND ? 'Không tìm thấy Run này.' : `Máy chủ trả lỗi HTTP ${error.status}.`;
+    return error.status === NOT_FOUND ? RUN_NOT_FOUND : `Máy chủ trả lỗi HTTP ${error.status}.`;
   }
   return error.message;
+}
+
+function parseRunId(routeParam: string): RunId | undefined {
+  return isRunId(routeParam) ? routeParam : undefined;
 }
 
 function isHolding(state: DragState): boolean {
@@ -58,7 +64,7 @@ function isHolding(state: DragState): boolean {
   },
 })
 export class ShopScreen {
-  readonly runId = input.required<string>();
+  readonly runId = input.required<RunId | undefined, string>({ transform: parseRunId });
 
   private readonly document = inject(DOCUMENT);
   private readonly store = new RunStore(() => this.runId());
@@ -101,6 +107,7 @@ export class ShopScreen {
   });
 
   protected readonly failure = computed(() => {
+    if (this.runId() === undefined) return RUN_NOT_FOUND;
     const error = this.store.loadError();
     return error === undefined ? undefined : describeFailure(error);
   });

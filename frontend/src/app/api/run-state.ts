@@ -7,12 +7,24 @@ import {
   RUN_STATUSES,
   isInstanceId,
   isItemCode,
+  isRunId,
   type GridPoint,
   type InstanceId,
   type Branded,
   type ItemCode,
   type Schemas,
 } from './contract';
+import {
+  GRID_COLUMNS,
+  GRID_ROWS,
+  MAX_GOLD,
+  MAX_HEARTS,
+  MAX_ROUND,
+  MAX_TROPHIES,
+  SHOP_SLOTS,
+  STORAGE_CAPACITY,
+  SUBCLASS_OFFER_SIZE,
+} from './contract-limits';
 import { JsonReader } from './json-reader';
 
 export type RunState = Branded<Schemas['RunState']>;
@@ -25,17 +37,6 @@ export type ShopState = RunState['shop'];
 export type ShopSlot = ShopState['slots'][number];
 export type ShopOffer = NonNullable<ShopSlot['offer']>;
 export type BuildStats = RunState['buildStats'];
-
-const GRID_COLUMNS = 9;
-const GRID_ROWS = 7;
-const SHOP_SLOTS = 5;
-/** GDD 2.1: the Storage Box never holds more than 12 entries (items and bags). */
-export const STORAGE_CAPACITY = 12;
-const MAX_HEARTS = 5;
-const MAX_TROPHIES = 18;
-const MAX_ROUND = 18;
-const MAX_GOLD = 999;
-const SUBCLASS_OFFER_SIZE = 3;
 
 const NON_NEGATIVE = { min: 0 };
 const GOLD = { min: 0, max: MAX_GOLD };
@@ -130,7 +131,7 @@ export function parseRunState(value: unknown): RunState {
     field.array((code) => code.string(), { min: SUBCLASS_OFFER_SIZE, max: SUBCLASS_OFFER_SIZE }),
   );
   return {
-    runId: json.field('runId').string(),
+    runId: json.field('runId').branded(isRunId, 'a UUID RunId'),
     classCode: json.field('classCode').oneOf(CLASS_CODES),
     ...(subclassCode === undefined ? {} : { subclassCode }),
     round: json.field('round').int({ min: 1, max: MAX_ROUND }),

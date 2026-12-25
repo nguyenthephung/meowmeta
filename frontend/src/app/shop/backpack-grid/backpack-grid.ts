@@ -1,7 +1,8 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { GRID_COLUMNS, GRID_ROWS } from '../../api/contract-limits';
 import type { Backpack } from '../../api/run-state';
 import type { GameCatalog } from '../../catalog/catalog-parser';
-import { GRID_COLUMNS, GRID_ROWS, type GridPoint } from '../../grid-geometry/polyomino';
+import type { GridPoint } from '../../grid-geometry/polyomino';
 import type { Ghost } from '../interaction/drag-scene';
 import { clientPoint, gridCellAt, PRIMARY_BUTTON } from '../interaction/pointer-drag';
 import { CELL_PX, RARITY_BORDER, TAG_FILL } from '../piece-style';

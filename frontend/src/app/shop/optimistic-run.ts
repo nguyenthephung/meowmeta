@@ -1,14 +1,7 @@
 import type { InstanceId, ItemCode } from '../api/contract';
 import type { RunCommand } from '../api/run-command';
-import {
-  STORAGE_CAPACITY,
-  type Backpack,
-  type BagPlacement,
-  type ItemPlacement,
-  type RunState,
-  type ShopSlot,
-  type StoredItem,
-} from '../api/run-state';
+import { STORAGE_CAPACITY } from '../api/contract-limits';
+import type { Backpack, BagPlacement, ItemPlacement, RunState, ShopSlot, StoredItem } from '../api/run-state';
 import { sellRefund, type GameCatalog } from '../catalog/catalog-parser';
 import { classifyBagDrop, classifyDrop, isBagEmpty } from '../grid-geometry/placement';
 import { boardBags, boardLayout, pieceDef, withoutInstance } from './board';

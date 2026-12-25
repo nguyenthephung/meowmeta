@@ -1,5 +1,6 @@
 import type { ItemCode, Rarity, Tag } from '../api/contract';
 import type { GameCatalog } from '../catalog/catalog-parser';
+import { pieceDef } from './board';
 
 export const RARITY_BORDER: Readonly<Record<Rarity, string>> = {
   COMMON: 'border-rarity-common',
@@ -28,12 +29,8 @@ export interface PieceLabel {
   readonly classes: string;
 }
 
-/** Name and Tailwind classes of a shop or storage entry, which may be an item or a bag. */
 export function describePiece(catalog: GameCatalog, code: ItemCode): PieceLabel {
-  const piece = catalog.piece(code);
-  if (piece === undefined) {
-    throw new Error(`RunState references ${code}, which GET /api/catalog does not list`);
-  }
+  const piece = pieceDef(catalog, code);
   const fill = piece.kind === 'ITEM' ? TAG_FILL[piece.tags[0]] : TAG_FILL.BAG;
   return { code, name: piece.name.vi, classes: `${fill} ${RARITY_BORDER[piece.rarity]}` };
 }

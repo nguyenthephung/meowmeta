@@ -7,6 +7,7 @@ export type Brand<T, Name extends string> = T & { readonly [brand]: Name };
 
 export type ItemCode = Brand<Schemas['ItemCode'], 'ItemCode'>;
 export type InstanceId = Brand<Schemas['InstanceId'], 'InstanceId'>;
+export type RunId = Brand<Schemas['RunId'], 'RunId'>;
 
 export type ClassCode = Schemas['ClassCode'];
 export type Rarity = Schemas['Rarity'];
@@ -16,6 +17,7 @@ export type ErrorCode = Schemas['ErrorCode'];
 export type GridPoint = Readonly<Schemas['GridPoint']>;
 
 interface BrandedFields {
+  readonly runId: RunId;
   readonly itemCode: ItemCode;
   readonly bagCode: ItemCode;
   readonly instanceId: InstanceId;
@@ -35,6 +37,7 @@ export type Branded<T> = T extends readonly (infer E)[]
 const ITEM_CODE = /^[A-Z][A-Z0-9_]*$/;
 const ITEM_CODE_MAX_LENGTH = 48;
 const INSTANCE_ID = /^[a-z0-9]{8,32}$/;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function isItemCode(value: string): value is ItemCode {
   return ITEM_CODE.test(value) && value.length <= ITEM_CODE_MAX_LENGTH;
@@ -42,6 +45,10 @@ export function isItemCode(value: string): value is ItemCode {
 
 export function isInstanceId(value: string): value is InstanceId {
   return INSTANCE_ID.test(value);
+}
+
+export function isRunId(value: string): value is RunId {
+  return UUID.test(value);
 }
 
 export function asInstanceId(value: string): InstanceId {

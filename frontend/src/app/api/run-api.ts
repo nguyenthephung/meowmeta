@@ -1,7 +1,7 @@
 import { HttpClient, HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import type { ClassCode, ErrorCode, Schemas } from './contract';
+import type { ClassCode, ErrorCode, RunId, Schemas } from './contract';
 import { parseProblem } from './problem';
 import { COMMAND_PATHS, type RunCommand } from './run-command';
 import { parseRunState, type RunState } from './run-state';
@@ -45,7 +45,7 @@ export class RunApi {
   }
 
   /** Sends one mutation with a fresh `Idempotency-Key`; a 409/422 answer throws {@link RunRejected}. */
-  async mutate(runId: string, command: RunCommand): Promise<RunState> {
+  async mutate(runId: RunId, command: RunCommand): Promise<RunState> {
     const url = `/api/runs/${encodeURIComponent(runId)}/${COMMAND_PATHS[command.kind]}`;
     const body = command.kind === 'ROLL' ? null : command.body;
     try {
@@ -57,6 +57,12 @@ export class RunApi {
   }
 }
 
-export function runResource(runId: () => string) {
-  return httpResource(() => `/api/runs/${encodeURIComponent(runId())}`, { parse: parseRunState });
+export function runResource(runId: () => RunId | undefined) {
+  return httpResource(
+    () => {
+      const id = runId();
+      return id === undefined ? undefined : `/api/runs/${encodeURIComponent(id)}`;
+    },
+    { parse: parseRunState },
+  );
 }

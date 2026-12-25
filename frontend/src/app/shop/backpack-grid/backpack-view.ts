@@ -1,8 +1,9 @@
 import type { InstanceId, ItemCode, Rarity, Tag } from '../../api/contract';
+import { GRID_COLUMNS, GRID_ROWS } from '../../api/contract-limits';
 import type { Backpack, RecipeLink } from '../../api/run-state';
 import type { GameCatalog } from '../../catalog/catalog-parser';
 import { buildGridLayout, cellKey, type LayoutItem } from '../../grid-geometry/placement';
-import { GRID_COLUMNS, GRID_ROWS, placeShape, type GridPoint } from '../../grid-geometry/polyomino';
+import { placeShape, type GridPoint } from '../../grid-geometry/polyomino';
 import { solveStars } from '../../grid-geometry/star-solver';
 import { boardBags, boardItems } from '../board';
 

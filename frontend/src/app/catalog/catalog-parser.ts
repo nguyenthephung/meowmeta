@@ -8,6 +8,16 @@ import {
   type ItemCode,
   type Schemas,
 } from '../api/contract';
+import {
+  DEFAULT_SELL_REFUND_PERMILLE,
+  MAX_CELL_DX,
+  MAX_CELL_DY,
+  MAX_GOLD,
+  MAX_STAR_DX,
+  MAX_STAR_DY,
+  MAX_STAR_SLOTS,
+  PERMILLE,
+} from '../api/contract-limits';
 import { JsonReader } from '../api/json-reader';
 import type { Offset, Shape, StarSlot, Tag } from '../grid-geometry/polyomino';
 
@@ -37,16 +47,6 @@ export interface GameCatalog {
   readonly classes: ReadonlyMap<ClassCode, HeroClassDef>;
   piece(code: ItemCode): CatalogPiece | undefined;
 }
-
-const MAX_CELL_DX = 8;
-const MAX_CELL_DY = 6;
-const MAX_STAR_DX = 9;
-const MAX_STAR_DY = 7;
-const MAX_STAR_SLOTS = 8;
-const MAX_GOLD = 999;
-const PERMILLE = 1000;
-/** GDD 2.5: items without `sellRefundPermille`, and every bag, refund 50% of the catalog price. */
-const DEFAULT_SELL_REFUND_PERMILLE = 500;
 
 type LocalizedName = HeroClassDef['name'];
 
