@@ -1,9 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
-import type { StoredItem } from '../../api/run-state';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import type { InstanceId } from '../../api/contract';
+import { STORAGE_CAPACITY, type StoredItem } from '../../api/run-state';
 import type { GameCatalog } from '../../catalog/catalog-parser';
+import { PRIMARY_BUTTON } from '../interaction/pointer-drag';
 import { describePiece } from '../piece-style';
 
-const STORAGE_CAPACITY = 12;
+export interface StoredGrab {
+  readonly instanceId: InstanceId;
+  readonly event: PointerEvent;
+}
 
 @Component({
   selector: 'mm-storage-box',
@@ -13,6 +18,7 @@ const STORAGE_CAPACITY = 12;
 export class StorageBox {
   readonly storage = input.required<readonly StoredItem[]>();
   readonly catalog = input.required<GameCatalog>();
+  readonly grab = output<StoredGrab>();
 
   protected readonly capacity = STORAGE_CAPACITY;
   protected readonly entries = computed(() =>
@@ -21,4 +27,8 @@ export class StorageBox {
   protected readonly emptySlots = computed(() =>
     Array.from({ length: STORAGE_CAPACITY - this.storage().length }, (_, index) => index),
   );
+
+  protected onPointerDown(instanceId: InstanceId, event: PointerEvent): void {
+    if (event.button === PRIMARY_BUTTON) this.grab.emit({ instanceId, event });
+  }
 }

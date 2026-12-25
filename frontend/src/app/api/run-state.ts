@@ -29,7 +29,8 @@ export type BuildStats = RunState['buildStats'];
 const GRID_COLUMNS = 9;
 const GRID_ROWS = 7;
 const SHOP_SLOTS = 5;
-const STORAGE_CAPACITY = 12;
+/** GDD 2.1: the Storage Box never holds more than 12 entries (items and bags). */
+export const STORAGE_CAPACITY = 12;
 const MAX_HEARTS = 5;
 const MAX_TROPHIES = 18;
 const MAX_ROUND = 18;

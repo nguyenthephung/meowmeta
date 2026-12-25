@@ -29,6 +29,11 @@ export type DropVerdict =
   | { readonly kind: 'SWAP'; readonly displaced: InstanceId }
   | { readonly kind: 'SNAP_BACK'; readonly reason: SnapBackReason };
 
+export type BagSnapBackReason = Extract<ErrorCode, 'PLACEMENT_OUT_OF_BOUNDS' | 'PLACEMENT_OVERLAPS_BAG'>;
+
+export type BagDropVerdict =
+  { readonly kind: 'PLACE' } | { readonly kind: 'SNAP_BACK'; readonly reason: BagSnapBackReason };
+
 /** Bags open the cells they cover (D3); the server guarantees items sit on open cells without overlapping. */
 export function buildGridLayout({
   bags,
@@ -65,4 +70,21 @@ export function classifyDrop(layout: GridLayout, held: Placement): DropVerdict {
   return others.length === 0
     ? { kind: 'SWAP', displaced }
     : { kind: 'SNAP_BACK', reason: 'PLACEMENT_OVERLAPS_MULTIPLE' };
+}
+
+/** D3 Bag Mode drop of a held bag that is not among `otherBags`, checked in the engine's order. */
+export function classifyBagDrop(otherBags: readonly Placement[], held: Placement): BagDropVerdict {
+  const cells = placeShape(held);
+  if (!cells.every(isOnGrid)) {
+    return { kind: 'SNAP_BACK', reason: 'PLACEMENT_OUT_OF_BOUNDS' };
+  }
+  const taken = new Set(otherBags.flatMap((bag) => placeShape(bag).map(cellKey)));
+  return cells.some((cell) => taken.has(cellKey(cell)))
+    ? { kind: 'SNAP_BACK', reason: 'PLACEMENT_OVERLAPS_BAG' }
+    : { kind: 'PLACE' };
+}
+
+/** D3: only a bag with no item on any of its cells can be lifted in Bag Mode. */
+export function isBagEmpty(layout: GridLayout, bag: Placement): boolean {
+  return placeShape(bag).every((cell) => !layout.occupants.has(cellKey(cell)));
 }

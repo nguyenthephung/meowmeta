@@ -44,6 +44,11 @@ export function isInstanceId(value: string): value is InstanceId {
   return INSTANCE_ID.test(value);
 }
 
+export function asInstanceId(value: string): InstanceId {
+  if (!isInstanceId(value)) throw new Error(`not an InstanceId: ${value}`);
+  return value;
+}
+
 /** Lists every member of the union `T` exactly as written; the compiler rejects a missing or extra member. */
 export const allOf =
   <T>() =>
@@ -57,3 +62,22 @@ export const ROTATIONS = allOf<Rotation>()([0, 90, 180, 270]);
 export const RUN_STATUSES = allOf<Schemas['RunStatus']>()(['IN_PROGRESS', 'SURVIVAL', 'VICTORY', 'GAME_OVER']);
 export const RUN_PHASES = allOf<Schemas['RunPhase']>()(['SHOP', 'SUBCLASS_SELECT', 'VICTORY_CHOICE', 'ENDED']);
 export const LINK_COLORS = allOf<Schemas['RecipeLink']['color']>()(['GOLD', 'BLUE']);
+export const ERROR_CODES = allOf<ErrorCode>()([
+  'VALIDATION_FAILED',
+  'NOT_FOUND',
+  'RUN_LOCKED',
+  'IDEMPOTENCY_KEY_REUSED',
+  'WRONG_PHASE',
+  'NOT_ENOUGH_GOLD',
+  'SHOP_SLOT_EMPTY',
+  'PLACEMENT_OUT_OF_BOUNDS',
+  'PLACEMENT_ON_LOCKED_CELL',
+  'PLACEMENT_OVERLAPS_MULTIPLE',
+  'PLACEMENT_OVERLAPS_BAG',
+  'STORAGE_FULL',
+  'BAG_NOT_EMPTY',
+  'NOT_SELLABLE',
+  'NOT_MOVABLE',
+  'RECIPE_LINK_NOT_FOUND',
+  'SUBCLASS_NOT_OFFERED',
+]);

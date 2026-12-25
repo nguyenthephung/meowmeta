@@ -1,12 +1,63 @@
-<main class="mx-auto flex min-h-screen w-[1280px] flex-col gap-3 bg-wood p-4">
+<main class="mx-auto flex min-h-screen w-[1280px] flex-col gap-3 bg-wood p-4" [class.cursor-grabbing]="holding()">
   @if (screen(); as screen) {
     <mm-hud [run]="screen.run" [heroClass]="screen.heroClass" />
     <mm-build-stats-bar [stats]="screen.run.buildStats" />
-    <div class="flex items-start justify-center gap-4">
-      <mm-backpack-grid [backpack]="screen.run.backpack" [catalog]="screen.catalog" />
-      <mm-storage-box [storage]="screen.run.backpack.storage" [catalog]="screen.catalog" />
+    <div class="flex h-8 items-center gap-4">
+      <p class="font-body text-sm text-parchment/80" role="status" data-testid="shop-message">
+        {{ message() }}
+      </p>
     </div>
-    <mm-shop-dock class="self-center" [shop]="screen.run.shop" [catalog]="screen.catalog" />
+    <div class="flex items-start justify-center gap-4">
+      <mm-backpack-grid
+        [backpack]="screen.scene.backpack"
+        [catalog]="screen.catalog"
+        [preview]="screen.scene.preview"
+        [ghost]="screen.scene.ghost"
+        [holding]="holding()"
+        (grab)="grabFromGrid($event)"
+      />
+      <mm-storage-box
+        [storage]="screen.scene.backpack.storage"
+        [catalog]="screen.catalog"
+        (grab)="grabFromStorage($event)"
+      />
+    </div>
+    <div class="flex items-stretch justify-center gap-3">
+      <mm-shop-dock
+        [shop]="screen.run.shop"
+        [catalog]="screen.catalog"
+        [heldSlot]="screen.scene.heldSlot"
+        (grab)="grabFromShop($event)"
+      />
+    </div>
+
+    @if (floating(); as floating) {
+      <div
+        class="pointer-events-none fixed top-0 left-0 z-50 opacity-80"
+        [style.transform]="floating.translate"
+        data-layer="L4"
+        data-testid="held-piece"
+        [attr.data-item-code]="floating.piece.code"
+        [attr.data-rotation]="floating.rotation"
+      >
+        @for (cell of floating.cells; track $index) {
+          <div
+            class="absolute border-2"
+            [class]="floating.label.classes"
+            [class.border-dashed]="floating.piece.kind === 'BAG'"
+            [style.left.px]="cell.dx * cellPx"
+            [style.top.px]="cell.dy * cellPx"
+            [style.width.px]="cellPx"
+            [style.height.px]="cellPx"
+          ></div>
+        }
+        <span
+          class="absolute top-0 left-0 w-max rounded-sm bg-wood/80 px-1 font-display text-[11px] font-semibold text-parchment"
+        >
+          {{ floating.label.name }}
+        </span>
+      </div>
+    }
   } @else if (failure(); as failure) {
     <section class="m-auto flex flex-col items-center gap-3 font-display text-parchment" role="alert">
       <p class="text-lg">{{ failure }}</p>

@@ -4,6 +4,7 @@ import type { GameCatalog } from '../../catalog/catalog-parser';
 import { buildGridLayout, cellKey, type LayoutItem } from '../../grid-geometry/placement';
 import { GRID_COLUMNS, GRID_ROWS, placeShape, type GridPoint } from '../../grid-geometry/polyomino';
 import { solveStars } from '../../grid-geometry/star-solver';
+import { boardBags, boardItems } from '../board';
 
 export interface Edges {
   readonly top: boolean;
@@ -33,6 +34,12 @@ export interface BagView {
   readonly cells: readonly PieceCell[];
 }
 
+/** GDD 7.1.1 tooltip `X/Y ★ active`: star links of this item (one per target, A1) out of its star slots. */
+export interface StarCount {
+  readonly active: number;
+  readonly total: number;
+}
+
 export interface ItemView {
   readonly id: InstanceId;
   readonly code: ItemCode;
@@ -42,6 +49,7 @@ export interface ItemView {
   readonly anchor: GridPoint;
   readonly cells: readonly PieceCell[];
   readonly box: Box;
+  readonly stars: StarCount;
 }
 
 export interface StarView extends GridPoint {
@@ -51,10 +59,19 @@ export interface StarView extends GridPoint {
 
 export interface LinkView {
   readonly key: string;
+  readonly recipeCode: RecipeLink['recipeCode'];
+  readonly primary: InstanceId;
+  readonly secondary: InstanceId;
   readonly from: GridPoint;
   readonly to: GridPoint;
   readonly color: RecipeLink['color'];
   readonly locked: boolean;
+}
+
+/** A held item drawn at its ghost anchor so its star cells light while dragging; an auto-swap target drops out. */
+export interface StarPreview {
+  readonly held: LayoutItem;
+  readonly displaced?: InstanceId;
 }
 
 export interface BackpackView {
@@ -87,43 +104,33 @@ function centre(box: Box): GridPoint {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
-function missingFromCatalog(code: ItemCode): Error {
-  return new Error(`RunState references ${code}, which GET /api/catalog does not list`);
-}
-
 /** Joins a RunState backpack with the catalog into what layers L1-L3 draw, in grid cell units. */
-export function backpackView(backpack: Backpack, catalog: GameCatalog): BackpackView {
-  const bagPlacements = backpack.bags.map((bag) => {
-    const def = catalog.bags.get(bag.bagCode);
-    if (def === undefined) throw missingFromCatalog(bag.bagCode);
-    return { id: bag.bagInstanceId, code: bag.bagCode, cells: def.cells, rotation: bag.rotation, anchor: bag.anchor };
-  });
-  const placedItems = backpack.items.map((item) => {
-    const def = catalog.items.get(item.itemCode);
-    if (def === undefined) throw missingFromCatalog(item.itemCode);
-    const layoutItem: LayoutItem = {
-      id: item.itemInstanceId,
-      cells: def.cells,
-      rotation: item.rotation,
-      anchor: item.anchor,
-      tags: def.tags,
-      starSlots: def.starSlots,
-    };
-    return { def, layoutItem };
-  });
+export function backpackView(backpack: Backpack, catalog: GameCatalog, preview?: StarPreview): BackpackView {
+  const bags = boardBags(backpack, catalog);
+  const placed = boardItems(backpack, catalog);
+  const layout = buildGridLayout({ bags, items: placed });
+  const starLayout =
+    preview === undefined
+      ? layout
+      : buildGridLayout({ bags, items: [...placed.filter((item) => item.id !== preview.displaced), preview.held] });
+  const solution = solveStars(starLayout);
+  const activeLinks = new Map<InstanceId, number>();
+  for (const { source } of solution.links) {
+    activeLinks.set(source, (activeLinks.get(source) ?? 0) + 1);
+  }
 
-  const layout = buildGridLayout({ bags: bagPlacements, items: placedItems.map(({ layoutItem }) => layoutItem) });
-  const items = placedItems.map(({ def, layoutItem }): ItemView => {
-    const cells = placeShape(layoutItem);
+  const items = placed.map((item): ItemView => {
+    const cells = placeShape(item);
     return {
-      id: layoutItem.id,
-      code: def.code,
-      name: def.name.vi,
-      rarity: def.rarity,
-      primaryTag: def.tags[0],
-      anchor: layoutItem.anchor,
+      id: item.id,
+      code: item.def.code,
+      name: item.def.name.vi,
+      rarity: item.def.rarity,
+      primaryTag: item.def.tags[0],
+      anchor: item.anchor,
       cells: withEdges(cells),
       box: boundingBox(cells),
+      stars: { active: activeLinks.get(item.id) ?? 0, total: item.starSlots.length },
     };
   });
   const boxes = new Map(items.map((item) => [item.id, item.box]));
@@ -138,15 +145,18 @@ export function backpackView(backpack: Backpack, catalog: GameCatalog): Backpack
       const point = { x: index % GRID_COLUMNS, y: Math.floor(index / GRID_COLUMNS) };
       return { ...point, open: layout.openCells.has(cellKey(point)) };
     }),
-    bags: bagPlacements.map((bag) => ({ id: bag.id, code: bag.code, cells: withEdges(placeShape(bag)) })),
+    bags: bags.map((bag) => ({ id: bag.id, code: bag.def.code, cells: withEdges(placeShape(bag)) })),
     items,
-    stars: solveStars(layout).cells.flatMap(({ source, position, state }) =>
+    stars: solution.cells.flatMap(({ source, position, state }) =>
       state.kind === 'IGNORED'
         ? []
         : [{ key: `${source}@${cellKey(position)}`, ...position, lit: state.kind === 'LIT' }],
     ),
     links: backpack.recipeLinks.map((link) => ({
       key: `${link.primaryInstanceId}>${link.secondaryInstanceId}`,
+      recipeCode: link.recipeCode,
+      primary: link.primaryInstanceId,
+      secondary: link.secondaryInstanceId,
       from: centre(boxOf(link.primaryInstanceId)),
       to: centre(boxOf(link.secondaryInstanceId)),
       color: link.color,

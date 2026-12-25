@@ -1,5 +1,6 @@
 import { parseRunState } from '../../api/run-state';
-import { realCatalog } from '../../../testing/catalog-fixture';
+import { catalogItem, instanceId, realCatalog } from '../../../testing/catalog-fixture';
+import { boardItem } from '../board';
 import { backpackView } from './backpack-view';
 
 function backpackOf(items: { id: string; code: string; x: number; y: number }[], recipeLinks: unknown[] = []) {
@@ -108,12 +109,48 @@ describe('backpackView', () => {
     expect(view.links).toEqual([
       {
         key: 'item0001>item0003',
+        recipeCode: 'POP_CAT_FLAMETHROWER',
+        primary: 'item0001',
+        secondary: 'item0003',
         from: { x: 6.5, y: 3 },
         to: { x: 5.5, y: 2.5 },
         color: 'GOLD',
         locked: false,
       },
     ]);
+  });
+
+  it('counts star links per item for the X/Y ★ active tooltip, a 2×2 on two stars of one item once', () => {
+    const view = backpackView(
+      backpackOf([
+        { id: 'item0004', code: 'PIGGY_BANK', x: 4, y: 4 },
+        { id: 'item0005', code: 'MOTORBIKE_HELMET', x: 4, y: 2 },
+      ]),
+      realCatalog,
+    );
+    const piggy = view.items.find((item) => item.code === 'PIGGY_BANK');
+    expect(piggy?.stars).toEqual({ active: 1, total: 4 });
+    expect(view.stars.filter((star) => star.lit).map(({ x, y }) => ({ x, y }))).toEqual([
+      { x: 4, y: 3 },
+      { x: 5, y: 3 },
+    ]);
+  });
+
+  it('lights the stars a held item would light at its ghost anchor, without the item it would swap out', () => {
+    const backpack = backpackOf([
+      { id: 'item0001', code: 'POP_CAT', x: 6, y: 2 },
+      { id: 'item0002', code: 'HONEYCOMB_SANDAL', x: 7, y: 2 },
+    ]);
+    const chili = boardItem(catalogItem('BIRD_EYE_CHILI'), instanceId('heldpreview'), { x: 7, y: 3 }, 0);
+    const view = backpackView(backpack, realCatalog, {
+      held: chili,
+      displaced: instanceId('item0002'),
+    });
+    expect(view.stars.find((star) => star.x === 7 && star.y === 3)?.lit).toBe(true);
+    expect(view.items.find((item) => item.code === 'POP_CAT')?.stars).toEqual({
+      active: 1,
+      total: 4,
+    });
   });
 
   it('fails loudly when the run references an item missing from the catalog', () => {

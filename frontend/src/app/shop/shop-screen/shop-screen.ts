@@ -1,13 +1,33 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DOCUMENT, computed, inject, input, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { runResource } from '../../api/run-api';
-import { CatalogStore } from '../../catalog/catalog-store';
-import { BackpackGrid } from '../backpack-grid/backpack-grid';
+import type { RunCommand } from '../../api/run-command';
+import { BackpackGrid, type GridGrab } from '../backpack-grid/backpack-grid';
 import { BuildStatsBar } from '../build-stats-bar/build-stats-bar';
 import { Hud } from '../hud/hud';
-import { ShopDock } from '../shop-dock/shop-dock';
-import { StorageBox } from '../storage-box/storage-box';
+import {
+  IDLE,
+  transition,
+  type DragEffect,
+  type DragEvent,
+  type DragState,
+  type GrabSource,
+  type PointerTarget,
+} from '../interaction/drag-machine';
+import { dragScene } from '../interaction/drag-scene';
+import {
+  clientPoint,
+  floatingTranslate,
+  pointerTarget,
+  sameTarget,
+  type ClientPoint,
+} from '../interaction/pointer-drag';
+import { isRotateKey } from '../interaction/rotation-keys';
+import { CELL_PX, describePiece } from '../piece-style';
+import { RunStore } from '../run-store';
+import { ShopDock, type SlotGrab } from '../shop-dock/shop-dock';
+import { dragNoticeText, failureText, type DragNotice } from '../shop-notice';
+import { StorageBox, type StoredGrab } from '../storage-box/storage-box';
 
 const NOT_FOUND = 404;
 
@@ -18,31 +38,155 @@ function describeFailure(error: Error): string {
   return error.message;
 }
 
+function isHolding(state: DragState): boolean {
+  return state.kind === 'HOLDING_ITEM' || state.kind === 'HOLDING_BAG';
+}
+
 @Component({
   selector: 'mm-shop-screen',
   imports: [Hud, BuildStatsBar, BackpackGrid, StorageBox, ShopDock, RouterLink],
   templateUrl: './shop-screen.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:pointermove)': 'onPointerMove($event)',
+    '(document:pointerup)': 'onPointerUp($event)',
+    '(document:pointercancel)': 'onPointerCancel()',
+    '(document:keydown)': 'onKeyDown($event)',
+    '(document:contextmenu)': 'onContextMenu($event)',
+  },
 })
 export class ShopScreen {
   readonly runId = input.required<string>();
 
-  private readonly run = runResource(() => this.runId());
-  private readonly catalog = inject(CatalogStore).catalog;
+  private readonly document = inject(DOCUMENT);
+  private readonly store = new RunStore(() => this.runId());
+  private readonly drag = signal<DragState>(IDLE);
+  private readonly pointer = signal<ClientPoint>({ x: 0, y: 0 });
+  private readonly notice = signal<DragNotice | undefined>(undefined);
+  private lastTarget: PointerTarget = { zone: 'NONE' };
+
+  protected readonly cellPx = CELL_PX;
+  protected readonly holding = computed(() => isHolding(this.drag()));
 
   protected readonly screen = computed(() => {
-    if (!this.run.hasValue() || !this.catalog.hasValue()) return undefined;
-    const run = this.run.value();
-    const catalog = this.catalog.value();
+    const run = this.store.state();
+    const catalog = this.store.catalog();
+    if (run === undefined || catalog === undefined) return undefined;
     const heroClass = catalog.classes.get(run.classCode);
     if (heroClass === undefined) {
       throw new Error(`RunState class ${run.classCode} is not in GET /api/catalog`);
     }
-    return { run, catalog, heroClass };
+    const board = { run, catalog };
+    return { run, catalog, heroClass, board, scene: dragScene(board, this.drag()) };
+  });
+
+  protected readonly floating = computed(() => {
+    const screen = this.screen();
+    const floating = screen?.scene.floating;
+    if (screen === undefined || floating === undefined) return undefined;
+    return {
+      ...floating,
+      label: describePiece(screen.catalog, floating.piece.code),
+      translate: floatingTranslate(this.pointer(), floating.grip),
+    };
+  });
+
+  protected readonly message = computed(() => {
+    const failure = this.store.failure();
+    if (failure !== undefined) return failureText(failure);
+    const notice = this.notice();
+    return notice === undefined ? undefined : dragNoticeText(notice);
   });
 
   protected readonly failure = computed(() => {
-    const error = this.run.error() ?? this.catalog.error();
+    const error = this.store.loadError();
     return error === undefined ? undefined : describeFailure(error);
   });
+
+  protected grabFromGrid({ cell, event }: GridGrab): void {
+    this.grab({ from: 'GRID', cell }, event);
+  }
+
+  protected grabFromStorage({ instanceId, event }: StoredGrab): void {
+    this.grab({ from: 'STORAGE', instanceId }, event);
+  }
+
+  protected grabFromShop({ slotIndex, event }: SlotGrab): void {
+    this.grab({ from: 'SHOP', slotIndex }, event);
+  }
+
+  protected onPointerMove(event: PointerEvent): void {
+    if (!this.holding()) return;
+    this.pointer.set(clientPoint(event));
+    this.moveTo(pointerTarget(this.document, clientPoint(event)));
+  }
+
+  protected onPointerUp(event: PointerEvent): void {
+    if (!this.holding()) return;
+    const target = pointerTarget(this.document, clientPoint(event));
+    this.moveTo(target);
+    this.step({ type: 'RELEASE' });
+    this.lastTarget = { zone: 'NONE' };
+    if (this.holding()) this.moveTo(target);
+  }
+
+  protected onPointerCancel(): void {
+    if (!this.holding()) return;
+    this.moveTo({ zone: 'NONE' });
+    this.step({ type: 'RELEASE' });
+  }
+
+  protected onKeyDown(event: KeyboardEvent): void {
+    if (!this.holding() || !isRotateKey(event)) return;
+    event.preventDefault();
+    this.step({ type: 'ROTATE' });
+  }
+
+  protected onContextMenu(event: MouseEvent): void {
+    if (!this.holding()) return;
+    event.preventDefault();
+    this.step({ type: 'ROTATE' });
+  }
+
+  private grab(source: GrabSource, event: PointerEvent): void {
+    event.preventDefault();
+    this.notice.set(undefined);
+    this.pointer.set(clientPoint(event));
+    this.lastTarget = { zone: 'NONE' };
+    this.step({ type: 'GRAB', source });
+    if (this.holding()) this.moveTo(pointerTarget(this.document, clientPoint(event)));
+  }
+
+  private moveTo(target: PointerTarget): void {
+    if (sameTarget(target, this.lastTarget)) return;
+    this.lastTarget = target;
+    this.step({ type: 'MOVE', target });
+  }
+
+  private step(event: DragEvent): void {
+    const board = this.screen()?.board;
+    if (board === undefined) return;
+    const { state, effect } = transition(this.drag(), event, board);
+    this.drag.set(state);
+    if (effect !== undefined) this.apply(effect);
+  }
+
+  private apply(effect: DragEffect): void {
+    switch (effect.kind) {
+      case 'SNAP_BACK':
+      case 'REFUSED':
+        this.notice.set(effect.reason);
+        return;
+      case 'PLACED':
+      case 'STORED':
+      case 'AUTO_SWAP':
+      case 'SOLD':
+        if (effect.command !== undefined) this.send(effect.command);
+    }
+  }
+
+  private send(command: RunCommand): void {
+    this.notice.set(undefined);
+    void this.store.dispatch(command);
+  }
 }

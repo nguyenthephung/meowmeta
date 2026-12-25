@@ -1,5 +1,5 @@
 import { catalogBag, catalogItem, instanceId } from '../../testing/catalog-fixture';
-import { buildGridLayout, classifyDrop, type LayoutItem } from './placement';
+import { buildGridLayout, classifyBagDrop, classifyDrop, isBagEmpty, type LayoutItem } from './placement';
 import type { GridPoint, Placement, Rotation } from './polyomino';
 
 function bag(code: string, anchor: GridPoint): Placement {
@@ -99,5 +99,38 @@ describe('classifyDrop (STATECHART 2)', () => {
       kind: 'SNAP_BACK',
       reason: 'PLACEMENT_ON_LOCKED_CELL',
     });
+  });
+});
+
+describe('classifyBagDrop (D3 Bag Mode)', () => {
+  const [starter, classBag] = starterBags;
+
+  it('places a bag fully on the grid that covers no other bag, reusing its own old cells', () => {
+    expect(classifyBagDrop([classBag], { ...starter, rotation: 90, anchor: { x: 2, y: 1 } })).toEqual({
+      kind: 'PLACE',
+    });
+    expect(classifyBagDrop([classBag], starter)).toEqual({ kind: 'PLACE' });
+  });
+
+  it('snaps back off the grid before checking other bags', () => {
+    expect(classifyBagDrop([classBag], { ...starter, anchor: { x: 6, y: 5 } })).toEqual({
+      kind: 'SNAP_BACK',
+      reason: 'PLACEMENT_OUT_OF_BOUNDS',
+    });
+  });
+
+  it('snaps back over another bag', () => {
+    expect(classifyBagDrop([classBag], { ...starter, anchor: { x: 4, y: 2 } })).toEqual({
+      kind: 'SNAP_BACK',
+      reason: 'PLACEMENT_OVERLAPS_BAG',
+    });
+  });
+});
+
+describe('isBagEmpty', () => {
+  it('is true only when no item covers a cell of the bag', () => {
+    const [starter, classBag] = starterBags;
+    expect(isBagEmpty(chaosStart, starter)).toBe(true);
+    expect(isBagEmpty(chaosStart, classBag)).toBe(false);
   });
 });

@@ -1,9 +1,15 @@
 <section
-  class="relative box-content select-none rounded-sm border-2 border-cell-locked"
+  #grid
+  class="relative box-content touch-none rounded-sm border-2 border-cell-locked select-none"
+  [class.cursor-grabbing]="holding()"
   [style.width.px]="widthPx"
   [style.height.px]="heightPx"
   aria-label="Balo 7×9"
   data-testid="backpack-grid"
+  data-drop-zone="GRID"
+  (pointerdown)="onPointerDown($event, grid)"
+  (pointermove)="onHover($event, grid)"
+  (pointerleave)="onLeave()"
 >
   <div class="absolute inset-0 grid grid-cols-9 grid-rows-7" data-layer="L1">
     @for (cell of view().cells; track $index) {
@@ -49,6 +55,7 @@
           <div
             class="absolute"
             [class]="tagFill[item.primaryTag] + ' ' + rarityBorder[item.rarity]"
+            [class.cursor-grab]="!holding()"
             [style.left.px]="cell.x * cellPx + (cell.edges.left ? gap : 0)"
             [style.top.px]="cell.y * cellPx + (cell.edges.top ? gap : 0)"
             [style.width.px]="cellPx - (cell.edges.left ? gap : 0) - (cell.edges.right ? gap : 0)"
@@ -109,4 +116,40 @@
       </text>
     }
   </svg>
+
+  @if (ghost(); as ghost) {
+    <div
+      class="pointer-events-none absolute inset-0 z-60"
+      data-layer="L4"
+      data-testid="ghost"
+      [attr.data-ghost]="ghost.valid ? 'valid' : 'invalid'"
+    >
+      @for (cell of ghost.cells; track $index) {
+        <div
+          class="absolute border-2"
+          [class]="ghost.valid ? 'border-ghost-valid bg-ghost-valid/45' : 'border-danger bg-danger/45'"
+          [style.left.px]="cell.x * cellPx"
+          [style.top.px]="cell.y * cellPx"
+          [style.width.px]="cellPx"
+          [style.height.px]="cellPx"
+          [attr.data-cell]="cell.x + ',' + cell.y"
+        ></div>
+      }
+    </div>
+  }
+
+  @if (tooltip(); as item) {
+    <div
+      role="tooltip"
+      class="pointer-events-none absolute z-20 flex w-max flex-col gap-0.5 rounded-sm border-2 border-ember bg-wood px-2 py-1 font-body text-xs text-parchment shadow-lg"
+      [style.left.px]="(item.box.x + item.box.width) * cellPx + 6"
+      [style.top.px]="item.box.y * cellPx"
+      data-testid="item-tooltip"
+    >
+      <strong class="font-display text-sm">{{ item.name }}</strong>
+      @if (item.stars.total > 0) {
+        <span data-testid="tooltip-stars">{{ item.stars.active }}/{{ item.stars.total }} ★ active</span>
+      }
+    </div>
+  }
 </section>

@@ -1,5 +1,5 @@
 <section
-  class="flex items-stretch gap-3 rounded-sm border-2 border-cell-open bg-cell-locked p-3"
+  class="flex items-stretch gap-3 rounded-sm border-2 border-cell-open bg-cell-locked p-3 select-none"
   aria-label="Shop"
   data-testid="shop-dock"
 >
@@ -7,14 +7,18 @@
     <article
       class="relative flex h-24 w-40 flex-col justify-between rounded-sm border-2 p-2 font-display text-parchment"
       [class]="slot.offer?.classes ?? 'border-dashed border-cell-open'"
+      [class.cursor-grab]="slot.offer !== undefined"
+      [class.touch-none]="slot.offer !== undefined"
+      [class.opacity-40]="slot.held"
       [attr.data-slot]="slot.slotIndex"
       [attr.data-item-code]="slot.offer?.code ?? null"
       [attr.data-reserved]="slot.reserved"
+      (pointerdown)="onPointerDown(slot.slotIndex, $event)"
     >
       @if (slot.offer; as offer) {
         <span class="text-sm leading-tight font-semibold">{{ offer.name }}</span>
         <span class="flex items-center justify-between text-sm">
-          <strong class="text-ember">{{ offer.price }}g</strong>
+          <strong class="text-ember" data-testid="slot-price">{{ offer.price }}g</strong>
           @if (offer.onSale) {
             <span class="rounded-sm bg-danger px-1 text-[10px] font-bold text-parchment">-50% SALE</span>
           }

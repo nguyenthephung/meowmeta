@@ -1,0 +1,170 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting, type TestRequest } from '@angular/common/http/testing';
+import { ApplicationRef } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { catalogDocument, instanceId } from '../../testing/catalog-fixture';
+import { RUN_ID, chaosRun, chaosRunDocument, CHAOS_OFFERS } from '../../testing/run-fixture';
+import type { RunCommand } from '../api/run-command';
+import { RunStore } from './run-store';
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+const RUN_URL = `/api/runs/${RUN_ID}`;
+
+const moveSandalBody = {
+  itemInstanceId: instanceId('item0002'),
+  anchor: { x: 2, y: 2 },
+  rotation: 0,
+} as const;
+const moveSandal: RunCommand = { kind: 'PLACE_ITEM', body: moveSandalBody };
+const sellSandal: RunCommand = { kind: 'SELL', body: { instanceId: instanceId('item0002') } };
+const buyFishIntoStorage: RunCommand = {
+  kind: 'BUY',
+  body: { slotIndex: 0, destination: { type: 'STORAGE' } },
+};
+const reserveHelmet: RunCommand = { kind: 'RESERVE', body: { slotIndex: 1, reserved: true } };
+
+function problem(status: number, code: string) {
+  return {
+    body: { type: 'about:blank', title: 'Rejected', status, code },
+    options: {
+      status,
+      statusText: 'Rejected',
+      headers: { 'Content-Type': 'application/problem+json' },
+    },
+  };
+}
+
+async function openStore(): Promise<{ store: RunStore; http: HttpTestingController }> {
+  const store = TestBed.runInInjectionContext(() => new RunStore(() => RUN_ID));
+  TestBed.tick();
+  const http = TestBed.inject(HttpTestingController);
+  http.expectOne(RUN_URL).flush(chaosRunDocument());
+  http.expectOne('/api/catalog').flush(catalogDocument);
+  await TestBed.inject(ApplicationRef).whenStable();
+  return { store, http };
+}
+
+function nextMutation(http: HttpTestingController, path: string): Promise<TestRequest> {
+  return vi.waitFor(() => http.expectOne({ method: 'POST', url: `${RUN_URL}/${path}` }));
+}
+
+describe('RunStore', () => {
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting()],
+    });
+  });
+
+  afterEach(() => {
+    TestBed.inject(HttpTestingController).verify();
+  });
+
+  it('shows the RunState of GET /api/runs/{runId}', async () => {
+    const { store } = await openStore();
+    expect(store.state()).toEqual(chaosRun());
+  });
+
+  it('applies a mutation before the server answers, then shows the server RunState', async () => {
+    const { store, http } = await openStore();
+    const settled = store.dispatch(moveSandal);
+    expect(store.state()?.backpack.items.find((item) => item.itemInstanceId === 'item0002')?.anchor).toEqual({
+      x: 2,
+      y: 2,
+    });
+
+    const request = await nextMutation(http, 'grid/place');
+    expect(request.request.body).toEqual(moveSandalBody);
+    expect(request.request.headers.get('Idempotency-Key')).toMatch(UUID);
+    const moved = {
+      items: [
+        { id: 'item0001', code: 'POP_CAT', x: 6, y: 2 },
+        { id: 'item0002', code: 'HONEYCOMB_SANDAL', x: 2, y: 2 },
+      ],
+      buildStats: { dpsMilli: 4000, staminaUseMilliPerSec: 873, staminaRegenMilliPerSec: 1000 },
+    };
+    request.flush(chaosRunDocument(moved));
+    await settled;
+
+    expect(store.state()).toEqual(chaosRun(moved));
+    expect(store.failure()).toBeUndefined();
+  });
+
+  it('rolls back to the server RunState on 422 and reports the ErrorCode', async () => {
+    const { store, http } = await openStore();
+    const settled = store.dispatch(sellSandal);
+    expect(store.state()?.gold).toBe(13);
+
+    const { body, options } = problem(422, 'NOT_SELLABLE');
+    (await nextMutation(http, 'shop/sell')).flush(body, options);
+    await settled;
+
+    expect(store.state()).toEqual(chaosRun());
+    expect(store.failure()).toEqual({ kind: 'REJECTED', status: 422, code: 'NOT_SELLABLE' });
+  });
+
+  it('rolls back to the server RunState on 409', async () => {
+    const { store, http } = await openStore();
+    const settled = store.dispatch(moveSandal);
+    const { body, options } = problem(409, 'RUN_LOCKED');
+    (await nextMutation(http, 'grid/place')).flush(body, options);
+    await settled;
+
+    expect(store.state()).toEqual(chaosRun());
+    expect(store.failure()).toEqual({ kind: 'REJECTED', status: 409, code: 'RUN_LOCKED' });
+  });
+
+  it('drops the mutations queued behind a rejected one without sending them', async () => {
+    const { store, http } = await openStore();
+    const first = store.dispatch(moveSandal);
+    const second = store.dispatch({ kind: 'ROLL' });
+    expect(store.state()?.gold).toBe(9);
+
+    const { body, options } = problem(422, 'PLACEMENT_OVERLAPS_MULTIPLE');
+    (await nextMutation(http, 'grid/place')).flush(body, options);
+    await Promise.all([first, second]);
+
+    expect(store.state()).toEqual(chaosRun());
+  });
+
+  it('sends queued mutations one at a time, each with a fresh Idempotency-Key, keeping later ones applied', async () => {
+    const { store, http } = await openStore();
+    const first = store.dispatch(buyFishIntoStorage);
+    const second = store.dispatch(reserveHelmet);
+    expect(store.state()?.gold).toBe(8);
+    expect(store.state()?.backpack.storage.map((entry) => entry.itemCode)).toEqual(['DRIED_FISH']);
+    expect(store.state()?.shop.slots[1].reserved).toBe(true);
+
+    const buy = await nextMutation(http, 'shop/buy');
+    http.expectNone(`${RUN_URL}/shop/reserve`);
+    const bought = {
+      gold: 8,
+      storage: [{ id: 'fish0001', code: 'DRIED_FISH' }],
+      offers: [undefined, ...CHAOS_OFFERS.slice(1)],
+    };
+    buy.flush(chaosRunDocument(bought));
+    await first;
+    expect(store.state()?.backpack.storage).toEqual([{ instanceId: 'fish0001', itemCode: 'DRIED_FISH' }]);
+    expect(store.state()?.shop.slots[1].reserved).toBe(true);
+
+    const reserve = await nextMutation(http, 'shop/reserve');
+    expect(reserve.request.headers.get('Idempotency-Key')).not.toBe(buy.request.headers.get('Idempotency-Key'));
+    const reservedOffers = [undefined, { ...CHAOS_OFFERS[1], reserved: true }, ...CHAOS_OFFERS.slice(2)];
+    reserve.flush(chaosRunDocument({ ...bought, offers: reservedOffers }));
+    await second;
+
+    expect(store.state()).toEqual(chaosRun({ ...bought, offers: reservedOffers }));
+  });
+
+  it('rolls back and reports a failure that is not a rule rejection', async () => {
+    const { store, http } = await openStore();
+    const settled = store.dispatch({ kind: 'ROLL' });
+    (await nextMutation(http, 'shop/roll')).flush('boom', {
+      status: 500,
+      statusText: 'Server Error',
+    });
+    await settled;
+
+    expect(store.state()).toEqual(chaosRun());
+    expect(store.failure()).toEqual({ kind: 'FAILED', message: expect.stringContaining('500') });
+  });
+});
