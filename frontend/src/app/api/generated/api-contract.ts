@@ -209,7 +209,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Lock or unlock a recipe line so its two ingredients are kept after battle. */
+        /** Lock or unlock one recipe line so that pair is not crafted after battle; each ingredient can still craft through its other lines (GDD 2.3). */
         post: operations["setCraftingLock"];
         delete?: never;
         options?: never;

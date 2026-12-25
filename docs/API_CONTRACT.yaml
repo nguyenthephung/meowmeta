@@ -299,7 +299,7 @@ paths:
     post:
       tags: [Crafting]
       operationId: setCraftingLock
-      summary: Lock or unlock a recipe line so its two ingredients are kept after battle.
+      summary: Lock or unlock one recipe line so that pair is not crafted after battle; each ingredient can still craft through its other lines (GDD 2.3).
       parameters:
         - $ref: '#/components/parameters/RunIdPath'
         - $ref: '#/components/parameters/IdempotencyKey'

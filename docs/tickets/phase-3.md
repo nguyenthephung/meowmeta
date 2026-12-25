@@ -29,6 +29,10 @@ Viết tắt đường dẫn:
 ## Quyết định cần chốt trước khi bắt đầu
 
 - [x] **Q1 — Ai sở hữu `backend/game-server/**`.** Chưa subagent nào có scope này: `engine-dev` chỉ được sửa `backend/battle-engine/**`, `backend/gradle/**`, `catalog/**`, `tools/**`. Đề xuất: mở rộng scope `engine-dev` thêm `backend/game-server/**`, sửa `.kiro/agents/engine-dev.md` và `.agents/agents/engine-dev.md` cùng lúc (`tools/check_agent_mirror.py`), commit `chore(agents): extend engine-dev scope to game-server`. Phương án khác: tạo agent `server-dev` riêng.
+- [x] **Q2 — Round 18 chưa đủ 10 Cúp.** User giao orchestrator chốt: Run `IN_PROGRESS` xong Round 18 còn Tim và dưới 10 Cúp thì `GAME_OVER`, `phase ENDED`, không có Round 19. Commit `0fe9c1b`, `474b835`.
+- [x] **Q3 — Bag Mode khi mua Túi.** User giao orchestrator chốt: bắt buộc bật Bag Mode mới kéo được Túi từ ô Shop. Ghi ở STATECHART mục 2.
+- [x] **Q4 — Phạm vi Lock.** User giao orchestrator chốt: Lock áp theo từng cặp (1 tia), không giữ 2 món khỏi các cặp khác. Ghi ở GDD 2.3.
+- [x] **Q5 — Prettier.** User giao orchestrator chốt: giữ `printWidth 100`, format lại `frontend/`, thêm `prettier --check` vào `scripts/verify.sh`.
 
 ## [x] T1: Chốt các chỗ hở của hợp đồng Phase 3
 

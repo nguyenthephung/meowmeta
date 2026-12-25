@@ -79,7 +79,7 @@
 - Đặt **2 món nguyên liệu** cạnh nhau (chạm ít nhất 1 cạnh ngang/dọc) trong Balo → hệ thống vẽ **tia nối**:
   - **Tia Vàng kim:** Cặp **sẽ được dung hợp** ngay sau Battle Phase theo quy tắc giải xung đột bên dưới.
   - **Tia Xanh dương:** Cặp kề cạnh hợp lệ theo công thức nhưng **không** được dung hợp: thua xung đột, đang bị **Lock**, hoặc không còn chỗ đặt món đích (Balo không vừa và Storage Box đã đầy 12 món).
-- Người chơi có thể bấm vào tia nối để **Khóa (Lock)** nếu muốn tạm giữ 2 món gốc.
+- Người chơi có thể bấm vào tia nối để **Khóa (Lock)** cặp đó. Lock chỉ áp cho đúng **1 cặp (1 tia)** và không giữ riêng 2 món của cặp: món nào còn tia hợp lệ khác thì vẫn có thể được dung hợp qua tia đó. Muốn giữ 1 món khỏi mọi lần dung hợp thì khóa mọi tia chạm vào món đó.
 - **Giải xung đột tất định (D2):**
   1. Liệt kê mọi cặp kề cạnh khớp công thức. "Món chính" là **Nguyên Liệu 1**, "món phụ" là **Nguyên Liệu 2**.
   2. Sắp các cặp theo `(y, x)` của anchor món chính, rồi theo thứ tự công thức trong mảng `catalog/recipes.json`, rồi theo `(y, x)` của anchor món phụ.

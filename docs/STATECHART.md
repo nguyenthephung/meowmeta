@@ -48,8 +48,9 @@ stateDiagram-v2
 stateDiagram-v2
     [*] --> Idle
     Idle --> HoldingItem: pointerdown on item (grid, storage, or shop slot)
+    Idle --> Idle: pointerdown on a shop or stored bag (refused, BAG_MODE_REQUIRED)
     Idle --> BagMode: toggle Bag Mode
-    BagMode --> HoldingBag: pointerdown on an empty movable bag
+    BagMode --> HoldingBag: pointerdown on a movable bag (shop slot, Storage Box, or empty grid bag)
     BagMode --> Idle: toggle Bag Mode
 
     state HoldingItem {
@@ -63,7 +64,10 @@ stateDiagram-v2
     HoldingItem --> Placed: pointerup on GhostValid, no overlap
     HoldingItem --> AutoSwap: pointerup on GhostValid, overlaps exactly 1 item
     HoldingItem --> SnapBack: pointerup on GhostInvalid
-    HoldingItem --> Sold: pointerup over Sell zone
+    HoldingItem --> SnapBack: pointerup from a shop slot on GhostValid or over Storage Box (gold < offer price), no request sent
+    HoldingItem --> SnapBack: pointerup from a shop slot over Sell zone (NOT_OWNED), no request sent
+    HoldingItem --> SnapBack: pointerup outside the grid, Storage Box and Sell zone (NO_DROP_ZONE), no request sent
+    HoldingItem --> Sold: pointerup over Sell zone (owned item, from grid or Storage Box)
     HoldingItem --> Stored: pointerup over Storage Box (not full)
     AutoSwap --> HoldingItem: displaced item is now held
     Placed --> Idle
@@ -71,11 +75,28 @@ stateDiagram-v2
     Sold --> Idle
     Stored --> Idle
 
-    HoldingBag --> BagMode: pointerup (valid: placed, invalid: snap back)
+    state "Bag placed" as BagPlaced
+    state "Bag stored" as BagStored
+    state "Bag sold" as BagSold
+    state "Bag snap back" as BagSnapBack
+
+    HoldingBag --> BagPlaced: pointerup on a valid bag ghost, grid or stored bag moved, shop bag bought onto the grid
+    HoldingBag --> BagStored: pointerup over Storage Box (not full), shop bag bought into it or stored bag kept
+    HoldingBag --> BagSold: pointerup over Sell zone (grid or stored bag, sellable)
+    HoldingBag --> BagSnapBack: pointerup on an invalid bag ghost (off grid or overlaps a bag) or outside every zone
+    HoldingBag --> BagSnapBack: pointerup from a shop slot on a valid bag ghost or over Storage Box (gold < offer price), no request sent
+    HoldingBag --> BagSnapBack: pointerup over Storage Box (grid bag, BAG_STAYS_ON_GRID)
+    HoldingBag --> BagSnapBack: pointerup over Sell zone (shop bag, or sellable false)
+    BagPlaced --> BagMode
+    BagStored --> BagMode
+    BagSold --> BagMode
+    BagSnapBack --> BagMode: bag returns to its origin
 ```
 
 - Every terminal transition (`Placed`, `AutoSwap`, `Sold`, `Stored`, buy) is applied optimistically and sent with an `Idempotency-Key`; a `409`/`422` reply rolls the UI back to server state.
 - Bags: `sellable: false` bags never reach `Sold`; only empty `movable: true` bags enter `HoldingBag` (D3).
+- Every bag lifts only in `BagMode`, including a shop bag being bought. A grid bag never moves into the Storage Box: no request does that, so the client snaps it back.
+- A drag from a shop slot is released against `gold >= ShopOffer.price`, which is already the sale price when `onSale` (GDD 2.5). Below that price the piece snaps back and no request is sent, so a shop drag reaches `Placed`, `AutoSwap`, `Stored`, `Bag placed` or `Bag stored` only when the run can pay.
 
 ## 3. Battle tick (engine, D1)
 
@@ -140,5 +161,6 @@ stateDiagram-v2
     Next --> [*]: no pairs left
 ```
 
+- A Lock covers one pair (one recipe line) only and does not reserve its two items: an ingredient that also belongs to another eligible pair can still be crafted through that pair. To keep an item out of every craft, lock every pair that contains it.
 - Results created in this pass never join another pair in the same pass (no chaining).
 - Each craft consumes exactly 2 items and creates exactly 1 (recipe conservation invariant).
