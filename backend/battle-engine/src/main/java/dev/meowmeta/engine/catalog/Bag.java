@@ -26,5 +26,8 @@ public record Bag(
         if (effects.stream().anyMatch(Effect::firesOnCooldown)) {
             throw new IllegalArgumentException("bags declare no cooldownMs, so they cannot use the ON_COOLDOWN trigger");
         }
+        if (effects.stream().anyMatch(Effect::countsStarTargets)) {
+            throw new IllegalArgumentException("STAR_TARGET_COUNT_AT_LEAST counts the owning item's star links, so a bag effect cannot use it");
+        }
     }
 }

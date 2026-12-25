@@ -9,21 +9,19 @@ import dev.meowmeta.engine.layout.StarMatrix;
 import dev.meowmeta.engine.layout.StarSolver;
 import java.util.List;
 import java.util.stream.Stream;
-/**
- * GDD 2.5 and 6.3: the gold that {@code SHOP_START} and {@code SHOP_END} effects of the grid's bags and items earn. A
- * {@link Loadout} holds only the grid, so the Storage Box never earns gold. Conditions read the same star links and bag
- * contents as the battle does.
- */
 public final class ShopGoldEffects {
-    private record ShopSource(List<Effect> effects, int starLinks, int ownedItems) {
+    private sealed interface ShopSource {
+        List<Effect> effects();
+    }
+    private record BagSource(List<Effect> effects, int heldItems) implements ShopSource {
+    }
+    private record ItemSource(List<Effect> effects, int starLinks) implements ShopSource {
     }
     private ShopGoldEffects() {
     }
-    /** Runs each time a round's shop opens, after the round gold (GDD 2.5). */
     public static int shopStart(Loadout loadout) {
         return earned(loadout, Trigger.ShopStart.class);
     }
-    /** Runs at FIGHT, before the ghost snapshot (GDD 2.5). */
     public static int shopEnd(Loadout loadout) {
         return earned(loadout, Trigger.ShopEnd.class);
     }
@@ -31,9 +29,9 @@ public final class ShopGoldEffects {
         StarMatrix stars = StarSolver.solve(loadout.layout());
         List<PlacedItem> items = loadout.items();
         Stream<ShopSource> bags = loadout.bags().stream()
-                .map(bag -> new ShopSource(bag.bag().effects(), 0, Math.toIntExact(items.stream().filter(bag::holds).count())));
+                .map(bag -> new BagSource(bag.bag().effects(), Math.toIntExact(items.stream().filter(bag::holds).count())));
         Stream<ShopSource> gridItems = items.stream()
-                .map(item -> new ShopSource(item.item().effects(), stars.linksFrom(item.id()).size(), 1));
+                .map(item -> new ItemSource(item.item().effects(), stars.linksFrom(item.id()).size()));
         return Stream.concat(bags, gridItems)
                 .flatMap(source -> source.effects().stream()
                         .filter(effect -> trigger.isInstance(effect.trigger()))
@@ -43,8 +41,14 @@ public final class ShopGoldEffects {
     }
     private static boolean holds(Condition condition, ShopSource source) {
         return switch (condition) {
-            case Condition.StarTargetCountAtLeast atLeast -> source.starLinks() >= atLeast.count();
-            case Condition.BagItemCountAtLeast atLeast -> source.ownedItems() >= atLeast.count();
+            case Condition.StarTargetCountAtLeast atLeast -> switch (source) {
+                case ItemSource item -> item.starLinks() >= atLeast.count();
+                case BagSource bag -> throw wrongPiece(atLeast, bag);
+            };
+            case Condition.BagItemCountAtLeast atLeast -> switch (source) {
+                case BagSource bag -> bag.heldItems() >= atLeast.count();
+                case ItemSource item -> throw wrongPiece(atLeast, item);
+            };
             case Condition.Chance chance -> throw battleOnly(chance);
             case Condition.EveryNthTrigger nth -> throw battleOnly(nth);
             case Condition.HpBelow below -> throw battleOnly(below);
@@ -65,5 +69,9 @@ public final class ShopGoldEffects {
     }
     private static UnsupportedOperationException battleOnly(Condition condition) {
         return new UnsupportedOperationException(condition + " has no meaning in the Shop Phase (GDD 2.5)");
+    }
+    private static IllegalStateException wrongPiece(Condition condition, ShopSource source) {
+        return new IllegalStateException("GDD 6.3: " + condition + " does not apply to " + source
+                + "; the Item and Bag catalog invariants reject this pair");
     }
 }
