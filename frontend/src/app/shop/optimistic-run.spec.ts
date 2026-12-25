@@ -2,12 +2,19 @@ import { instanceId, realCatalog } from '../../testing/catalog-fixture';
 import { CHAOS_BAGS, CHAOS_OFFERS, chaosRun, type RunDocumentPatch } from '../../testing/run-fixture';
 import type { RunCommand } from '../api/run-command';
 import type { RunState } from '../api/run-state';
-import { applyOptimistic } from './optimistic-run';
+import { applyOptimistic, type Prediction } from './optimistic-run';
 
 const PROVISIONAL = instanceId('provisional0001');
+const LEFT_TO_SERVER: Prediction = { kind: 'LEFT_TO_SERVER' };
+
+function predict(command: RunCommand, patch: RunDocumentPatch = {}): Prediction {
+  return applyOptimistic(chaosRun(patch), command, realCatalog, PROVISIONAL);
+}
 
 function apply(command: RunCommand, patch: RunDocumentPatch = {}): RunState {
-  return applyOptimistic(chaosRun(patch), command, realCatalog, PROVISIONAL);
+  const prediction = predict(command, patch);
+  if (prediction.kind !== 'PREDICTED') throw new Error(`expected a prediction, got ${prediction.kind}`);
+  return prediction.run;
 }
 
 function itemsOf(run: RunState) {
@@ -80,10 +87,8 @@ describe('applyOptimistic', () => {
       kind: 'BUY',
       body: { slotIndex: 0, destination: { type: 'STORAGE' } },
     };
-    const broke = chaosRun({ gold: 2 });
-    expect(applyOptimistic(broke, command, realCatalog, PROVISIONAL)).toBe(broke);
-    const bought = chaosRun({ offers: [undefined, ...CHAOS_OFFERS.slice(1)] });
-    expect(applyOptimistic(bought, command, realCatalog, PROVISIONAL)).toBe(bought);
+    expect(predict(command, { gold: 2 })).toEqual(LEFT_TO_SERVER);
+    expect(predict(command, { offers: [undefined, ...CHAOS_OFFERS.slice(1)] })).toEqual(LEFT_TO_SERVER);
   });
 
   it('SELL refunds floor(price × 50%) and removes the piece from the grid, storage or bags', () => {
@@ -136,12 +141,11 @@ describe('applyOptimistic', () => {
   });
 
   it('PLACE_ITEM that the client geometry rejects is left to the server', () => {
-    const start = chaosRun();
     const command: RunCommand = {
       kind: 'PLACE_ITEM',
       body: { itemInstanceId: instanceId('item0002'), anchor: { x: 0, y: 0 }, rotation: 0 },
     };
-    expect(applyOptimistic(start, command, realCatalog, PROVISIONAL)).toBe(start);
+    expect(predict(command)).toEqual(LEFT_TO_SERVER);
   });
 
   it('STORE_ITEM moves a grid item into the Storage Box', () => {
@@ -174,7 +178,7 @@ describe('applyOptimistic', () => {
 
   it('ROLL pays the roll cost; RESERVE flips the slot flag', () => {
     expect(apply({ kind: 'ROLL' }).gold).toBe(9);
-    expect(apply({ kind: 'ROLL' }, { gold: 1 }).gold).toBe(1);
+    expect(predict({ kind: 'ROLL' }, { gold: 1 })).toEqual(LEFT_TO_SERVER);
     expect(apply({ kind: 'RESERVE', body: { slotIndex: 3, reserved: true } }).shop.slots[3].reserved).toBe(true);
   });
 
@@ -191,5 +195,12 @@ describe('applyOptimistic', () => {
       withChili,
     );
     expect(run.backpack.recipeLinks).toEqual([{ ...popCatChiliLink, color: 'BLUE', locked: true }]);
+  });
+
+  it('tells a command that changes nothing apart from one the client cannot predict', () => {
+    const unreserve: RunCommand = { kind: 'RESERVE', body: { slotIndex: 3, reserved: false } };
+    expect(predict(unreserve)).toEqual({ kind: 'PREDICTED', run: chaosRun() });
+    const sellUnknown: RunCommand = { kind: 'SELL', body: { instanceId: instanceId('unknown01') } };
+    expect(predict(sellUnknown)).toEqual(LEFT_TO_SERVER);
   });
 });

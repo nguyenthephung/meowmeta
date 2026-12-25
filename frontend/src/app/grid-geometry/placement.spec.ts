@@ -40,6 +40,13 @@ describe('buildGridLayout', () => {
     expect(chaosStart.occupants.get('7,3')).toBe(sandal);
     expect(chaosStart.occupants.has('5,2')).toBe(false);
   });
+
+  it('rejects two items on one cell, which no RunState or star preview may hold', () => {
+    const helmet = item('helmet01', 'MOTORBIKE_HELMET', { x: 6, y: 2 });
+    expect(() => buildGridLayout({ bags: starterBags, items: [popCat, helmet] })).toThrow(
+      'helmet01 overlaps popcat01 at cell 6,2',
+    );
+  });
 });
 
 describe('classifyDrop (STATECHART 2)', () => {

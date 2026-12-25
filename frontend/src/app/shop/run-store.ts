@@ -80,9 +80,8 @@ function failureOf(error: unknown): MutationFailure {
 }
 
 /**
- * The run of one Shop screen. Mutations show at once on top of the last server RunState and go to the server one
- * at a time; any failed mutation drops itself and every mutation queued after it, so the screen shows the server
- * RunState again. Construct in an injection context.
+ * Predicted mutations show at once on top of the last server RunState. Every mutation goes to the server one at a
+ * time; a failed one drops itself and every mutation queued after it, so the screen shows the server RunState again.
  */
 export class RunStore {
   private readonly api = inject(RunApi);
@@ -99,10 +98,10 @@ export class RunStore {
     const confirmed = this.confirmed();
     const catalog = this.catalog();
     if (confirmed === undefined || catalog === undefined) return undefined;
-    return this.queue().reduce(
-      (run, { command, provisionalId }) => applyOptimistic(run, command, catalog, provisionalId),
-      confirmed,
-    );
+    return this.queue().reduce((run, { command, provisionalId }) => {
+      const prediction = applyOptimistic(run, command, catalog, provisionalId);
+      return prediction.kind === 'PREDICTED' ? prediction.run : run;
+    }, confirmed);
   });
 
   constructor(private readonly runId: () => string) {

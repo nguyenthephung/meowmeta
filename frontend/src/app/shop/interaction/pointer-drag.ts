@@ -1,6 +1,6 @@
-import type { GridPoint, Offset } from '../../grid-geometry/polyomino';
+import type { GridPoint } from '../../grid-geometry/polyomino';
 import { CELL_PX } from '../piece-style';
-import type { PointerTarget } from './drag-machine';
+import type { Grip, PointerTarget } from './drag-machine';
 
 export const DROP_ZONE_ATTRIBUTE = 'data-drop-zone';
 
@@ -24,9 +24,11 @@ export function gridCellAt(grid: Element, point: ClientPoint): GridPoint {
   };
 }
 
-/** The drop zone under a client point; the floating layer L4 is `pointer-events: none`, so it never hides one. */
 export function pointerTarget(document: Document, point: ClientPoint): PointerTarget {
-  const zone = document.elementFromPoint(point.x, point.y)?.closest(`[${DROP_ZONE_ATTRIBUTE}]`);
+  const zone = document
+    .elementsFromPoint(point.x, point.y)
+    .map((element) => element.closest(`[${DROP_ZONE_ATTRIBUTE}]`))
+    .find((found) => found !== null);
   switch (zone?.getAttribute(DROP_ZONE_ATTRIBUTE)) {
     case 'GRID':
       return { zone: 'GRID', cell: gridCellAt(zone, point) };
@@ -45,7 +47,7 @@ export function sameTarget(a: PointerTarget, b: PointerTarget): boolean {
 }
 
 /** CSS translate of the floating piece so the centre of its gripped cell sits on the pointer. */
-export function floatingTranslate(pointer: ClientPoint, grip: Offset): string {
+export function floatingTranslate(pointer: ClientPoint, grip: Grip): string {
   const x = pointer.x - grip.dx * CELL_PX - CELL_PX / 2;
   const y = pointer.y - grip.dy * CELL_PX - CELL_PX / 2;
   return `translate(${x}px, ${y}px)`;

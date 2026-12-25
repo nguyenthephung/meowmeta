@@ -57,7 +57,6 @@ export class RunApi {
   }
 }
 
-/** `GET /api/runs/{runId}`, parsed once into a typed RunState; call from an injection context. */
 export function runResource(runId: () => string) {
   return httpResource(() => `/api/runs/${encodeURIComponent(runId())}`, { parse: parseRunState });
 }

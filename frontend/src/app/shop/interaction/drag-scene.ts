@@ -6,13 +6,12 @@ import {
   placeShape,
   rotateShape,
   type GridPoint,
-  type Offset,
   type Rotation,
   type Shape,
 } from '../../grid-geometry/polyomino';
 import type { StarPreview } from '../backpack-grid/backpack-view';
 import { boardItem, withoutInstance, type Board } from '../board';
-import type { DragState, Held } from './drag-machine';
+import { reevaluate, type DragState, type Grip, type Held } from './drag-machine';
 
 /** L4 ghost: the on-grid cells the held piece would cover, green when the drop is valid, red when it snaps back. */
 export interface Ghost {
@@ -25,7 +24,7 @@ export interface FloatingPiece {
   readonly piece: CatalogPiece;
   readonly cells: Shape;
   readonly rotation: Rotation;
-  readonly grip: Offset;
+  readonly grip: Grip;
 }
 
 export type SellPreview =
@@ -77,20 +76,22 @@ function ghostOf({ piece, rotation }: Held, anchor: GridPoint, valid: boolean): 
 }
 
 /** What every layer draws for one drag state: the held piece leaves its origin and follows the pointer. */
-export function dragScene({ run }: Board, drag: DragState): DragScene {
-  switch (drag.kind) {
+export function dragScene(board: Board, drag: DragState): DragScene {
+  const { run } = board;
+  const judged = reevaluate(drag, board);
+  switch (judged.kind) {
     case 'IDLE':
     case 'BAG_MODE':
-      return { backpack: run.backpack, bagMode: drag.kind === 'BAG_MODE', sell: NOT_SELLING };
+      return { backpack: run.backpack, bagMode: judged.kind === 'BAG_MODE', sell: NOT_SELLING };
     case 'HOLDING_BAG': {
-      const { held, hover } = drag;
+      const { held, hover } = judged;
       const scene = heldScene(run.backpack, held);
       return hover.zone === 'GRID'
         ? { ...scene, ghost: ghostOf(held, hover.anchor, hover.verdict.kind === 'PLACE') }
         : scene;
     }
     case 'HOLDING_ITEM': {
-      const { held, hover } = drag;
+      const { held, hover } = judged;
       const scene = heldScene(run.backpack, held);
       if (hover.zone !== 'GRID') return scene;
       const { anchor, verdict } = hover;

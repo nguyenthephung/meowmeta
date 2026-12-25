@@ -13,6 +13,12 @@ import { sellRefund, type GameCatalog } from '../catalog/catalog-parser';
 import { classifyBagDrop, classifyDrop, isBagEmpty } from '../grid-geometry/placement';
 import { boardBags, boardLayout, pieceDef, withoutInstance } from './board';
 
+export type Prediction =
+  | { readonly kind: 'PREDICTED'; readonly run: RunState }
+  | { readonly kind: 'LEFT_TO_SERVER' };
+
+const LEFT_TO_SERVER: Prediction = { kind: 'LEFT_TO_SERVER' };
+
 type BodyOf<Kind extends RunCommand['kind']> = Extract<
   RunCommand,
   { readonly kind: Kind; readonly body: unknown }
@@ -113,35 +119,39 @@ function boughtInto(
     : droppedBag(backpack, catalog, { bagInstanceId: id, bagCode: code, anchor, rotation });
 }
 
-function bought(run: RunState, body: BodyOf<'BUY'>, catalog: GameCatalog, id: InstanceId): RunState {
+function predicted(run: RunState): Prediction {
+  return { kind: 'PREDICTED', run };
+}
+
+function bought(run: RunState, body: BodyOf<'BUY'>, catalog: GameCatalog, id: InstanceId): Prediction {
   const offer = run.shop.slots[body.slotIndex]?.offer;
-  if (offer === undefined || offer.price > run.gold) return run;
+  if (offer === undefined || offer.price > run.gold) return LEFT_TO_SERVER;
   const backpack = boughtInto(run.backpack, catalog, body.destination, offer.itemCode, id);
-  if (backpack === undefined) return run;
+  if (backpack === undefined) return LEFT_TO_SERVER;
   const emptied: ShopSlot = { slotIndex: body.slotIndex, reserved: false };
-  return {
+  return predicted({
     ...withBackpack(run, backpack),
     gold: run.gold - offer.price,
     shop: {
       ...run.shop,
       slots: run.shop.slots.map((slot) => (slot.slotIndex === body.slotIndex ? emptied : slot)),
     },
-  };
+  });
 }
 
-function sold(run: RunState, id: InstanceId, catalog: GameCatalog): RunState {
+function sold(run: RunState, id: InstanceId, catalog: GameCatalog): Prediction {
   const owned = findOwned(run.backpack, id);
-  if (owned === undefined) return run;
+  if (owned === undefined) return LEFT_TO_SERVER;
   const piece = pieceDef(catalog, codeOf(owned));
   const refused =
     piece.kind === 'BAG' &&
     (!piece.sellable || (owned.at === 'GRID_BAG' && !isEmptyGridBag(run.backpack, catalog, owned.bag)));
   return refused
-    ? run
-    : {
+    ? LEFT_TO_SERVER
+    : predicted({
         ...withBackpack(run, withoutInstance(run.backpack, id)),
         gold: run.gold + sellRefund(piece),
-      };
+      });
 }
 
 function placedItem(backpack: Backpack, body: BodyOf<'PLACE_ITEM'>, catalog: GameCatalog): Backpack | undefined {
@@ -202,8 +212,7 @@ function linksBetweenUnmovedItems(before: Backpack, next: Backpack): Backpack['r
   return next.recipeLinks.filter((link) => unmoved(link.primaryInstanceId) && unmoved(link.secondaryInstanceId));
 }
 
-function withBackpack(run: RunState, next: Backpack | undefined): RunState {
-  if (next === undefined) return run;
+function withBackpack(run: RunState, next: Backpack): RunState {
   const before = run.backpack;
   return {
     ...run,
@@ -216,35 +225,37 @@ function withBackpack(run: RunState, next: Backpack | undefined): RunState {
   };
 }
 
-/**
- * The RunState the server is expected to answer for `command`, shown until it does. A command the client cannot
- * predict on `run` (no gold, rejected geometry, unknown instance) leaves `run` as it is for the server to decide.
- */
+function rearranged(run: RunState, next: Backpack | undefined): Prediction {
+  return next === undefined ? LEFT_TO_SERVER : predicted(withBackpack(run, next));
+}
+
 export function applyOptimistic(
   run: RunState,
   command: RunCommand,
   catalog: GameCatalog,
   provisionalId: InstanceId,
-): RunState {
+): Prediction {
   switch (command.kind) {
     case 'BUY':
       return bought(run, command.body, catalog, provisionalId);
     case 'SELL':
       return sold(run, command.body.instanceId, catalog);
     case 'ROLL':
-      return run.gold < run.shop.rollCost ? run : { ...run, gold: run.gold - run.shop.rollCost };
+      return run.gold < run.shop.rollCost
+        ? LEFT_TO_SERVER
+        : predicted({ ...run, gold: run.gold - run.shop.rollCost });
     case 'RESERVE': {
       const { slotIndex, reserved } = command.body;
       const slots = run.shop.slots.map((slot) => (slot.slotIndex === slotIndex ? { ...slot, reserved } : slot));
-      return { ...run, shop: { ...run.shop, slots } };
+      return predicted({ ...run, shop: { ...run.shop, slots } });
     }
     case 'PLACE_ITEM':
-      return withBackpack(run, placedItem(run.backpack, command.body, catalog));
+      return rearranged(run, placedItem(run.backpack, command.body, catalog));
     case 'STORE_ITEM':
-      return withBackpack(run, storedItem(run.backpack, command.body.itemInstanceId));
+      return rearranged(run, storedItem(run.backpack, command.body.itemInstanceId));
     case 'PLACE_BAG':
-      return withBackpack(run, placedBag(run.backpack, command.body, catalog));
+      return rearranged(run, placedBag(run.backpack, command.body, catalog));
     case 'SET_LOCK':
-      return withBackpack(run, lockSet(run.backpack, command.body));
+      return rearranged(run, lockSet(run.backpack, command.body));
   }
 }

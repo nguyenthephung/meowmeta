@@ -34,7 +34,6 @@ export type BagSnapBackReason = Extract<ErrorCode, 'PLACEMENT_OUT_OF_BOUNDS' | '
 export type BagDropVerdict =
   { readonly kind: 'PLACE' } | { readonly kind: 'SNAP_BACK'; readonly reason: BagSnapBackReason };
 
-/** Bags open the cells they cover (D3); the server guarantees items sit on open cells without overlapping. */
 export function buildGridLayout({
   bags,
   items,
@@ -45,8 +44,10 @@ export function buildGridLayout({
   const openCells = new Set(bags.flatMap((bag) => placeShape(bag).map(cellKey)));
   const occupants = new Map<CellKey, LayoutItem>();
   for (const item of items) {
-    for (const cell of placeShape(item)) {
-      occupants.set(cellKey(cell), item);
+    for (const key of placeShape(item).map(cellKey)) {
+      const occupant = occupants.get(key);
+      if (occupant !== undefined) throw new Error(`${item.id} overlaps ${occupant.id} at cell ${key}`);
+      occupants.set(key, item);
     }
   }
   return { openCells, items, occupants };

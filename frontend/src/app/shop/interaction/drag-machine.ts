@@ -1,4 +1,4 @@
-import type { InstanceId } from '../../api/contract';
+import type { Brand, InstanceId } from '../../api/contract';
 import type { RunCommand, ShopSlotIndex } from '../../api/run-command';
 import { STORAGE_CAPACITY, type Backpack } from '../../api/run-state';
 import type { BagDef, CatalogPiece, ItemDef } from '../../catalog/catalog-parser';
@@ -37,12 +37,13 @@ export type HeldOrigin =
   | { readonly from: 'STORAGE'; readonly instanceId: InstanceId }
   | { readonly from: 'SHOP'; readonly slotIndex: ShopSlotIndex; readonly price: number };
 
+export type Grip = Brand<Offset, 'Grip'>;
+
 export interface Held<Piece extends CatalogPiece = CatalogPiece> {
   readonly origin: HeldOrigin;
   readonly piece: Piece;
   readonly rotation: Rotation;
-  /** Cell of `rotateShape(piece.cells, rotation)` that sits under the pointer. */
-  readonly grip: Offset;
+  readonly grip: Grip;
 }
 
 export type PointerTarget =
@@ -119,6 +120,17 @@ type Resting = Extract<DragState, { readonly kind: 'IDLE' | 'BAG_MODE' }>;
 export const IDLE: Resting = { kind: 'IDLE' };
 export const BAG_MODE: Resting = { kind: 'BAG_MODE' };
 
+function isCellOf(shape: Shape, cell: Offset): cell is Grip {
+  return shape.some(({ dx, dy }) => dx === cell.dx && dy === cell.dy);
+}
+
+export function gripOn(piece: CatalogPiece, rotation: Rotation, cell: Offset): Grip {
+  if (!isCellOf(rotateShape(piece.cells, rotation), cell)) {
+    throw new Error(`${piece.code} at ${rotation}° has no cell ${cell.dx},${cell.dy} to grip`);
+  }
+  return cell;
+}
+
 function centreCell(shape: Shape): Offset {
   const dx = Math.floor(Math.max(...shape.map((cell) => cell.dx)) / 2);
   const dy = Math.floor(Math.max(...shape.map((cell) => cell.dy)) / 2);
@@ -180,7 +192,8 @@ function targetOf<Verdict>(hover: Hover<Verdict>): PointerTarget {
 
 function rotated<Piece extends CatalogPiece>(held: Held<Piece>): Held<Piece> {
   const shape = rotateShape(held.piece.cells, held.rotation);
-  return { ...held, rotation: clockwise(held.rotation), grip: carryAttached(shape, held.grip, 90) };
+  const rotation = clockwise(held.rotation);
+  return { ...held, rotation, grip: gripOn(held.piece, rotation, carryAttached(shape, held.grip, 90)) };
 }
 
 function liftFrom(source: GrabSource, board: Board, resting: Resting): Held | undefined {
@@ -197,7 +210,7 @@ function liftFrom(source: GrabSource, board: Board, resting: Resting): Held | un
         origin: { from: 'GRID', instanceId: id, anchor, rotation },
         piece: def,
         rotation,
-        grip: gripAt(found, source.cell),
+        grip: gripOn(def, rotation, gripAt(found, source.cell)),
       };
     }
     case 'STORAGE': {
@@ -208,7 +221,7 @@ function liftFrom(source: GrabSource, board: Board, resting: Resting): Held | un
         origin: { from: 'STORAGE', instanceId: entry.instanceId },
         piece,
         rotation: 0,
-        grip: centreCell(piece.cells),
+        grip: gripOn(piece, 0, centreCell(piece.cells)),
       };
     }
     case 'SHOP': {
@@ -219,7 +232,7 @@ function liftFrom(source: GrabSource, board: Board, resting: Resting): Held | un
         origin: { from: 'SHOP', slotIndex: source.slotIndex, price: offer.price },
         piece,
         rotation: 0,
-        grip: centreCell(piece.cells),
+        grip: gripOn(piece, 0, centreCell(piece.cells)),
       };
     }
   }
@@ -358,11 +371,12 @@ function autoSwap(held: Held<ItemDef>, board: Board, anchor: GridPoint, displace
   if (storageAfter(board, held, 1) > STORAGE_CAPACITY) return snapBack(IDLE, 'STORAGE_FULL');
   const displaced = boardItems(board.run.backpack, board.catalog).find((item) => item.id === displacedId);
   if (displaced === undefined) throw new Error(`auto-swap displaced ${displacedId}, which is not on the grid`);
+  const { def, rotation } = displaced;
   const nowHeld: Held<ItemDef> = {
     origin: { from: 'STORAGE', instanceId: displaced.id },
-    piece: displaced.def,
-    rotation: displaced.rotation,
-    grip: centreCell(rotateShape(displaced.def.cells, displaced.rotation)),
+    piece: def,
+    rotation,
+    grip: gripOn(def, rotation, centreCell(rotateShape(def.cells, rotation))),
   };
   return {
     state: { kind: 'HOLDING_ITEM', held: nowHeld, hover: { zone: 'NONE' } },
@@ -456,6 +470,18 @@ function whileHoldingBag(
     case 'GRAB':
     case 'TOGGLE_BAG_MODE':
       return { state };
+  }
+}
+
+export function reevaluate(drag: DragState, board: Board): DragState {
+  switch (drag.kind) {
+    case 'IDLE':
+    case 'BAG_MODE':
+      return drag;
+    case 'HOLDING_ITEM':
+      return { ...drag, hover: itemHover(drag.held, targetOf(drag.hover), board) };
+    case 'HOLDING_BAG':
+      return { ...drag, hover: bagHover(drag.held, targetOf(drag.hover), board) };
   }
 }
 

@@ -1,5 +1,6 @@
 import { instanceId, realCatalog } from '../../../testing/catalog-fixture';
-import { chaosRun } from '../../../testing/run-fixture';
+import { CHAOS_ITEMS, chaosRun } from '../../../testing/run-fixture';
+import { backpackView } from '../backpack-grid/backpack-view';
 import { BAG_MODE, IDLE, transition, type Board, type DragEvent, type DragState } from './drag-machine';
 import { dragScene } from './drag-scene';
 
@@ -88,6 +89,24 @@ describe('dragScene', () => {
       after([{ type: 'GRAB', source: { from: 'STORAGE', instanceId: instanceId('piggy001') } }], piggy),
     );
     expect(scene.sell).toEqual({ kind: 'REFUND', gold: 4 });
+  });
+
+  it('judges the held piece against the board as it is now, so a reply landing mid-drag never overlaps the preview', () => {
+    const before = { run: chaosRun(), catalog: realCatalog };
+    const held = after(
+      [
+        { type: 'GRAB', source: { from: 'SHOP', slotIndex: 0 } },
+        { type: 'MOVE', target: { zone: 'GRID', cell: { x: 3, y: 3 } } },
+      ],
+      before,
+    );
+    const fishAt33 = { id: 'fish0001', code: 'DRIED_FISH', x: 3, y: 3 };
+    const now = { run: chaosRun({ items: [...CHAOS_ITEMS, fishAt33] }), catalog: realCatalog };
+
+    const scene = dragScene(now, held);
+
+    expect(scene.preview?.displaced).toBe('fish0001');
+    expect(() => backpackView(scene.backpack, realCatalog, scene.preview)).not.toThrow();
   });
 
   it('marks a held starter bag as not sellable in Bag Mode', () => {

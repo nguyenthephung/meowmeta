@@ -1,10 +1,11 @@
-import { catalogDocument, instanceId, realCatalog } from '../../../testing/catalog-fixture';
+import { catalogDocument, catalogItem, instanceId, realCatalog } from '../../../testing/catalog-fixture';
 import { CHAOS_BAGS, CHAOS_OFFERS, chaosRun, storageOf, type RunDocumentPatch } from '../../../testing/run-fixture';
 import { parseCatalog, type GameCatalog } from '../../catalog/catalog-parser';
 import type { GridPoint } from '../../grid-geometry/polyomino';
 import {
   BAG_MODE,
   IDLE,
+  gripOn,
   transition,
   type Board,
   type DragEvent,
@@ -220,6 +221,12 @@ describe('drag machine (STATECHART 2)', () => {
       expect(holding(rotated).held.rotation).toBe(90);
       expect(holding(rotated).held.grip).toEqual({ dx: 1, dy: 0 });
       expect(hoverVerdict(rotated)).toEqual({ anchor: { x: 4, y: 4 }, verdict: { kind: 'PLACE' } });
+    });
+
+    it('grips only a cell of the piece as it is rotated', () => {
+      const popCat = catalogItem('POP_CAT');
+      expect(gripOn(popCat, 90, { dx: 1, dy: 0 })).toEqual({ dx: 1, dy: 0 });
+      expect(() => gripOn(popCat, 0, { dx: 1, dy: 0 })).toThrow('POP_CAT at 0° has no cell 1,0 to grip');
     });
 
     it('4 rotations restore the rotation and grip', () => {
