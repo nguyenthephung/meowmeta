@@ -32,6 +32,7 @@ import {
   withoutInstance,
   type Board,
 } from '../board';
+import type { ServerChange } from '../run-store';
 
 export type { Board };
 
@@ -105,7 +106,9 @@ export type SnapBackReason =
   | 'NOT_SELLABLE'
   | 'NOT_OWNED'
   | 'NO_DROP_ZONE'
-  | 'BAG_STAYS_ON_GRID';
+  | 'BAG_STAYS_ON_GRID'
+  | 'OFFER_CHANGED'
+  | 'ROLLED_BACK';
 
 export type LiftRefusal =
   'BAG_NOT_EMPTY' | 'NOT_MOVABLE' | 'BAG_MODE_REQUIRED' | 'ITEM_MODE_REQUIRED';
@@ -523,6 +526,76 @@ export function reevaluate(drag: DragState, board: Board): DragState {
       return { ...drag, hover: itemHover(drag.held, targetOf(drag.hover), board) };
     case 'HOLDING_BAG':
       return { ...drag, hover: bagHover(drag.held, targetOf(drag.hover), board) };
+  }
+}
+
+function renamedOrigin(origin: HeldOrigin, change: ServerChange): HeldOrigin {
+  if (origin.from === 'SHOP' || change.kind !== 'ANSWERED' || change.renamed === undefined) {
+    return origin;
+  }
+  const { from, to } = change.renamed;
+  return origin.instanceId === from ? { ...origin, instanceId: to } : origin;
+}
+
+function sameOffer(slotIndex: ShopSlotIndex, before: Board, after: Board): boolean {
+  const was = before.run.shop.slots[slotIndex]?.offer;
+  const now = after.run.shop.slots[slotIndex]?.offer;
+  return (
+    was !== undefined &&
+    now !== undefined &&
+    was.itemCode === now.itemCode &&
+    was.rarity === now.rarity &&
+    was.price === now.price &&
+    was.onSale === now.onSale
+  );
+}
+
+function isStillAt(origin: Exclude<HeldOrigin, { from: 'SHOP' }>, { run }: Board): boolean {
+  const { bags, items, storage } = run.backpack;
+  if (origin.from === 'STORAGE') {
+    return storage.some((entry) => entry.instanceId === origin.instanceId);
+  }
+  const sameSpot = (anchor: GridPoint, rotation: Rotation) =>
+    anchor.x === origin.anchor.x && anchor.y === origin.anchor.y && rotation === origin.rotation;
+  return (
+    items.some(
+      (item) => item.itemInstanceId === origin.instanceId && sameSpot(item.anchor, item.rotation),
+    ) ||
+    bags.some(
+      (bag) => bag.bagInstanceId === origin.instanceId && sameSpot(bag.anchor, bag.rotation),
+    )
+  );
+}
+
+function lostOrigin(
+  origin: HeldOrigin,
+  change: ServerChange,
+  before: Board,
+  after: Board,
+): SnapBackReason | undefined {
+  if (origin.from === 'SHOP') {
+    return sameOffer(origin.slotIndex, before, after) ? undefined : 'OFFER_CHANGED';
+  }
+  return change.kind === 'ROLLED_BACK' && !isStillAt(origin, after) ? 'ROLLED_BACK' : undefined;
+}
+
+/** STATECHART 2: what a held piece does when the store commits a server reply or a rollback (`before` → `after`). */
+export function afterServerChange(
+  drag: DragState,
+  change: ServerChange,
+  before: Board,
+  after: Board,
+): Transition {
+  if (drag.kind === 'IDLE' || drag.kind === 'BAG_MODE') return { state: drag };
+  const origin = renamedOrigin(drag.held.origin, change);
+  const lost = lostOrigin(origin, change, before, after);
+  if (lost !== undefined) return snapBack(drag.kind === 'HOLDING_ITEM' ? IDLE : BAG_MODE, lost);
+  if (origin === drag.held.origin) return { state: drag };
+  switch (drag.kind) {
+    case 'HOLDING_ITEM':
+      return { state: { ...drag, held: { ...drag.held, origin } } };
+    case 'HOLDING_BAG':
+      return { state: { ...drag, held: { ...drag.held, origin } } };
   }
 }
 

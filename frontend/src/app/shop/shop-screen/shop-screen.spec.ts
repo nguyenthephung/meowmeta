@@ -1,11 +1,17 @@
 import { provideHttpClient } from '@angular/common/http';
-import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import {
+  HttpTestingController,
+  provideHttpClientTesting,
+  type TestRequest,
+} from '@angular/common/http/testing';
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { catalogDocument } from '../../../testing/catalog-fixture';
 import { routes } from '../../app.routes';
+import { CELL_PX } from '../piece-style';
+import { dragNoticeText } from '../shop-notice';
 
 const RUN_ID = '0b6d2c1e-8f3a-4e5b-9a7c-1d2e3f4a5b6c';
 
@@ -99,6 +105,56 @@ function text(root: HTMLElement, testId: string): string {
   );
 }
 
+const RUN_URL = `/api/runs/${RUN_ID}`;
+const OUTSIDE = { clientX: -1, clientY: -1 };
+
+function over({ x, y }: { x: number; y: number }) {
+  return { clientX: x * CELL_PX + CELL_PX / 2, clientY: y * CELL_PX + CELL_PX / 2 };
+}
+
+/** jsdom has no layout: every point at or right/below the origin hits the grid, whose rect starts at 0,0. */
+function stubElementsFromPoint(root: HTMLElement): void {
+  const grid = gridOf(root);
+  Object.defineProperty(document, 'elementsFromPoint', {
+    configurable: true,
+    value: (x: number, y: number) => (x >= 0 && y >= 0 ? [grid] : []),
+  });
+}
+
+function gridOf(root: HTMLElement): HTMLElement {
+  const grid = root.querySelector<HTMLElement>('[data-drop-zone="GRID"]');
+  if (grid === null) throw new Error('no backpack grid');
+  return grid;
+}
+
+function slotOf(root: HTMLElement, slotIndex: number): HTMLElement {
+  const slot = root.querySelector<HTMLElement>(`[data-slot="${slotIndex}"]`);
+  if (slot === null) throw new Error(`no shop slot ${slotIndex}`);
+  return slot;
+}
+
+function heldPiece(root: HTMLElement): Element | null {
+  return root.querySelector('[data-testid="held-piece"]');
+}
+
+function pointer(
+  target: EventTarget,
+  type: 'pointerdown' | 'pointerup',
+  at: { clientX: number; clientY: number },
+): void {
+  target.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, ...at }));
+}
+
+function nextMutation(path: string): Promise<TestRequest> {
+  const http = TestBed.inject(HttpTestingController);
+  return vi.waitFor(() => http.expectOne({ method: 'POST', url: `${RUN_URL}/${path}` }));
+}
+
+async function settle(): Promise<void> {
+  await new Promise((resolve) => setTimeout(resolve));
+  await TestBed.inject(ApplicationRef).whenStable();
+}
+
 describe('ShopScreen', () => {
   beforeEach(() => {
     TestBed.configureTestingModule({
@@ -158,5 +214,107 @@ describe('ShopScreen', () => {
   it('reports a RunState that breaks the contract instead of rendering it', async () => {
     const root = await openRun({ ...richRoundOne, hearts: 9 });
     expect(root.querySelector('[role="alert"]')?.textContent).toContain('$.hearts');
+  });
+
+  describe('a server reply landing while a piece is held (STATECHART 2)', () => {
+    const fishSlot = 3;
+    const fishBoughtAt44 = {
+      ...richRoundOne,
+      gold: 8,
+      backpack: {
+        ...richRoundOne.backpack,
+        items: [
+          ...richRoundOne.backpack.items,
+          {
+            itemInstanceId: 'fish0001',
+            itemCode: 'DRIED_FISH',
+            anchor: { x: 4, y: 4 },
+            rotation: 0,
+          },
+        ],
+      },
+      shop: {
+        ...richRoundOne.shop,
+        slots: richRoundOne.shop.slots.map((slot) =>
+          slot.slotIndex === fishSlot ? { slotIndex: fishSlot, reserved: false } : slot,
+        ),
+      },
+    };
+
+    afterEach(() => {
+      Reflect.deleteProperty(document, 'elementsFromPoint');
+    });
+
+    async function heldFishBoughtAt44(): Promise<{ root: HTMLElement; buy: TestRequest }> {
+      const root = await openRun(richRoundOne);
+      stubElementsFromPoint(root);
+      pointer(slotOf(root, fishSlot), 'pointerdown', OUTSIDE);
+      pointer(document, 'pointerup', over({ x: 4, y: 4 }));
+      const buy = await nextMutation('shop/buy');
+      await settle();
+      pointer(gridOf(root), 'pointerdown', over({ x: 4, y: 4 }));
+      await settle();
+      expect(heldPiece(root)?.getAttribute('data-item-code')).toBe('DRIED_FISH');
+      return { root, buy };
+    }
+
+    it('a buy reply keeps the bought piece held under the server id, so the move sends it', async () => {
+      const { root, buy } = await heldFishBoughtAt44();
+      buy.flush(fishBoughtAt44);
+      await settle();
+      expect(heldPiece(root)).not.toBeNull();
+
+      pointer(document, 'pointerup', over({ x: 5, y: 4 }));
+      const move = await nextMutation('grid/place');
+      expect(move.request.body).toEqual({
+        itemInstanceId: 'fish0001',
+        anchor: { x: 5, y: 4 },
+        rotation: 0,
+      });
+    });
+
+    it('a Roll reply that changes the held shop offer snaps it back and sends no buy', async () => {
+      const root = await openRun(richRoundOne);
+      stubElementsFromPoint(root);
+      pointer(slotOf(root, fishSlot), 'pointerdown', OUTSIDE);
+      root.querySelector<HTMLButtonElement>('[data-testid="roll-button"]')?.click();
+      const rolledSlots = richRoundOne.shop.slots.map((slot) =>
+        slot.slotIndex === fishSlot
+          ? {
+              ...slot,
+              offer: { itemCode: 'BIRD_EYE_CHILI', rarity: 'COMMON', price: 4, onSale: false },
+            }
+          : slot,
+      );
+      (await nextMutation('shop/roll')).flush({
+        ...richRoundOne,
+        gold: 9,
+        shop: { ...richRoundOne.shop, slots: rolledSlots },
+      });
+      await settle();
+
+      expect(heldPiece(root)).toBeNull();
+      expect(text(root, 'shop-message')).toBe(dragNoticeText('OFFER_CHANGED'));
+      pointer(document, 'pointerup', over({ x: 4, y: 4 }));
+      await settle();
+      TestBed.inject(HttpTestingController).expectNone(`${RUN_URL}/shop/buy`);
+    });
+
+    it('a failed buy snaps the held bought piece back and shows it nowhere', async () => {
+      const { root, buy } = await heldFishBoughtAt44();
+      buy.flush(
+        { type: 'about:blank', title: 'Rejected', status: 409, code: 'RUN_LOCKED' },
+        { status: 409, statusText: 'Conflict' },
+      );
+      await settle();
+
+      expect(heldPiece(root)).toBeNull();
+      expect(
+        root.querySelector('[data-testid="backpack-item"][data-item-code="DRIED_FISH"]'),
+      ).toBeNull();
+      pointer(document, 'pointerup', over({ x: 5, y: 4 }));
+      await settle();
+      TestBed.inject(HttpTestingController).expectNone(`${RUN_URL}/grid/place`);
+    });
   });
 });

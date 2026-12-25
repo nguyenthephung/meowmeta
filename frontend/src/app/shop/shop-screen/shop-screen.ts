@@ -17,12 +17,14 @@ import { BuildStatsBar } from '../build-stats-bar/build-stats-bar';
 import { Hud } from '../hud/hud';
 import {
   IDLE,
+  afterServerChange,
   transition,
   type DragEffect,
   type DragEvent,
   type DragState,
   type GrabSource,
   type PointerTarget,
+  type Transition,
 } from '../interaction/drag-machine';
 import { dragScene } from '../interaction/drag-scene';
 import {
@@ -34,7 +36,7 @@ import {
 } from '../interaction/pointer-drag';
 import { isRotateKey } from '../interaction/rotation-keys';
 import { CELL_PX, describePiece } from '../piece-style';
-import { RunStore } from '../run-store';
+import { RunStore, type StateCommit } from '../run-store';
 import { SellZone } from '../sell-zone/sell-zone';
 import { ShopDock, type SlotGrab, type SlotReserve } from '../shop-dock/shop-dock';
 import { dragNoticeText, failureText, type DragNotice } from '../shop-notice';
@@ -75,7 +77,10 @@ export class ShopScreen {
   readonly runId = input.required<RunId | undefined, string>({ transform: parseRunId });
 
   private readonly document = inject(DOCUMENT);
-  private readonly store = new RunStore(() => this.runId());
+  private readonly store = new RunStore(
+    () => this.runId(),
+    (commit) => this.serverCommitted(commit),
+  );
   private readonly drag = signal<DragState>(IDLE);
   private readonly pointer = signal<ClientPoint>({ x: 0, y: 0 });
   private readonly notice = signal<DragNotice | undefined>(undefined);
@@ -207,7 +212,14 @@ export class ShopScreen {
   private step(event: DragEvent): void {
     const board = this.screen()?.board;
     if (board === undefined) return;
-    const { state, effect } = transition(this.drag(), event, board);
+    this.take(transition(this.drag(), event, board));
+  }
+
+  private serverCommitted({ change, before, after }: StateCommit): void {
+    this.take(afterServerChange(this.drag(), change, before, after));
+  }
+
+  private take({ state, effect }: Transition): void {
     this.drag.set(state);
     if (effect !== undefined) this.apply(effect);
   }

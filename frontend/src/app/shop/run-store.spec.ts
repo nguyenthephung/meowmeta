@@ -16,7 +16,7 @@ import {
 } from '../../testing/run-fixture';
 import type { InstanceId } from '../api/contract';
 import type { RunCommand } from '../api/run-command';
-import { RunStore } from './run-store';
+import { RunStore, type StateCommit } from './run-store';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const RUN_URL = `/api/runs/${RUN_ID}`;
@@ -68,14 +68,25 @@ function problem(status: number, code: string) {
   };
 }
 
-async function openStore(): Promise<{ store: RunStore; http: HttpTestingController }> {
-  const store = TestBed.runInInjectionContext(() => new RunStore(() => RUN_ID));
+async function openStore(): Promise<{
+  store: RunStore;
+  http: HttpTestingController;
+  commits: StateCommit[];
+}> {
+  const commits: StateCommit[] = [];
+  const store = TestBed.runInInjectionContext(
+    () =>
+      new RunStore(
+        () => RUN_ID,
+        (commit) => commits.push(commit),
+      ),
+  );
   TestBed.tick();
   const http = TestBed.inject(HttpTestingController);
   http.expectOne(RUN_URL).flush(chaosRunDocument());
   http.expectOne('/api/catalog').flush(catalogDocument);
   await TestBed.inject(ApplicationRef).whenStable();
-  return { store, http };
+  return { store, http, commits };
 }
 
 function nextMutation(http: HttpTestingController, path: string): Promise<TestRequest> {
@@ -222,7 +233,7 @@ describe('RunStore', () => {
   });
 
   it('throws a buy reply that does not add exactly one instance id instead of rolling back, and sends nothing after it', async () => {
-    const { store, http } = await openStore();
+    const { store, http, commits } = await openStore();
     const buying = store.dispatch(buyFishOntoGrid);
     const moving = store.dispatch(moveTo44(itemIdAt(store, 3, 3)));
 
@@ -235,15 +246,17 @@ describe('RunStore', () => {
 
     http.expectNone(`${RUN_URL}/grid/place`);
     expect(store.failure()).toBeUndefined();
+    expect(commits).toEqual([]);
   });
 
   it('throws a 200 reply that breaks the RunState contract instead of rolling back', async () => {
-    const { store, http } = await openStore();
+    const { store, http, commits } = await openStore();
     const settled = store.dispatch(moveSandal);
     (await nextMutation(http, 'grid/place')).flush({ ...chaosRunDocument(), hearts: 9 });
 
     await expect(settled).rejects.toThrow('$.hearts');
     expect(store.failure()).toBeUndefined();
+    expect(commits).toEqual([]);
   });
 
   it('rolls back on a network failure', async () => {
@@ -254,6 +267,62 @@ describe('RunStore', () => {
 
     expect(store.state()).toEqual(chaosRun());
     expect(store.failure()).toEqual({ kind: 'FAILED', message: expect.any(String) });
+  });
+
+  it('reports a buy reply as answered, renaming the provisional id to the server id', async () => {
+    const { store, http, commits } = await openStore();
+    const buying = store.dispatch(buyFishOntoGrid);
+    const provisional = itemIdAt(store, 3, 3);
+    const shownBefore = store.state();
+
+    (await nextMutation(http, 'shop/buy')).flush(chaosRunDocument(fishBoughtAt33));
+    await buying;
+
+    expect(commits).toEqual([
+      {
+        change: { kind: 'ANSWERED', renamed: { from: provisional, to: 'fish0001' } },
+        before: { run: shownBefore, catalog: store.catalog() },
+        after: { run: chaosRun(fishBoughtAt33), catalog: store.catalog() },
+      },
+    ]);
+  });
+
+  it('reports a Roll reply as answered without a rename, with the RunState shown before and after', async () => {
+    const { store, http, commits } = await openStore();
+    const rolling = store.dispatch({ kind: 'ROLL' });
+    const rolled = {
+      gold: 9,
+      offers: [{ code: 'BIRD_EYE_CHILI', price: 4 }, ...CHAOS_OFFERS.slice(1)],
+    };
+
+    (await nextMutation(http, 'shop/roll')).flush(chaosRunDocument(rolled));
+    await rolling;
+
+    expect(commits).toEqual([
+      {
+        change: { kind: 'ANSWERED' },
+        before: { run: chaosRun({ gold: 9 }), catalog: store.catalog() },
+        after: { run: chaosRun(rolled), catalog: store.catalog() },
+      },
+    ]);
+  });
+
+  it('reports a rollback with the RunState shown before and the server RunState after', async () => {
+    const { store, http, commits } = await openStore();
+    const settled = store.dispatch(sellSandal);
+    const shownBefore = store.state();
+
+    const { body, options } = problem(422, 'NOT_SELLABLE');
+    (await nextMutation(http, 'shop/sell')).flush(body, options);
+    await settled;
+
+    expect(commits).toEqual([
+      {
+        change: { kind: 'ROLLED_BACK' },
+        before: { run: shownBefore, catalog: store.catalog() },
+        after: { run: chaosRun(), catalog: store.catalog() },
+      },
+    ]);
   });
 
   it('rolls back and reports a failure that is not a rule rejection', async () => {

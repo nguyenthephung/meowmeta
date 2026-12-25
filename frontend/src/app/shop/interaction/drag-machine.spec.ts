@@ -6,6 +6,7 @@ import {
 } from '../../../testing/catalog-fixture';
 import {
   CHAOS_BAGS,
+  CHAOS_ITEMS,
   CHAOS_OFFERS,
   chaosRun,
   storageOf,
@@ -13,9 +14,11 @@ import {
 } from '../../../testing/run-fixture';
 import { parseCatalog, type GameCatalog } from '../../catalog/catalog-parser';
 import type { GridPoint } from '../../grid-geometry/polyomino';
+import type { ServerChange } from '../run-store';
 import {
   BAG_MODE,
   IDLE,
+  afterServerChange,
   gripOn,
   transition,
   type Board,
@@ -70,6 +73,40 @@ function hoverVerdict(transitionResult: Transition) {
 }
 
 const chaos = boardOf();
+
+const ANSWERED: ServerChange = { kind: 'ANSWERED' };
+const ROLLED_BACK: ServerChange = { kind: 'ROLLED_BACK' };
+
+function renamed(from: string, to: string): ServerChange {
+  return { kind: 'ANSWERED', renamed: { from: instanceId(from), to: instanceId(to) } };
+}
+
+const boughtOffers = [undefined, ...CHAOS_OFFERS.slice(1)];
+const fishAt33 = (id: string) =>
+  boardOf({
+    gold: 8,
+    items: [...CHAOS_ITEMS, { id, code: 'DRIED_FISH', x: 3, y: 3 }],
+    offers: boughtOffers,
+  });
+const fishStored = (id: string) =>
+  boardOf({
+    gold: 8,
+    storage: [{ id, code: 'DRIED_FISH' }],
+    offers: boughtOffers,
+  });
+const pouchAt00 = (id: string) =>
+  boardOf({
+    gold: 7,
+    bags: [...CHAOS_BAGS, { id, code: 'LEATHER_POUCH', x: 0, y: 0 }],
+    offers: [...CHAOS_OFFERS.slice(0, 2), undefined, ...CHAOS_OFFERS.slice(3)],
+  });
+const rolledOffers = [
+  { code: 'BIRD_EYE_CHILI', price: 4 },
+  { code: 'POP_CAT', price: 4 },
+  { code: 'BELT_POUCH', price: 3 },
+  { code: 'DRIED_FISH', price: 3 },
+  { code: 'MOTORBIKE_HELMET', price: 5 },
+];
 
 describe('drag machine (STATECHART 2)', () => {
   describe('Idle', () => {
@@ -485,6 +522,168 @@ describe('drag machine (STATECHART 2)', () => {
           body: { bagInstanceId: 'bag00003', anchor: { x: 0, y: 0 }, rotation: 0 },
         },
       });
+    });
+  });
+
+  describe('server state changes under a held piece', () => {
+    it('a buy reply renaming the held grid item keeps it held under the server id', () => {
+      const held = play(fishAt33('prov0001'), [grabCell(3, 3)]);
+      const answered = fishAt33('fish0001');
+      const kept = afterServerChange(
+        held.state,
+        renamed('prov0001', 'fish0001'),
+        fishAt33('prov0001'),
+        answered,
+      );
+      expect(kept.effect).toBeUndefined();
+      expect(holding(kept).held.origin).toEqual({
+        from: 'GRID',
+        instanceId: 'fish0001',
+        anchor: { x: 3, y: 3 },
+        rotation: 0,
+      });
+      expect(play(answered, [moveTo({ x: 4, y: 4 }), RELEASE], kept.state).effect).toEqual({
+        kind: 'PLACED',
+        command: {
+          kind: 'PLACE_ITEM',
+          body: { itemInstanceId: 'fish0001', anchor: { x: 4, y: 4 }, rotation: 0 },
+        },
+      });
+    });
+
+    it('a buy reply renaming the held stored item keeps it held under the server id', () => {
+      const held = play(fishStored('prov0001'), [grabStored('prov0001')]);
+      const answered = fishStored('fish0001');
+      const kept = afterServerChange(
+        held.state,
+        renamed('prov0001', 'fish0001'),
+        fishStored('prov0001'),
+        answered,
+      );
+      expect(holding(kept).held.origin).toEqual({ from: 'STORAGE', instanceId: 'fish0001' });
+      expect(play(answered, [moveOver('SELL'), RELEASE], kept.state).effect).toEqual({
+        kind: 'SOLD',
+        command: { kind: 'SELL', body: { instanceId: 'fish0001' } },
+      });
+    });
+
+    it('a buy reply renaming the held bag keeps it held under the server id', () => {
+      const held = play(pouchAt00('prov0001'), [TOGGLE, grabCell(0, 0)]);
+      const kept = afterServerChange(
+        held.state,
+        renamed('prov0001', 'bag00003'),
+        pouchAt00('prov0001'),
+        pouchAt00('bag00003'),
+      );
+      expect(kept.effect).toBeUndefined();
+      expect(holding(kept)).toMatchObject({
+        kind: 'HOLDING_BAG',
+        held: { origin: { from: 'GRID', instanceId: 'bag00003' } },
+      });
+    });
+
+    it('a reply that renames another piece or nothing leaves the hold as it was', () => {
+      const held = play(chaos, [grabCell(6, 3)]);
+      expect(afterServerChange(held.state, ANSWERED, chaos, chaos)).toEqual({ state: held.state });
+      expect(
+        afterServerChange(
+          held.state,
+          renamed('prov0001', 'fish0001'),
+          fishAt33('prov0001'),
+          fishAt33('fish0001'),
+        ),
+      ).toEqual({ state: held.state });
+    });
+
+    it('SnapBack: a Roll reply changing the held shop offer, with no request sent', () => {
+      const held = play(chaos, [grabSlot(0), moveTo({ x: 3, y: 3 })]);
+      const rolled = boardOf({ gold: 9, offers: rolledOffers });
+      expect(afterServerChange(held.state, ANSWERED, boardOf({ gold: 9 }), rolled)).toEqual({
+        state: IDLE,
+        effect: { kind: 'SNAP_BACK', reason: 'OFFER_CHANGED' },
+      });
+    });
+
+    it('SnapBack: a reply emptying the held shop slot, with no request sent', () => {
+      const held = play(chaos, [grabSlot(0)]);
+      expect(afterServerChange(held.state, ANSWERED, chaos, fishStored('fish0001'))).toEqual({
+        state: IDLE,
+        effect: { kind: 'SNAP_BACK', reason: 'OFFER_CHANGED' },
+      });
+    });
+
+    it('a Roll reply that keeps the held slot offer (reserved) keeps the hold', () => {
+      const reserved = boardOf({
+        offers: [{ ...CHAOS_OFFERS[0], reserved: true }, ...CHAOS_OFFERS.slice(1)],
+      });
+      const rolled = boardOf({
+        gold: 9,
+        offers: [{ ...CHAOS_OFFERS[0], reserved: true }, ...rolledOffers.slice(1)],
+      });
+      const held = play(reserved, [grabSlot(0)]);
+      expect(afterServerChange(held.state, ANSWERED, reserved, rolled)).toEqual({
+        state: held.state,
+      });
+    });
+
+    it('BagSnapBack: a Roll reply changing the held shop bag offer, with no request sent', () => {
+      const held = play(chaos, [TOGGLE, grabSlot(2)]);
+      const rolled = boardOf({ gold: 9, offers: rolledOffers });
+      expect(afterServerChange(held.state, ANSWERED, chaos, rolled)).toEqual({
+        state: BAG_MODE,
+        effect: { kind: 'SNAP_BACK', reason: 'OFFER_CHANGED' },
+      });
+    });
+
+    it('SnapBack: a rollback removing the held item the server never had', () => {
+      const held = play(fishAt33('prov0001'), [grabCell(3, 3)]);
+      expect(afterServerChange(held.state, ROLLED_BACK, fishAt33('prov0001'), chaos)).toEqual({
+        state: IDLE,
+        effect: { kind: 'SNAP_BACK', reason: 'ROLLED_BACK' },
+      });
+    });
+
+    it('SnapBack: a rollback returning the held grid item to its server cell', () => {
+      const moved = boardOf({
+        items: [CHAOS_ITEMS[0], { id: 'item0002', code: 'HONEYCOMB_SANDAL', x: 4, y: 3 }],
+      });
+      const held = play(moved, [grabCell(4, 3)]);
+      expect(afterServerChange(held.state, ROLLED_BACK, moved, chaos)).toEqual({
+        state: IDLE,
+        effect: { kind: 'SNAP_BACK', reason: 'ROLLED_BACK' },
+      });
+    });
+
+    it('SnapBack: a rollback taking the held item out of the Storage Box', () => {
+      const swapped = boardOf({
+        items: [{ id: 'prov0001', code: 'DRIED_FISH', x: 6, y: 2 }, CHAOS_ITEMS[1]],
+        storage: [{ id: 'item0001', code: 'POP_CAT' }],
+      });
+      const held = play(swapped, [grabStored('item0001')]);
+      expect(afterServerChange(held.state, ROLLED_BACK, swapped, chaos)).toEqual({
+        state: IDLE,
+        effect: { kind: 'SNAP_BACK', reason: 'ROLLED_BACK' },
+      });
+    });
+
+    it('a rollback that leaves the held item at its origin keeps the hold', () => {
+      const held = play(chaos, [grabCell(6, 3)]);
+      expect(afterServerChange(held.state, ROLLED_BACK, boardOf({ gold: 9 }), chaos)).toEqual({
+        state: held.state,
+      });
+    });
+
+    it('BagSnapBack: a rollback removing the held bag the server never had', () => {
+      const held = play(pouchAt00('prov0001'), [TOGGLE, grabCell(0, 0)]);
+      expect(afterServerChange(held.state, ROLLED_BACK, pouchAt00('prov0001'), chaos)).toEqual({
+        state: BAG_MODE,
+        effect: { kind: 'SNAP_BACK', reason: 'ROLLED_BACK' },
+      });
+    });
+
+    it('Idle and BagMode ignore server state changes', () => {
+      expect(afterServerChange(IDLE, ROLLED_BACK, chaos, chaos)).toEqual({ state: IDLE });
+      expect(afterServerChange(BAG_MODE, ANSWERED, chaos, chaos)).toEqual({ state: BAG_MODE });
     });
   });
 });

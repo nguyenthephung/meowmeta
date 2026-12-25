@@ -5,11 +5,29 @@ import { RunApi, RunRejected, runResource } from '../api/run-api';
 import type { RunCommand } from '../api/run-command';
 import type { RunState } from '../api/run-state';
 import { CatalogStore } from '../catalog/catalog-store';
+import type { Board } from './board';
 import { applyOptimistic } from './optimistic-run';
 
 export type MutationFailure =
   | { readonly kind: 'REJECTED'; readonly status: RunRejected['status']; readonly code: ErrorCode }
   | { readonly kind: 'FAILED'; readonly message: string };
+
+export interface InstanceRename {
+  readonly from: InstanceId;
+  readonly to: InstanceId;
+}
+
+export type ServerChange =
+  | { readonly kind: 'ANSWERED'; readonly renamed?: InstanceRename }
+  | { readonly kind: 'ROLLED_BACK' };
+
+type Answered = Extract<ServerChange, { readonly kind: 'ANSWERED' }>;
+
+export interface StateCommit {
+  readonly change: ServerChange;
+  readonly before: Board;
+  readonly after: Board;
+}
 
 interface Pending {
   readonly command: RunCommand;
@@ -75,18 +93,22 @@ function renameInstance(command: RunCommand, from: InstanceId, to: InstanceId): 
   }
 }
 
-function afterAnswer(
-  queue: readonly Pending[],
-  answered: Pending,
-  before: RunState,
-  answer: RunState,
-): Pending[] {
+function answerChange(answered: Pending, before: RunState, answer: RunState): Answered {
+  return answered.command.kind === 'BUY'
+    ? {
+        kind: 'ANSWERED',
+        renamed: { from: answered.provisionalId, to: boughtInstanceId(before, answer) },
+      }
+    : { kind: 'ANSWERED' };
+}
+
+function afterAnswer(queue: readonly Pending[], answered: Pending, change: Answered): Pending[] {
   const rest = queue.filter((queued) => queued.provisionalId !== answered.provisionalId);
-  if (answered.command.kind !== 'BUY') return rest;
-  const serverId = boughtInstanceId(before, answer);
+  const { renamed } = change;
+  if (renamed === undefined) return rest;
   return rest.map((queued) => ({
     ...queued,
-    command: renameInstance(queued.command, answered.provisionalId, serverId),
+    command: renameInstance(queued.command, renamed.from, renamed.to),
   }));
 }
 
@@ -129,7 +151,10 @@ export class RunStore {
     }, confirmed);
   });
 
-  constructor(runId: () => RunId | undefined) {
+  constructor(
+    runId: () => RunId | undefined,
+    private readonly committed: (commit: StateCommit) => void,
+  ) {
     this.loaded = runResource(runId);
     this.confirmed = linkedSignal(() => (this.loaded.hasValue() ? this.loaded.value() : undefined));
   }
@@ -157,11 +182,30 @@ export class RunStore {
       answer = await this.api.mutate(before.runId, pending.command);
     } catch (error) {
       if (!isRequestFailure(error)) throw error;
-      this.queue.set([]);
-      this.failure.set(failureOf(error));
+      this.commit({ kind: 'ROLLED_BACK' }, () => {
+        this.queue.set([]);
+        this.failure.set(failureOf(error));
+      });
       return;
     }
-    this.queue.set(afterAnswer(this.queue(), pending, before, answer));
-    this.confirmed.set(answer);
+    const change = answerChange(pending, before, answer);
+    this.commit(change, () => {
+      this.queue.set(afterAnswer(this.queue(), pending, change));
+      this.confirmed.set(answer);
+    });
+  }
+
+  private commit(change: ServerChange, apply: () => void): void {
+    const before = this.shown();
+    apply();
+    this.committed({ change, before, after: this.shown() });
+  }
+
+  private shown(): Board {
+    const run = this.state();
+    const catalog = this.catalog();
+    if (run === undefined || catalog === undefined)
+      throw new Error('a mutation was answered before GET /api/catalog loaded');
+    return { run, catalog };
   }
 }
