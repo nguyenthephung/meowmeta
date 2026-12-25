@@ -67,11 +67,13 @@ stateDiagram-v2
     HoldingItem --> SnapBack: pointerup from a shop slot on GhostValid or over Storage Box (gold < offer price), no request sent
     HoldingItem --> SnapBack: pointerup from a shop slot over Sell zone (NOT_OWNED), no request sent
     HoldingItem --> SnapBack: pointerup outside the grid, Storage Box and Sell zone (NO_DROP_ZONE), no request sent
+    HoldingItem --> SnapBack: shop slot offer changed under the held piece (Roll reply or slot emptied), no request sent
+    HoldingItem --> SnapBack: any failed mutation (409/422, other HTTP error, or network failure) drops queued commands and rolls back to server state, held piece no longer at its origin
     HoldingItem --> Sold: pointerup over Sell zone (owned item, from grid or Storage Box)
     HoldingItem --> Stored: pointerup over Storage Box (not full)
     AutoSwap --> HoldingItem: displaced item is now held
     Placed --> Idle
-    SnapBack --> Idle: item returns to its origin
+    SnapBack --> Idle: item returns to its origin, or after a rollback is shown where server state has it (gone if the server never had it)
     Sold --> Idle
     Stored --> Idle
 
@@ -87,16 +89,19 @@ stateDiagram-v2
     HoldingBag --> BagSnapBack: pointerup from a shop slot on a valid bag ghost or over Storage Box (gold < offer price), no request sent
     HoldingBag --> BagSnapBack: pointerup over Storage Box (grid bag, BAG_STAYS_ON_GRID)
     HoldingBag --> BagSnapBack: pointerup over Sell zone (shop bag, or sellable false)
+    HoldingBag --> BagSnapBack: shop slot offer changed under the held bag (Roll reply or slot emptied), no request sent
+    HoldingBag --> BagSnapBack: any failed mutation (409/422, other HTTP error, or network failure) drops queued commands and rolls back to server state, held bag no longer at its origin
     BagPlaced --> BagMode
     BagStored --> BagMode
     BagSold --> BagMode
-    BagSnapBack --> BagMode: bag returns to its origin
+    BagSnapBack --> BagMode: bag returns to its origin, or after a rollback is shown where server state has it (gone if the server never had it)
 ```
 
-- Every terminal transition (`Placed`, `AutoSwap`, `Sold`, `Stored`, buy) is applied optimistically and sent with an `Idempotency-Key`; a `409`/`422` reply rolls the UI back to server state.
+- Every terminal transition (`Placed`, `AutoSwap`, `Sold`, `Stored`, buy) is applied optimistically and sent with an `Idempotency-Key`; any failed mutation (`409`/`422`, other HTTP error, or network failure) drops the queued commands and rolls the UI back to the last server `RunState`.
 - Bags: `sellable: false` bags never reach `Sold`; only empty `movable: true` bags enter `HoldingBag` (D3).
 - Every bag lifts only in `BagMode`, including a shop bag being bought. A grid bag never moves into the Storage Box: no request does that, so the client snaps it back.
 - A drag from a shop slot is released against `gold >= ShopOffer.price`, which is already the sale price when `onSale` (GDD 2.5). Below that price the piece snaps back and no request is sent, so a shop drag reaches `Placed`, `AutoSwap`, `Stored`, `Bag placed` or `Bag stored` only when the run can pay.
+- Replies can land while a piece is held: mutations apply optimistically, and a just-bought item or bag carries a provisional instance id until its buy reply arrives (`frontend/src/app/shop/run-store.ts`). When a reply renames the held piece's instance id from the provisional id to the server id, the piece stays held under the server id and the drag continues.
 
 ## 3. Battle tick (engine, D1)
 

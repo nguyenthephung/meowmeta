@@ -59,7 +59,7 @@ Setup: only `cd frontend && npm start` (no backend needed).
 6. Add weapons until stamina use per second exceeds stamina regen per second; expect the stamina bar to turn red.
 
 ## F-05 Sell, roll, reserve (Phase 3)
-1. Sell an item; expect `floor(price × 50%)` refunded.
+1. Sell an item; expect `floor(price × sellRefundPermille / 1000)` refunded, using the item's catalog `price` (not the On Sale price paid) and its `sellRefundPermille` (default `500`, GDD 2.5). A `5g` item at the default refunds half rounded down, `2g`; `PIGGY_BANK` (`1000`) refunds its full `4g`.
 2. Reserve a slot and roll; expect `-2` gold and the reserved slot unchanged.
 
 ## F-06 Fight and watch the replay (Phase 4)
