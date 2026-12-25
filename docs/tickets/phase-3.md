@@ -175,8 +175,8 @@ Tiêu chí pass:
 
 ## Cổng hoàn tất Phase 3
 
-- [ ] `./scripts/verify.sh --full` exit 0 trên `feat/phase-3-shop`.
-- [ ] `qa-slop-hunter` chạy lại F-01 → F-05 trên `feat/phase-3-shop`: `0` console/page error.
-- [ ] User đánh dấu Phase 3 hoàn tất trong `docs/ROADMAP.md`.
+- [x] `./scripts/verify.sh --full` exit 0 trên `feat/phase-3-shop`.
+- [x] `qa-slop-hunter` chạy lại F-01 → F-05 trên `feat/phase-3-shop`: `0` console/page error.
+- [x] User đánh dấu Phase 3 hoàn tất trong `docs/ROADMAP.md`.
 
 Ngoài scope Phase 3: Replay animation, nút FIGHT trên UI, overlay auto-craft, sprite pixel (Phase 4); endpoint `/subclass`, `/victory-choice`, Survival (Phase 5); SFX; Kafka.
