@@ -81,7 +81,7 @@ class BackpackTest {
 
     @Test
     void d3_bagOverAnotherBag_overlaps() {
-        assertThat(startingLayout().placeBag(at(CLASS_BAG, Rotation.R0, 5, 3))).isEqualTo(rejected(PlacementViolation.OVERLAP));
+        assertThat(startingLayout().placeBag(at(CLASS_BAG, Rotation.R0, 5, 3))).isEqualTo(rejected(PlacementViolation.BAG_OVERLAP));
     }
 
     @Test
@@ -138,7 +138,7 @@ class BackpackTest {
         Backpack backpack = startingLayout();
         Placement classBag = at(CLASS_BAG, Rotation.R0, 6, 2);
 
-        assertThat(backpack.moveBag(classBag, at(CLASS_BAG, Rotation.R0, 5, 3))).isEqualTo(rejected(PlacementViolation.OVERLAP));
+        assertThat(backpack.moveBag(classBag, at(CLASS_BAG, Rotation.R0, 5, 3))).isEqualTo(rejected(PlacementViolation.BAG_OVERLAP));
         assertThat(backpack.moveBag(classBag, at(CLASS_BAG, Rotation.R0, 8, 0))).isEqualTo(rejected(PlacementViolation.OUT_OF_BOUNDS));
     }
 

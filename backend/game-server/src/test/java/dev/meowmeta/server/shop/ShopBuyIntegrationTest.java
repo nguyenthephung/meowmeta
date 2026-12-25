@@ -69,6 +69,14 @@ class ShopBuyIntegrationTest extends GameServerIntegrationTest {
     }
 
     @Test
+    void t3_gdd2_1_buyingABagIntoTheGridOntoAnotherBagIs422PlacementOverlapsBagAndLeavesGoldUnchanged() {
+        String runId = createRun("TECH");
+        rows(runId).offer(0, "LEATHER_POUCH", false, false);
+
+        assertRejectedUnchanged(runId, BUY, grid(0, 2, 2, 0), 422, "PLACEMENT_OVERLAPS_BAG");
+    }
+
+    @Test
     void t3_statechart2_buyingOntoExactlyOneItemAutoSwapsItIntoStorage() {
         String runId = createRun("CHAOS");
         rows(runId).withoutItems().gridItem("dried001", "DRIED_FISH", 2, 2, 0).offer(0, "MOTORBIKE_HELMET", false, false);

@@ -76,7 +76,7 @@ Tiêu chí pass (`:game-server:test` trong `./scripts/verify.sh`):
 - [x] Mọi lỗi trả `application/problem+json` có `code`. Run không tồn tại: `404 NOT_FOUND`.
 - [x] `./scripts/verify.sh` exit 0, ArchUnit của `battle-engine` vẫn xanh.
 
-## [ ] T3: Shop & Grid mutations + khóa tia Recipe
+## [x] T3: Shop & Grid mutations + khóa tia Recipe
 
 - **Subagent:** `engine-dev`
 - **Bị chặn bởi:** T2
@@ -91,14 +91,14 @@ Tiêu chí pass (`:game-server:test` trong `./scripts/verify.sh`):
   - `feat(game-server): add grid place, rotate, storage, bag mode and recipe locks`
 
 Tiêu chí pass (`:game-server:test`):
-- [ ] Roll trừ `2` Vàng, ô Reserve giữ nguyên offer. Vàng `< 2`: `422 NOT_ENOUGH_GOLD`, state không đổi.
-- [ ] Bán món hoàn `floor(price × sellRefundPermille / 1000)` (món `5g` hoàn `2g`, Heo Đất hoàn đủ `4g`). Bán `STARTER_BACKPACK` hoặc Túi Class: `422 NOT_SELLABLE`. Bán Túi còn đồ: `422 BAG_NOT_EMPTY`.
-- [ ] Mua vào GRID và STORAGE trừ đúng giá (giá sale nếu `onSale`), ô vừa mua trống. Ô trống: `422 SHOP_SLOT_EMPTY`.
-- [ ] Đặt đè đúng 1 món: món cũ nằm trong `storage`. Đè 2 món: `422 PLACEMENT_OVERLAPS_MULTIPLE`. Ô khóa: `422 PLACEMENT_ON_LOCKED_CELL`. Ra ngoài lưới: `422 PLACEMENT_OUT_OF_BOUNDS`. Mỗi ca từ chối đều giữ nguyên state.
-- [ ] Món thứ 13 vào Storage, kể cả qua auto-swap: `422 STORAGE_FULL`.
-- [ ] Dời Túi còn đồ: `422 BAG_NOT_EMPTY`, state không đổi.
-- [ ] Run `CHAOS` có 2 Pop Cat cùng kề 1 Ớt: `recipeLinks` có 1 `GOLD` (Pop Cat có `(y, x)` nhỏ hơn) và 1 `BLUE`. Khóa tia `GOLD` thì tia đó thành `BLUE`, `locked: true`. Cặp không tồn tại: `422 RECIPE_LINK_NOT_FOUND`.
-- [ ] `./scripts/verify.sh` exit 0.
+- [x] Roll trừ `2` Vàng, ô Reserve giữ nguyên offer. Vàng `< 2`: `422 NOT_ENOUGH_GOLD`, state không đổi.
+- [x] Bán món hoàn `floor(price × sellRefundPermille / 1000)` (món `5g` hoàn `2g`, Heo Đất hoàn đủ `4g`). Bán `STARTER_BACKPACK` hoặc Túi Class: `422 NOT_SELLABLE`. Bán Túi còn đồ: `422 BAG_NOT_EMPTY`.
+- [x] Mua vào GRID và STORAGE trừ đúng giá (giá sale nếu `onSale`), ô vừa mua trống. Ô trống: `422 SHOP_SLOT_EMPTY`.
+- [x] Đặt đè đúng 1 món: món cũ nằm trong `storage`. Đè 2 món: `422 PLACEMENT_OVERLAPS_MULTIPLE`. Ô khóa: `422 PLACEMENT_ON_LOCKED_CELL`. Ra ngoài lưới: `422 PLACEMENT_OUT_OF_BOUNDS`. Mỗi ca từ chối đều giữ nguyên state.
+- [x] Món thứ 13 vào Storage, kể cả qua auto-swap: `422 STORAGE_FULL`.
+- [x] Dời Túi còn đồ: `422 BAG_NOT_EMPTY`, state không đổi.
+- [x] Run `CHAOS` có 2 Pop Cat cùng kề 1 Ớt: `recipeLinks` có 1 `GOLD` (Pop Cat có `(y, x)` nhỏ hơn) và 1 `BLUE`. Khóa tia `GOLD` thì tia đó thành `BLUE`, `locked: true`. Cặp không tồn tại: `422 RECIPE_LINK_NOT_FOUND`.
+- [x] `./scripts/verify.sh` exit 0.
 
 ## [ ] T4: FIGHT: Ghost, Bot Fallback, mô phỏng, auto-craft, sang Round
 

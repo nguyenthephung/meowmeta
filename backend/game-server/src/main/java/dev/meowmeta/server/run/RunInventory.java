@@ -182,6 +182,7 @@ public final class RunInventory {
             case OUT_OF_BOUNDS -> ErrorCode.PLACEMENT_OUT_OF_BOUNDS;
             case ON_LOCKED_CELL -> ErrorCode.PLACEMENT_ON_LOCKED_CELL;
             case OVERLAP -> ErrorCode.PLACEMENT_OVERLAPS_MULTIPLE;
+            case BAG_OVERLAP -> ErrorCode.PLACEMENT_OVERLAPS_BAG;
             case BAG_NOT_EMPTY -> ErrorCode.BAG_NOT_EMPTY;
         };
         return new ApiProblem(code, piece.code() + " " + piece.id() + " at (" + anchor.x() + "," + anchor.y() + "): " + violation);

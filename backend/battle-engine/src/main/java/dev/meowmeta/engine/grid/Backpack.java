@@ -39,7 +39,7 @@ public final class Backpack {
             return new PlacementResult.Rejected(PlacementViolation.OUT_OF_BOUNDS);
         }
         if (cells.stream().anyMatch(openCells::contains)) {
-            return new PlacementResult.Rejected(PlacementViolation.OVERLAP);
+            return new PlacementResult.Rejected(PlacementViolation.BAG_OVERLAP);
         }
         return new PlacementResult.Placed(new Backpack(append(bags, bag), items));
     }
