@@ -4,7 +4,6 @@ import {
   SIDES,
   STATUS_TYPES,
   allOf,
-  isItemCode,
   isRunId,
   isTick,
   isUuid,
@@ -335,9 +334,7 @@ function craftResult(json: JsonReader): BattleReplay['crafted'][number] {
   return {
     recipeCode: json.field('recipeCode').string(),
     resultInstanceId: instanceId(json.field('resultInstanceId')),
-    resultItemCode: json
-      .field('resultItemCode')
-      .branded(isItemCode, 'an UPPER_SNAKE_CASE ItemCode'),
+    resultItemCode: itemCode(json.field('resultItemCode')),
     placedIn: json.field('placedIn').oneOf(PLACED_IN),
   };
 }

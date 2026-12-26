@@ -330,12 +330,15 @@ describe('ShopScreen', () => {
       expect(hero(root, 'RIGHT', 'hero-block')).toBe('4');
       expect(text(root, 'battle-result')).toBe('Thua');
     });
-    it('returns to the Shop of the RunState read after Tiếp tục', async () => {
-      const root = await openRun(richRoundOne);
-      await fight(root);
-      root.querySelector<HTMLButtonElement>('[data-testid="skip-button"]')?.click();
-      await settle();
-      root.querySelector<HTMLButtonElement>('[data-testid="continue-button"]')?.click();
+    const click = (root: HTMLElement, testId: string) =>
+      root.querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)?.click();
+    const logRows = (root: HTMLElement) =>
+      [...root.querySelectorAll('[data-testid="combat-log-row"]')].map((row) =>
+        ['data-side', 'data-item-code', 'data-damage', 'data-block', 'data-heal']
+          .map((name) => row.getAttribute(name))
+          .join(' '),
+      );
+    async function readRoundTwo(root: HTMLElement): Promise<void> {
       TestBed.inject(HttpTestingController)
         .expectOne({ method: 'GET', url: RUN_URL })
         .flush(roundTwo);
@@ -344,6 +347,87 @@ describe('ShopScreen', () => {
       expect(text(root, 'hud-round')).toBe('Round 2');
       expect(text(root, 'hud-gold')).toContain('12');
       expect(text(root, 'hud-hearts')).toContain('4/5');
+    }
+    it('opens the Combat Log in summary order once the replay ends, with Open Log disabled until then', async () => {
+      const root = await openRun(richRoundOne);
+      await fight(root);
+      expect(root.querySelector('[data-testid="combat-log"]')).toBeNull();
+      expect(root.querySelector<HTMLButtonElement>('[data-testid="open-log"]')?.disabled).toBe(
+        true,
+      );
+      click(root, 'skip-button');
+      await settle();
+      expect(logRows(root)).toEqual([
+        'LEFT BELUGA 0 9 0',
+        'LEFT MOTORBIKE_HELMET 0 12 0',
+        'RIGHT BANANA_CAT 0 0 0',
+        'RIGHT MEDICAL_MASK 0 4 0',
+      ]);
+      expect(text(root, 'battle-result')).toBe('Thua');
+    });
+    it('returns to the Shop of the RunState read after closing the Combat Log when nothing was crafted', async () => {
+      const root = await openRun(richRoundOne);
+      await fight(root);
+      click(root, 'skip-button');
+      await settle();
+      click(root, 'combat-log-close');
+      await readRoundTwo(root);
+    });
+    it('shows the craft overlay between the Combat Log and the next RunState', async () => {
+      const root = await openRun(richRoundOne);
+      fightButton(root)?.click();
+      const http = TestBed.inject(HttpTestingController);
+      (await vi.waitFor(() => http.expectOne({ method: 'POST', url: BATTLES_URL }))).flush(
+        {
+          ...battleReply(),
+          crafted: [
+            {
+              recipeCode: 'POP_CAT_FLAMETHROWER',
+              resultInstanceId: 'crafted1',
+              resultItemCode: 'POP_CAT_FLAMETHROWER',
+              placedIn: 'STORAGE',
+            },
+          ],
+        },
+        created,
+      );
+      await settle();
+      click(root, 'skip-button');
+      await settle();
+      click(root, 'combat-log-close');
+      await settle();
+      http.expectNone({ method: 'GET', url: RUN_URL });
+      expect(root.querySelector('[data-testid="combat-log"]')).toBeNull();
+      const line = root.querySelector('[data-testid="craft-line"]');
+      expect(line?.getAttribute('data-item-code')).toBe('POP_CAT_FLAMETHROWER');
+      expect(line?.getAttribute('data-placed-in')).toBe('STORAGE');
+      expect(line?.textContent).toContain('Pop Cat Phun Lửa');
+      expect(line?.textContent).toContain('Storage Box');
+      click(root, 'craft-overlay-close');
+      await readRoundTwo(root);
+    });
+    it('keeps the ended replay after a failed RunState read, with Open Log and Tiếp tục to retry', async () => {
+      const root = await openRun(richRoundOne);
+      await fight(root);
+      click(root, 'skip-button');
+      await settle();
+      click(root, 'combat-log-close');
+      TestBed.inject(HttpTestingController)
+        .expectOne({ method: 'GET', url: RUN_URL })
+        .flush(
+          { type: 'about:blank', title: 'Down', status: 503 },
+          { status: 503, statusText: 'Service Unavailable' },
+        );
+      await settle();
+      expect(text(root, 'arena-message')).not.toBe('');
+      expect(root.querySelector<HTMLButtonElement>('[data-testid="open-log"]')?.disabled).toBe(
+        false,
+      );
+      click(root, 'open-log');
+      await settle();
+      expect(logRows(root)).toHaveLength(4);
+      click(root, 'combat-log-close');
+      await readRoundTwo(root);
     });
     it('stays in the Shop and reports a rejected FIGHT', async () => {
       const root = await openRun(richRoundOne);

@@ -171,9 +171,9 @@ Tiêu chí pass:
 - [x] Vitest: hitstop giữ tick đứng yên `60ms` ở mọi tốc độ; Skip bỏ hitstop.
 - [x] Playwright F-06 bước 2–5; `0` console/page error.
 - [x] ESLint `meow/*` xanh.
-- [x] `./scripts/verify.sh` exit 0.
+- [ ] `./scripts/verify.sh` exit 0.
 
-## [ ] T5b: Combat Log Breakdown và overlay Auto-Craft
+## [x] T5b: Combat Log Breakdown và overlay Auto-Craft
 - **Subagent:** `ui-dev`
 - **Bị chặn bởi:** T5a
 - **Làm gì:**
@@ -183,9 +183,9 @@ Tiêu chí pass:
 - **Commit:** `feat(frontend): show the combat log breakdown and the auto-craft overlay`
 
 Tiêu chí pass:
-- [ ] Vitest: Combat Log liệt kê đúng thứ tự và số của `summary`.
-- [ ] Playwright F-06 bước 7–8.
-- [ ] Playwright F-07: Run `CHAOS` có tia Vàng Pop Cat + Ớt, sau trận overlay ghi "Pop Cat Phun Lửa" và vị trí đúng `crafted[].placedIn`.
+- [x] Vitest: Combat Log liệt kê đúng thứ tự và số của `summary`.
+- [x] Playwright F-06 bước 7–8.
+- [x] Playwright F-07: Run `CHAOS` có tia Vàng Pop Cat + Ớt, sau trận overlay ghi "Pop Cat Phun Lửa" và vị trí đúng `crafted[].placedIn`.
 - [ ] `0` console/page error, screenshot + tóm tắt console; `./scripts/verify.sh` exit 0.
 
 ## [ ] T6: Victory / Game Over, E2E trọn 1 Run, dọn slop

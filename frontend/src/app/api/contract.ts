@@ -30,6 +30,8 @@ interface BrandedFields {
   readonly bagInstanceId: InstanceId;
   readonly primaryInstanceId: InstanceId;
   readonly secondaryInstanceId: InstanceId;
+  readonly resultInstanceId: InstanceId;
+  readonly resultItemCode: ItemCode;
   readonly tick: Tick;
   readonly totalTicks: Tick;
 }

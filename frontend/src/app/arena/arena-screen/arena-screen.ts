@@ -5,6 +5,7 @@ import {
   inject,
   input,
   output,
+  signal,
   type OnInit,
 } from '@angular/core';
 import type { BattleOutcome, BattleReplay, Opponent } from '../../api/battle-replay';
@@ -16,6 +17,8 @@ import { TROPHY_GOAL } from '../../shop/hud/hud';
 import { spriteSrc, type Frame } from '../../shop/piece-style';
 import { ArenaBackpack } from '../arena-backpack/arena-backpack';
 import { battleCellPx, openCellBox } from '../arena-backpack/arena-backpack-view';
+import { CombatLog } from '../combat-log/combat-log';
+import { CraftOverlay } from '../craft-overlay/craft-overlay';
 import { battleFx, type HitPop, type ItemFx } from '../fx/battle-fx';
 import { CritFlash } from '../fx/crit-flash/crit-flash';
 import { DamageNumbers } from '../fx/damage-numbers/damage-numbers';
@@ -24,6 +27,7 @@ import { BattleReplayScheduler } from '../replay/battle-replay-scheduler';
 import { playbackTimeline, type Speed } from '../replay/playback-clock';
 import { replayFrames } from '../replay/replay-frames';
 import { SpeedControls } from '../speed-controls/speed-controls';
+import { afterClose, type PostBattleStep } from './post-battle';
 
 export const ARENA_HALF: Frame = { width: 592, height: 316 };
 
@@ -55,7 +59,15 @@ function settled(items: ReadonlyMap<InstanceId, ItemFx>): ReadonlyMap<InstanceId
 
 @Component({
   selector: 'mm-arena-screen',
-  imports: [ArenaBackpack, CritFlash, DamageNumbers, HeroPanel, SpeedControls],
+  imports: [
+    ArenaBackpack,
+    CombatLog,
+    CraftOverlay,
+    CritFlash,
+    DamageNumbers,
+    HeroPanel,
+    SpeedControls,
+  ],
   templateUrl: './arena-screen.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [BattleReplayScheduler],
@@ -73,6 +85,8 @@ export class ArenaScreen implements OnInit {
   private readonly frames = computed(() => replayFrames(this.replay()));
   protected readonly frame = computed(() => this.frames().frame(this.scheduler.tick()));
   protected readonly ended = this.scheduler.ended;
+  private readonly step = signal<PostBattleStep>('COMBAT_LOG');
+  protected readonly postBattle = computed(() => (this.ended() ? this.step() : undefined));
   private readonly fx = computed(() => {
     const items = this.catalog().items;
     return battleFx(this.replay(), (code) => items.get(code)?.cooldownMs !== undefined);
@@ -141,6 +155,14 @@ export class ArenaScreen implements OnInit {
 
   protected skip(): void {
     this.scheduler.skip();
+  }
+  protected openLog(): void {
+    this.step.set('COMBAT_LOG');
+  }
+  protected close(step: Exclude<PostBattleStep, 'READ_RUN'>): void {
+    const next = afterClose(step, this.replay().crafted.length);
+    this.step.set(next);
+    if (next === 'READ_RUN') this.leave.emit();
   }
 
   private className(code: ClassCode): string {

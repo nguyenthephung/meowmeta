@@ -33,8 +33,9 @@
           <button
             type="button"
             class="btn-pixel h-9 gap-1 pr-2 pl-0.5 text-sm"
-            disabled
+            [disabled]="postBattle() !== 'READ_RUN' || returning()"
             data-testid="open-log"
+            (click)="openLog()"
           >
             <img
               class="pixelated"
@@ -80,15 +81,17 @@
               >
                 {{ outcome() }}
               </h2>
-              <button
-                type="button"
-                class="btn-pixel btn-ember h-9 px-4 text-sm"
-                [disabled]="returning()"
-                data-testid="continue-button"
-                (click)="leave.emit()"
-              >
-                Tiếp tục
-              </button>
+              @if (postBattle() === 'READ_RUN') {
+                <button
+                  type="button"
+                  class="btn-pixel btn-ember h-9 px-4 text-sm"
+                  [disabled]="returning()"
+                  data-testid="continue-button"
+                  (click)="leave.emit()"
+                >
+                  Tiếp tục
+                </button>
+              }
             </div>
           } @else {
             <mm-speed-controls
@@ -155,5 +158,25 @@
       </div>
     </div>
     <mm-crit-flash [flash]="crit()" />
+    @switch (postBattle()) {
+      @case ('COMBAT_LOG') {
+        <mm-combat-log
+          [summary]="replay().summary"
+          [catalog]="catalog()"
+          [leftName]="heroes().left.name"
+          [rightName]="heroes().right.name"
+          [outcome]="replay().outcome"
+          [outcomeText]="outcome()"
+          (closed)="close('COMBAT_LOG')"
+        />
+      }
+      @case ('CRAFT_OVERLAY') {
+        <mm-craft-overlay
+          [crafted]="replay().crafted"
+          [catalog]="catalog()"
+          (closed)="close('CRAFT_OVERLAY')"
+        />
+      }
+    }
   </main>
 </div>
