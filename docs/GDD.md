@@ -518,10 +518,10 @@ Mục này chốt cách engine chạy các Trigger, Condition và Action mà 26 
 - **Visual Direction (Chống phong cách SaaS mặc định):** Cozy Retro Pixel / Bàn gỗ ấm (`#1F1712`), ô Balo mở (`#3A2A1E`), ô khóa (`#16100C`), viền sắc `2px` (`rounded-sm`), phân màu viền theo 6 Rarity (`COMMON` xám, `RARE` xanh lam, `EPIC` tím, `LEGENDARY` cam vàng, `GODLY` đỏ, `UNIQUE` ngọc/vàng kim).
 - **Typography hỗ trợ tiếng Việt:** `Chakra Petch` (tiêu đề, HUD, số damage) + `Be Vietnam Pro` (mô tả tooltip).
 - **Cơ chế Kéo–Thả–Xoay (CẤM HTML5 Native Drag & CDK Drag):**
-  - Bắt buộc xây bằng **Pointer Events (`pointerdown/move/up`)** trên CSS Grid cố định (`48px/ô`) + Floating Layer bám chuột để hỗ trợ xoay `90°` tức thì bằng phím `R` hoặc **chuột phải** (có `preventDefault()` chặn context menu).
+  - Bắt buộc xây bằng **Pointer Events (`pointerdown/move/up`)** trên CSS Grid cố định (`64px/ô`) + Floating Layer bám chuột để hỗ trợ xoay `90°` tức thì bằng phím `R` hoặc **chuột phải** (có `preventDefault()` chặn context menu).
   - Tách riêng chế độ kéo **Túi (`Bag Mode`)** để tránh kéo nhầm Túi khi đang xếp đồ; khi thả đồ đè lên đúng 1 món thì **Auto-Swap** (nhấc món cũ lên tay), đè ≥ 2 món hoặc ra ngoài ô mở thì **Snap-back**.
 - **Phân tầng 4 Layers của Balo:** `L1` Lưới `7×9` & Túi → `L2` Sprite đồ & lớp phủ Cooldown → `L3` SVG Overlay (Ô Sao `★` xám/vàng + Tia nối Recipe Xanh/Vàng + nút Lock) → `L4` Món đang kéo + Ghost Preview xanh/đỏ + Tooltip + VFX/Damage số.
-- **Sprite trên lưới `48px`:** Ô lưới giữ `48px`. Sprite xuất ở `64px/ô` (mục 7.2) và hiển thị scale `0.75` với `image-rendering: pixelated`. Mọi món trong `catalog/` (26 món, gồm 6 món ghép) và mọi Túi đều vẽ bằng sprite `<CODE>.png`; khối màu kèm tên của Phase 3 bị bỏ. Sprite xoay theo `rotation` của món và giữ viền Rarity.
+- **Sprite trên lưới `64px`:** Ô lưới `64px`. Sprite xuất ở `64px/ô` (mục 7.2) và hiển thị `1:1`, không scale, với `image-rendering: pixelated`. Lưới `9×7` rộng `576×448px`. Mọi món trong `catalog/` (26 món, gồm 6 món ghép) và mọi Túi đều vẽ bằng sprite `<CODE>.png`; khối màu kèm tên của Phase 3 bị bỏ. Sprite xoay theo `rotation` của món và giữ viền Rarity.
 - **Đầy đủ luồng Màn hình & Modal:** (1) Màn chọn 1/4 Class khởi đầu; (2) Màn chơi chính Shop/Battle kèm **Rich Hover Tooltip** (hiện chỉ số, `X/Y ★ active`, gợi ý công thức); (3) Overlay báo kết quả Auto-Craft sau trận; (4) Modal chọn 1/3 Subclass ở Round 8; (5) Modal Victory 10 Cúp (Dừng / Survival 11–18) & Game Over Summary.
 
 ---

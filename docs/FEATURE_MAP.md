@@ -38,6 +38,8 @@ Setup: only `cd frontend && npm start` (no backend needed).
    - `EMO`: `BANANA_CAT` `(6,2)`, `MEDICAL_MASK` `(7,2)`.
    - `TECH`: `FEATHER_DUSTER` `(6,2)`, `HUH_CAT` `(7,2)`, `DRIED_FISH` `(7,3)`.
 4. Expect every starter item and both bags drawn as their pixel sprite `assets/sprites/<CODE>.png` at `0°` with the item's rarity border and no colour block with a name (GDD 7.1.1), and no image request failing with `404`.
+5. Resize the viewport to `1280×720`, then to `1440×900`.
+   - Expect at both sizes `document.documentElement.scrollWidth <= document.documentElement.clientWidth`, and the whole `576×448` grid, every Top bar button, the Stamina bar and the Sell zone inside the viewport (`getBoundingClientRect`).
 
 ## F-02 Buy, place, rotate, auto-swap, snap-back (Phase 3)
 1. Drag a shop item over the grid; expect a green ghost on open cells and red over locked cells.
