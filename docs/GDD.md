@@ -356,23 +356,29 @@ Mọi phép tính dùng số nguyên (`int`/`long`), mọi ngẫu nhiên lấy t
 
 ### 6.2. Hợp đồng `BattleEvent` (Java `sealed interface` → JSON → Angular)
 - `BattleStarted(tick = 0, seed, firstSide, leftHero, rightHero, leftGrid, rightGrid)` *(`firstSide` = bên thắng tung xu, D1)*
-- `ItemTriggered(tick, side, itemInstanceId, itemCode, targetSide, triggeredStarCount)` *(`targetSide` = bên địch nếu effect được kích hoạt có ít nhất 1 action nhắm địch (`DAMAGE`, `APPLY_STATUS`, `DESTROY_ENEMY_BLOCK`, `DRAIN_ENEMY_STAMINA`, `FREEZE_ITEM`, `FREEZE_STAMINA`, `STEAL_STATUS`, `CLEANSE` với `from: ENEMY`), ngược lại = `side`; món vừa nhắm địch vừa tự buff lấy bên địch. `triggeredStarCount` `0..8` = số liên kết Sao từ món kích hoạt: số món đích khác nhau nằm trên các ô `★` đang sáng của nó, món lớn chạm nhiều ô `★` chỉ tính 1 (mục 2.2); bằng số liên kết của món trong ma trận Ô Sao ở Tick `0` và số mà `STAR_TARGET_COUNT_AT_LEAST` đếm)*
-- `AttackResolved(tick, side, itemInstanceId, rawDamage, isCrit, isMissed, divineShieldBroken, blockAbsorbed, hpLost, vampirismHealed, thornsReflected)`
-- `OutOfStamina(tick, side, itemInstanceId)`
+- `ItemTriggered(tick, side, itemInstanceId, itemCode, targetSide, triggeredStarCount, milliStaminaAfter)` *(`targetSide` = bên địch nếu effect được kích hoạt có ít nhất 1 action nhắm địch (`DAMAGE`, `APPLY_STATUS`, `DESTROY_ENEMY_BLOCK`, `DRAIN_ENEMY_STAMINA`, `FREEZE_ITEM`, `FREEZE_STAMINA`, `STEAL_STATUS`, `CLEANSE` với `from: ENEMY`), ngược lại = `side`; món vừa nhắm địch vừa tự buff lấy bên địch. `triggeredStarCount` `0..8` = số liên kết Sao từ món kích hoạt: số món đích khác nhau nằm trên các ô `★` đang sáng của nó, món lớn chạm nhiều ô `★` chỉ tính 1 (mục 2.2); bằng số liên kết của món trong ma trận Ô Sao ở Tick `0` và số mà `STAR_TARGET_COUNT_AT_LEAST` đếm. `milliStaminaAfter` = Stamina của Hero `side` lúc phát event: với `ON_COOLDOWN` là sau khi trả Stamina (mục 6.3); trigger khác không tốn Stamina nên là Stamina đang có)*
+- `AttackResolved(tick, side, itemInstanceId, rawDamage, isCrit, isMissed, divineShieldBroken, blockAbsorbed, hpLost, vampirismHealed, thornsReflected, thornsBlockAbsorbed, thornsHpLost)` *(`side` = bên tấn công; `blockAbsorbed`, `hpLost` trừ ở bên bị đánh; `vampirismHealed`, `thornsBlockAbsorbed`, `thornsHpLost` tính ở bên tấn công)*
+- `OutOfStamina(tick, side, itemInstanceId, milliStamina)` *(`milliStamina` = Stamina của Hero lúc kiểm tra, luôn nhỏ hơn `staminaCostMilli` của món)*
 - `StatusChanged(tick, side, statusType, delta, newTotal, sourceItemId?)` *(phát khi `GAIN_STATUS`, `APPLY_STATUS`, khi `BURN` giảm `1` stack sau mỗi lần tick (ngay sau `StatusTicked` tương ứng), khi `CLEANSE` xóa stack và khi `DESTROY_ENEMY_BLOCK` trừ Block. Không phát khi `delta` bằng `0` (ví dụ `APPLY_STATUS` bị chặn hết). Không phát khi Block bị đòn hoặc `BURN` trừ; phần đó đã nằm trong `AttackResolved.blockAbsorbed` / `StatusTicked.blockAbsorbed`)*
 - `StatusTicked(tick, side, statusType, amount, blockAbsorbed, hpLost, hpHealed)` *(`amount` = số stack của status lúc tick: `BURN` lấy trước khi giảm stack, là sát thương trước Block; `REGEN` là lượng hồi trước giảm bởi `BURN` và trước chặn Max HP. Số thực tế nằm ở `blockAbsorbed` / `hpLost` / `hpHealed`)*
 - `HeroHealed(tick, side, sourceItemId, amount, hpHealed)` *(mỗi action `HEAL`; `amount` là lượng của action, `hpHealed` là lượng thực hồi)*
 - `StaminaChanged(tick, side, delta, newTotal, sourceItemId)` *(action `STAMINA` và `DRAIN_ENEMY_STAMINA` khi Stamina thực đổi; hồi Stamina mỗi tick và Stamina trả khi kích hoạt không phát event)*
 - `FatigueTicked(tick, leftDamage, rightDamage)`
 - `HeroRevived(tick, side, sourceItemId, restoredHp)`
-- `BattleEnded(tick, winner, totalTicks, combatStatsSummary)` *(`winner` = `LEFT` / `RIGHT` / `DRAW`)*
+- `BattleEnded(tick, winner, totalTicks, leftFinal, rightFinal, combatStatsSummary)` *(`winner` = `LEFT` / `RIGHT` / `DRAW`; `leftFinal` / `rightFinal` = `hp`, `block`, `milliStamina` của từng Hero sau Bước 6 của tick cuối, tức sau hồi sinh nếu có)*
 - `DivineShieldChanged(tick, side, delta, newTotal)` *(D5)*
 - `ItemFrozen(tick, side, itemInstanceId, untilTick)` *(D5)*
 - `StaminaFrozen(tick, side, untilTick)` *(D5)*
 
 Đòn trượt dùng `AttackResolved` với `isMissed: true`; không có event `AttackMissed` (N1).
 
-`vampirismHealed` và `hpHealed` ghi số HP thực sự được hồi (sau giảm bởi `BURN` và chặn ở Max HP). `thornsReflected` ghi sát thương `THORNS` phản trước khi trừ Block của bên tấn công.
+`vampirismHealed` và `hpHealed` ghi số HP thực sự được hồi (sau giảm bởi `BURN` và chặn ở Max HP). `thornsReflected` ghi sát thương `THORNS` phản trước khi trừ Block của bên tấn công. `thornsBlockAbsorbed` và `thornsHpLost` ghi phần Block và HP bên tấn công thực mất vì sát thương phản đó (HP sàn `0`), nên `thornsBlockAbsorbed + thornsHpLost = min(thornsReflected, Block + HP của bên tấn công)`. Đòn không có `THORNS` phản ghi cả hai bằng `0`.
+
+**State Hero trong Replay:** Client dựng HP, Block và Stamina của 2 Hero từ `events`, không chạy lại luật trận.
+- **HP:** bắt đầu ở `maxHp` của `BattleStarted`. Trừ `hpLost` (`AttackResolved` ở bên bị đánh, `StatusTicked`), `thornsHpLost` (bên tấn công), `FatigueTicked.leftDamage` / `rightDamage`. Cộng `HeroHealed.hpHealed`, `StatusTicked.hpHealed`, `vampirismHealed` (bên tấn công). `HeroRevived` đặt HP bằng `restoredHp`.
+- **Block:** bắt đầu ở `0`. `StatusChanged` của `BLOCK` đặt Block bằng `newTotal`. Trừ `blockAbsorbed` (`AttackResolved` ở bên bị đánh, `StatusTicked`) và `thornsBlockAbsorbed` (bên tấn công).
+- **Stamina:** các mốc chính xác là Tick `0` = `5000`, `ItemTriggered.milliStaminaAfter`, `OutOfStamina.milliStamina`, `StaminaChanged.newTotal` và `BattleEnded.leftFinal` / `rightFinal`. Nhiều mốc trong cùng tick lấy mốc phát sau cùng. Giữa 2 mốc liên tiếp của cùng Hero, client nội suy tuyến tính theo tick, làm tròn xuống. Hồi Stamina mỗi tick không phát event, nên thanh giữa 2 mốc chỉ là hình gần đúng; tại mỗi mốc nó khớp engine.
+- Cộng dồn hết `events` cho đúng `leftFinal` / `rightFinal` (`hp`, `block`).
 
 **Kết quả trận phía `game-server`:** người chơi gửi yêu cầu luôn là `LEFT`, nên `game-server` map `winner` `LEFT` → `WIN`, `RIGHT` → `LOSS`, `DRAW` → `DRAW`, rồi cập nhật Run (Cúp, Tim, trạng thái) và trả `outcome`, `trophyDelta`, `heartsRemaining`, `runStatus` trong `BattleReplay`.
 
@@ -465,9 +471,15 @@ Mục này chốt cách engine chạy các Trigger, Condition và Action mà 26 
       - Ví dụ: Pop Cat đứng một mình cho `dpsMilli = rate(4000) = floor(4000 × 100 × 10 / 2000) = 2000`; thêm 1 Đồ ăn ở ô `★` đưa `itemSpeedPermille` lên `1100` và `dpsMilli` lên `2200`.
     - **Storage Box (Bên cạnh):** Khu cất đồ tạm ngoài Balo.
   - **Battle Phase:**
-    - Hai Balo đứng đối diện nhau, thanh HP + Block + Stamina + hàng icon Buff/Debuff stacks của 2 Hero ở giữa.
-    - Mỗi món trong Balo có **vòng/lớp phủ Cooldown** chạy mượt theo `BattleReplayScheduler`, giật nảy khi kích hoạt, bắn đạn/pháo hoa/laser sang Hero địch, số damage bật nảy, hitstop `60ms` & screen shake khi Crit lớn.
-    - **Post-Battle Combat Log:** Biểu đồ ngang thống kê từng món gây bao nhiêu dmg / tạo bao nhiêu Block / hồi bao nhiêu HP.
+    - Hai Balo đứng đối diện nhau, thanh HP + Block + Stamina + hàng icon Buff/Debuff stacks của 2 Hero ở giữa, kèm loại đối thủ (`GHOST` / `BOT`) và Class của nó. Mỗi thanh ghi số hiện tại. Giá trị lấy theo "State Hero trong Replay" (mục 6.2).
+    - Mỗi món trong Balo có **vòng/lớp phủ Cooldown** chạy mượt theo `BattleReplayScheduler`, giật nảy khi kích hoạt, bắn đạn/pháo hoa/laser sang Hero địch, số damage bật nảy.
+    - **Vòng Cooldown:** Chỉ món có `cooldownMs` có vòng. Mốc của món là các tick có `ItemTriggered` hoặc `OutOfStamina` của món đó. Giữa 2 mốc liên tiếp, tỉ lệ vòng = số tick đã chạy / số tick của khoảng, đi từ `0` tại mốc trước lên đầy tại mốc sau. Khoảng đầu tính từ Tick `0`. Sau mốc cuối, vòng dùng lại độ dài khoảng ngay trước và kẹp ở đầy. Tick nằm trong khoảng `ItemFrozen` (`t < untilTick`) không được đếm, nên vòng đứng yên khi món bị đóng băng. Món không có mốc nào thì không có vòng. Vòng không đổi hợp đồng: client chỉ đọc event, không tính lại luật tốc độ.
+    - **Số damage và dấu hiệu:** Mỗi `AttackResolved` không trượt bật số `blockAbsorbed + hpLost` trên Hero bị đánh. Đòn trượt (`isMissed: true`) hiện dấu trượt; `OutOfStamina` hiện dấu hết Stamina trên món. Mỗi `AttackResolved` có `isCrit: true` gây Crit flash, hitstop `60ms` và screen shake.
+    - **Nhịp phát:** `1x` = `100ms` thời gian thực mỗi tick, `2x` = `50ms`, `4x` = `25ms`. Mọi event của tick `t` hiện khi đồng hồ phát tới `t`. Mỗi `AttackResolved` có `isCrit: true` ở tick `t` giữ đồng hồ đứng ở `t` thêm `60ms` thời gian thực, cố định ở mọi tốc độ. Đổi tốc độ giữ nguyên tick hiện tại. **Skip** nhảy thẳng tới state của `BattleEnded` (`leftFinal` / `rightFinal`), bỏ hitstop và hiệu ứng của các tick bị bỏ qua. Đồng hồ phát và mọi timing chạy qua `BattleReplayScheduler` (N3).
+    - **Post-Battle Combat Log:** Biểu đồ ngang thống kê từng món gây bao nhiêu dmg / tạo bao nhiêu Block / hồi bao nhiêu HP, lấy nguyên `damageDealt`, `blockGained`, `hpHealed` của `summary.left` và `summary.right` theo thứ tự trong `summary`.
+    - **Overlay Auto-Craft:** Hiện sau Combat Log khi `crafted` không rỗng. Mỗi dòng ghi tên món đích (`name` trong catalog của `resultItemCode`) và nơi đặt theo `placedIn` (`GRID` = Balo, `STORAGE` = Storage Box).
+    - **Sau trận:** Luồng màn hình từ FIGHT tới Shop Round mới, Victory hoặc Game Over nằm ở `docs/STATECHART.md` mục 5.
+    - **Màn kết thúc trước Phase 5:** Victory modal không có nút Survival (`docs/STATECHART.md` mục 1). Victory modal và Game Over summary cùng ghi Round, Cúp, Tim, Class lấy từ `RunState`, và cùng có nút "Run mới" về màn chọn Class.
 - **Shop Dock (Phía dưới):** 5 ô Shop (hiện badge `-50% SALE`, nút **Reserve** khóa ô), khu vực **Bán đồ (Sell)** hiện giá hoàn 50%, nút **Roll (`2g`)**, nút **Công thức (Recipe Book)** tra cứu nhanh 26 công thức và nút **FIGHT!**.
 
 ### 7.2. Quy chuẩn Đồ họa 0 đồng (`tools/pixelize.py`)
@@ -509,6 +521,7 @@ Mục này chốt cách engine chạy các Trigger, Condition và Action mà 26 
   - Bắt buộc xây bằng **Pointer Events (`pointerdown/move/up`)** trên CSS Grid cố định (`48px/ô`) + Floating Layer bám chuột để hỗ trợ xoay `90°` tức thì bằng phím `R` hoặc **chuột phải** (có `preventDefault()` chặn context menu).
   - Tách riêng chế độ kéo **Túi (`Bag Mode`)** để tránh kéo nhầm Túi khi đang xếp đồ; khi thả đồ đè lên đúng 1 món thì **Auto-Swap** (nhấc món cũ lên tay), đè ≥ 2 món hoặc ra ngoài ô mở thì **Snap-back**.
 - **Phân tầng 4 Layers của Balo:** `L1` Lưới `7×9` & Túi → `L2` Sprite đồ & lớp phủ Cooldown → `L3` SVG Overlay (Ô Sao `★` xám/vàng + Tia nối Recipe Xanh/Vàng + nút Lock) → `L4` Món đang kéo + Ghost Preview xanh/đỏ + Tooltip + VFX/Damage số.
+- **Sprite trên lưới `48px`:** Ô lưới giữ `48px`. Sprite xuất ở `64px/ô` (mục 7.2) và hiển thị scale `0.75` với `image-rendering: pixelated`. Mọi món trong `catalog/` (26 món, gồm 6 món ghép) và mọi Túi đều vẽ bằng sprite `<CODE>.png`; khối màu kèm tên của Phase 3 bị bỏ. Sprite xoay theo `rotation` của món và giữ viền Rarity.
 - **Đầy đủ luồng Màn hình & Modal:** (1) Màn chọn 1/4 Class khởi đầu; (2) Màn chơi chính Shop/Battle kèm **Rich Hover Tooltip** (hiện chỉ số, `X/Y ★ active`, gợi ý công thức); (3) Overlay báo kết quả Auto-Craft sau trận; (4) Modal chọn 1/3 Subclass ở Round 8; (5) Modal Victory 10 Cúp (Dừng / Survival 11–18) & Game Over Summary.
 
 ---
