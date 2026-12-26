@@ -48,7 +48,7 @@ module.exports = defineConfig([
             {
               name: '@angular/cdk/drag-drop',
               message:
-                'CDK DragDrop cannot rotate a held item mid-drag. Build drag/drop/rotate with Pointer Events on the 48px grid plus a floating layer.',
+                'CDK DragDrop cannot rotate a held item mid-drag. Build drag/drop/rotate with Pointer Events on the 64px grid plus a floating layer.',
             },
           ],
         },

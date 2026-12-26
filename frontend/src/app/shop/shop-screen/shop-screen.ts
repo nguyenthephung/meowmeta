@@ -35,7 +35,7 @@ import {
   type ClientPoint,
 } from '../interaction/pointer-drag';
 import { isRotateKey } from '../interaction/rotation-keys';
-import { CELL_PX, describePiece } from '../piece-style';
+import { CELL_PX, RARITY_BORDER, spriteBox } from '../piece-style';
 import { RunStore, type StateCommit } from '../run-store';
 import { SellZone } from '../sell-zone/sell-zone';
 import { ShopDock, type SlotGrab, type SlotReserve } from '../shop-dock/shop-dock';
@@ -107,7 +107,13 @@ export class ShopScreen {
     if (screen === undefined || floating === undefined) return undefined;
     return {
       ...floating,
-      label: describePiece(screen.catalog, floating.piece.code),
+      border: RARITY_BORDER[floating.piece.rarity],
+      sprite: spriteBox({
+        code: floating.piece.code,
+        cells: floating.piece.cells,
+        rotation: floating.rotation,
+        origin: { x: 0, y: 0 },
+      }),
       translate: floatingTranslate(this.pointer(), floating.grip),
     };
   });

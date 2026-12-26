@@ -182,17 +182,45 @@ describe('ShopScreen', () => {
     expect(text(root, 'hud-class')).toContain('Tư Bản');
   });
 
-  it('draws the starter items at their anchors with names', async () => {
+  it('draws the starter items at their anchors as named sprites', async () => {
     const root = await openRun(richRoundOne);
     const items = [...root.querySelectorAll('[data-testid="backpack-item"]')].map((item) => [
       item.getAttribute('data-item-code'),
-      item.getAttribute('data-anchor'),
+      item.getAttribute('aria-label'),
+      item.querySelector('img')?.getAttribute('src'),
       item.textContent?.trim(),
     ]);
     expect(items).toEqual([
-      ['MOTORBIKE_HELMET', '6,2', 'Mũ Bảo Hiểm'],
-      ['BELUGA', '2,2', 'Beluga'],
+      ['MOTORBIKE_HELMET', 'Mũ Bảo Hiểm (6,2)', 'assets/sprites/MOTORBIKE_HELMET.png', ''],
+      ['BELUGA', 'Beluga (2,2)', 'assets/sprites/BELUGA.png', ''],
     ]);
+  });
+  it('draws bags, shop offers and stored items as sprites with no tag colour fill', async () => {
+    const root = await openRun({
+      ...richRoundOne,
+      backpack: {
+        ...richRoundOne.backpack,
+        storage: [{ instanceId: 'item0003', itemCode: 'PIXEL_PIG_SPEAR' }],
+      },
+    });
+    const sources = (selector: string) =>
+      [...root.querySelectorAll(`${selector} img`)].map((img) => img.getAttribute('src'));
+    expect(sources('[data-layer="L1-bags"]')).toEqual([
+      'assets/sprites/STARTER_BACKPACK.png',
+      'assets/sprites/RICH_CASH_SUITCASE.png',
+    ]);
+    expect(sources('[data-testid="shop-dock"]')).toEqual([
+      'assets/sprites/PIGGY_BANK.png',
+      'assets/sprites/RUBY_GEM.png',
+      'assets/sprites/LEATHER_POUCH.png',
+      'assets/sprites/DRIED_FISH.png',
+      'assets/sprites/BELUGA.png',
+    ]);
+    expect(sources('[data-testid="storage-box"]')).toEqual(['assets/sprites/PIXEL_PIG_SPEAR.png']);
+    const pieces = root.querySelectorAll(
+      '[data-layer="L2"], [data-testid="shop-dock"], [data-testid="storage-box"]',
+    );
+    for (const piece of pieces) expect(piece.querySelector('[class*="bg-tag-"]')).toBeNull();
   });
 
   it('opens the 16 cells of the starter backpack and class bag', async () => {

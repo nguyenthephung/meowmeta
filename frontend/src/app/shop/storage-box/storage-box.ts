@@ -4,7 +4,7 @@ import { STORAGE_CAPACITY } from '../../api/contract-limits';
 import type { StoredItem } from '../../api/run-state';
 import type { GameCatalog } from '../../catalog/catalog-parser';
 import { PRIMARY_BUTTON } from '../interaction/pointer-drag';
-import { describePiece } from '../piece-style';
+import { pieceThumbnail, STORAGE_SLOT_FRAME } from '../piece-style';
 
 export interface StoredGrab {
   readonly instanceId: InstanceId;
@@ -22,10 +22,11 @@ export class StorageBox {
   readonly grab = output<StoredGrab>();
 
   protected readonly capacity = STORAGE_CAPACITY;
+  protected readonly frame = STORAGE_SLOT_FRAME;
   protected readonly entries = computed(() =>
     this.storage().map((stored) => ({
       id: stored.instanceId,
-      ...describePiece(this.catalog(), stored.itemCode),
+      ...pieceThumbnail(this.catalog(), stored.itemCode, STORAGE_SLOT_FRAME),
     })),
   );
   protected readonly emptySlots = computed(() =>

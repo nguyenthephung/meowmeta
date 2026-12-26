@@ -26,6 +26,19 @@
 
   <div class="pointer-events-none absolute inset-0" data-layer="L1-bags">
     @for (bag of view().bags; track bag.id) {
+      <img
+        class="pixelated absolute max-w-none"
+        [src]="bag.sprite.src"
+        [alt]="bag.name"
+        [width]="bag.sprite.width"
+        [height]="bag.sprite.height"
+        [style.left.px]="bag.sprite.left"
+        [style.top.px]="bag.sprite.top"
+        [style.transform]="bag.sprite.transform"
+        [attr.data-bag-code]="bag.code"
+        [attr.data-rotation]="bag.sprite.rotation"
+        data-testid="bag-sprite"
+      />
       @for (cell of bag.cells; track $index) {
         <div
           class="absolute border-dashed"
@@ -52,11 +65,23 @@
         data-testid="backpack-item"
         [attr.data-item-code]="item.code"
         [attr.data-anchor]="item.anchor.x + ',' + item.anchor.y"
+        [attr.data-rotation]="item.rotation"
       >
+        <img
+          class="pixelated pointer-events-none absolute max-w-none"
+          [src]="item.sprite.src"
+          alt=""
+          [width]="item.sprite.width"
+          [height]="item.sprite.height"
+          [style.left.px]="item.sprite.left"
+          [style.top.px]="item.sprite.top"
+          [style.transform]="item.sprite.transform"
+          data-testid="item-sprite"
+        />
         @for (cell of item.cells; track $index) {
           <div
             class="absolute"
-            [class]="tagFill[item.primaryTag] + ' ' + rarityBorder[item.rarity]"
+            [class]="rarityBorder[item.rarity]"
             [class.cursor-grab]="!holding() && !bagMode()"
             [style.left.px]="cell.x * cellPx + (cell.edges.left ? gap : 0)"
             [style.top.px]="cell.y * cellPx + (cell.edges.top ? gap : 0)"
@@ -68,15 +93,6 @@
             [class.border-l-2]="cell.edges.left"
           ></div>
         }
-        <div
-          class="pointer-events-none absolute flex items-center justify-center p-1 text-center font-display text-[11px] leading-tight font-semibold text-parchment"
-          [style.left.px]="item.box.x * cellPx"
-          [style.top.px]="item.box.y * cellPx"
-          [style.width.px]="item.box.width * cellPx"
-          [style.height.px]="item.box.height * cellPx"
-        >
-          {{ item.name }}
-        </div>
       </div>
     }
   </div>

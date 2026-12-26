@@ -10,22 +10,33 @@
       >{{ storage().length }}/{{ capacity }}</span
     >
   </h2>
-  <ul class="grid grid-cols-2 gap-1">
+  <ul class="grid grid-cols-4 gap-1">
     @for (entry of entries(); track entry.id) {
       <li
-        class="flex h-11 w-28 cursor-grab touch-none items-center justify-center rounded-sm border-2 px-1 text-center font-display text-[11px] leading-tight font-semibold text-parchment"
-        [class]="entry.classes"
+        class="box-content flex cursor-grab touch-none items-center justify-center rounded-sm border-2"
+        [class]="entry.border"
+        [style.width.px]="frame.width"
+        [style.height.px]="frame.height"
+        [attr.aria-label]="entry.name"
         [attr.data-item-code]="entry.code"
         [attr.data-instance-id]="entry.id"
         data-testid="stored-entry"
         (pointerdown)="onPointerDown(entry.id, $event)"
       >
-        {{ entry.name }}
+        <img
+          class="pixelated pointer-events-none max-w-none"
+          [src]="entry.sprite.src"
+          alt=""
+          [width]="entry.sprite.width"
+          [height]="entry.sprite.height"
+        />
       </li>
     }
     @for (slot of emptySlots(); track slot) {
       <li
-        class="h-11 w-28 rounded-sm border-2 border-dashed border-cell-open"
+        class="box-content rounded-sm border-2 border-dashed border-cell-open"
+        [style.width.px]="frame.width"
+        [style.height.px]="frame.height"
         aria-label="Ô trống"
       ></li>
     }

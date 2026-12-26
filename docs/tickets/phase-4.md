@@ -91,7 +91,7 @@ Tiêu chí pass (`./scripts/verify.sh`):
 - [x] `BattleEventContractTest` xanh với schema mới; `GET /api/battles/{battleId}/replay` trả trường mới, giống hệt từng byte khi gọi lại.
 - [x] Bước kiểm DTO generated xanh.
 
-## [ ] T3: Sprite pixel cho 26 món, 7 Túi và 4 Class
+## [x] T3: Sprite pixel cho 26 món, 7 Túi và 4 Class
 - **Subagent:** `engine-dev` (test tools), `ui-dev` (render)
 - **Bị chặn bởi:** T1
 - **Làm gì:**
@@ -105,11 +105,11 @@ Tiêu chí pass (`./scripts/verify.sh`):
   - `feat(frontend): render pixel sprites for items, bags and classes`
 
 Tiêu chí pass:
-- [ ] Xóa 1 sprite hoặc đổi kích thước 1 sprite thì `./scripts/verify.sh` fail ở pytest; trả lại thì xanh.
-- [ ] Vitest: mọi món và Túi trả đường dẫn `sprites/<CODE>.png`; không còn nhánh khối màu cho món.
-- [ ] `preview.html` không còn trong repo.
-- [ ] Playwright F-01 → F-05 vẫn xanh; F-01 thấy sprite đồ khởi đầu của cả 4 Class; F-02 sprite xoay theo món đang cầm; `0` console/page error (không có `404` ảnh); đính kèm screenshot.
-- [ ] `./scripts/verify.sh` exit 0.
+- [x] Xóa 1 sprite hoặc đổi kích thước 1 sprite thì `./scripts/verify.sh` fail ở pytest; trả lại thì xanh.
+- [x] Vitest: mọi món và Túi trả đường dẫn `sprites/<CODE>.png`; không còn nhánh khối màu cho món.
+- [x] `preview.html` không còn trong repo.
+- [x] Playwright F-01 → F-05 vẫn xanh; F-01 thấy sprite đồ khởi đầu của cả 4 Class; F-02 sprite xoay theo món đang cầm; `0` console/page error (không có `404` ảnh); đính kèm screenshot.
+- [x] `./scripts/verify.sh` exit 0.
 
 ## [ ] T3b: Skin pass Cozy Retro Pixel cho nút và bố cục Shop
 - **Subagent:** `ui-dev`

@@ -11,11 +11,19 @@
       @for (classCode of classCodes; track classCode) {
         <button
           type="button"
-          class="h-28 w-48 rounded-sm border-2 border-cell-open bg-cell-locked font-display text-2xl font-bold tracking-wide text-parchment hover:border-ember hover:text-ember disabled:opacity-50"
+          class="flex w-48 flex-col items-center gap-2 rounded-sm border-2 border-cell-open bg-cell-locked py-3 font-display text-2xl font-bold tracking-wide text-parchment hover:border-ember hover:text-ember disabled:opacity-50"
           [disabled]="state().kind === 'CREATING'"
           [attr.data-class-code]="classCode"
           (click)="choose(classCode)"
         >
+          <img
+            class="pixelated"
+            [src]="iconSrc(classCode)"
+            alt=""
+            [width]="iconPx"
+            [height]="iconPx"
+            data-testid="class-icon"
+          />
           {{ classCode }}
         </button>
       }

@@ -5,8 +5,9 @@
 >
   @for (slot of slots(); track slot.slotIndex) {
     <article
-      class="relative flex h-24 w-40 flex-col justify-between rounded-sm border-2 p-2 font-display text-parchment"
-      [class]="slot.offer?.classes ?? 'border-dashed border-cell-open'"
+      class="relative flex h-28 w-40 flex-col justify-between gap-1 rounded-sm border-2 p-2 font-display text-parchment"
+      [class]="slot.offer?.border ?? 'border-dashed border-cell-open'"
+      [attr.aria-label]="slot.offer?.name ?? null"
       [class.cursor-grab]="slot.offer !== undefined"
       [class.touch-none]="slot.offer !== undefined"
       [class.opacity-40]="slot.held"
@@ -16,7 +17,20 @@
       (pointerdown)="onPointerDown(slot.slotIndex, $event)"
     >
       @if (slot.offer; as offer) {
-        <span class="text-sm leading-tight font-semibold">{{ offer.name }}</span>
+        <span
+          class="flex shrink-0 items-center justify-center self-center"
+          [style.width.px]="frame.width"
+          [style.height.px]="frame.height"
+        >
+          <img
+            class="pixelated pointer-events-none max-w-none"
+            [src]="offer.sprite.src"
+            alt=""
+            [width]="offer.sprite.width"
+            [height]="offer.sprite.height"
+            data-testid="slot-sprite"
+          />
+        </span>
         <span class="flex items-center justify-between gap-1 text-sm">
           <strong class="text-ember" data-testid="slot-price">{{ offer.price }}g</strong>
           @if (offer.onSale) {

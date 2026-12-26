@@ -1,4 +1,6 @@
+import { CELL_PX } from '../piece-style';
 import { pointerTarget } from './pointer-drag';
+const INSIDE_CELL_2_1 = { x: 2 * CELL_PX + 1, y: CELL_PX + CELL_PX - 1 };
 
 function hitTestedDocument(topmostFirst: (document: Document) => Element[]): Document {
   const hitTested = document.implementation.createHTMLDocument();
@@ -33,7 +35,7 @@ describe('pointerTarget', () => {
       ];
     });
 
-    expect(pointerTarget(hitTested, { x: 100, y: 60 })).toEqual({
+    expect(pointerTarget(hitTested, INSIDE_CELL_2_1)).toEqual({
       zone: 'GRID',
       cell: { x: 2, y: 1 },
     });
@@ -42,6 +44,6 @@ describe('pointerTarget', () => {
   it('is NONE when no drop zone is under the point', () => {
     const hitTested = hitTestedDocument((document) => [document.body, document.documentElement]);
 
-    expect(pointerTarget(hitTested, { x: 100, y: 60 })).toEqual({ zone: 'NONE' });
+    expect(pointerTarget(hitTested, INSIDE_CELL_2_1)).toEqual({ zone: 'NONE' });
   });
 });

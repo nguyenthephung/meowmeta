@@ -5,7 +5,7 @@ import type { GameCatalog } from '../../catalog/catalog-parser';
 import type { GridPoint } from '../../grid-geometry/polyomino';
 import type { Ghost } from '../interaction/drag-scene';
 import { clientPoint, gridCellAt, PRIMARY_BUTTON } from '../interaction/pointer-drag';
-import { CELL_PX, RARITY_BORDER, TAG_FILL } from '../piece-style';
+import { CELL_PX, RARITY_BORDER } from '../piece-style';
 import { RecipeLines } from '../recipe-lines/recipe-lines';
 import { backpackView, type LinkView, type StarPreview } from './backpack-view';
 
@@ -48,7 +48,6 @@ export class BackpackGrid {
   protected readonly widthPx = GRID_COLUMNS * CELL_PX;
   protected readonly heightPx = GRID_ROWS * CELL_PX;
   protected readonly rarityBorder = RARITY_BORDER;
-  protected readonly tagFill = TAG_FILL;
 
   protected onPointerDown(event: PointerEvent, grid: HTMLElement): void {
     if (event.button !== PRIMARY_BUTTON) return;

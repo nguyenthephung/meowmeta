@@ -3,7 +3,7 @@ import type { ShopSlotIndex } from '../../api/run-command';
 import type { ShopState } from '../../api/run-state';
 import type { GameCatalog } from '../../catalog/catalog-parser';
 import { PRIMARY_BUTTON } from '../interaction/pointer-drag';
-import { describePiece } from '../piece-style';
+import { pieceThumbnail, SHOP_SLOT_FRAME } from '../piece-style';
 
 export interface SlotGrab {
   readonly slotIndex: ShopSlotIndex;
@@ -39,12 +39,13 @@ export class ShopDock {
         offer === undefined
           ? undefined
           : {
-              ...describePiece(this.catalog(), offer.itemCode),
+              ...pieceThumbnail(this.catalog(), offer.itemCode, SHOP_SLOT_FRAME),
               price: offer.price,
               onSale: offer.onSale,
             },
     })),
   );
+  protected readonly frame = SHOP_SLOT_FRAME;
   protected readonly canRoll = computed(() => this.gold() >= this.shop().rollCost);
 
   protected onPointerDown(slotIndex: ShopSlotIndex, event: PointerEvent): void {

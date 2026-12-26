@@ -29,7 +29,7 @@ module.exports = {
     schema: [],
     messages: {
       nativeDrag:
-        'HTML5 native drag ("{{name}}") is banned. Use pointerdown/pointermove/pointerup on the 48px CSS grid with a floating layer, so R / right-click can rotate the held item mid-drag.',
+        'HTML5 native drag ("{{name}}") is banned. Use pointerdown/pointermove/pointerup on the 64px CSS grid with a floating layer, so R / right-click can rotate the held item mid-drag.',
     },
   },
   create(context) {
