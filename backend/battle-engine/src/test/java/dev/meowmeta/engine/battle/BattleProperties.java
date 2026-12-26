@@ -7,6 +7,7 @@ import dev.meowmeta.engine.catalog.Bag;
 import dev.meowmeta.engine.catalog.ClassCode;
 import dev.meowmeta.engine.catalog.Effect;
 import dev.meowmeta.engine.catalog.Item;
+import dev.meowmeta.engine.catalog.MilliStamina;
 import dev.meowmeta.engine.catalog.StatusType;
 import dev.meowmeta.engine.catalog.Trigger;
 import dev.meowmeta.engine.event.BattleEnded;
@@ -15,6 +16,7 @@ import dev.meowmeta.engine.event.BattleEventJson;
 import dev.meowmeta.engine.event.Hp;
 import dev.meowmeta.engine.event.ItemTriggered;
 import dev.meowmeta.engine.event.OutOfStamina;
+import dev.meowmeta.engine.event.ReplayHeroFold;
 import dev.meowmeta.engine.event.Side;
 import dev.meowmeta.engine.event.StatusChanged;
 import dev.meowmeta.engine.event.StatusTicked;
@@ -41,8 +43,12 @@ import net.jqwik.api.Combinators;
 import net.jqwik.api.ForAll;
 import net.jqwik.api.Property;
 import net.jqwik.api.Provide;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 class BattleProperties {
+    private static final JsonMapper JSON = JsonMapper.builder().build();
+
     record Attempt<T>(T entry, Rotation rotation, Cell anchor) {
     }
 
@@ -91,6 +97,13 @@ class BattleProperties {
                     .filter(SourceEffects::reactsToHitsTaken)
                     .forEach(source -> keys.add(side + "/" + source.id())));
             return keys;
+        }
+
+        Map<String, MilliStamina> staminaCosts() {
+            Map<String, MilliStamina> costs = new HashMap<>();
+            Map.of(Side.LEFT, left.build(), Side.RIGHT, right.build()).forEach((side, loadout) ->
+                    loadout.items().forEach(item -> costs.put(side + "/" + item.id(), item.item().staminaCost())));
+            return costs;
         }
     }
 
@@ -149,6 +162,42 @@ class BattleProperties {
                 }
             }
         }
+    }
+
+    @Property
+    void gdd62_summingHpAndBlockFromEventsYieldsBattleEndedFinals(@ForAll("battles") BattleSpec battle) {
+        JsonNode events = JSON.readTree(BattleEventJson.write(battle.run()));
+
+        Map<Side, ReplayHeroFold.HpAndBlock> folded = ReplayHeroFold.fold(events);
+
+        JsonNode ended = events.get(events.size() - 1);
+        assertThat(folded.get(Side.LEFT)).isEqualTo(ReplayHeroFold.finalOf(ended, Side.LEFT));
+        assertThat(folded.get(Side.RIGHT)).isEqualTo(ReplayHeroFold.finalOf(ended, Side.RIGHT));
+    }
+
+    @Property
+    void gdd62_thornsSplitIsTheReflectedDamageCappedAtTheAttackersBlockPlusHp(@ForAll("battles") BattleSpec battle) {
+        ReplayHeroFold.fold(JSON.readTree(BattleEventJson.write(battle.run())), (event, heroes) -> {
+            if (event.path("type").asString().equals("AttackResolved")) {
+                ReplayHeroFold.HpAndBlock attacker = heroes.get(Side.valueOf(event.path("side").asString()));
+                int attackerHpAfterVampirism = attacker.hp() + event.path("vampirismHealed").asInt();
+                int blockAbsorbed = event.path("thornsBlockAbsorbed").asInt();
+                int hpLost = event.path("thornsHpLost").asInt();
+                assertThat(blockAbsorbed + hpLost)
+                        .isEqualTo(Math.min(event.path("thornsReflected").asInt(), attacker.block() + attackerHpAfterVampirism));
+                assertThat(blockAbsorbed).isLessThanOrEqualTo(attacker.block());
+            }
+        });
+    }
+
+    @Property
+    void gdd62_outOfStaminaReportsStaminaBelowTheItemCost(@ForAll("battles") BattleSpec battle) {
+        Map<String, MilliStamina> costs = battle.staminaCosts();
+
+        List<OutOfStamina> outOfStamina = battle.run().stream().filter(OutOfStamina.class::isInstance).map(OutOfStamina.class::cast).toList();
+
+        assertThat(outOfStamina).allSatisfy(event -> assertThat(event.milliStamina().value())
+                .isLessThan(costs.get(event.side() + "/" + event.itemInstanceId()).value()));
     }
 
     @Provide

@@ -46,6 +46,7 @@ public final class BattleEventJson {
                 node.put("itemCode", triggered.itemCode().value());
                 node.put("targetSide", triggered.targetSide().name());
                 node.put("triggeredStarCount", triggered.triggeredStarCount());
+                node.put("milliStaminaAfter", triggered.milliStaminaAfter().value());
             }
             case AttackResolved attack -> {
                 node.put("side", attack.side().name());
@@ -58,10 +59,13 @@ public final class BattleEventJson {
                 node.put("hpLost", attack.hpLost());
                 node.put("vampirismHealed", attack.vampirismHealed());
                 node.put("thornsReflected", attack.thornsReflected());
+                node.put("thornsBlockAbsorbed", attack.thornsBlockAbsorbed());
+                node.put("thornsHpLost", attack.thornsHpLost());
             }
             case OutOfStamina outOfStamina -> {
                 node.put("side", outOfStamina.side().name());
                 node.put("itemInstanceId", outOfStamina.itemInstanceId().value());
+                node.put("milliStamina", outOfStamina.milliStamina().value());
             }
             case StatusChanged changed -> {
                 node.put("side", changed.side().name());
@@ -97,6 +101,8 @@ public final class BattleEventJson {
             case BattleEnded ended -> {
                 node.put("winner", ended.winner().name());
                 node.put("totalTicks", ended.totalTicks().value());
+                node.set("leftFinal", finalState(ended.leftFinal()));
+                node.set("rightFinal", finalState(ended.rightFinal()));
                 node.set("combatStatsSummary", summary(ended.combatStatsSummary()));
             }
         }
@@ -111,6 +117,13 @@ public final class BattleEventJson {
         return node;
     }
 
+    private static ObjectNode finalState(HeroFinalState hero) {
+        ObjectNode node = MAPPER.createObjectNode();
+        node.put("hp", hero.hp().value());
+        node.put("block", hero.block());
+        node.put("milliStamina", hero.milliStamina().value());
+        return node;
+    }
     private static ObjectNode grid(GridSnapshot grid) {
         ObjectNode node = MAPPER.createObjectNode();
         ArrayNode bags = node.putArray("bags");

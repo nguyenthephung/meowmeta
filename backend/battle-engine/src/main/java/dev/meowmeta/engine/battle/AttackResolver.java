@@ -46,7 +46,7 @@ final class AttackResolver {
         Permille itemCritBonus = source.item().critBonus().orElse(new Permille(0));
         AttackRoll rolled = roll(swing.damage(), hitChance(attacker.statuses()), critChance(attacker.statuses(), itemCritBonus), rng);
         if (rolled instanceof AttackRoll.Miss) {
-            return new Strike(new AttackResolved(tick, side, source.id(), 0, false, true, false, 0, 0, 0, 0), false, false);
+            return new Strike(new AttackResolved(tick, side, source.id(), 0, false, true, false, 0, 0, 0, 0, 0, 0), false, false);
         }
         int empower = weaponOrCat ? attacker.statuses().stacks(StatusType.EMPOWER) : 0;
         AttackRoll attack = rolled.withFlatBonus(Math.addExact(swing.damageBonus(), empower));
@@ -59,7 +59,7 @@ final class AttackResolver {
         int thornsReflected = reflects ? Math.min(taken.total(), defender.statuses().stacks(StatusType.THORNS)) : 0;
         HeroState.DamageTaken reflected = attacker.takeDamage(thornsReflected);
         AttackResolved event = new AttackResolved(tick, side, source.id(), attack.rawDamage(), attack.isCrit(), false,
-                false, taken.blockAbsorbed(), taken.hpLost(), vampirismHealed, thornsReflected);
+                false, taken.blockAbsorbed(), taken.hpLost(), vampirismHealed, thornsReflected, reflected.blockAbsorbed(), reflected.hpLost());
         return new Strike(event, taken.blockDepleted(), reflected.blockDepleted());
     }
 

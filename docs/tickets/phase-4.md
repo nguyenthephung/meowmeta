@@ -73,7 +73,7 @@ Tiêu chí pass:
 - [x] `tools/check_agent_mirror.py` xanh.
 - [x] Không chạm dòng nào của D1–D5, A1–A3, N1–N3.
 
-## [ ] T2: Replay mang đủ state Hero: HP, Block, Stamina, Thorns
+## [x] T2: Replay mang đủ state Hero: HP, Block, Stamina, Thorns
 - **Subagent:** `architect` sửa `docs/API_CONTRACT.yaml` theo T1 (1)–(3), rồi `engine-dev` làm phần còn lại trong cùng commit.
 - **Bị chặn bởi:** T1
 - **Làm gì:**
@@ -84,12 +84,12 @@ Tiêu chí pass:
 - **Commit:** `feat(battle-engine): report final hero state, thorns split and stamina in battle events`
 
 Tiêu chí pass (`./scripts/verify.sh`):
-- [ ] Test cộng dồn HP và Block của từng bên từ `events` (4 trận golden + 1 property `jqwik` trên trận ngẫu nhiên) ra đúng `leftFinal`/`rightFinal`.
-- [ ] `ItemTriggered.milliStaminaAfter` bằng Stamina của Hero ngay sau khi trả Stamina; `OutOfStamina.milliStamina` nhỏ hơn `staminaCostMilli` của món.
-- [ ] `thornsBlockAbsorbed + thornsHpLost` = `min(thornsReflected, Block + HP của bên tấn công)`.
-- [ ] 6 property `jqwik` cũ vẫn xanh, determinism vẫn giống hệt từng byte.
-- [ ] `BattleEventContractTest` xanh với schema mới; `GET /api/battles/{battleId}/replay` trả trường mới, giống hệt từng byte khi gọi lại.
-- [ ] Bước kiểm DTO generated xanh.
+- [x] Test cộng dồn HP và Block của từng bên từ `events` (4 trận golden + 1 property `jqwik` trên trận ngẫu nhiên) ra đúng `leftFinal`/`rightFinal`.
+- [x] `ItemTriggered.milliStaminaAfter` bằng Stamina của Hero ngay sau khi trả Stamina; `OutOfStamina.milliStamina` nhỏ hơn `staminaCostMilli` của món.
+- [x] `thornsBlockAbsorbed + thornsHpLost` = `min(thornsReflected, Block + HP của bên tấn công)`.
+- [x] 6 property `jqwik` cũ vẫn xanh, determinism vẫn giống hệt từng byte.
+- [x] `BattleEventContractTest` xanh với schema mới; `GET /api/battles/{battleId}/replay` trả trường mới, giống hệt từng byte khi gọi lại.
+- [x] Bước kiểm DTO generated xanh.
 
 ## [ ] T3: Sprite pixel cho 26 món, 7 Túi và 4 Class
 - **Subagent:** `engine-dev` (test tools), `ui-dev` (render)

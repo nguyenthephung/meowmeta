@@ -542,6 +542,12 @@ export interface components {
              */
             milliStamina: components["schemas"]["MilliStamina"];
         };
+        /** @description One hero after step 6 of the last tick, i.e. after a revive if any. Summing the hp and Block changes of `events` from BattleStarted yields hp and block (GDD 6.2). */
+        HeroFinalState: {
+            hp: components["schemas"]["Hp"];
+            block: components["schemas"]["NonNegative"];
+            milliStamina: components["schemas"]["MilliStamina"];
+        };
         GridSnapshot: {
             bags: components["schemas"]["BagPlacement"][];
             items: components["schemas"]["ItemPlacement"][];
@@ -601,7 +607,10 @@ export interface components {
             targetSide: components["schemas"]["Side"];
             /** @description Star links from the firing item, i.e. the number of distinct target items on its lit star slots; a large item touching several of its star slots counts once (GDD 2.2). Same value as the item's links-from count in the Tick 0 star matrix and the count read by STAR_TARGET_COUNT_AT_LEAST. */
             triggeredStarCount: number;
+            /** @description Stamina of hero `side` when the event is emitted. For ON_COOLDOWN it is read after paying the activation cost (GDD 6.3); other triggers cost nothing, so it is the current stamina. */
+            milliStaminaAfter: components["schemas"]["MilliStamina"];
         };
+        /** @description `side` is the attacker. blockAbsorbed and hpLost are removed from the defender; vampirismHealed, thornsBlockAbsorbed and thornsHpLost apply to the attacker. */
         AttackResolved: {
             /**
              * @description discriminator enum property added by openapi-typescript
@@ -625,6 +634,10 @@ export interface components {
             vampirismHealed: components["schemas"]["NonNegative"];
             /** @description Defender THORNS damage min(blockAbsorbed + hpLost, stacks) on a melee hit, before the attacker's Block absorbs it. Does not trigger VAMPIRISM or THORNS. */
             thornsReflected: components["schemas"]["NonNegative"];
+            /** @description Attacker Block actually lost to thornsReflected. thornsBlockAbsorbed + thornsHpLost = min(thornsReflected, attacker Block + HP); 0 when no THORNS damage is reflected. */
+            thornsBlockAbsorbed: components["schemas"]["NonNegative"];
+            /** @description Attacker HP actually lost to thornsReflected (HP floors at 0; overkill is not counted); 0 when no THORNS damage is reflected. */
+            thornsHpLost: components["schemas"]["NonNegative"];
         };
         /** @description Emitted instead of ItemTriggered; no stamina is spent, the trigger counter is unchanged, and progress drops by 500 ms until it reaches cooldownMs again. */
         OutOfStamina: {
@@ -636,6 +649,8 @@ export interface components {
             tick: components["schemas"]["Tick"];
             side: components["schemas"]["Side"];
             itemInstanceId: components["schemas"]["InstanceId"];
+            /** @description Stamina of hero `side` at the check; always below the item's staminaCostMilli. */
+            milliStamina: components["schemas"]["MilliStamina"];
         };
         /** @description Emitted on GAIN_STATUS, APPLY_STATUS (stacks actually added after the target's REDUCE and NEGATE_INCOMING_STATUS), CLEANSE removing stacks, DESTROY_ENEMY_BLOCK removing Block, and the 1-stack BURN decay right after its StatusTicked. Never emitted with delta 0. Not emitted when an attack or BURN consumes Block (see blockAbsorbed on AttackResolved and StatusTicked). */
         StatusChanged: {
@@ -737,6 +752,8 @@ export interface components {
             tick: components["schemas"]["Tick"];
             winner: components["schemas"]["BattleWinner"];
             totalTicks: components["schemas"]["Tick"];
+            leftFinal: components["schemas"]["HeroFinalState"];
+            rightFinal: components["schemas"]["HeroFinalState"];
             combatStatsSummary: components["schemas"]["CombatStatsSummary"];
         };
         DivineShieldChanged: {
