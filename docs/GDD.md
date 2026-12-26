@@ -458,7 +458,7 @@ Mục này chốt cách engine chạy các Trigger, Condition và Action mà 26 
 ## Phần 7: Giao diện Angular 21, Quy chuẩn Đồ họa & Kiến trúc Kỹ thuật
 
 ### 7.1. Màn hình Chơi chính Angular 21 (Backpack Battles UX)
-- **HUD Top Bar:** Tim (`5/5`), Cúp (`0/10` hoặc `Survival 11–18`), Round, Class & Subclass badge, Vàng hiện có, nút `1x / 2x / 4x`, nút **Skip**, nút Âm thanh (SFX).
+- **HUD Top Bar:** Tim (`5/5`), Cúp (`0/10` hoặc `Survival 11–18`), Round, Class & Subclass badge, Vàng hiện có, nút `1x / 2x / 4x`, nút **Skip**, nút Âm thanh (SFX), nút **Công thức (Recipe Book)** tra cứu nhanh các công thức của `catalog/recipes.json` (6 ở v0.1, 26 từ Phase 5).
 - **Center Dual-Arena:**
   - **Shop Phase:**
     - **Balo Lưới 2D (`7×9`):** Kéo thả mượt (*optimistic UI*), xoay 90° (`R` / chuột phải), hiện bóng hình khối (xanh = đặt được, đỏ = vướng), ô Sao `★` sáng vàng tức thời khi khớp loại, **tia nối Recipe (Xanh/Vàng)** kèm nút khóa ghép.
@@ -483,7 +483,7 @@ Mục này chốt cách engine chạy các Trigger, Condition và Action mà 26 
     - **Overlay Auto-Craft:** Hiện sau Combat Log khi `crafted` không rỗng. Mỗi dòng ghi tên món đích (`name` trong catalog của `resultItemCode`) và nơi đặt theo `placedIn` (`GRID` = Balo, `STORAGE` = Storage Box).
     - **Sau trận:** Luồng màn hình từ FIGHT tới Shop Round mới, Victory hoặc Game Over nằm ở `docs/STATECHART.md` mục 5.
     - **Màn kết thúc trước Phase 5:** Victory modal không có nút Survival (`docs/STATECHART.md` mục 1). Victory modal và Game Over summary cùng ghi Round, Cúp, Tim, Class lấy từ `RunState`, và cùng có nút "Run mới" về màn chọn Class.
-- **Shop Dock (Phía dưới):** 5 ô Shop (hiện badge `-50% SALE`, nút **Reserve** khóa ô), khu vực **Bán đồ (Sell)** hiện giá hoàn 50%, nút **Roll (`2g`)**, nút **Công thức (Recipe Book)** tra cứu nhanh 26 công thức và nút **FIGHT!**.
+- **Shop Dock (Phía dưới):** 5 ô Shop (hiện badge `-50% SALE`, nút **Reserve** khóa ô), khu vực **Bán đồ (Sell)** hiện giá hoàn 50%, nút **Roll (`2g`)** và nút **FIGHT!**.
 
 ### 7.2. Quy chuẩn Đồ họa 0 đồng (`tools/pixelize.py`)
 - Ảnh gốc sinh từ AI lưu vào `raw-assets/` (gitignored), chạy `tools/pixelize.py` xuất ra `frontend/public/assets/sprites/`.

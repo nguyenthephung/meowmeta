@@ -27,7 +27,7 @@ Phụ thuộc: T1 → T2 → T3 → T3b → T4 nối tiếp. T1–T3b cùng sử
 - Fast Check cho mỗi ticket chỉ đổi `frontend/**` (chạy trên stack đang chạy theo Setup của FEATURE_MAP, vì `npm run e2e` cần `bootRun` + `ng serve`):
   `cd frontend && npx prettier --check src eslint-rules eslint.config.js e2e playwright.config.ts && npx ng lint && npm run test:lint-rules && npx ng test --watch=false && npx ng build && npm run e2e`
 - Ticket chạm `tools/` chạy thêm `(cd tools && .venv/bin/python -m pytest)`. Sửa chữ trong GDD ngoài khối Mermaid không cần thêm bước. Cổng đầy đủ `./scripts/verify.sh --full < /dev/null` chỉ chạy ở T4.
-- `docs/**` chỉ sửa qua `architect`. Chữ GDD mô tả hình (7.1 "Battle Phase", 7.1.1, 7.2) được sửa trong commit của ticket làm nó đổi; Phần 1–6 của GDD không đổi.
+- `docs/**` chỉ sửa qua `architect`. Chữ GDD mô tả hình (7.1 "HUD Top Bar", "Battle Phase", "Shop Dock", 7.1.1, 7.2) được sửa trong commit của ticket làm nó đổi; Phần 1–6 của GDD không đổi.
 - Tick checkbox trong file này ngay trong commit của ticket vừa xong.
 
 ## Câu hỏi chờ user
@@ -57,7 +57,7 @@ Luật chung cho file "User vẽ tay" và "`tools/build_ui_kit.py` vẽ bằng c
 | `ui/arena-bg.png` | 1280×720 | 16:9 | Đục | Một bức liền, không lặp | Nền màn Battle, Combat Log, Auto-Craft, Victory, Game Over: sàn quán rượu / quán trà tối màu; vùng yên: y `0–340` 2 Balo trái phải, y `340–392` dải giữa, y `392–720` Hero panel và nhân vật ở 2 mép | User vẽ tay | T1 |
 | `ui/page-bg-tile.png` | 64×64 | 1:1 | Đục | Lặp liền mạch cả 4 cạnh | Phủ phần viewport ngoài khung `1280×720` | `tools/build_ui_kit.py` vẽ bằng code | T1 |
 | `ui/frame-wood.png` | 48×48 | 1:1 | Trong suốt ngoài viền, giữa đục | 9-slice `16px` mọi cạnh, giữa `16×16` là nền | Top bar (HUD), khung lưới, Storage Box, Shop Dock | `tools/build_ui_kit.py` vẽ bằng code | T1 |
-| `ui/frame-parchment.png` | 48×48 | 1:1 | Trong suốt ngoài viền, giữa đục | 9-slice `16px` | Hero panel, Combat Log, Auto-Craft, Victory / Game Over, Tooltip | `tools/build_ui_kit.py` vẽ bằng code | T1 |
+| `ui/frame-parchment.png` | 48×48 | 1:1 | Trong suốt ngoài viền, giữa đục | 9-slice `16px` | Hero panel, Combat Log, Auto-Craft, Victory / Game Over, Tooltip, bảng Công thức | `tools/build_ui_kit.py` vẽ bằng code | T1 |
 | `ui/frame-well.png` | 24×24 | 1:1 | Trong suốt ngoài viền, giữa đục | 9-slice `8px` | Ô lõm: bộ đếm HUD, nhãn giá, ô chỉ số; dải giữa màn Battle (Q3) | `tools/build_ui_kit.py` vẽ bằng code | T1 |
 | `ui/ribbon-banner.png` | 160×40 | 4:1 | Trong suốt | 3-slice ngang: đầu trái `48`, giữa `64` (lặp), đầu phải `48`; dải chữ ở hàng `10–30` | Ribbon tên Hero trên Hero panel | `tools/build_ui_kit.py` vẽ bằng code | T1 |
 | `ui/pocket-tile.png` | 64×64 | 1:1 | Đục | Một ô | Ô mở của Túi có `classPool` `ALL`; phải đọc rõ khi thu `1:2` về `32px` ở màn Battle | `tools/build_ui_kit.py` vẽ bằng code | T1 |
@@ -72,7 +72,7 @@ Luật chung cho file "User vẽ tay" và "`tools/build_ui_kit.py` vẽ bằng c
 | `ui/btn-gold-idle.png` | 48×48 | 1:1 | Trong suốt ngoài nút | 9-slice `16px` | Roll, nút tốc độ đang chọn, Tiếp tục, Run mới | `tools/build_ui_kit.py` vẽ bằng code | T2 |
 | `ui/btn-gold-hover.png` | 48×48 | 1:1 | Trong suốt ngoài nút | 9-slice `16px`; sáng hơn `1` bậc | Như trên, khi hover | `tools/build_ui_kit.py` vẽ bằng code | T2 |
 | `ui/btn-gold-pressed.png` | 48×48 | 1:1 | Trong suốt ngoài nút | 9-slice `16px`; mặt thấp hơn `2px` | Như trên, khi nhấn | `tools/build_ui_kit.py` vẽ bằng code | T2 |
-| `ui/btn-wood-idle.png` | 48×48 | 1:1 | Trong suốt ngoài nút | 9-slice `16px` | Bag Mode (tắt), Reserve (tắt), `1x/2x/4x`, Đóng, Open Log | `tools/build_ui_kit.py` vẽ bằng code | T2 |
+| `ui/btn-wood-idle.png` | 48×48 | 1:1 | Trong suốt ngoài nút | 9-slice `16px` | Bag Mode (tắt), Reserve (tắt), `1x/2x/4x`, Đóng, Open Log, Công thức | `tools/build_ui_kit.py` vẽ bằng code | T2 |
 | `ui/btn-wood-hover.png` | 48×48 | 1:1 | Trong suốt ngoài nút | 9-slice `16px`; sáng hơn `1` bậc | Như trên, khi hover | `tools/build_ui_kit.py` vẽ bằng code | T2 |
 | `ui/btn-wood-pressed.png` | 48×48 | 1:1 | Trong suốt ngoài nút | 9-slice `16px`; mặt thấp hơn `2px` | Như trên, khi nhấn | `tools/build_ui_kit.py` vẽ bằng code | T2 |
 | `ui/btn-blue-idle.png` | 48×48 | 1:1 | Trong suốt ngoài nút | 9-slice `16px` | Reserve (bật), Skip, Bag Mode (bật) | `tools/build_ui_kit.py` vẽ bằng code | T2 |
@@ -160,17 +160,23 @@ Tiêu chí pass:
 - **Làm gì:**
   - `engine-dev`: `tools/build_ui_kit.py` vẽ 26 file "vẽ bằng code" của T2 (13 nút, 6 thẻ Rarity, `badge-sale`, `sell-zone`, `sell-zone-active`, `icon-gold`, `icon-heart`, `icon-trophy`, `icon-craft`) theo luật ở Asset Manifest. `tools/tests/test_ui_kit.py` thêm bảng manifest T2 (cùng luật kiểm của T1). `ui-dev` nối CSS sau khi test xanh.
   - Nút 9-slice: `btn-pixel`, `btn-ember`, `btn-fight`, `btn-blue` đổi sang `border-image` từ `btn-<bộ>-idle.png`; `:hover` dùng ảnh hover, `:active` dùng ảnh pressed, `:disabled` dùng `btn-disabled.png`. Bỏ `box-shadow` và `filter: brightness` của nút. Ảnh pressed đã hạ mặt nút `2px`, nên CSS chỉ hạ nhãn `2px`, không `translate` cả nút, không blur.
-  - Ánh xạ bộ ảnh: `fight` → `FIGHT!`; `gold` → Roll, nút tốc độ đang chọn, Tiếp tục, Run mới; `wood` → Bag Mode (tắt), Reserve (tắt), `1x/2x/4x`, Đóng, Open Log; `blue` → Reserve (bật), Skip, Bag Mode (bật). Trạng thái bật (`aria-pressed='true'`) đổi bộ ảnh theo bảng này; ảnh pressed chỉ dành cho `:active`.
+  - Ánh xạ bộ ảnh: `fight` → `FIGHT!`; `gold` → Roll, nút tốc độ đang chọn, Tiếp tục, Run mới; `wood` → Bag Mode (tắt), Reserve (tắt), `1x/2x/4x`, Đóng, Open Log, Công thức; `blue` → Reserve (bật), Skip, Bag Mode (bật). Trạng thái bật (`aria-pressed='true'`) đổi bộ ảnh theo bảng này; ảnh pressed chỉ dành cho `:active`.
   - Icon `icon-gold`, `icon-heart`, `icon-trophy` thay `●`, `♥`, `🏆` ở HUD, dải giữa màn Battle và màn kết thúc; giữ chữ số và nhãn đọc được cho trình đọc màn hình. `icon-craft` ở tiêu đề Auto-Craft.
   - Thẻ Shop đổi từ `148×116` sang `144×112` (Q2) và dùng `card-<rarity>.png` theo Rarity của món; badge `badge-sale.png` với chữ `-50% SALE` là HTML; ô Bán dùng `sell-zone.png`, đổi sang `sell-zone-active.png` khi món đang cầm đè lên. Storage Box giữ `frame-wood` của T1.
   - Font (Q1): cài `@fontsource/vt323`; kiểm package có subset `vietnamese` trong `node_modules` trước khi dùng (kiểm API bằng context7). `VT323` thay `Chakra Petch` cho tiêu đề, HUD, nút và số damage; bỏ `@fontsource/chakra-petch` khỏi `styles.css` và `package.json` khi không còn dùng. Chữ thân giữ `Be Vietnam Pro`. Chữ trên ảnh dùng `text-shadow` cứng (blur `0`).
+  - Tooltip giấy da (`ui/frame-parchment.png`, 9-slice `16px`) khi hover món ở lưới Balo, Storage Box và thẻ Shop hiện đủ thông tin món từ catalog: tên (vi), Rarity, tag, giá, footprint `W×H`, `cooldownMs` (giây, 1 chữ số thập phân) và `staminaCostMilli` (Stamina, 1 chữ số thập phân) khi món có, số ô `★` và các tag ô `★` nhận, và 1 dòng tiếng Việt cho mỗi effect. Giữ dòng `X/Y ★ active` hiện có.
+  - Dòng effect do hàm thuần `app/catalog/effect-text.ts` dựng từ `effects`: trigger + các action kèm số (ví dụ `DAMAGE` min–max kèm `MELEE` / `RANGED`, số stack của `GAIN_STATUS` / `APPLY_STATUS`, `HEAL`, `STAMINA`). Formatter vét cạn mọi loại trigger và action trong `catalog/schema/effect.schema.json` bằng `switch` exhaustive của TypeScript (nhánh `never`), không có chữ dự phòng.
+  - Dòng công thức trong tooltip: món là nguyên liệu chính hoặc phụ của công thức nào trong `catalog/recipes.json` thì mỗi công thức 1 dòng "Ghép với <tên món kia> → <tên món đích>"; món đích hiện "Ghép từ <tên món chính> + <tên món phụ>". Tên (vi) lấy từ catalog. Parser catalog frontend đọc thêm recipes (`code`, `primary`, `secondary`, `result`) ở biên và kiểm mỗi mã với bảng món; mã lạ thì throw.
+  - Nút "Công thức" nhỏ trên Top bar (HUD), 9-slice `ui/btn-wood-*`, `data-testid` `recipe-book-button`, mở bảng giấy da liệt kê mọi công thức trong `catalog/recipes.json` (6 ở MVP): sprite món chính + "+" + sprite món phụ + "→" + sprite món đích, kèm tên. Đóng bằng nút Đóng, `Esc` hoặc click ra ngoài. Bảng không đụng state game: mở ở Shop không đổi Run; ở Battle không mở được. Bảng vừa `1280×720` và `1440×900`.
+  - Tooltip, dòng công thức và bảng Công thức chỉ đọc catalog: không đổi `catalog/`, `catalog/schema/` hay `docs/API_CONTRACT.yaml`.
   - `ui/LICENSES.md`: thêm 26 file T2 với nguồn "vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta".
-  - `architect`: GDD 7.1.1 "Typography" đổi sang `VT323` (tiêu đề, HUD, nút, số damage) + `Be Vietnam Pro` (chữ thân); "UI kit CC0" thêm nút, thẻ Shop, badge, ô Bán và icon HUD vẽ bằng `tools/build_ui_kit.py`.
+  - `architect`: GDD 7.1.1 "Typography" đổi sang `VT323` (tiêu đề, HUD, nút, số damage) + `Be Vietnam Pro` (chữ thân); "UI kit CC0" thêm nút, thẻ Shop, badge, ô Bán và icon HUD vẽ bằng `tools/build_ui_kit.py`. GDD 7.1: nút **Công thức (Recipe Book)** chuyển từ "Shop Dock" sang "HUD Top Bar" và liệt kê công thức của `catalog/recipes.json` (6 ở v0.1, 26 từ Phase 5).
   - Mọi nút giữ nguyên `data-testid`.
-- **File dự kiến:** 26 file T2 trong `ui/`, `ui/LICENSES.md`, `frontend/src/styles.css`, `frontend/package.json`, `frontend/package-lock.json`, `app/shop/{shop-dock,shop-screen,storage-box}/*`, `app/shop/**/top-bar*` hoặc file HUD hiện có, `app/arena/{arena-screen,speed-controls,craft-overlay}/*`, `app/run-end/**`, `tools/build_ui_kit.py`, `tools/tests/test_ui_kit.py`, `docs/GDD.md`, `docs/tickets/phase-4.5.md`.
+- **File dự kiến:** 26 file T2 trong `ui/`, `ui/LICENSES.md`, `frontend/src/styles.css`, `frontend/package.json`, `frontend/package-lock.json`, `app/shop/{shop-dock,shop-screen,storage-box,backpack-grid}/*`, `app/shop/hud/*`, `app/shop/tooltip/*`, `app/shop/recipe-book/*` + spec, `app/catalog/catalog-parser.ts` + spec (recipes), `app/catalog/effect-text.ts` + spec, `app/arena/{arena-screen,speed-controls,craft-overlay}/*`, `app/run-end/**`, `tools/build_ui_kit.py`, `tools/tests/test_ui_kit.py`, `docs/GDD.md`, `docs/tickets/phase-4.5.md`.
 - **Commit:**
   - `feat(tools): draw buttons, shop cards, sell zone and HUD icons in build_ui_kit`
   - `feat(frontend): use image buttons, rarity cards and a Vietnamese-ready pixel font`
+  - `feat(frontend): show full item tooltips, recipe lines and a recipe book`
 
 Tiêu chí pass:
 - [ ] `pytest tools/tests/test_ui_kit.py` xanh với manifest T2 trước khi nối CSS; chạy `tools/build_ui_kit.py` 2 lần thì 26 file T2 giống từng byte.
@@ -180,6 +186,10 @@ Tiêu chí pass:
 - [ ] Grep `box-shadow` và `text-shadow` trong `app/` và `frontend/src/styles.css`: không có giá trị blur `> 0`.
 - [ ] Grep `●`, `♥`, `🏆` trong `app/**/*.html` ra `0` dòng.
 - [ ] Mọi `data-testid` của nút trước T2 vẫn có mặt (so danh sách trước và sau).
+- [ ] Vitest `effect-text.spec.ts` xanh: format đủ 26 món MVP và 7 Túi trong catalog không throw; snapshot `POP_CAT`, `BIRD_EYE_CHILI` và 1 Túi; `switch` trigger và action có nhánh `never`, không có chữ dự phòng.
+- [ ] Playwright: hover `POP_CAT` và `BIRD_EYE_CHILI` hiện tooltip `frame-parchment` có đủ tên (vi), Rarity, tag, giá, footprint, `cooldownMs` và `staminaCostMilli` khi món có, số ô `★` và tag nhận, 1 dòng mỗi effect, dòng `X/Y ★ active`; `getBoundingClientRect()` của tooltip nằm trọn trong viewport ở `1280×720` và `1440×900`.
+- [ ] Playwright: dòng công thức của `POP_CAT`, `BIRD_EYE_CHILI` và `POP_CAT_FLAMETHROWER` có chữ đúng bằng tên (vi) trong catalog; spec parser: mã lạ trong recipes thì throw.
+- [ ] Playwright: bấm `recipe-book-button` mở bảng liệt kê đúng các công thức của `catalog/recipes.json` (cùng số lượng và mã), `0` ảnh lỗi (mọi `img` có `naturalWidth > 0`); `Esc` đóng bảng, click ra ngoài đóng bảng; mở và đóng bảng ở Shop không đổi `RunState`; ở Battle không mở được.
 - [ ] Playwright F-01 → F-08 xanh, `0` console/page error; ảnh chụp Shop và Battle ở `1280×720` và `1440×900`.
 - [ ] Fast Check exit 0; `(cd tools && .venv/bin/python -m pytest)` xanh.
 - [ ] User duyệt ảnh chụp trước khi bắt đầu T3.
@@ -219,10 +229,11 @@ Tiêu chí pass:
 - **Làm gì:**
   - `engine-dev`: `tools/build_ui_kit.py` vẽ 2 file "vẽ bằng code" của T3b (`fx-projectile`, `fx-impact`) theo luật ở Asset Manifest; `tools/tests/test_ui_kit.py` thêm bảng manifest T3b (cùng luật kiểm của T1); `ui/LICENSES.md` thêm 2 dòng với nguồn "vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta". `ui-dev` nối sau khi test xanh.
   - **a. Kinh tế & Mua/Bán:**
-    - Mua: `min(price, 5)` đồng xu pixel (`ui/icon-gold.png`) bay theo đường Bézier bậc 2 từ icon vàng ở HUD tới thẻ vừa mua, mỗi đồng `450ms ± 50`, so le `40ms`.
-    - Bán: xu bay từ ô Bán về icon vàng.
-    - Vào Shop sau trận mà vàng tăng: `min(số vàng tăng, 5)` đồng xu bay từ giữa Dock về icon vàng.
-    - Số vàng nảy (scale `1 → 1.25 → 1` trong `160ms`) và chạy từ giá trị cũ tới giá trị mới trong `≤ 400ms`. `data-value` hiện giá trị thật ngay; state không chờ animation.
+    - Luật chung cho 3 lượt xu bay (Mua, Bán, thưởng cuối Round): tối đa `5` đồng xu pixel (`ui/icon-gold.png`), bay theo đường Bézier bậc 2, mỗi đồng `450ms ± 50`, so le `40ms`; không chặn; tắt khi `prefers-reduced-motion: reduce`.
+    - Mua: `min(price, 5)` đồng xu bay từ icon vàng ở HUD tới thẻ vừa mua.
+    - Bán: khi bán thành công, `min(refund, 5)` đồng xu (`refund` = giá hoàn) bay từ ô Bán về icon vàng ở HUD.
+    - Thưởng cuối Round: khi Shop mở sau trận mà vàng nhiều hơn trước trận, `min(số vàng tăng, 5)` đồng xu bay từ giữa Dock về icon vàng ở HUD.
+    - Sau mỗi lượt, số vàng nảy (scale `1 → 1.25 → 1` trong `160ms`) và chạy từ giá trị cũ tới giá trị mới trong `≤ 400ms`. `data-value` hiện giá trị thật ngay; state không chờ animation.
   - **b. Balo & Kéo/Thả:**
     - Món đang cầm: scale `1.07` (cho phép `1.06–1.08`), bóng cứng `drop-shadow(0 4px 0 <màu tối Endesga 32>)`, blur `0`.
     - Nghiêng "nam châm" theo vận tốc con trỏ, chặn trong `±8°`, số độ nguyên; con trỏ dừng thì về `0°` trong `150ms`.
@@ -257,9 +268,10 @@ Tiêu chí pass:
 
 Tiêu chí pass:
 - [ ] `pytest tools/tests/test_ui_kit.py` xanh với manifest T3b trước khi nối; chạy `tools/build_ui_kit.py` 2 lần thì 2 file T3b giống từng byte.
-- [ ] Mua 1 món giá `p`: Playwright đếm đúng `min(p, 5)` node xu, mỗi đồng sống `400–500ms`, bắt đầu cách nhau `40ms`; Vitest: Bézier bắt đầu ở icon vàng HUD và kết thúc ở thẻ vừa mua.
-- [ ] Bán 1 món: xu bay từ ô Bán về icon vàng. Vào Shop sau trận có thêm vàng: `min(số vàng tăng, 5)` xu bay từ giữa Dock về icon vàng.
-- [ ] Số vàng: `data-value` bằng giá trị server ngay khi có phản hồi HTTP; số hiện nảy `1 → 1.25 → 1` trong `160ms` và tới giá trị mới trong `≤ 400ms`.
+- [ ] Xu Mua: mua 1 món giá `p`, Playwright đếm đúng `min(p, 5)` node xu, mỗi đồng sống `400–500ms`, bắt đầu cách nhau `40ms`; Vitest: Bézier bậc 2 bắt đầu ở icon vàng HUD và kết thúc ở thẻ vừa mua.
+- [ ] Xu Bán: bán thành công 1 món hoàn `r` vàng, Playwright đếm đúng `min(r, 5)` node xu, mỗi đồng sống `400–500ms`, bắt đầu cách nhau `40ms`; Vitest: Bézier bậc 2 bắt đầu ở ô Bán và kết thúc ở icon vàng HUD.
+- [ ] Xu thưởng cuối Round: Shop mở sau trận với vàng tăng `g > 0` so với trước trận, Playwright đếm đúng `min(g, 5)` node xu, mỗi đồng sống `400–500ms`, bắt đầu cách nhau `40ms`; Vitest: Bézier bậc 2 bắt đầu ở giữa Dock và kết thúc ở icon vàng HUD.
+- [ ] Số vàng sau Mua, Bán và thưởng cuối Round: `data-value` bằng giá trị server ngay khi có phản hồi HTTP; số hiện nảy `1 → 1.25 → 1` trong `160ms` và tới giá trị mới trong `≤ 400ms`.
 - [ ] Món đang cầm: computed `transform` có scale trong `[1.06, 1.08]`; `filter` là `drop-shadow(0 4px 0 …)` blur `0`, màu thuộc Endesga 32.
 - [ ] Vitest: góc nghiêng là số nguyên trong `[-8, 8]` với mọi vận tốc, về `0°` trong `≤ 150ms` khi vận tốc `0`.
 - [ ] Vitest: squash đi qua `1.12×0.88`, `0.94×1.06` và dừng đúng `1×1` ở `180ms`; rung thả sai biên độ `3px`, 2 lần, về `0` trong `≤ 200ms`.
