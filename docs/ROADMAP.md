@@ -19,7 +19,7 @@ Rule: Chỉ code trong phạm vi Phase đang Active. Mọi tính năng thuộc P
 - Exit gate: Tag `v0.1-playable`.
 
 ## [PLANNED] Phase 4.5: UI & Art Polish Pass
-- Output: Nền vẽ tay liền mạch (`shop-bg`, `arena-bg`, `page-bg-tile`) và khung 9-slice vẽ tay (gỗ, giấy da, well, ribbon, ô Túi, ô khóa) thay ảnh dựng từ pack CC0; bộ nút mới có trạng thái hover / pressed / disabled; font game hỗ trợ tiếng Việt cho tiêu đề và số; khung thẻ Shop theo Rarity; 4 sprite mèo Class toàn thân có nhịp thở idle ở màn Battle; tinh chỉnh cảm giác VFX, hitstop và số damage (không đổi luật); ảnh chụp Playwright, `./scripts/verify.sh` và QA. Ticket: `docs/tickets/phase-4.5.md`.
+- Output: Nền vẽ tay (`shop-bg`, `arena-bg`); nền lặp `page-bg-tile` và khung 9-slice (gỗ, giấy da, well, ribbon, ô Túi, ô khóa) vẽ bằng code trong `tools/build_ui_kit.py`, thay ảnh dựng từ pack Kenney; bộ nút mới (vẽ bằng code) có trạng thái hover / pressed / disabled; font game hỗ trợ tiếng Việt cho tiêu đề và số; khung thẻ Shop theo Rarity; 4 ảnh mèo Class toàn thân vẽ tay, thở idle bằng CSS animation ở màn Battle; tinh chỉnh cảm giác VFX, hitstop và số damage (không đổi luật); ảnh chụp Playwright, `./scripts/verify.sh` và QA. Ticket: `docs/tickets/phase-4.5.md`.
 - Out of scope: Mọi thay đổi gameplay, luật trận, hợp đồng (`docs/API_CONTRACT.yaml`, `catalog/schema/`) và dữ liệu `catalog/`; món mới, Subclass, Survival Mode, SFX Web Audio, hiệu ứng hạt, Share Replay Link (vẫn thuộc Phase 5).
 - Exit gate: User duyệt ảnh chụp; `./scripts/verify.sh --full < /dev/null` exit 0; `qa-slop-hunter` báo READY TO MERGE.
 
