@@ -1,17 +1,27 @@
 import { realCatalog } from '../../../testing/catalog-fixture';
 import { goldenReplay } from '../../../testing/replay-fixture';
 import { ARENA_HALF } from '../arena-screen/arena-screen';
-import { arenaBackpackView, battleCellPx, openCellBox } from './arena-backpack-view';
+import { CELL_PX } from '../../shop/piece-style';
+import {
+  arenaBackpackView,
+  BATTLE_CELL_PX,
+  battleCellPx,
+  openCellBox,
+} from './arena-backpack-view';
 
 const box = (width: number, height: number) => ({ x: 0, y: 0, width, height });
 
 describe('battleCellPx', () => {
-  it('uses 48px cells when both backpacks fit their half', () => {
-    expect(battleCellPx(box(6, 3), box(9, 6), ARENA_HALF)).toBe(48);
+  it('only scales Shop sprites by 1:1 or 1:2', () => {
+    expect(BATTLE_CELL_PX).toEqual([CELL_PX, CELL_PX / 2]);
+  });
+  it('uses 64px cells when both backpacks fit their half', () => {
+    expect(battleCellPx(box(6, 3), box(9, 4), ARENA_HALF)).toBe(64);
   });
 
-  it('falls back to 32px for both sides when either backpack does not fit at 48px', () => {
-    expect(battleCellPx(box(6, 3), box(9, 7), ARENA_HALF)).toBe(32);
+  it('drops straight to 32px for both sides when either backpack does not fit at 64px', () => {
+    expect(battleCellPx(box(6, 3), box(6, 5), ARENA_HALF)).toBe(32);
+    expect(battleCellPx(box(10, 2), box(2, 2), ARENA_HALF)).toBe(32);
     expect(battleCellPx(box(9, 7), box(2, 2), { width: 400, height: 400 })).toBe(32);
   });
 
@@ -29,8 +39,8 @@ describe('arenaBackpackView', () => {
 
   it('crops the backpack to the bounding box of its open cells', () => {
     expect(openCellBox(leftGrid, realCatalog)).toEqual({ x: 2, y: 2, width: 6, height: 3 });
-    const view = arenaBackpackView(leftGrid, realCatalog, 48);
-    expect([view.width, view.height]).toEqual([288, 144]);
+    const view = arenaBackpackView(leftGrid, realCatalog, 64);
+    expect([view.width, view.height]).toEqual([384, 192]);
     const cells = view.bags.flatMap((bag) => bag.cells);
     expect(cells).toHaveLength(16);
     expect(Math.min(...cells.map((cell) => cell.x))).toBe(0);

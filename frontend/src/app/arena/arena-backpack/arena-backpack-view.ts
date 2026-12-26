@@ -11,7 +11,7 @@ import {
 import { boardBags } from '../../shop/board';
 import type { Frame } from '../../shop/piece-style';
 
-export const BATTLE_CELL_PX = [48, 32] as const;
+export const BATTLE_CELL_PX = [64, 32] as const;
 export type BattleCellPx = (typeof BATTLE_CELL_PX)[number];
 
 const NO_CELLS: Box = { x: 0, y: 0, width: 0, height: 0 };
@@ -22,7 +22,7 @@ export function openCellBox(grid: GridSnapshot, catalog: GameCatalog): Box {
   return cells.length === 0 ? NO_CELLS : boundingBox(cells);
 }
 
-/** 48px cells when both open-cell boxes fit their half of the Battle screen at 48px, else 32px (GDD 7.1, Q5 (a)). */
+/** 64px cells (1:1) when both open-cell boxes fit their half of the Battle screen at 64px, else 32px (1:2) (GDD 7.1, Q5 (a)). */
 export function battleCellPx(left: Box, right: Box, half: Frame): BattleCellPx {
   const fits = (cellPx: number) =>
     [left, right].every(
