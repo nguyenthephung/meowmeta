@@ -8,7 +8,7 @@ const hasCooldown = (code: ItemCode) => realCatalog.items.get(code)?.cooldownMs 
 
 function ringsOf(replay: BattleReplay, side: Side, id: string, ticks: readonly number[]) {
   const tracks = cooldownTracks(replay, hasCooldown);
-  return ticks.map((tick) => tracks.ringAt(side, instanceId(id), asTick(tick)));
+  return ticks.map((tick) => tracks.ringPermilleAt(side, instanceId(id), asTick(tick)));
 }
 
 describe('cooldownTracks', () => {
@@ -95,6 +95,8 @@ describe('cooldownTracks', () => {
 
   it('refuses a tick past the end of the replay', () => {
     const tracks = cooldownTracks(goldenReplay('chaos-vs-rich'), hasCooldown);
-    expect(() => tracks.ringAt('LEFT', instanceId('chaositem1'), asTick(91))).toThrow(RangeError);
+    expect(() => tracks.ringPermilleAt('LEFT', instanceId('chaositem1'), asTick(91))).toThrow(
+      RangeError,
+    );
   });
 });

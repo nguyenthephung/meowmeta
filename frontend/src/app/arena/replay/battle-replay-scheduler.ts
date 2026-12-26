@@ -24,11 +24,6 @@ export const ANIMATION_FRAMES = new InjectionToken<AnimationFrames>('ANIMATION_F
   }),
 });
 
-/**
- * The only replay timer (N3). Provide it per Battle screen: it runs one animation-frame loop from `start` until the
- * clock ends, is skipped, or the providing injector is destroyed, and exposes the clock reading (shown tick and
- * phase) and the real time since the first frame as signals.
- */
 @Injectable()
 export class BattleReplayScheduler {
   private readonly frames = inject(ANIMATION_FRAMES);

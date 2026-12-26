@@ -38,11 +38,11 @@ export type HeroFinalState = BattleEnded['leftFinal'];
 export type CombatStatsSummary = BattleEnded['combatStatsSummary'];
 export type ItemCombatStats = CombatStatsSummary['left'][number];
 
-/**
- * A `BattleReplay` whose `events` open with its only `BattleStarted`, close with its only `BattleEnded`, and never go
- * back in tick. `started` and `ended` are those two events.
- */
-export type BattleReplay = Branded<Schemas['BattleReplay']> & {
+export type MidBattleEvent = Exclude<BattleEvent, BattleStarted | BattleEnded>;
+export type ReplayEvents = readonly [BattleStarted, ...MidBattleEvent[], BattleEnded];
+
+export type BattleReplay = Omit<Branded<Schemas['BattleReplay']>, 'events'> & {
+  readonly events: ReplayEvents;
   readonly started: BattleStarted;
   readonly ended: BattleEnded;
 };
@@ -340,24 +340,31 @@ function craftResult(json: JsonReader): BattleReplay['crafted'][number] {
 }
 
 interface Timeline {
-  readonly events: BattleEvent[];
+  readonly events: ReplayEvents;
   readonly started: BattleStarted;
   readonly ended: BattleEnded;
 }
 
+function isMidBattle(event: BattleEvent): event is MidBattleEvent {
+  return event.type !== 'BattleStarted' && event.type !== 'BattleEnded';
+}
+
 function timeline(json: JsonReader): Timeline {
-  const events = json.array(battleEvent, { min: 2 });
-  const started = events[0];
-  const ended = events.at(-1);
+  const parsed = json.array(battleEvent, { min: 2 });
+  const started = parsed[0];
+  const ended = parsed.at(-1);
   const violation = (index: number, expected: string) =>
-    new ContractViolation(`${json.path}[${index}]`, expected, events[index]?.type);
+    new ContractViolation(`${json.path}[${index}]`, expected, parsed[index]?.type);
   if (started?.type !== 'BattleStarted') throw violation(0, 'BattleStarted first');
-  if (ended?.type !== 'BattleEnded') throw violation(events.length - 1, 'BattleEnded last');
-  events.forEach((event, index) => {
-    const edge = index === 0 || index === events.length - 1;
-    if (!edge && (event.type === 'BattleStarted' || event.type === 'BattleEnded')) {
-      throw violation(index, 'BattleStarted only first and BattleEnded only last');
+  if (ended?.type !== 'BattleEnded') throw violation(parsed.length - 1, 'BattleEnded last');
+  const midBattle = parsed.slice(1, -1).map((event, offset) => {
+    if (!isMidBattle(event)) {
+      throw violation(offset + 1, 'BattleStarted only first and BattleEnded only last');
     }
+    return event;
+  });
+  const events: ReplayEvents = [started, ...midBattle, ended];
+  events.forEach((event, index) => {
     const previous = events[index - 1];
     if (previous !== undefined && event.tick < previous.tick) {
       throw violation(index, `a tick >= ${previous.tick}`);

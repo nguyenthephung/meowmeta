@@ -36,7 +36,7 @@
       [attr.data-item-code]="item.code"
       [attr.data-instance-id]="item.id"
       [attr.data-rotation]="item.rotation"
-      [attr.data-cooldown]="entry.ring"
+      [attr.data-cooldown]="entry.ringPermille"
       [attr.data-bounce]="entry.bouncing"
       [attr.data-out-of-stamina]="entry.outOfStamina"
     >
@@ -54,8 +54,8 @@
         @if (entry.shades[$index]; as shade) {
           <div
             class="absolute bg-wood/70"
-            [class.border-b-2]="shade.front"
-            [class.border-butter]="shade.front"
+            [class.border-b-2]="shade.holdsChargeEdge"
+            [class.border-butter]="shade.holdsChargeEdge"
             [style.left.px]="cell.x * cellPx()"
             [style.top.px]="cell.y * cellPx()"
             [style.width.px]="cellPx()"

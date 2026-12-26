@@ -12,37 +12,45 @@ describe('battleFx', () => {
 
   it('pops blockAbsorbed + hpLost over the defender, newest first, for 8 ticks', () => {
     expect(chaosVsRich.hitsAt(asTick(18))).toEqual([
-      expect.objectContaining({ kind: 'HIT', target: 'RIGHT', age: 0, amount: 5, isCrit: false }),
-      expect.objectContaining({ kind: 'HIT', target: 'RIGHT', age: 1, amount: 6 }),
+      expect.objectContaining({
+        kind: 'HIT',
+        target: 'RIGHT',
+        ticksSinceAttack: 0,
+        amount: 5,
+        isCrit: false,
+      }),
+      expect.objectContaining({ kind: 'HIT', target: 'RIGHT', ticksSinceAttack: 1, amount: 6 }),
     ]);
     expect(chaosVsRich.hitsAt(asTick(37)).map((pop) => pop.kind === 'HIT' && pop.amount)).toEqual([
       5, 6,
     ]);
-    expect(chaosVsRich.hitsAt(asTick(24)).map((pop) => pop.age)).toEqual([6, 7]);
-    expect(chaosVsRich.hitsAt(asTick(25)).map((pop) => pop.age)).toEqual([7]);
+    expect(chaosVsRich.hitsAt(asTick(24)).map((pop) => pop.ticksSinceAttack)).toEqual([6, 7]);
+    expect(chaosVsRich.hitsAt(asTick(25)).map((pop) => pop.ticksSinceAttack)).toEqual([7]);
     expect(chaosVsRich.hitsAt(asTick(26))).toEqual([]);
   });
 
   it('marks a missed attack without a number', () => {
     const miss = fxOf(goldenReplay('tech-vs-chaos')).hitsAt(asTick(32));
-    expect(miss).toEqual([expect.objectContaining({ kind: 'MISS', target: 'RIGHT', age: 0 })]);
+    expect(miss).toEqual([
+      expect.objectContaining({ kind: 'MISS', target: 'RIGHT', ticksSinceAttack: 0 }),
+    ]);
     expect(miss[0]).not.toHaveProperty('amount');
   });
 
   it('bounces an item on the ticks after each ItemTriggered and carries its ring', () => {
     const at18 = chaosVsRich.itemsAt('LEFT', asTick(18));
     expect(at18.get(instanceId('chaositem1'))).toEqual({
-      ring: 0,
+      ringPermille: 0,
       bounceAge: 0,
       outOfStamina: false,
     });
     expect(at18.get(instanceId('chaositem2'))).toEqual({
-      ring: 58,
+      ringPermille: 58,
       bounceAge: 1,
       outOfStamina: false,
     });
     expect(chaosVsRich.itemsAt('LEFT', asTick(20)).get(instanceId('chaositem1'))).toEqual({
-      ring: 111,
+      ringPermille: 111,
       outOfStamina: false,
     });
   });
@@ -84,8 +92,8 @@ describe('battleFx', () => {
     it('flashes the crit on the hit hero for 2 ticks', () => {
       expect([3, 4, 5, 6].map((tick) => fx.critAt(asTick(tick)))).toEqual([
         undefined,
-        { target: 'LEFT', age: 0 },
-        { target: 'LEFT', age: 1 },
+        { target: 'LEFT', ticksSinceAttack: 0 },
+        { target: 'LEFT', ticksSinceAttack: 1 },
         undefined,
       ]);
       expect(fx.hitsAt(asTick(4))).toEqual([

@@ -33,7 +33,7 @@
           <button
             type="button"
             class="btn-pixel h-9 gap-1 pr-2 pl-0.5 text-sm"
-            [disabled]="postBattle() !== 'READ_RUN' || returning()"
+            [disabled]="postBattle() !== 'LEAVE_FOR_NEXT_RUN' || returning()"
             data-testid="open-log"
             (click)="openLog()"
           >
@@ -81,7 +81,7 @@
               >
                 {{ outcome() }}
               </h2>
-              @if (postBattle() === 'READ_RUN') {
+              @if (postBattle() === 'LEAVE_FOR_NEXT_RUN') {
                 <button
                   type="button"
                   class="btn-pixel btn-ember h-9 px-4 text-sm"

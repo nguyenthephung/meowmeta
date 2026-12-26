@@ -33,12 +33,12 @@ export class ArenaBackpack {
     return this.view().items.map((item) => {
       const itemFx = fx.get(item.id);
       if (itemFx === undefined) throw new Error(`no battle effects for item ${item.id}`);
-      const { ring, bounceAge, outOfStamina } = itemFx;
+      const { ringPermille, bounceAge, outOfStamina } = itemFx;
       const liftSteps = bounceAge === undefined ? 0 : (BOUNCE_LIFT_STEPS[bounceAge] ?? 0);
       return {
         item,
-        ring,
-        shades: ring === undefined ? [] : ringShades(item, ring, cellPx),
+        ringPermille,
+        shades: ringPermille === undefined ? [] : ringShades(item, ringPermille, cellPx),
         bouncing: bounceAge !== undefined,
         translate: `0 ${(-liftSteps * cellPx) / RING_STEPS_PER_CELL}px`,
         outOfStamina,

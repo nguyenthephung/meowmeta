@@ -23,9 +23,9 @@ export class DamageNumbers {
       crit: pop.kind === 'HIT' && pop.isCrit,
       amount: pop.kind === 'HIT' ? pop.amount : undefined,
       left: `calc(50% + ${LANE_OFFSET_PX[pop.key % LANE_OFFSET_PX.length]}px)`,
-      top: -RISE_PX_PER_TICK * pop.age,
-      scale: POP_SCALE[pop.age] ?? 1,
-      opacity: pop.age >= DAMAGE_NUMBER_TICKS - FADING_TICKS ? 0.5 : 1,
+      top: -RISE_PX_PER_TICK * pop.ticksSinceAttack,
+      scale: POP_SCALE[pop.ticksSinceAttack] ?? 1,
+      opacity: pop.ticksSinceAttack >= DAMAGE_NUMBER_TICKS - FADING_TICKS ? 0.5 : 1,
     })),
   );
 }

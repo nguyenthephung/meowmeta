@@ -5,8 +5,7 @@ import { PERMILLE } from '../../api/contract-limits';
 export const FULL_RING = PERMILLE;
 
 export interface CooldownTracks {
-  /** Ring fill of the item on `side` at `tick`, `0..FULL_RING` permille, or `undefined` when the item has no ring. */
-  ringAt(side: Side, itemInstanceId: InstanceId, tick: Tick): number | undefined;
+  ringPermilleAt(side: Side, itemInstanceId: InstanceId, tick: Tick): number | undefined;
 }
 
 interface ItemEvents {
@@ -60,49 +59,60 @@ function collectEvents(replay: BattleReplay, items: Map<ItemKey, ItemEvents>): v
   }
 }
 
-function ratio(elapsed: number, interval: number): number {
+type CountedTicksBetween = (from: number, to: number) => number;
+
+function countedTicks(frozen: ReadonlySet<number>, lastTick: number): CountedTicksBetween {
+  const countedUpTo = [0];
+  for (let tick = 1; tick <= lastTick; tick++) {
+    countedUpTo.push(countedUpTo[tick - 1] + (frozen.has(tick) ? 0 : 1));
+  }
+  return (from, to) => countedUpTo[to] - countedUpTo[from];
+}
+
+function ringFill(elapsed: number, interval: number): number {
   return elapsed >= interval ? FULL_RING : Math.floor((elapsed * FULL_RING) / interval);
 }
 
-function ring(events: ItemEvents, lastTick: number): readonly number[] | undefined {
-  if (events.milestones.size === 0) return undefined;
-  const counted = [0];
-  for (let tick = 1; tick <= lastTick; tick++) {
-    counted.push(counted[tick - 1] + (events.frozen.has(tick) ? 0 : 1));
-  }
-  const between = (from: number, to: number) => counted[to] - counted[from];
-  const milestones = [...events.milestones].sort((a, b) => a - b);
+function ringBetween(previous: number, next: number, counted: CountedTicksBetween): number[] {
+  const interval = counted(previous, next);
   const rings: number[] = [];
-  let previous = 0;
-  let next = 0;
-  let lastInterval = 0;
-  for (let tick = 0; tick <= lastTick; tick++) {
-    if (tick === milestones[next]) {
-      lastInterval = between(previous, tick);
-      previous = tick;
-      next++;
-      rings.push(0);
-      continue;
-    }
-    const elapsed = between(previous, tick);
-    const upcoming = milestones[next];
-    if (upcoming === undefined) {
-      rings.push(ratio(elapsed, lastInterval));
-    } else {
-      const interval = between(previous, upcoming);
-      rings.push(interval === 0 ? 0 : ratio(elapsed, interval));
-    }
+  for (let tick = previous + 1; tick < next; tick++) {
+    rings.push(interval === 0 ? 0 : ringFill(counted(previous, tick), interval));
+  }
+  return [...rings, 0];
+}
+
+function ringAfterLastMilestone(
+  last: number,
+  previousInterval: number,
+  lastTick: number,
+  counted: CountedTicksBetween,
+): number[] {
+  const rings: number[] = [];
+  for (let tick = last + 1; tick <= lastTick; tick++) {
+    rings.push(ringFill(counted(last, tick), previousInterval));
   }
   return rings;
 }
 
-/**
- * Cooldown rings of every placed item with `cooldownMs`, built once per replay (GDD 7.1 "Vòng Cooldown"). An item's
- * milestones are the ticks of its `ItemTriggered` and `OutOfStamina`; the ring is `0` on a milestone and fills by the
- * counted ticks of the interval up to the next one, the first interval starting at Tick `0`. After the last milestone
- * it reuses the previous interval length and stays full once reached. Ticks inside an `ItemFrozen` window
- * (`tick < t < untilTick`) are not counted. An item with no milestone has no ring.
- */
+function ringTrack(events: ItemEvents, lastTick: number): readonly number[] | undefined {
+  if (events.milestones.size === 0) return undefined;
+  const counted = countedTicks(events.frozen, lastTick);
+  const milestonesAfterStart = [...events.milestones]
+    .filter((tick) => tick > 0)
+    .sort((a, b) => a - b);
+  const rings = [0];
+  let previous = 0;
+  let previousInterval = 0;
+  for (const next of milestonesAfterStart) {
+    rings.push(...ringBetween(previous, next, counted));
+    previousInterval = counted(previous, next);
+    previous = next;
+  }
+  rings.push(...ringAfterLastMilestone(previous, previousInterval, lastTick, counted));
+  return rings;
+}
+
 export function cooldownTracks(
   replay: BattleReplay,
   hasCooldown: (code: ItemCode) => boolean,
@@ -112,11 +122,11 @@ export function cooldownTracks(
   collectEvents(replay, items);
   const rings = new Map<ItemKey, readonly number[]>();
   for (const [itemKey, events] of items) {
-    const itemRing = ring(events, lastTick);
+    const itemRing = ringTrack(events, lastTick);
     if (itemRing !== undefined) rings.set(itemKey, itemRing);
   }
   return {
-    ringAt(side, itemInstanceId, tick) {
+    ringPermilleAt(side, itemInstanceId, tick) {
       const itemRing = rings.get(key(side, itemInstanceId));
       if (itemRing === undefined) return undefined;
       const fill = itemRing[tick];

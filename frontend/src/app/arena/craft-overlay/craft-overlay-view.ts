@@ -21,7 +21,6 @@ export interface CraftLine {
   readonly placedInText: string;
 }
 
-/** One line per `crafted` entry, in reply order, naming the result item from the catalog and where it went. */
 export function craftLines(crafted: readonly CraftResult[], catalog: GameCatalog): CraftLine[] {
   return crafted.map((craft) => ({
     instanceId: craft.resultInstanceId,

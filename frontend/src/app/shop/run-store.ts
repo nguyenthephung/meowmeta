@@ -29,9 +29,8 @@ export type ServerChange =
   | { readonly kind: 'ANSWERED'; readonly renamed?: InstanceRename }
   | { readonly kind: 'ROLLED_BACK' };
 
-/** `FIGHTING` while `POST /battles` is in flight; `REPLAY` from its reply until the next RunState is read. */
 export type Battle =
-  | { readonly kind: 'FIGHTING' }
+  | { readonly kind: 'AWAITING_REPLAY' }
   | {
       readonly kind: 'REPLAY';
       readonly replay: BattleReplay;
@@ -148,9 +147,6 @@ function failureOf(error: RequestFailure): MutationFailure {
 }
 
 /**
- * FIGHT and the read of the next RunState go through the store too: while a battle is active no mutation is
- * predicted or sent, and a battle request fails or halts by the same rules as a mutation.
- *
  * Predicted mutations show at once on top of the last server RunState. Every mutation goes to the server one at a
  * time; a failed request drops itself and every mutation queued after it, so the screen shows the server RunState
  * again. Any other error halts the store: it is reported to the ErrorHandler, the screen shows the last server
@@ -204,7 +200,7 @@ export class RunStore {
 
   /**
    * Applies `command` optimistically and resolves once the server has answered it, it was dropped, or the store
-   * halted. Never rejects. Does nothing once the store has halted.
+   * halted. Never rejects. Does nothing while a battle is active or once the store has halted.
    */
   dispatch(command: RunCommand): Promise<void> {
     const outbox = this.outbox();
@@ -216,21 +212,15 @@ export class RunStore {
     return this.sending;
   }
 
-  /**
-   * Sends FIGHT once the run is in phase SHOP with nothing queued, and resolves once the replay is shown, the
-   * request failed (the Shop stays on the server RunState), or the store halted. Never rejects.
-   */
+  /** Never rejects: failures surface through `failure` and `halted`. */
   fight(): Promise<void> {
     if (!this.canFight()) return this.sending;
     this.failure.set(undefined);
-    this.activeBattle.set({ kind: 'FIGHTING' });
+    this.activeBattle.set({ kind: 'AWAITING_REPLAY' });
     this.sending = this.sending.then(() => this.sendFight());
     return this.sending;
   }
-  /**
-   * Re-reads the RunState the battle advanced to and leaves the replay for it. An HTTP or network failure keeps the
-   * replay shown with `failure` set; a RunState that breaks the contract halts the store. Never rejects.
-   */
+  /** Never rejects: failures surface through `failure` and `halted`. */
   async leaveBattle(): Promise<void> {
     const battle = this.activeBattle();
     if (battle?.kind !== 'REPLAY' || battle.returning) return;

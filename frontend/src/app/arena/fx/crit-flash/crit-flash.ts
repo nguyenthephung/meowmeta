@@ -13,6 +13,6 @@ export class CritFlash {
   readonly flash = input.required<CritHit | undefined>();
   protected readonly opacity = computed(() => {
     const flash = this.flash();
-    return flash === undefined ? 0 : (FLASH_OPACITY[flash.age] ?? 0);
+    return flash === undefined ? 0 : (FLASH_OPACITY[flash.ticksSinceAttack] ?? 0);
   });
 }

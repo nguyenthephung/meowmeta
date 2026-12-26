@@ -17,13 +17,11 @@ export type BattleCellPx = (typeof BATTLE_CELL_PX)[number];
 
 const NO_CELLS: Box = { x: 0, y: 0, width: 0, height: 0 };
 
-/** The bounding box of the open cells, i.e. the cells of the placed bags. */
 export function openCellBox(grid: GridSnapshot, catalog: GameCatalog): Box {
   const cells = boardBags({ ...grid, storage: [], recipeLinks: [] }, catalog).flatMap(placeShape);
   return cells.length === 0 ? NO_CELLS : boundingBox(cells);
 }
 
-/** 64px cells (1:1) when both open-cell boxes fit their half of the Battle screen at 64px, else 32px (1:2) (GDD 7.1, Q5 (a)). */
 export function battleCellPx(left: Box, right: Box, half: Frame): BattleCellPx {
   const fits = (cellPx: number) =>
     [left, right].every(
@@ -49,7 +47,6 @@ function shifted<T extends { readonly x: number; readonly y: number }>(cell: T, 
   return { ...cell, x: cell.x - box.x, y: cell.y - box.y };
 }
 
-/** The open cells and items of one backpack, cropped to `openCellBox` and drawn at `cellPx`. */
 export function arenaBackpackView(
   grid: GridSnapshot,
   catalog: GameCatalog,
@@ -83,24 +80,29 @@ export const RING_STEPS_PER_CELL = 16;
 
 export interface RingShade {
   readonly heightPx: number;
-  readonly front: boolean;
+  readonly holdsChargeEdge: boolean;
 }
 
-/**
- * The uncharged part of a cooldown ring drawn as a shade over each item cell (same order as `item.cells`): the charge
- * rises from the bottom of the item's box in steps of `cellPx / 16`, and `front` marks the cell holding its top edge.
- */
+function chargedHeightPx(item: ItemView, ringPermille: number, cellPx: BattleCellPx): number {
+  const steps = item.box.height * RING_STEPS_PER_CELL;
+  const chargedSteps = Math.floor((ringPermille * steps) / PERMILLE);
+  return (chargedSteps * cellPx) / RING_STEPS_PER_CELL;
+}
+
 export function ringShades(
   item: ItemView,
   ringPermille: number,
   cellPx: BattleCellPx,
 ): RingShade[] {
-  const steps = item.box.height * RING_STEPS_PER_CELL;
-  const chargedPx = (Math.floor((ringPermille * steps) / PERMILLE) * cellPx) / RING_STEPS_PER_CELL;
-  const shadePx = item.box.height * cellPx - chargedPx;
+  const chargedPx = chargedHeightPx(item, ringPermille, cellPx);
+  const chargeEdgeBelowTopPx = item.box.height * cellPx - chargedPx;
   return item.cells.map((cell) => {
-    const above = (cell.y - item.box.y) * cellPx;
-    const heightPx = Math.min(cellPx, Math.max(0, shadePx - above));
-    return { heightPx, front: shadePx > above && shadePx <= above + cellPx && chargedPx > 0 };
+    const cellTopPx = (cell.y - item.box.y) * cellPx;
+    const cellBottomPx = cellTopPx + cellPx;
+    return {
+      heightPx: Math.min(cellPx, Math.max(0, chargeEdgeBelowTopPx - cellTopPx)),
+      holdsChargeEdge:
+        chargedPx > 0 && chargeEdgeBelowTopPx > cellTopPx && chargeEdgeBelowTopPx <= cellBottomPx,
+    };
   });
 }

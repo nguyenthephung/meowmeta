@@ -76,7 +76,10 @@ describe('ringShades', () => {
     return item;
   };
   const shades = (ring: number, cellPx: 64 | 32) =>
-    ringShades(popCat(cellPx), ring, cellPx).map(({ heightPx, front }) => [heightPx, front]);
+    ringShades(popCat(cellPx), ring, cellPx).map(({ heightPx, holdsChargeEdge }) => [
+      heightPx,
+      holdsChargeEdge,
+    ]);
 
   it('shades the whole item when the ring is empty and nothing when it is full', () => {
     expect(shades(0, 32)).toEqual([

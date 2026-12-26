@@ -4,7 +4,6 @@ import type { RunState } from '../api/run-state';
 import type { HeroClassDef } from '../catalog/catalog-parser';
 import { spriteSrc, type SpriteSrc } from '../shop/piece-style';
 export type RunEnding = Extract<RunState['status'], 'VICTORY' | 'GAME_OVER'>;
-/** The end screen a RunState opens on (STATECHART 5 RunCheck), or `undefined` while the run goes on. */
 export function runEnding(run: RunState): RunEnding | undefined {
   if (run.phase !== 'ENDED') return undefined;
   if (run.status === 'VICTORY' || run.status === 'GAME_OVER') return run.status;

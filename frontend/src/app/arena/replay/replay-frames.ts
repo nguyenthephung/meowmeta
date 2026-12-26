@@ -171,11 +171,6 @@ function discreteFrames(replay: BattleReplay, lastTick: number): Heroes[] {
   return frames;
 }
 
-/**
- * Hero state after every event of each tick, built once per replay from `events` alone (GDD 6.2 "State Hero trong
- * Replay"): HP and Block summed from the events, status stacks from `StatusChanged.newTotal`, and stamina
- * interpolated linearly by tick between its milestones, rounded down.
- */
 export function replayFrames(replay: BattleReplay): ReplayFrames {
   const lastTick = replay.ended.tick;
   const discrete = discreteFrames(replay, lastTick);

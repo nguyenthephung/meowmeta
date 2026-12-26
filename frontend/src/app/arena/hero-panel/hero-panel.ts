@@ -7,7 +7,6 @@ import { BUFFS, DEBUFFS, StatusRow } from '../status-row/status-row';
 const MILLI_PER_TENTH = 100;
 const TENTHS_PER_STAMINA = 10;
 
-/** Milli-stamina in stamina units, rounded down to one decimal. */
 export function staminaText(milliStamina: number): string {
   return (Math.floor(milliStamina / MILLI_PER_TENTH) / TENTHS_PER_STAMINA).toFixed(1);
 }

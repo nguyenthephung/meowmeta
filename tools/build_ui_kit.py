@@ -1,8 +1,6 @@
 """Build frontend/public/assets/ui/ from the CC0 packs listed in its LICENSES.md.
 
-Unzip each pack into raw-assets/ui-kit/<pack-dir>/ first (raw-assets/ is git-ignored).
-Every output pixel is an Endesga 32 colour: tiles go through a hand-picked colour map,
-icons and the arena background through nearest-colour quantization.
+Unzip each pack into raw-assets/ui-kit/<pack-dir>/ first.
 """
 
 from __future__ import annotations

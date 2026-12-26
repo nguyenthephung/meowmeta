@@ -1,6 +1,6 @@
 import type { CombatStatsSummary, ItemCombatStats } from '../../api/battle-replay';
 import type { InstanceId, ItemCode, Side } from '../../api/contract';
-import type { GameCatalog } from '../../catalog/catalog-parser';
+import type { GameCatalog, ItemDef } from '../../catalog/catalog-parser';
 import { spriteSrc, type SpriteSrc } from '../../shop/piece-style';
 
 export interface CombatLogBar {
@@ -24,17 +24,16 @@ export interface CombatLogView {
   readonly right: readonly CombatLogRow[];
 }
 
-/** Display name of a catalog item; throws when the server named an item that GET /api/catalog does not have. */
-export function itemName(catalog: GameCatalog, code: ItemCode): string {
+export function itemDef(catalog: GameCatalog, code: ItemCode): ItemDef {
   const item = catalog.items.get(code);
   if (item === undefined) throw new Error(`item ${code} is not in GET /api/catalog`);
-  return item.name.vi;
+  return item;
 }
 
-/**
- * One row per `summary.left` and `summary.right` entry, in summary order, with every bar scaled to the largest
- * `damageDealt`, `blockGained` or `hpHealed` of either side.
- */
+export function itemName(catalog: GameCatalog, code: ItemCode): string {
+  return itemDef(catalog, code).name.vi;
+}
+
 export function combatLogView(summary: CombatStatsSummary, catalog: GameCatalog): CombatLogView {
   const largest = Math.max(
     0,

@@ -399,7 +399,7 @@ describe('RunStore', () => {
     it('posts FIGHT with a null body and an Idempotency-Key, then holds the replay and the RunState it started from', async () => {
       const { store, http } = await openStore();
       const fighting = store.fight();
-      expect(store.battle()).toEqual({ kind: 'FIGHTING' });
+      expect(store.battle()).toEqual({ kind: 'AWAITING_REPLAY' });
       expect(store.canFight()).toBe(false);
       const request = await nextFight(http);
       expect(request.request.body).toBeNull();

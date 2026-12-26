@@ -59,10 +59,9 @@ export interface SpritePlacement {
   readonly origin: GridPoint;
   readonly cellPx?: number;
 }
-/**
- * The unrotated `<CODE>.png` box, positioned so that `transform` (a CSS rotation about the box
- * centre) lands it exactly on the rotated footprint whose top-left cell is `origin`.
- */
+function centredRotationOffset(size: number, turnedSize: number): number {
+  return (turnedSize - size) / 2;
+}
 export function spriteBox({
   code,
   cells,
@@ -76,8 +75,8 @@ export function spriteBox({
   const [turnedWidth, turnedHeight] = isQuarterTurned(rotation) ? [height, width] : [width, height];
   return {
     src: spriteSrc(code),
-    left: origin.x * cellPx + (turnedWidth - width) / 2,
-    top: origin.y * cellPx + (turnedHeight - height) / 2,
+    left: origin.x * cellPx + centredRotationOffset(width, turnedWidth),
+    top: origin.y * cellPx + centredRotationOffset(height, turnedHeight),
     width,
     height,
     rotation,

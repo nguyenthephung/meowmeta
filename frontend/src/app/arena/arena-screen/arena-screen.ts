@@ -17,6 +17,7 @@ import { spriteSrc, type Frame } from '../../shop/piece-style';
 import { ArenaBackpack } from '../arena-backpack/arena-backpack';
 import { battleCellPx, openCellBox } from '../arena-backpack/arena-backpack-view';
 import { CombatLog } from '../combat-log/combat-log';
+import { itemDef } from '../combat-log/combat-log-view';
 import { CraftOverlay } from '../craft-overlay/craft-overlay';
 import { battleFx, type HitPop, type ItemFx } from '../fx/battle-fx';
 import { CritFlash } from '../fx/crit-flash/crit-flash';
@@ -49,9 +50,9 @@ const SHAKE_OFFSETS_PX: readonly (readonly [number, number])[] = [
 
 function settled(items: ReadonlyMap<InstanceId, ItemFx>): ReadonlyMap<InstanceId, ItemFx> {
   return new Map(
-    [...items].map(([id, { ring }]) => [
+    [...items].map(([id, { ringPermille }]) => [
       id,
-      { ...(ring === undefined ? {} : { ring }), outOfStamina: false },
+      { ...(ringPermille === undefined ? {} : { ringPermille }), outOfStamina: false },
     ]),
   );
 }
@@ -87,8 +88,8 @@ export class ArenaScreen implements OnInit {
   private readonly step = signal<PostBattleStep>('COMBAT_LOG');
   protected readonly postBattle = computed(() => (this.ended() ? this.step() : undefined));
   private readonly fx = computed(() => {
-    const items = this.catalog().items;
-    return battleFx(this.replay(), (code) => items.get(code)?.cooldownMs !== undefined);
+    const catalog = this.catalog();
+    return battleFx(this.replay(), (code) => itemDef(catalog, code).cooldownMs !== undefined);
   });
   protected readonly itemFx = computed(
     (): Readonly<Record<Side, ReadonlyMap<InstanceId, ItemFx>>> => {
@@ -158,10 +159,10 @@ export class ArenaScreen implements OnInit {
   protected openLog(): void {
     this.step.set('COMBAT_LOG');
   }
-  protected close(step: Exclude<PostBattleStep, 'READ_RUN'>): void {
+  protected close(step: Exclude<PostBattleStep, 'LEAVE_FOR_NEXT_RUN'>): void {
     const next = afterClose(step, this.replay().crafted.length);
     this.step.set(next);
-    if (next === 'READ_RUN') this.leave.emit();
+    if (next === 'LEAVE_FOR_NEXT_RUN') this.leave.emit();
   }
 
   private className(code: ClassCode): string {

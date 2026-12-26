@@ -171,7 +171,7 @@ Tiêu chí pass:
 - [x] Vitest: hitstop giữ tick đứng yên `60ms` ở mọi tốc độ; Skip bỏ hitstop.
 - [x] Playwright F-06 bước 2–5; `0` console/page error.
 - [x] ESLint `meow/*` xanh.
-- [ ] `./scripts/verify.sh` exit 0.
+- [x] `./scripts/verify.sh` exit 0.
 
 ## [x] T5b: Combat Log Breakdown và overlay Auto-Craft
 - **Subagent:** `ui-dev`
@@ -186,9 +186,9 @@ Tiêu chí pass:
 - [x] Vitest: Combat Log liệt kê đúng thứ tự và số của `summary`.
 - [x] Playwright F-06 bước 7–8.
 - [x] Playwright F-07: Run `CHAOS` có tia Vàng Pop Cat + Ớt, sau trận overlay ghi "Pop Cat Phun Lửa" và vị trí đúng `crafted[].placedIn`.
-- [ ] `0` console/page error, screenshot + tóm tắt console; `./scripts/verify.sh` exit 0.
+- [x] `0` console/page error, screenshot + tóm tắt console; `./scripts/verify.sh` exit 0.
 
-## [ ] T6: Victory / Game Over, E2E trọn 1 Run, dọn slop
+## [x] T6: Victory / Game Over, E2E trọn 1 Run, dọn slop
 - **Subagent:** `ui-dev` (code), `qa-slop-hunter` (gate, chỉ báo cáo)
 - **Bị chặn bởi:** T5b
 - **Làm gì:**
@@ -203,12 +203,12 @@ Tiêu chí pass:
 Tiêu chí pass:
 - [x] Playwright F-08: Run kết thúc ở Victory modal (10 Cúp) hoặc Game Over summary (`0` Tim hoặc hết Round 18), số trên màn khớp `RunState`.
 - [x] `npm run e2e` xanh 3 lần liên tiếp trên stack mới dựng (mỗi lần 1 Run mới).
-- [ ] Báo cáo `qa-slop-hunter`: `0` finding chưa xử lý từ `comment-sicko` và unslop.
-- [ ] `./scripts/verify.sh --full` exit 0.
+- [x] Báo cáo `qa-slop-hunter`: `0` finding chưa xử lý từ `comment-sicko` và unslop.
+- [x] `./scripts/verify.sh --full` exit 0.
 
 ## Cổng hoàn tất Phase 4
-- [ ] `./scripts/verify.sh --full` exit 0 trên `feat/phase-4-replay`.
-- [ ] `qa-slop-hunter` chạy lại F-01 → F-08 trên `feat/phase-4-replay`: `0` console/page error.
+- [x] `./scripts/verify.sh --full` exit 0 trên `feat/phase-4-replay`.
+- [x] `qa-slop-hunter` chạy lại F-01 → F-08 trên `feat/phase-4-replay`: `0` console/page error.
 - [ ] User đánh dấu Phase 4 hoàn tất trong `docs/ROADMAP.md` và gắn tag `v0.1-playable`.
 
 Ngoài scope Phase 4: Subclass Round 8, Victory choice / Survival, 54 món mở rộng ngoài bộ MVP và sprite của chúng, sprite nhân vật mèo toàn thân ở màn Battle, SFX Web Audio, hiệu ứng hạt, Share Replay Link (Phase 5); Kafka, Grafana, deploy (Phase 6).
