@@ -195,7 +195,23 @@ describe('ShopScreen', () => {
       ['BELUGA', 'Beluga (2,2)', 'assets/sprites/BELUGA.png', ''],
     ]);
   });
-  it('draws bags, shop offers and stored items as sprites with no tag colour fill', async () => {
+  it('draws bag cells as pocket tiles by class pool and full bag sprites only in Bag Mode', async () => {
+    const root = await openRun(richRoundOne);
+    const bagLayer = () => root.querySelector('[data-layer="L1-bags"]');
+    const pockets = [...root.querySelectorAll<HTMLElement>('[data-testid="pocket-tile"]')];
+    expect(bagLayer()?.querySelector('img')).toBeNull();
+    expect(pockets.map((cell) => cell.style.backgroundImage)).toEqual([
+      ...Array<string>(12).fill('url("assets/ui/pocket-tile.png")'),
+      ...Array<string>(4).fill('url("assets/ui/pocket-tile-RICH.png")'),
+    ]);
+    root.querySelector<HTMLButtonElement>('[data-testid="bag-mode-toggle"]')?.click();
+    await settle();
+    expect(
+      [...(bagLayer()?.querySelectorAll('img') ?? [])].map((img) => img.getAttribute('src')),
+    ).toEqual(['assets/sprites/STARTER_BACKPACK.png', 'assets/sprites/RICH_CASH_SUITCASE.png']);
+    expect(root.querySelector('[data-testid="pocket-tile"]')).toBeNull();
+  });
+  it('draws shop offers and stored items as sprites with no tag colour fill', async () => {
     const root = await openRun({
       ...richRoundOne,
       backpack: {
@@ -205,10 +221,6 @@ describe('ShopScreen', () => {
     });
     const sources = (selector: string) =>
       [...root.querySelectorAll(`${selector} img`)].map((img) => img.getAttribute('src'));
-    expect(sources('[data-layer="L1-bags"]')).toEqual([
-      'assets/sprites/STARTER_BACKPACK.png',
-      'assets/sprites/RICH_CASH_SUITCASE.png',
-    ]);
     expect(sources('[data-testid="shop-dock"]')).toEqual([
       'assets/sprites/PIGGY_BANK.png',
       'assets/sprites/RUBY_GEM.png',

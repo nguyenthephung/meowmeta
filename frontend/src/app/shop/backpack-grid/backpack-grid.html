@@ -15,7 +15,6 @@
   <div class="absolute inset-0 grid grid-cols-9 grid-rows-7" data-layer="L1">
     @for (cell of view().cells; track $index) {
       <div
-        [class.pixel-cell-open]="cell.open"
         [class.pixel-cell-locked]="!cell.open"
         [attr.data-cell]="cell.x + ',' + cell.y"
         [attr.data-open]="cell.open"
@@ -25,23 +24,27 @@
 
   <div class="pointer-events-none absolute inset-0" data-layer="L1-bags">
     @for (bag of view().bags; track bag.id) {
-      <img
-        class="pixelated absolute max-w-none"
-        [src]="bag.sprite.src"
-        [alt]="bag.name"
-        [width]="bag.sprite.width"
-        [height]="bag.sprite.height"
-        [style.left.px]="bag.sprite.left"
-        [style.top.px]="bag.sprite.top"
-        [style.transform]="bag.sprite.transform"
-        [attr.data-bag-code]="bag.code"
-        [attr.data-rotation]="bag.sprite.rotation"
-        data-testid="bag-sprite"
-      />
+      @if (bagMode()) {
+        <img
+          class="pixelated absolute max-w-none"
+          [src]="bag.sprite.src"
+          [alt]="bag.name"
+          [width]="bag.sprite.width"
+          [height]="bag.sprite.height"
+          [style.left.px]="bag.sprite.left"
+          [style.top.px]="bag.sprite.top"
+          [style.transform]="bag.sprite.transform"
+          [attr.data-bag-code]="bag.code"
+          [attr.data-rotation]="bag.sprite.rotation"
+          data-testid="bag-sprite"
+        />
+      }
       @for (cell of bag.cells; track $index) {
         <div
           class="absolute border-dashed"
-          [class]="bagMode() ? 'border-butter' : 'border-sand/45'"
+          [class.pocket-tile]="!bagMode()"
+          [class]="bagMode() ? 'border-butter' : 'border-sand/60'"
+          [style.background-image]="bagMode() ? null : 'url(' + bag.pocket + ')'"
           [style.left.px]="cell.x * cellPx"
           [style.top.px]="cell.y * cellPx"
           [style.width.px]="cellPx"
@@ -51,11 +54,11 @@
           [class.border-b-2]="cell.edges.bottom"
           [class.border-l-2]="cell.edges.left"
           [attr.data-bag-code]="bag.code"
+          [attr.data-testid]="bagMode() ? null : 'pocket-tile'"
         ></div>
       }
     }
   </div>
-
   <div class="absolute inset-0" data-layer="L2" [class.opacity-40]="bagMode()">
     @for (item of view().items; track item.id) {
       <div
@@ -129,7 +132,7 @@
 
   @if (ghost(); as ghost) {
     <div
-      class="pointer-events-none absolute inset-0 z-60"
+      class="pointer-events-none absolute inset-0 z-10"
       data-layer="L4"
       data-testid="ghost"
       [attr.data-ghost]="ghost.valid ? 'valid' : 'invalid'"
@@ -153,7 +156,7 @@
   @if (tooltip(); as item) {
     <div
       role="tooltip"
-      class="pointer-events-none absolute z-20 flex w-max flex-col gap-0.5 rounded-sm border-2 border-ember bg-wood px-2 py-1 font-body text-xs text-parchment shadow-[3px_3px_0_0_var(--color-cell-locked)]"
+      class="panel-parchment pointer-events-none absolute z-20 flex w-max flex-col gap-0.5 px-1 font-body text-xs"
       [style.left.px]="(item.box.x + item.box.width) * cellPx + 6"
       [style.top.px]="item.box.y * cellPx"
       data-testid="item-tooltip"

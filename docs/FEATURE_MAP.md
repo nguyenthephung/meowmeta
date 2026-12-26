@@ -37,12 +37,12 @@ Setup: only `cd frontend && npm start` (no backend needed).
    - `RICH`: `MOTORBIKE_HELMET` `(6,2)` filling the class bag, `BELUGA` `(2,2)` in `STARTER_BACKPACK`.
    - `EMO`: `BANANA_CAT` `(6,2)`, `MEDICAL_MASK` `(7,2)`.
    - `TECH`: `FEATHER_DUSTER` `(6,2)`, `HUH_CAT` `(7,2)`, `DRIED_FISH` `(7,3)`.
-4. Expect every starter item and both bags drawn as their pixel sprite `assets/sprites/<CODE>.png` at `0°` with the item's rarity border and no colour block with a name (GDD 7.1.1), and no image request failing with `404`.
+4. Expect every starter item drawn as its pixel sprite `assets/sprites/<CODE>.png` at `0°` with the item's rarity border and no colour block with a name, both bags drawn as pocket tiles (`assets/ui/pocket-tile*.png`, the class variant for the class bag) with Bag Mode off (GDD 7.1.1), and no image request failing with `404`.
 5. Resize the viewport to `1280×720`, then to `1440×900`.
    - Expect at both sizes `document.documentElement.scrollWidth <= document.documentElement.clientWidth`, and the whole `576×448` grid, every Top bar button, the Stamina bar and the Sell zone inside the viewport (`getBoundingClientRect`).
 
 ## F-02 Buy, place, rotate, auto-swap, snap-back (Phase 3)
-1. Drag a shop item over the grid; expect a green ghost on open cells and red over locked cells.
+1. Drag a shop item over the grid; expect a green ghost on open cells and red over locked cells, with the held sprite drawn above the ghost and not tinted.
 2. Press `R` and right-click while holding; expect a 90° clockwise rotation each time and no context menu.
 3. Drop onto exactly one item; expect auto-swap (the old item is now held).
 4. Drop overlapping two items; expect snap-back to origin and gold unchanged.
@@ -50,6 +50,7 @@ Setup: only `cd frontend && npm start` (no backend needed).
 
 ## F-03 Bag Mode (Phase 3)
 1. Toggle Bag Mode; drag an empty starter bag and rotate it; expect it to move.
+   - Expect each bag's full sprite `assets/sprites/<CODE>.png` shown while Bag Mode is on, and hidden again (pocket tiles only) after toggling it off.
 2. Try with a non-empty bag; expect it not to lift.
 3. Try to sell a starter bag; expect a refusal.
 
@@ -68,7 +69,9 @@ Setup: only `cd frontend && npm start` (no backend needed).
 ## F-06 Fight and watch the replay (Phase 4)
 Rules: GDD 6.2 "State Hero trong Replay", GDD 7.1 Battle Phase, STATECHART section 5. "The reply" is the `201` body of `POST /api/runs/{runId}/battles`, read with `browser_network_requests`.
 1. In a fresh Round 1 run, press FIGHT.
-   - Expect the Battle screen: both backpacks facing each other, the opponent kind and class equal to the reply's `opponent`, and HP, Block and Stamina bars for both heroes, HP starting at `maxHp` of `BattleStarted`.
+   - Expect the Battle screen in the GDD 7.1 face-off layout: only the open cells of both backpacks, left and right on the arena background (`assets/ui/arena-bg.png`), with no empty dark grid frame; a middle strip with `Open Log`, Round / trophies / hearts and `1x/2x/4x/Skip`; two parchment Hero panels, each under a name ribbon, showing Health, Stamina and Block plus a Buffs row and a Debuffs row of status icons with stack counts.
+   - Expect the opponent kind and class equal to the reply's `opponent`, and HP starting at `maxHp` of `BattleStarted`.
+   - Expect at `1280×720` every element of the Battle screen inside the viewport (`getBoundingClientRect`) and `document.documentElement.scrollWidth <= document.documentElement.clientWidth`.
 2. At `1x`, watch the first item with `cooldownMs` that fires.
    - Expect its cooldown ring empty on the tick of its `ItemTriggered`, then filling until its next trigger, and the item bouncing each time it fires.
 3. Watch a hit (`AttackResolved` with `isMissed: false`).

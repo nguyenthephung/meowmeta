@@ -1,4 +1,4 @@
-import type { ClassCode, ItemCode, Rarity } from '../api/contract';
+import type { ClassCode, ClassPool, ItemCode, Rarity } from '../api/contract';
 import type { GameCatalog } from '../catalog/catalog-parser';
 import type { GridPoint, Rotation, Shape } from '../grid-geometry/polyomino';
 import { pieceDef } from './board';
@@ -23,6 +23,12 @@ const THUMBNAIL_CELL_PX = [CELL_PX, CELL_PX / 2, CELL_PX / 4] as const;
 export type SpriteSrc = `assets/sprites/${string}.png`;
 export function spriteSrc(code: ItemCode | ClassCode): SpriteSrc {
   return `assets/sprites/${code}.png`;
+}
+export type PocketTileSrc = `assets/ui/pocket-tile${'' | `-${ClassCode}`}.png`;
+export function pocketTileSrc(classPool: ClassPool): PocketTileSrc {
+  return classPool === 'ALL'
+    ? 'assets/ui/pocket-tile.png'
+    : `assets/ui/pocket-tile-${classPool}.png`;
 }
 export interface Footprint {
   readonly columns: number;
@@ -83,7 +89,7 @@ export interface Frame {
   readonly height: number;
 }
 export const SHOP_SLOT_FRAME: Frame = { width: 2 * CELL_PX, height: CELL_PX };
-export const STORAGE_SLOT_FRAME: Frame = { width: 2 * CELL_PX, height: 2 * CELL_PX };
+export const STORAGE_SLOT_FRAME: Frame = { width: 96, height: 96 };
 export function thumbnailCellPx(cells: Shape, frame: Frame): number {
   const { columns, rows } = footprint(cells);
   const fit = THUMBNAIL_CELL_PX.find(

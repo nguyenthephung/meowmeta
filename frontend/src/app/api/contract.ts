@@ -10,6 +10,7 @@ export type InstanceId = Brand<Schemas['InstanceId'], 'InstanceId'>;
 export type RunId = Brand<Schemas['RunId'], 'RunId'>;
 
 export type ClassCode = Schemas['ClassCode'];
+export type ClassPool = Schemas['ClassPool'];
 export type Rarity = Schemas['Rarity'];
 export type Tag = Schemas['Tag'];
 export type Rotation = Schemas['Rotation'];
@@ -61,6 +62,7 @@ export const allOf =
     members;
 
 export const CLASS_CODES = allOf<ClassCode>()(['CHAOS', 'RICH', 'EMO', 'TECH']);
+export const CLASS_POOLS = allOf<ClassPool>()(['ALL', ...CLASS_CODES]);
 export const RARITIES = allOf<Rarity>()(['COMMON', 'RARE', 'EPIC', 'LEGENDARY', 'GODLY', 'UNIQUE']);
 export const TAGS = allOf<Tag>()(['CAT', 'WEAPON', 'FOOD', 'ARMOR', 'GEM', 'ACCESSORY', 'BAG']);
 export const ROTATIONS = allOf<Rotation>()([0, 90, 180, 270]);

@@ -1,11 +1,11 @@
 <section class="flex items-stretch gap-2 select-none" aria-label="Shop" data-testid="shop-dock">
   @for (slot of slots(); track slot.slotIndex) {
     <article
-      class="relative flex w-[140px] flex-col gap-1 rounded-sm border-2 p-1 font-display text-parchment"
+      class="relative flex w-[148px] flex-col gap-1 rounded-sm border-2 bg-plum p-0.5 font-display text-parchment"
       [class]="
         slot.offer === undefined
           ? 'border-dashed border-tan/40 bg-cell-locked/60'
-          : slot.offer.border + ' pixel-cell-open'
+          : slot.offer.border
       "
       [attr.aria-label]="slot.offer?.name ?? null"
       [class.cursor-grab]="slot.offer !== undefined"
@@ -31,7 +31,7 @@
           >
         }
         <span
-          class="flex shrink-0 items-center justify-center self-center"
+          class="pocket-frame-sm box-content flex shrink-0 items-center justify-center self-center"
           [style.width.px]="frame.width"
           [style.height.px]="frame.height"
         >
@@ -44,7 +44,7 @@
             data-testid="slot-sprite"
           />
         </span>
-        <span class="flex h-6 items-center justify-between gap-1">
+        <span class="flex h-6 items-center justify-between gap-1 px-0.5 pb-0.5">
           <strong
             class="pixel-well flex h-full items-center gap-1 px-1.5 text-sm text-ember"
             [class.text-butter]="offer.onSale"

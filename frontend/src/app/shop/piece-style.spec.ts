@@ -102,9 +102,10 @@ describe('piece sprites', () => {
     expect(thumbnailCellPx(shapeOf('PIGGY_BANK'), SHOP_SLOT_FRAME)).toBe(64);
     expect(thumbnailCellPx(shapeOf('POP_CAT'), SHOP_SLOT_FRAME)).toBe(32);
     expect(thumbnailCellPx(shapeOf('PIXEL_PIG_SPEAR'), SHOP_SLOT_FRAME)).toBe(16);
-    expect(thumbnailCellPx(shapeOf('MOTORBIKE_HELMET'), STORAGE_SLOT_FRAME)).toBe(64);
+    expect(thumbnailCellPx(shapeOf('BELUGA'), STORAGE_SLOT_FRAME)).toBe(64);
+    expect(thumbnailCellPx(shapeOf('MOTORBIKE_HELMET'), STORAGE_SLOT_FRAME)).toBe(32);
     expect(thumbnailCellPx(shapeOf('PIXEL_PIG_SPEAR'), STORAGE_SLOT_FRAME)).toBe(32);
-    expect(thumbnailCellPx(shapeOf('STARTER_BACKPACK'), STORAGE_SLOT_FRAME)).toBe(32);
+    expect(thumbnailCellPx(shapeOf('STARTER_BACKPACK'), STORAGE_SLOT_FRAME)).toBe(16);
     for (const piece of pieces) {
       for (const frame of [SHOP_SLOT_FRAME, STORAGE_SLOT_FRAME]) {
         expect(CELL_PX % thumbnailCellPx(piece.cells, frame)).toBe(0);

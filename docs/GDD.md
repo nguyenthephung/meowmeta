@@ -471,7 +471,10 @@ Mục này chốt cách engine chạy các Trigger, Condition và Action mà 26 
       - Ví dụ: Pop Cat đứng một mình cho `dpsMilli = rate(4000) = floor(4000 × 100 × 10 / 2000) = 2000`; thêm 1 Đồ ăn ở ô `★` đưa `itemSpeedPermille` lên `1100` và `dpsMilli` lên `2200`.
     - **Storage Box (Bên cạnh):** Khu cất đồ tạm ngoài Balo.
   - **Battle Phase:**
-    - Hai Balo đứng đối diện nhau, thanh HP + Block + Stamina + hàng icon Buff/Debuff stacks của 2 Hero ở giữa, kèm loại đối thủ (`GHOST` / `BOT`) và Class của nó. Mỗi thanh ghi số hiện tại. Giá trị lấy theo "State Hero trong Replay" (mục 6.2).
+    - **Bố cục face-off (Q5 (a), kiểu Backpack Battles):** Màn Battle chỉ vẽ ô mở (ô Túi) của mỗi Balo, không có khung lưới tối rỗng, Balo trái và phải trên nền `arena-bg`. Ô `48px`, lùi về `32px` khi bounding box ô mở của một trong hai Balo không vừa; hai bên luôn cùng cỡ ô nên màn vừa trọn `1280×720`. Sprite chỉ downscale từ `64px` ở màn Battle; Shop vẫn `1:1` ở `64px`.
+      - Dải giữa mỏng: nút `Open Log` (icon log-book), Round / Cúp / Tim, nút tốc độ `1x / 2x / 4x / Skip`.
+      - Nửa dưới: 2 nhân vật Class ở 2 mép ngoài quay mặt vào nhau. Giữa họ là 2 Hero panel `panel-parchment`, mỗi panel có `ribbon-banner` ghi tên Hero kèm kiếm chéo, hiện Health, Stamina (và Block), và 2 hàng icon status Buffs và Debuffs, mỗi icon kèm số stack. Màn ghi loại đối thủ (`GHOST` / `BOT`) và Class của nó. Mỗi thanh ghi số hiện tại. Giá trị lấy theo "State Hero trong Replay" (mục 6.2).
+      - Chia Buff/Debuff theo luật `CLEANSE` (mục 6.3): Buffs = `HASTE, EMPOWER, REGEN, LUCK, VAMPIRISM, THORNS`; Debuffs = `POISON, BURN, BLIND, COLD`. `BLOCK` hiện bằng số Block, không có icon.
     - Mỗi món trong Balo có **vòng/lớp phủ Cooldown** chạy mượt theo `BattleReplayScheduler`, giật nảy khi kích hoạt, bắn đạn/pháo hoa/laser sang Hero địch, số damage bật nảy.
     - **Vòng Cooldown:** Chỉ món có `cooldownMs` có vòng. Mốc của món là các tick có `ItemTriggered` hoặc `OutOfStamina` của món đó. Giữa 2 mốc liên tiếp, tỉ lệ vòng = số tick đã chạy / số tick của khoảng, đi từ `0` tại mốc trước lên đầy tại mốc sau. Khoảng đầu tính từ Tick `0`. Sau mốc cuối, vòng dùng lại độ dài khoảng ngay trước và kẹp ở đầy. Tick nằm trong khoảng `ItemFrozen` (`t < untilTick`) không được đếm, nên vòng đứng yên khi món bị đóng băng. Món không có mốc nào thì không có vòng. Vòng không đổi hợp đồng: client chỉ đọc event, không tính lại luật tốc độ.
     - **Số damage và dấu hiệu:** Mỗi `AttackResolved` không trượt bật số `blockAbsorbed + hpLost` trên Hero bị đánh. Đòn trượt (`isMissed: true`) hiện dấu trượt; `OutOfStamina` hiện dấu hết Stamina trên món. Mỗi `AttackResolved` có `isCrit: true` gây Crit flash, hitstop `60ms` và screen shake.
@@ -486,6 +489,7 @@ Mục này chốt cách engine chạy các Trigger, Condition và Action mà 26 
 - Ảnh gốc sinh từ AI lưu vào `raw-assets/` (gitignored), chạy `tools/pixelize.py` xuất ra `frontend/public/assets/sprites/`.
 - Tự động scale theo đúng kích thước ô lưới `64px/ô` (`1×1 → 64×64`, `1×2 → 64×128`, `2×1 → 128×64`, `2×2 → 128×128`, `1×3 → 64×192`, `4×3 → 256×192`) bằng **`BOX`** với premultiplied alpha (tránh ám viền từ pixel trong suốt), xóa nền `rembg`, ép bảng màu **Endesga 32**, viền đen `1px`.
 - Angular render bằng `image-rendering: pixelated;`.
+- UI kit (ô Túi, panel, ribbon, icon, nền arena) không đi qua `pixelize.py`: dựng bằng `tools/build_ui_kit.py` từ pack CC0 (mục 7.1.1 "UI kit CC0").
 
 ### 7.3. Kiến trúc Backend, 4 Chốt chặn Lauren Tan & An toàn Tài khoản Kiro
 - **Cấu trúc Monorepo:**
@@ -520,8 +524,16 @@ Mục này chốt cách engine chạy các Trigger, Condition và Action mà 26 
 - **Cơ chế Kéo–Thả–Xoay (CẤM HTML5 Native Drag & CDK Drag):**
   - Bắt buộc xây bằng **Pointer Events (`pointerdown/move/up`)** trên CSS Grid cố định (`64px/ô`) + Floating Layer bám chuột để hỗ trợ xoay `90°` tức thì bằng phím `R` hoặc **chuột phải** (có `preventDefault()` chặn context menu).
   - Tách riêng chế độ kéo **Túi (`Bag Mode`)** để tránh kéo nhầm Túi khi đang xếp đồ; khi thả đồ đè lên đúng 1 món thì **Auto-Swap** (nhấc món cũ lên tay), đè ≥ 2 món hoặc ra ngoài ô mở thì **Snap-back**.
-- **Phân tầng 4 Layers của Balo:** `L1` Lưới `7×9` & Túi → `L2` Sprite đồ & lớp phủ Cooldown → `L3` SVG Overlay (Ô Sao `★` xám/vàng + Tia nối Recipe Xanh/Vàng + nút Lock) → `L4` Món đang kéo + Ghost Preview xanh/đỏ + Tooltip + VFX/Damage số.
-- **Sprite trên lưới `64px`:** Ô lưới `64px`. Sprite xuất ở `64px/ô` (mục 7.2) và hiển thị `1:1`, không scale, với `image-rendering: pixelated`. Lưới `9×7` rộng `576×448px`. Mọi món trong `catalog/` (26 món, gồm 6 món ghép) và mọi Túi đều vẽ bằng sprite `<CODE>.png`; khối màu kèm tên của Phase 3 bị bỏ. Sprite xoay theo `rotation` của món và giữ viền Rarity.
+- **Phân tầng 4 Layers của Balo:** `L1` Lưới `7×9` & ô Túi (`pocket-tile` khi Bag Mode tắt) → `L2` Sprite đồ & lớp phủ Cooldown → `L3` SVG Overlay (Ô Sao `★` xám/vàng + Tia nối Recipe Xanh/Vàng + nút Lock) → `L4` Ghost Preview xanh/đỏ, rồi món đang kéo vẽ trên Ghost (sprite món cầm không bị nhuộm màu), rồi Tooltip + VFX/Damage số.
+- **Sprite trên lưới `64px`:** Ô lưới `64px`. Sprite xuất ở `64px/ô` (mục 7.2) và hiển thị `1:1` ở màn Shop, không scale, với `image-rendering: pixelated` (màn Battle xem mục 7.1). Lưới `9×7` rộng `576×448px`. Mọi món trong `catalog/` (26 món, gồm 6 món ghép) và mọi Túi đều có sprite `<CODE>.png`; khối màu kèm tên của Phase 3 bị bỏ. Món vẽ bằng sprite, xoay theo `rotation` của món và giữ viền Rarity.
+- **Túi theo Bag Mode:** Bag Mode tắt thì lưới không vẽ sprite Túi dưới món; mỗi ô mở của Túi là 1 `pocket-tile` phẳng (biến thể theo `classPool` của Túi) kèm viền Túi. Sprite Túi đầy đủ `<CODE>.png` chỉ vẽ khi Bag Mode bật, cho Túi đang cầm (L4), và ở ảnh thu nhỏ Shop / Storage Box.
+- **UI kit CC0:** Ô Túi, panel giấy da, ribbon tên, icon log-book và kiếm chéo, 11 icon status và nền arena dùng ảnh chất liệu thật, không dùng khối CSS phẳng. File nằm trong `frontend/public/assets/ui/`, dựng bằng `tools/build_ui_kit.py` từ pack CC0 (Kenney "UI Pack - Pixel Adventure", Kenney "Roguelike RPG Pack", 7Soul1 "496 pixel art icons" trên OpenGameArt), ghi nguồn và licence trong `frontend/public/assets/ui/LICENSES.md`, đổi màu về Endesga 32, render `image-rendering: pixelated`.
+  - `pocket-tile.png` (Túi có `classPool` `ALL`) và `pocket-tile-{CHAOS,RICH,EMO,TECH}.png` (Túi Class, viền và đường chỉ nhuộm màu Class).
+  - `panel-parchment.png`: 9-slice qua CSS `border-image`, dùng cho Hero panel, Combat Log, Tooltip, modal Victory / Game Over.
+  - `ribbon-banner.png` (ribbon tên), `icon-log-book.png`, `icon-crossed-swords.png`.
+  - `status/<StatusType>.png` `32×32` cho đủ 11 giá trị `StatusType`.
+  - `arena-bg.png`: quán rượu tối màu, `320×180` hiển thị ở `4×`.
+  - `tools/tests/test_ui_kit.py` kiểm mọi pixel thuộc Endesga 32, mọi `StatusType` có icon `32×32`, mọi asset có 1 dòng trong `LICENSES.md`.
 - **Đầy đủ luồng Màn hình & Modal:** (1) Màn chọn 1/4 Class khởi đầu; (2) Màn chơi chính Shop/Battle kèm **Rich Hover Tooltip** (hiện chỉ số, `X/Y ★ active`, gợi ý công thức); (3) Overlay báo kết quả Auto-Craft sau trận; (4) Modal chọn 1/3 Subclass ở Round 8; (5) Modal Victory 10 Cúp (Dừng / Survival 11–18) & Game Over Summary.
 
 ---

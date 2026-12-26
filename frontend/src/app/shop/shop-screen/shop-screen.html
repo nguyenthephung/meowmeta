@@ -1,14 +1,14 @@
 <main
-  class="mx-auto flex min-h-screen w-[1280px] flex-col justify-center gap-2 p-2"
+  class="mx-auto flex min-h-screen w-[1280px] flex-col justify-center gap-1.5 p-1.5"
   [class.cursor-grabbing]="holding()"
 >
   @if (screen(); as screen) {
     <mm-hud [run]="screen.run" [heroClass]="screen.heroClass">
       <mm-build-stats-bar [stats]="screen.run.buildStats" />
     </mm-hud>
-    <div class="flex items-stretch gap-2">
-      <section class="pixel-panel flex flex-col gap-1 p-1.5" aria-label="Balo">
-        <div class="flex h-7 items-center gap-3">
+    <div class="flex items-stretch gap-1.5">
+      <section class="pixel-panel flex flex-col gap-1 p-0.5" aria-label="Balo">
+        <div class="flex h-6 items-center gap-3">
           <button
             type="button"
             class="btn-pixel h-6 px-3 text-sm"
@@ -45,7 +45,7 @@
         (grab)="grabFromStorage($event)"
       />
     </div>
-    <div class="pixel-panel flex items-stretch gap-3 px-2 pt-2.5 pb-2" data-testid="dock-row">
+    <div class="pixel-panel flex items-stretch gap-3 px-1 pt-2 pb-0.5" data-testid="dock-row">
       <mm-shop-dock
         [shop]="screen.run.shop"
         [catalog]="screen.catalog"
@@ -58,7 +58,7 @@
       <mm-sell-zone class="flex" [preview]="screen.scene.sell" />
       <button
         type="button"
-        class="btn-pixel btn-fight ml-auto w-40 text-3xl tracking-wider"
+        class="btn-pixel btn-fight ml-auto w-36 text-3xl tracking-wider"
         disabled
         data-testid="fight-button"
       >
@@ -68,7 +68,7 @@
 
     @if (floating(); as floating) {
       <div
-        class="pointer-events-none fixed top-0 left-0 z-50 opacity-80"
+        class="pointer-events-none fixed top-0 left-0 z-50"
         [style.transform]="floating.translate"
         data-layer="L4"
         data-testid="held-piece"

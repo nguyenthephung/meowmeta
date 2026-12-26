@@ -105,13 +105,34 @@
   --btn-border: var(--color-navy);
 }
 @utility pixel-panel {
-  border: 3px solid var(--color-bark);
-  border-radius: var(--radius-sm);
-  background-color: var(--color-cell-open);
-  box-shadow:
-    inset 0 2px 0 0 color-mix(in srgb, var(--color-copper) 55%, transparent),
-    inset 0 -2px 0 0 var(--color-plum),
-    0 4px 0 0 var(--color-cell-locked);
+  border: 8px solid transparent;
+  border-image: url('/assets/ui/panel-wood.png') 4 fill / 8px stretch;
+  image-rendering: pixelated;
+}
+@utility panel-parchment {
+  border: 10px solid transparent;
+  border-image: url('/assets/ui/panel-parchment.png') 5 fill / 10px stretch;
+  image-rendering: pixelated;
+  color: var(--color-plum);
+}
+@utility ribbon-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 32px;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 0 32px;
+  border-image: url('/assets/ui/ribbon-banner.png') 0 32 fill / 0 32px stretch;
+  image-rendering: pixelated;
+  color: var(--color-parchment);
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-shadow: 1px 1px 0 var(--color-plum);
+}
+@utility pocket-tile {
+  background-size: 100% 100%;
+  image-rendering: pixelated;
 }
 @utility pixel-well {
   border: 2px solid var(--color-plum);
@@ -119,16 +140,15 @@
   background-color: var(--color-cell-locked);
   box-shadow: inset 0 2px 0 0 var(--color-wood);
 }
-@utility pixel-cell-open {
-  background-color: var(--color-cell-open);
-  background-image: repeating-conic-gradient(
-    color-mix(in srgb, var(--color-tan) 7%, transparent) 0 25%,
-    transparent 0 50%
-  );
-  background-size: 8px 8px;
-  box-shadow:
-    inset 2px 2px 0 0 color-mix(in srgb, var(--color-copper) 35%, transparent),
-    inset -2px -2px 0 0 var(--color-plum);
+@utility pocket-frame-sm {
+  border: 8px solid transparent;
+  border-image: url('/assets/ui/pocket-tile.png') 8 fill / 8px round;
+  image-rendering: pixelated;
+}
+@utility pocket-frame {
+  border: 16px solid transparent;
+  border-image: url('/assets/ui/pocket-tile.png') 8 fill / 16px round;
+  image-rendering: pixelated;
 }
 @utility pixel-cell-locked {
   background-color: var(--color-cell-locked);

@@ -29,17 +29,16 @@ Phụ thuộc: T2 và T3 chỉ cần T1. T3b cần T3 vì skin bọc quanh sprit
 - Tick checkbox trong file này ngay trong commit của ticket vừa xong.
 
 ## Quyết định đã chốt
-User giao orchestrator chốt Q1–Q4, rồi duyệt lại: giữ Q1, đổi Q2 và Q3, cập nhật Q4, mở Q5. Tên file giữ `phase-4.md` (`phase-2.md` là lịch sử Phase 2, không ghi đè).
+User giao orchestrator chốt Q1–Q4, rồi duyệt lại: giữ Q1, đổi Q2 và Q3, cập nhật Q4, mở Q5. Sau đó user trả lời Q5. Tên file giữ `phase-4.md` (`phase-2.md` là lịch sử Phase 2, không ghi đè).
 - [x] **Q1 — Dạng E2E "chơi trọn 1 Run".** Commit 1 spec `@playwright/test` (`frontend/e2e/full-run.spec.ts`), chạy bằng `npm run e2e` trên stack đang chạy theo Setup của FEATURE_MAP. Không đưa vào `./scripts/verify.sh` vì cần `bootRun` + `ng serve`. Kiểm API `@playwright/test` bằng context7 trước khi cài. Vòng Playwright MCP F-08 vẫn bắt buộc để lấy bằng chứng `0` console/page error. Lý do: ROADMAP ghi "Playwright E2E", và một spec commit chạy lại được ở mọi Phase sau.
 - [x] **Q2 — Tỉ lệ sprite.** Ô lưới đổi từ `48px` lên `64px/ô`, khớp `1:1` với sprite `64px/ô` (không scale). Lưới `9×7` rộng `576×448px`, `image-rendering: pixelated`. Lý do: user chọn giữ nguyên hạt pixel, scale `0.75` làm méo hạt. Hệ quả: 2 Balo ở màn Battle chiếm `1152px` ngang, xem Q5.
 - [x] **Q3 — `sprites/preview.html`.** Xóa `sprites/preview.html` khỏi repo trong commit của T3.
 - [x] **Q4 — Sprite món ghép.** 6 sprite món ghép đã có đủ (kể cả `POP_CAT_FLAMETHROWER`), đang untracked; T3 commit chúng. Mọi món (26) và mọi Túi (7) trong `catalog/` phải có sprite, không giữ khối màu.
-- [ ] **Q5 — Bố cục màn Battle với ô 64px (mở, chặn T4).** Hai Balo `9×7` ở `64px` chiếm `1152px` ngang, cộng thanh Hero thì không vừa `1280×720`. Hỏi user trước T4, chọn 1 trong 3:
-  - (a) Màn Battle chỉ hiện vùng ô mở của mỗi Balo (cắt cột/hàng khóa).
-  - (b) Xếp 2 Balo trên/dưới.
-  - (c) Màn Battle dùng ô `32px` (sprite downscale, mất `1:1`).
-
-  Orchestrator không chọn thay user.
+- [x] **Q5 — Bố cục màn Battle với ô 64px.** Hai Balo `9×7` ở `64px` chiếm `1152px` ngang, cộng thanh Hero thì không vừa `1280×720`. User chọn (a), face-off kiểu Backpack Battles (GDD 7.1 "Battle Phase"):
+  - Chỉ vẽ ô mở (ô Túi) của mỗi Balo, không khung lưới tối rỗng, trái và phải trên nền `arena-bg`.
+  - Ô `48px`, lùi về `32px` khi bounding box ô mở của một trong hai Balo không vừa; hai bên cùng cỡ ô nên màn luôn vừa `1280×720`. Sprite chỉ downscale ở màn Battle; Shop giữ `1:1` ở `64px`.
+  - Dải giữa: nút `Open Log` (icon log-book), Round / Cúp / Tim, `1x/2x/4x/Skip`.
+  - Nửa dưới: 2 nhân vật Class ở 2 mép ngoài quay mặt vào nhau; giữa là 2 Hero panel `panel-parchment` có `ribbon-banner` tên Hero + kiếm chéo, hiện Health, Stamina (và Block), hàng icon Buffs và Debuffs kèm số stack. `BLOCK` hiện bằng số, không có icon.
 - [x] **Lỗi Shop "Máy chủ trả dữ liệu sai hợp đồng" (kiểm trước T1).** Log console Playwright MCP chỉ có 1 lần halt: `ContractViolation: $.hearts: expected an integer in 0..5, got 9` ở reply `POST` mutation. `9` đúng bằng fixture `hearts: 9` trong `app/shop/run-store.spec.ts` (test halt). Server không thể trả `9`: record `Run` chặn `0..5` và DB có `CHECK hearts 0..5`. Vậy đó là reply giả từ một lần QA chặn route trong trình duyệt Playwright dùng chung. Kiểm lại: 378 reply `RunState` lưu trong `idempotency_records` và 245 mutation fuzz qua API của cả 4 Class đều đúng luật parse của client (kể cả "buy thêm đúng 1 instance id"); 240 thao tác kéo thả ngẫu nhiên trên UI ở Round 1 không halt, `0` console error. Kết luận: không phải lỗi hợp đồng, T1/T2 không đổi gì thêm.
 
 ## [x] T1: Chốt các chỗ hở của hợp đồng Phase 4
@@ -120,7 +119,11 @@ Tiêu chí pass:
   - Skin nền lưới `7×9`, ô Túi, thẻ Shop (sprite lớn rõ nét + badge giá / `-50% SALE` / Rarity), khung Storage Box và ô Bán.
   - Sửa tràn ngang: `scrollWidth <= clientWidth`; Top bar, thanh Stamina và ô Bán không bị cắt; lưới `64px/ô` vừa trọn ở `1280×720` và `1440×900`.
   - Nút `FIGHT!` ở T3b chỉ là skin: hiện ở trạng thái disabled, chưa gắn handler. Gọi `POST /battles` là việc của T4.
-- **File dự kiến:** `frontend/src/styles.css` (theme token), `app/shop/**/*.html`, `app/shop/shop-screen/*`, `app/class-select/class-select.html`, style nút pixel dùng chung (nếu tách ra).
+  - Túi theo Bag Mode (GDD 7.1.1): Bag Mode tắt thì lưới không vẽ sprite Túi, mỗi ô mở của Túi là 1 `pocket-tile` (biến thể theo `classPool`) kèm viền Túi; sprite Túi `<CODE>.png` chỉ hiện khi Bag Mode bật, cho Túi đang cầm (L4) và ở ảnh thu nhỏ Shop / Storage Box.
+  - Sửa lớp L4: Ghost Preview xanh/đỏ nằm dưới sprite món đang cầm, sprite món cầm không bị nhuộm màu.
+  - Thu gọn Storage Box: ở `1280×720` Top bar (gồm `FIGHT!`) và hàng Shop/Bán nằm trọn trong viewport.
+  - UI kit CC0 (GDD 7.1.1 "UI kit CC0"): `tools/build_ui_kit.py` dựng `frontend/public/assets/ui/` kèm `LICENSES.md`, `tools/tests/test_ui_kit.py` kiểm bảng màu, icon status và licence.
+- **File dự kiến:** `frontend/src/styles.css` (theme token), `app/shop/**/*.html`, `app/shop/shop-screen/*`, `app/class-select/class-select.html`, style nút pixel dùng chung (nếu tách ra), `tools/build_ui_kit.py`, `tools/tests/test_ui_kit.py`, `frontend/public/assets/ui/**`.
 - **Commit:** `feat(frontend): reskin the shop in a cozy retro pixel style that fits 1280x720`
 
 Tiêu chí pass:
@@ -129,6 +132,9 @@ Tiêu chí pass:
 - [x] Ảnh chụp Playwright MCP ở 2 viewport đính kèm báo cáo.
 - [x] Không có `box-shadow` blur `> 0` trong `app/` (grep).
 - [x] `./scripts/verify.sh` exit 0.
+- [x] Bag Mode tắt: ô Túi vẽ bằng `pocket-tile*.png`, lưới không có `img` `bag-sprite` nào; Bag Mode bật thì sprite Túi hiện lại.
+- [x] Ghost Preview nằm dưới sprite món đang cầm; sprite món cầm không bị nhuộm màu.
+- [x] `pytest tools/tests/test_ui_kit.py` xanh.
 - [ ] User duyệt ảnh chụp trước khi bắt đầu T4.
 
 ## [ ] T4: FIGHT → Replay Player: thanh Hero, `1x/2x/4x`, Skip
@@ -138,8 +144,9 @@ Tiêu chí pass:
   - Parse `BattleReplay` một lần ở biên thành model có kiểu (cùng cách `RunState`); reply sai hợp đồng thì halt như STATECHART mục 2.
   - Hàm thuần `replay → frame(tick)`: HP, Block, Stamina (nội suy theo T1 (3)), stack status của 2 Hero. Hàm thuần đồng hồ phát: `(thời gian thực, tốc độ) → tick`. Hitstop thuộc T5a.
   - `BattleReplayScheduler` là file duy nhất gọi `requestAnimationFrame` (N3); mọi thứ còn lại là `computed()`.
-  - Nút FIGHT ở Shop Dock (`POST /battles` kèm `Idempotency-Key`), màn Battle bố cục theo Q5: 2 Balo, thanh HP + Block + Stamina, hàng icon status, đối thủ (`GHOST`/`BOT`, Class), nút `1x/2x/4x` và Skip. Hết replay thì đọc lại `RunState` và về Shop Round mới.
-- **File dự kiến:** `app/api/{run-api,battle-replay}.ts` + spec, `app/arena/replay/{battle-replay-scheduler,replay-frames,playback-clock}.ts` + spec, `app/arena/{arena-screen,hero-bars,status-row,speed-controls}/*`, `app/shop/shop-dock/*`, `app/shop/run-store.ts` + spec, `app/app.routes.ts`.
+  - Nút FIGHT ở Shop Dock (`POST /battles` kèm `Idempotency-Key`), màn Battle bố cục theo Q5 (a): chỉ ô mở của 2 Balo trên `arena-bg` (ô `48px`, lùi `32px`), dải giữa `Open Log` + Round / Cúp / Tim + `1x/2x/4x/Skip`, 2 Hero panel `panel-parchment` + `ribbon-banner` với Health, Stamina, Block và hàng icon Buffs / Debuffs (`status/<StatusType>.png`) kèm số stack, đối thủ (`GHOST`/`BOT`, Class). Dùng asset UI kit của T3b. Hết replay thì đọc lại `RunState` và về Shop Round mới.
+  - User duyệt ảnh chụp màn Shop và màn Battle ở `1280×720` trước khi bắt đầu T5a.
+- **File dự kiến:** `app/api/{run-api,battle-replay}.ts` + spec, `app/arena/replay/{battle-replay-scheduler,replay-frames,playback-clock}.ts` + spec, `app/arena/{arena-screen,hero-bars,status-row,speed-controls}/*`, `app/arena/{hero-panel,arena-backpack}/*`, `app/shop/shop-dock/*`, `app/shop/run-store.ts` + spec, `app/app.routes.ts`.
 - **Commit:**
   - `feat(frontend): parse battle replays into per-tick hero frames`
   - `feat(frontend): fight and play the replay with speed control and skip`

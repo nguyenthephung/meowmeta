@@ -1,5 +1,5 @@
 <section
-  class="pixel-panel flex flex-1 flex-col gap-1.5 p-2 select-none"
+  class="pixel-panel m-auto flex flex-col gap-1.5 p-1.5 select-none"
   aria-label="Storage Box"
   data-testid="storage-box"
   data-drop-zone="STORAGE"
@@ -10,10 +10,10 @@
       >{{ storage().length }}/{{ capacity }}</span
     >
   </h2>
-  <ul class="pixel-well m-auto grid grid-cols-4 gap-1.5 p-1.5">
+  <ul class="grid grid-cols-4 gap-1">
     @for (entry of entries(); track entry.id) {
       <li
-        class="pixel-cell-open box-content flex cursor-grab touch-none items-center justify-center rounded-sm border-2"
+        class="pocket-frame relative flex cursor-grab touch-none items-center justify-center"
         [class]="entry.border"
         [style.width.px]="frame.width"
         [style.height.px]="frame.height"
@@ -23,6 +23,10 @@
         data-testid="stored-entry"
         (pointerdown)="onPointerDown(entry.id, $event)"
       >
+        <span
+          class="pointer-events-none absolute -inset-[14px] border-2"
+          [class]="entry.border"
+        ></span>
         <img
           class="pixelated pointer-events-none max-w-none"
           [src]="entry.sprite.src"
@@ -34,7 +38,7 @@
     }
     @for (slot of emptySlots(); track slot) {
       <li
-        class="pixel-cell-locked box-content rounded-sm border-2 border-dashed border-plum"
+        class="pocket-frame opacity-45"
         [style.width.px]="frame.width"
         [style.height.px]="frame.height"
         aria-label="Ô trống"

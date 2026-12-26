@@ -6,7 +6,7 @@ import { buildGridLayout, cellKey, type LayoutItem } from '../../grid-geometry/p
 import { placeShape, type GridPoint, type Rotation } from '../../grid-geometry/polyomino';
 import { solveStars } from '../../grid-geometry/star-solver';
 import { boardBags, boardItems } from '../board';
-import { spriteBox, type SpriteBox } from '../piece-style';
+import { pocketTileSrc, spriteBox, type PocketTileSrc, type SpriteBox } from '../piece-style';
 
 export interface Edges {
   readonly top: boolean;
@@ -36,6 +36,7 @@ export interface BagView {
   readonly name: string;
   readonly cells: readonly PieceCell[];
   readonly sprite: SpriteBox;
+  readonly pocket: PocketTileSrc;
 }
 
 export interface StarCount {
@@ -180,6 +181,7 @@ export function backpackView(
           rotation: bag.rotation,
           origin: boundingBox(cells),
         }),
+        pocket: pocketTileSrc(bag.def.classPool),
       };
     }),
     items,
