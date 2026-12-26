@@ -1,0 +1,69 @@
+<section
+  class="panel-parchment flex flex-col gap-1.5 px-1 pb-0.5"
+  [attr.aria-label]="name()"
+  data-testid="hero-panel"
+  [attr.data-side]="side()"
+>
+  <h2 class="ribbon-banner gap-1.5 text-base">
+    <img class="pixelated" src="assets/ui/icon-crossed-swords.png" alt="" width="32" height="32" />
+    <span class="truncate" data-testid="hero-name">{{ name() }}</span>
+  </h2>
+  <p class="flex items-center gap-2 font-display text-xs font-bold">
+    <span class="border-2 border-plum px-1 leading-4" data-testid="hero-kind">{{ kind() }}</span>
+    <span data-testid="hero-class">{{ classCode() }}</span>
+  </p>
+  <div class="flex items-center gap-2">
+    <span
+      class="flex w-16 shrink-0 items-center gap-0.5"
+      role="img"
+      [attr.aria-label]="'Block ' + hero().block"
+    >
+      <img class="pixelated" src="assets/ui/status/BLOCK.png" alt="" width="32" height="32" />
+      <span class="font-display text-lg font-bold" data-testid="hero-block">{{
+        hero().block
+      }}</span>
+    </span>
+    <div
+      class="pixel-well relative h-7 flex-1 overflow-hidden"
+      role="meter"
+      aria-label="Health"
+      aria-valuemin="0"
+      [attr.aria-valuemax]="hero().maxHp"
+      [attr.aria-valuenow]="hero().hp"
+    >
+      <div
+        class="h-full bg-danger shadow-[inset_0_3px_0_0_var(--color-blush),inset_0_-3px_0_0_var(--color-crimson)]"
+        [style.width.%]="hpPercent()"
+      ></div>
+      <span
+        class="absolute inset-0 flex items-center justify-center font-display text-sm font-bold text-parchment [text-shadow:1px_1px_0_var(--color-plum)]"
+        data-testid="hero-hp"
+        >{{ hero().hp }}/{{ hero().maxHp }}</span
+      >
+    </div>
+  </div>
+  <div class="flex items-center gap-2">
+    <span class="w-16 shrink-0 font-display text-xs font-bold uppercase">Stamina</span>
+    <div
+      class="pixel-well relative h-5 flex-1 overflow-hidden"
+      role="meter"
+      aria-label="Stamina"
+      aria-valuemin="0"
+      [attr.aria-valuemax]="maxStamina"
+      [attr.aria-valuenow]="hero().milliStamina"
+    >
+      <div
+        class="h-full bg-stamina shadow-[inset_0_2px_0_0_var(--color-ghost-valid)]"
+        [style.width.%]="staminaPercent()"
+        data-testid="hero-stamina-fill"
+      ></div>
+      <span
+        class="absolute inset-0 flex items-center justify-center font-display text-xs font-bold text-parchment [text-shadow:1px_1px_0_var(--color-plum)]"
+        data-testid="hero-stamina"
+        >{{ stamina() }}</span
+      >
+    </div>
+  </div>
+  <mm-status-row label="Buffs" [types]="buffs" [stacks]="hero().statuses" />
+  <mm-status-row label="Debuffs" [types]="debuffs" [stacks]="hero().statuses" />
+</section>

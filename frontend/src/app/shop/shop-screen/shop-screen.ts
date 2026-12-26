@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { isRunId, type RunId } from '../../api/contract';
+import { ArenaScreen } from '../../arena/arena-screen/arena-screen';
 import type { RunCommand } from '../../api/run-command';
 import type { LinkView } from '../backpack-grid/backpack-view';
 import { BackpackGrid, type GridGrab } from '../backpack-grid/backpack-grid';
@@ -62,7 +63,16 @@ function isHolding(state: DragState): boolean {
 
 @Component({
   selector: 'mm-shop-screen',
-  imports: [Hud, BuildStatsBar, BackpackGrid, StorageBox, ShopDock, SellZone, RouterLink],
+  imports: [
+    Hud,
+    BuildStatsBar,
+    BackpackGrid,
+    StorageBox,
+    ShopDock,
+    SellZone,
+    RouterLink,
+    ArenaScreen,
+  ],
   templateUrl: './shop-screen.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -88,6 +98,18 @@ export class ShopScreen {
 
   protected readonly cellPx = CELL_PX;
   protected readonly holding = computed(() => isHolding(this.drag()));
+  protected readonly canFight = computed(() => this.store.canFight() && !this.holding());
+  protected readonly arena = computed(() => {
+    const battle = this.store.battle();
+    const catalog = this.store.catalog();
+    if (battle?.kind !== 'REPLAY' || catalog === undefined) return undefined;
+    const failure = this.store.failure();
+    return {
+      battle,
+      catalog,
+      notice: failure === undefined ? undefined : failureText(failure),
+    };
+  });
 
   protected readonly screen = computed(() => {
     const run = this.store.state();
@@ -149,6 +171,13 @@ export class ShopScreen {
     this.step({ type: 'TOGGLE_BAG_MODE' });
   }
 
+  protected fight(): void {
+    this.notice.set(undefined);
+    void this.store.fight();
+  }
+  protected leaveBattle(): void {
+    void this.store.leaveBattle();
+  }
   protected roll(): void {
     this.send({ kind: 'ROLL' });
   }
@@ -203,6 +232,7 @@ export class ShopScreen {
 
   private grab(source: GrabSource, event: PointerEvent): void {
     event.preventDefault();
+    if (this.store.battle() !== undefined) return;
     this.notice.set(undefined);
     this.pointer.set(clientPoint(event));
     this.lastTarget = { zone: 'NONE' };

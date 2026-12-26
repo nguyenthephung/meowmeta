@@ -1,115 +1,127 @@
-<main
-  class="mx-auto flex min-h-screen w-[1280px] flex-col justify-center gap-1.5 p-1.5"
-  [class.cursor-grabbing]="holding()"
->
-  @if (screen(); as screen) {
-    <mm-hud [run]="screen.run" [heroClass]="screen.heroClass">
-      <mm-build-stats-bar [stats]="screen.run.buildStats" />
-    </mm-hud>
-    <div class="flex items-stretch gap-1.5">
-      <section class="pixel-panel flex flex-col gap-1 p-0.5" aria-label="Balo">
-        <div class="flex h-6 items-center gap-3">
-          <button
-            type="button"
-            class="btn-pixel h-6 px-3 text-sm"
-            [class.btn-ember]="screen.scene.bagMode"
-            [attr.aria-pressed]="screen.scene.bagMode"
-            data-testid="bag-mode-toggle"
-            (click)="toggleBagMode()"
-          >
-            Bag Mode {{ screen.scene.bagMode ? 'BẬT' : 'TẮT' }}
-          </button>
-          <p
-            class="line-clamp-2 min-w-0 flex-1 font-body text-xs leading-[14px] text-peach"
-            role="status"
-            data-testid="shop-message"
-          >
-            {{ message() }}
-          </p>
-        </div>
-        <mm-backpack-grid
-          [backpack]="screen.scene.backpack"
+@if (arena(); as arena) {
+  <mm-arena-screen
+    [replay]="arena.battle.replay"
+    [run]="arena.battle.before"
+    [catalog]="arena.catalog"
+    [returning]="arena.battle.returning"
+    [notice]="arena.notice"
+    (leave)="leaveBattle()"
+  />
+} @else {
+  <main
+    class="mx-auto flex min-h-screen w-[1280px] flex-col justify-center gap-1.5 p-1.5"
+    [class.cursor-grabbing]="holding()"
+  >
+    @if (screen(); as screen) {
+      <mm-hud [run]="screen.run" [heroClass]="screen.heroClass">
+        <mm-build-stats-bar [stats]="screen.run.buildStats" />
+      </mm-hud>
+      <div class="flex items-stretch gap-1.5">
+        <section class="pixel-panel flex flex-col gap-1 p-0.5" aria-label="Balo">
+          <div class="flex h-6 items-center gap-3">
+            <button
+              type="button"
+              class="btn-pixel h-6 px-3 text-sm"
+              [class.btn-ember]="screen.scene.bagMode"
+              [attr.aria-pressed]="screen.scene.bagMode"
+              data-testid="bag-mode-toggle"
+              (click)="toggleBagMode()"
+            >
+              Bag Mode {{ screen.scene.bagMode ? 'BẬT' : 'TẮT' }}
+            </button>
+            <p
+              class="line-clamp-2 min-w-0 flex-1 font-body text-xs leading-[14px] text-peach"
+              role="status"
+              data-testid="shop-message"
+            >
+              {{ message() }}
+            </p>
+          </div>
+          <mm-backpack-grid
+            [backpack]="screen.scene.backpack"
+            [catalog]="screen.catalog"
+            [preview]="screen.scene.preview"
+            [ghost]="screen.scene.ghost"
+            [holding]="holding()"
+            [bagMode]="screen.scene.bagMode"
+            (grab)="grabFromGrid($event)"
+            (toggleLock)="toggleLock($event)"
+          />
+        </section>
+        <mm-storage-box
+          class="flex flex-1"
+          [storage]="screen.scene.backpack.storage"
           [catalog]="screen.catalog"
-          [preview]="screen.scene.preview"
-          [ghost]="screen.scene.ghost"
-          [holding]="holding()"
-          [bagMode]="screen.scene.bagMode"
-          (grab)="grabFromGrid($event)"
-          (toggleLock)="toggleLock($event)"
+          (grab)="grabFromStorage($event)"
         />
-      </section>
-      <mm-storage-box
-        class="flex flex-1"
-        [storage]="screen.scene.backpack.storage"
-        [catalog]="screen.catalog"
-        (grab)="grabFromStorage($event)"
-      />
-    </div>
-    <div class="pixel-panel flex items-stretch gap-3 px-1 pt-2 pb-0.5" data-testid="dock-row">
-      <mm-shop-dock
-        [shop]="screen.run.shop"
-        [catalog]="screen.catalog"
-        [gold]="screen.run.gold"
-        [heldSlot]="screen.scene.heldSlot"
-        (grab)="grabFromShop($event)"
-        (reserve)="reserve($event)"
-        (roll)="roll()"
-      />
-      <mm-sell-zone class="flex" [preview]="screen.scene.sell" />
-      <button
-        type="button"
-        class="btn-pixel btn-fight ml-auto w-36 text-3xl tracking-wider"
-        disabled
-        data-testid="fight-button"
-      >
-        FIGHT!
-      </button>
-    </div>
-
-    @if (floating(); as floating) {
-      <div
-        class="pointer-events-none fixed top-0 left-0 z-50"
-        [style.transform]="floating.translate"
-        data-layer="L4"
-        data-testid="held-piece"
-        [attr.data-item-code]="floating.piece.code"
-        [attr.data-rotation]="floating.rotation"
-      >
-        <img
-          class="pixelated absolute max-w-none"
-          [src]="floating.sprite.src"
-          [alt]="floating.piece.name.vi"
-          [width]="floating.sprite.width"
-          [height]="floating.sprite.height"
-          [style.left.px]="floating.sprite.left"
-          [style.top.px]="floating.sprite.top"
-          [style.transform]="floating.sprite.transform"
-          data-testid="held-sprite"
-        />
-        @for (cell of floating.cells; track $index) {
-          <div
-            class="absolute border-2"
-            [class]="floating.border"
-            [class.border-dashed]="floating.piece.kind === 'BAG'"
-            [style.left.px]="cell.dx * cellPx"
-            [style.top.px]="cell.dy * cellPx"
-            [style.width.px]="cellPx"
-            [style.height.px]="cellPx"
-          ></div>
-        }
       </div>
-    }
-  } @else if (failure(); as failure) {
-    <section
-      class="m-auto flex flex-col items-center gap-3 font-display text-parchment"
-      role="alert"
-    >
-      <p class="text-lg">{{ failure }}</p>
-      <a class="btn-pixel btn-ember h-9 px-4 text-sm" routerLink="/"
-        >Chọn Class để bắt đầu Run mới</a
+      <div class="pixel-panel flex items-stretch gap-3 px-1 pt-2 pb-0.5" data-testid="dock-row">
+        <mm-shop-dock
+          [shop]="screen.run.shop"
+          [catalog]="screen.catalog"
+          [gold]="screen.run.gold"
+          [heldSlot]="screen.scene.heldSlot"
+          (grab)="grabFromShop($event)"
+          (reserve)="reserve($event)"
+          (roll)="roll()"
+        />
+        <mm-sell-zone class="flex" [preview]="screen.scene.sell" />
+        <button
+          type="button"
+          class="btn-pixel btn-fight ml-auto w-36 text-3xl tracking-wider"
+          [disabled]="!canFight()"
+          data-testid="fight-button"
+          (click)="fight()"
+        >
+          FIGHT!
+        </button>
+      </div>
+
+      @if (floating(); as floating) {
+        <div
+          class="pointer-events-none fixed top-0 left-0 z-50"
+          [style.transform]="floating.translate"
+          data-layer="L4"
+          data-testid="held-piece"
+          [attr.data-item-code]="floating.piece.code"
+          [attr.data-rotation]="floating.rotation"
+        >
+          <img
+            class="pixelated absolute max-w-none"
+            [src]="floating.sprite.src"
+            [alt]="floating.piece.name.vi"
+            [width]="floating.sprite.width"
+            [height]="floating.sprite.height"
+            [style.left.px]="floating.sprite.left"
+            [style.top.px]="floating.sprite.top"
+            [style.transform]="floating.sprite.transform"
+            data-testid="held-sprite"
+          />
+          @for (cell of floating.cells; track $index) {
+            <div
+              class="absolute border-2"
+              [class]="floating.border"
+              [class.border-dashed]="floating.piece.kind === 'BAG'"
+              [style.left.px]="cell.dx * cellPx"
+              [style.top.px]="cell.dy * cellPx"
+              [style.width.px]="cellPx"
+              [style.height.px]="cellPx"
+            ></div>
+          }
+        </div>
+      }
+    } @else if (failure(); as failure) {
+      <section
+        class="m-auto flex flex-col items-center gap-3 font-display text-parchment"
+        role="alert"
       >
-    </section>
-  } @else {
-    <p class="m-auto font-display text-parchment/70">Đang tải Run…</p>
-  }
-</main>
+        <p class="text-lg">{{ failure }}</p>
+        <a class="btn-pixel btn-ember h-9 px-4 text-sm" routerLink="/"
+          >Chọn Class để bắt đầu Run mới</a
+        >
+      </section>
+    } @else {
+      <p class="m-auto font-display text-parchment/70">Đang tải Run…</p>
+    }
+  </main>
+}

@@ -7,6 +7,7 @@ import {
   signal,
   type WritableSignal,
 } from '@angular/core';
+import type { BattleReplay } from '../api/battle-replay';
 import { asInstanceId, type ErrorCode, type InstanceId, type RunId } from '../api/contract';
 import { RunApi, RunRejected, runResource } from '../api/run-api';
 import type { RunCommand } from '../api/run-command';
@@ -28,6 +29,15 @@ export type ServerChange =
   | { readonly kind: 'ANSWERED'; readonly renamed?: InstanceRename }
   | { readonly kind: 'ROLLED_BACK' };
 
+/** `FIGHTING` while `POST /battles` is in flight; `REPLAY` from its reply until the next RunState is read. */
+export type Battle =
+  | { readonly kind: 'FIGHTING' }
+  | {
+      readonly kind: 'REPLAY';
+      readonly replay: BattleReplay;
+      readonly before: RunState;
+      readonly returning: boolean;
+    };
 type Answered = Extract<ServerChange, { readonly kind: 'ANSWERED' }>;
 
 export interface StateCommit {
@@ -138,6 +148,9 @@ function failureOf(error: RequestFailure): MutationFailure {
 }
 
 /**
+ * FIGHT and the read of the next RunState go through the store too: while a battle is active no mutation is
+ * predicted or sent, and a battle request fails or halts by the same rules as a mutation.
+ *
  * Predicted mutations show at once on top of the last server RunState. Every mutation goes to the server one at a
  * time; a failed request drops itself and every mutation queued after it, so the screen shows the server RunState
  * again. Any other error halts the store: it is reported to the ErrorHandler, the screen shows the last server
@@ -150,10 +163,21 @@ export class RunStore {
   private readonly loaded: ReturnType<typeof runResource>;
   private readonly confirmed: WritableSignal<RunState | undefined>;
   private readonly outbox = signal<Outbox>(EMPTY);
+  private readonly activeBattle = signal<Battle | undefined>(undefined);
   private sending: Promise<void> = Promise.resolve();
 
   readonly failure = signal<MutationFailure | undefined>(undefined);
   readonly halted = computed(() => this.outbox().kind === 'HALTED');
+  readonly battle = this.activeBattle.asReadonly();
+  readonly canFight = computed(() => {
+    const outbox = this.outbox();
+    return (
+      outbox.kind === 'OPEN' &&
+      outbox.queue.length === 0 &&
+      this.activeBattle() === undefined &&
+      this.confirmed()?.phase === 'SHOP'
+    );
+  });
   readonly catalog = computed(() =>
     this.catalogResource.hasValue() ? this.catalogResource.value() : undefined,
   );
@@ -184,7 +208,7 @@ export class RunStore {
    */
   dispatch(command: RunCommand): Promise<void> {
     const outbox = this.outbox();
-    if (outbox.kind === 'HALTED') return this.sending;
+    if (outbox.kind === 'HALTED' || this.activeBattle() !== undefined) return this.sending;
     const pending: Pending = { command, provisionalId: provisionalInstanceId() };
     this.failure.set(undefined);
     this.outbox.set({ kind: 'OPEN', queue: [...outbox.queue, pending] });
@@ -192,6 +216,60 @@ export class RunStore {
     return this.sending;
   }
 
+  /**
+   * Sends FIGHT once the run is in phase SHOP with nothing queued, and resolves once the replay is shown, the
+   * request failed (the Shop stays on the server RunState), or the store halted. Never rejects.
+   */
+  fight(): Promise<void> {
+    if (!this.canFight()) return this.sending;
+    this.failure.set(undefined);
+    this.activeBattle.set({ kind: 'FIGHTING' });
+    this.sending = this.sending.then(() => this.sendFight());
+    return this.sending;
+  }
+  /**
+   * Re-reads the RunState the battle advanced to and leaves the replay for it. An HTTP or network failure keeps the
+   * replay shown with `failure` set; a RunState that breaks the contract halts the store. Never rejects.
+   */
+  async leaveBattle(): Promise<void> {
+    const battle = this.activeBattle();
+    if (battle?.kind !== 'REPLAY' || battle.returning) return;
+    this.failure.set(undefined);
+    this.activeBattle.set({ ...battle, returning: true });
+    try {
+      const next = await this.api.getRun(battle.before.runId);
+      this.confirmed.set(next);
+      this.activeBattle.set(undefined);
+    } catch (error) {
+      if (error instanceof HttpErrorResponse) {
+        this.failure.set(failureOf(error));
+        this.activeBattle.set(battle);
+        return;
+      }
+      this.halt(error);
+    }
+  }
+  private async sendFight(): Promise<void> {
+    try {
+      const before = this.confirmed();
+      if (before === undefined)
+        throw new Error('FIGHT was sent before GET /api/runs/{runId} loaded');
+      const replay = await this.api.startBattle(before.runId);
+      this.activeBattle.set({ kind: 'REPLAY', replay, before, returning: false });
+    } catch (error) {
+      if (isRequestFailure(error)) {
+        this.activeBattle.set(undefined);
+        this.failure.set(failureOf(error));
+        return;
+      }
+      this.halt(error);
+    }
+  }
+  private halt(error: unknown): void {
+    this.errorHandler.handleError(error);
+    this.activeBattle.set(undefined);
+    this.outbox.set(HALTED);
+  }
   private async sendOrHalt(provisionalId: InstanceId): Promise<void> {
     const outbox = this.outbox();
     if (outbox.kind === 'HALTED') return;

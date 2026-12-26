@@ -6,7 +6,13 @@ import { buildGridLayout, cellKey, type LayoutItem } from '../../grid-geometry/p
 import { placeShape, type GridPoint, type Rotation } from '../../grid-geometry/polyomino';
 import { solveStars } from '../../grid-geometry/star-solver';
 import { boardBags, boardItems } from '../board';
-import { pocketTileSrc, spriteBox, type PocketTileSrc, type SpriteBox } from '../piece-style';
+import {
+  CELL_PX,
+  pocketTileSrc,
+  spriteBox,
+  type PocketTileSrc,
+  type SpriteBox,
+} from '../piece-style';
 
 export interface Edges {
   readonly top: boolean;
@@ -101,7 +107,7 @@ function withEdges(cells: readonly GridPoint[]): PieceCell[] {
   }));
 }
 
-function boundingBox(cells: readonly GridPoint[]): Box {
+export function boundingBox(cells: readonly GridPoint[]): Box {
   const xs = cells.map((cell) => cell.x);
   const ys = cells.map((cell) => cell.y);
   const x = Math.min(...xs);
@@ -117,6 +123,7 @@ export function backpackView(
   backpack: Backpack,
   catalog: GameCatalog,
   preview?: StarPreview,
+  cellPx = CELL_PX,
 ): BackpackView {
   const bags = boardBags(backpack, catalog);
   const placed = boardItems(backpack, catalog);
@@ -151,6 +158,7 @@ export function backpackView(
         cells: item.cells,
         rotation: item.rotation,
         origin: box,
+        cellPx,
       }),
       stars: { active: activeLinks.get(item.id) ?? 0, total: item.starSlots.length },
     };
@@ -180,6 +188,7 @@ export function backpackView(
           cells: bag.cells,
           rotation: bag.rotation,
           origin: boundingBox(cells),
+          cellPx,
         }),
         pocket: pocketTileSrc(bag.def.classPool),
       };

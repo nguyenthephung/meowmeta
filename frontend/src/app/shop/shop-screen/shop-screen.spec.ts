@@ -9,6 +9,8 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { catalogDocument } from '../../../testing/catalog-fixture';
+import { GOLDEN_EVENTS, replayDocument } from '../../../testing/replay-fixture';
+import { ANIMATION_FRAMES } from '../../arena/replay/battle-replay-scheduler';
 import { routes } from '../../app.routes';
 import { CELL_PX } from '../piece-style';
 import { HALTED_TEXT, dragNoticeText } from '../shop-notice';
@@ -165,6 +167,7 @@ describe('ShopScreen', () => {
         provideRouter(routes, withComponentInputBinding()),
         provideHttpClient(),
         provideHttpClientTesting(),
+        { provide: ANIMATION_FRAMES, useValue: { request: () => 1, cancel: () => undefined } },
         {
           provide: ErrorHandler,
           useValue: { handleError: (error: unknown) => reported.push(error) },
@@ -246,14 +249,115 @@ describe('ShopScreen', () => {
     expect(text(root, 'shop-dock')).toContain('-50% SALE');
   });
 
-  it('shows FIGHT! in the dock as a disabled button that sends nothing', async () => {
-    const root = await openRun(richRoundOne);
-    const fight = root.querySelector<HTMLButtonElement>('[data-testid="fight-button"]');
-    expect(fight?.textContent?.trim()).toBe('FIGHT!');
-    expect(fight?.disabled).toBe(true);
-    fight?.click();
-    await settle();
-    TestBed.inject(HttpTestingController).expectNone((request) => request.method === 'POST');
+  describe('FIGHT and the replay (STATECHART 5)', () => {
+    const BATTLES_URL = `${RUN_URL}/battles`;
+    const created = { status: 201, statusText: 'Created' };
+    const battleReply = () =>
+      replayDocument(GOLDEN_EVENTS['rich-vs-emo'], {
+        runId: RUN_ID,
+        opponent: { kind: 'BOT', classCode: 'EMO' },
+        outcome: 'LOSS',
+        trophyDelta: 0,
+        heartsRemaining: 4,
+      });
+    const roundTwo = { ...richRoundOne, round: 2, gold: 12, hearts: 4 };
+    const fightButton = (root: HTMLElement) =>
+      root.querySelector<HTMLButtonElement>('[data-testid="fight-button"]');
+    const hero = (root: HTMLElement, side: string, testId: string) =>
+      text(root, `hero-panel"][data-side="${side}"] [data-testid="${testId}`);
+    async function fight(root: HTMLElement): Promise<void> {
+      fightButton(root)?.click();
+      const http = TestBed.inject(HttpTestingController);
+      (await vi.waitFor(() => http.expectOne({ method: 'POST', url: BATTLES_URL }))).flush(
+        battleReply(),
+        created,
+      );
+      await settle();
+    }
+    it('enables FIGHT! in phase SHOP and posts it with an Idempotency-Key and no body', async () => {
+      const root = await openRun(richRoundOne);
+      expect(fightButton(root)?.textContent?.trim()).toBe('FIGHT!');
+      expect(fightButton(root)?.disabled).toBe(false);
+      fightButton(root)?.click();
+      const request = await vi.waitFor(() =>
+        TestBed.inject(HttpTestingController).expectOne({ method: 'POST', url: BATTLES_URL }),
+      );
+      expect(request.request.body).toBeNull();
+      expect(request.request.headers.has('Idempotency-Key')).toBe(true);
+      request.flush(battleReply(), created);
+      await settle();
+    });
+    it('disables FIGHT! while a mutation is pending and outside phase SHOP', async () => {
+      const root = await openRun(richRoundOne);
+      root.querySelector<HTMLButtonElement>('[data-testid="roll-button"]')?.click();
+      await settle();
+      expect(fightButton(root)?.disabled).toBe(true);
+      (await nextMutation('shop/roll')).flush(richRoundOne);
+      await settle();
+      expect(fightButton(root)?.disabled).toBe(false);
+    });
+    it('opens the Battle screen at full HP with the opponent kind and class of the reply', async () => {
+      const root = await openRun(richRoundOne);
+      await fight(root);
+      expect(root.querySelector('[data-testid="shop-dock"]')).toBeNull();
+      expect(root.querySelector('[data-testid="arena-screen"]')?.getAttribute('data-state')).toBe(
+        'PLAYING',
+      );
+      expect(hero(root, 'LEFT', 'hero-hp')).toBe('25/25');
+      expect(hero(root, 'RIGHT', 'hero-hp')).toBe('25/25');
+      expect(hero(root, 'LEFT', 'hero-stamina')).toBe('5.0');
+      expect(hero(root, 'RIGHT', 'hero-kind')).toBe('BOT');
+      expect(hero(root, 'RIGHT', 'hero-class')).toBe('EMO');
+      expect(hero(root, 'RIGHT', 'hero-name')).toMatch(/^Bot · /);
+      expect(text(root, 'arena-round')).toBe('Round 1');
+      expect(text(root, 'arena-hearts')).toContain('5/5');
+      expect(root.querySelectorAll('[data-testid="arena-backpack"]')).toHaveLength(2);
+    });
+    it('marks the pressed speed and skips to the BattleEnded hp and block', async () => {
+      const root = await openRun(richRoundOne);
+      await fight(root);
+      const button = (testId: string) =>
+        root.querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`);
+      button('speed-4x')?.click();
+      await settle();
+      expect(button('speed-4x')?.getAttribute('aria-pressed')).toBe('true');
+      expect(button('speed-1x')?.getAttribute('aria-pressed')).toBe('false');
+      button('skip-button')?.click();
+      await settle();
+      expect(hero(root, 'LEFT', 'hero-hp')).toBe('0/25');
+      expect(hero(root, 'LEFT', 'hero-block')).toBe('27');
+      expect(hero(root, 'RIGHT', 'hero-hp')).toBe('25/25');
+      expect(hero(root, 'RIGHT', 'hero-block')).toBe('4');
+      expect(text(root, 'battle-result')).toBe('Thua');
+    });
+    it('returns to the Shop of the RunState read after Tiếp tục', async () => {
+      const root = await openRun(richRoundOne);
+      await fight(root);
+      root.querySelector<HTMLButtonElement>('[data-testid="skip-button"]')?.click();
+      await settle();
+      root.querySelector<HTMLButtonElement>('[data-testid="continue-button"]')?.click();
+      TestBed.inject(HttpTestingController)
+        .expectOne({ method: 'GET', url: RUN_URL })
+        .flush(roundTwo);
+      await settle();
+      expect(root.querySelector('[data-testid="arena-screen"]')).toBeNull();
+      expect(text(root, 'hud-round')).toBe('Round 2');
+      expect(text(root, 'hud-gold')).toContain('12');
+      expect(text(root, 'hud-hearts')).toContain('4/5');
+    });
+    it('stays in the Shop and reports a rejected FIGHT', async () => {
+      const root = await openRun(richRoundOne);
+      fightButton(root)?.click();
+      const http = TestBed.inject(HttpTestingController);
+      (await vi.waitFor(() => http.expectOne({ method: 'POST', url: BATTLES_URL }))).flush(
+        { type: 'about:blank', title: 'Locked', status: 409, code: 'RUN_LOCKED' },
+        { status: 409, statusText: 'Conflict' },
+      );
+      await settle();
+      expect(root.querySelector('[data-testid="arena-screen"]')).toBeNull();
+      expect(text(root, 'shop-message')).not.toBe('');
+      expect(fightButton(root)?.disabled).toBe(false);
+    });
   });
   it('reports a run id that is not a UUID as not found without asking the server', async () => {
     const harness = await RouterTestingHarness.create();

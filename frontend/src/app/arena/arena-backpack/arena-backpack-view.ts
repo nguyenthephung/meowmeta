@@ -1,0 +1,79 @@
+import type { GridSnapshot } from '../../api/battle-replay';
+import type { GameCatalog } from '../../catalog/catalog-parser';
+import { placeShape } from '../../grid-geometry/polyomino';
+import {
+  backpackView,
+  boundingBox,
+  type BagView,
+  type Box,
+  type ItemView,
+} from '../../shop/backpack-grid/backpack-view';
+import { boardBags } from '../../shop/board';
+import type { Frame } from '../../shop/piece-style';
+
+export const BATTLE_CELL_PX = [48, 32] as const;
+export type BattleCellPx = (typeof BATTLE_CELL_PX)[number];
+
+const NO_CELLS: Box = { x: 0, y: 0, width: 0, height: 0 };
+
+/** The bounding box of the open cells, i.e. the cells of the placed bags. */
+export function openCellBox(grid: GridSnapshot, catalog: GameCatalog): Box {
+  const cells = boardBags({ ...grid, storage: [], recipeLinks: [] }, catalog).flatMap(placeShape);
+  return cells.length === 0 ? NO_CELLS : boundingBox(cells);
+}
+
+/** 48px cells when both open-cell boxes fit their half of the Battle screen at 48px, else 32px (GDD 7.1, Q5 (a)). */
+export function battleCellPx(left: Box, right: Box, half: Frame): BattleCellPx {
+  const fits = (cellPx: number) =>
+    [left, right].every(
+      ({ width, height }) => width * cellPx <= half.width && height * cellPx <= half.height,
+    );
+  const cellPx = BATTLE_CELL_PX.find(fits);
+  if (cellPx === undefined) {
+    throw new Error(
+      `a ${left.width}×${left.height} or ${right.width}×${right.height} backpack does not fit ${half.width}×${half.height} at 32px`,
+    );
+  }
+  return cellPx;
+}
+
+export interface ArenaBackpackView {
+  readonly width: number;
+  readonly height: number;
+  readonly bags: readonly BagView[];
+  readonly items: readonly ItemView[];
+}
+
+function shifted<T extends { readonly x: number; readonly y: number }>(cell: T, box: Box): T {
+  return { ...cell, x: cell.x - box.x, y: cell.y - box.y };
+}
+
+/** The open cells and items of one backpack, cropped to `openCellBox` and drawn at `cellPx`. */
+export function arenaBackpackView(
+  grid: GridSnapshot,
+  catalog: GameCatalog,
+  cellPx: BattleCellPx,
+): ArenaBackpackView {
+  const box = openCellBox(grid, catalog);
+  const view = backpackView({ ...grid, storage: [], recipeLinks: [] }, catalog, undefined, cellPx);
+  const offsetLeft = box.x * cellPx;
+  const offsetTop = box.y * cellPx;
+  return {
+    width: box.width * cellPx,
+    height: box.height * cellPx,
+    bags: view.bags.map((bag) => ({
+      ...bag,
+      cells: bag.cells.map((cell) => shifted(cell, box)),
+    })),
+    items: view.items.map((item) => ({
+      ...item,
+      cells: item.cells.map((cell) => shifted(cell, box)),
+      box: shifted(item.box, box),
+      sprite: {
+        ...item.sprite,
+        left: item.sprite.left - offsetLeft,
+        top: item.sprite.top - offsetTop,
+      },
+    })),
+  };
+}

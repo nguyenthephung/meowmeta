@@ -1,0 +1,62 @@
+<section
+  class="relative block select-none"
+  [style.width.px]="view().width"
+  [style.height.px]="view().height"
+  [attr.aria-label]="side() === 'LEFT' ? 'Balo của bạn' : 'Balo đối thủ'"
+  data-testid="arena-backpack"
+  [attr.data-side]="side()"
+  [attr.data-cell-px]="cellPx()"
+>
+  @for (bag of view().bags; track bag.id) {
+    @for (cell of bag.cells; track $index) {
+      <div
+        class="pocket-tile absolute border-dashed border-sand/60"
+        [style.background-image]="'url(' + bag.pocket + ')'"
+        [style.left.px]="cell.x * cellPx()"
+        [style.top.px]="cell.y * cellPx()"
+        [style.width.px]="cellPx()"
+        [style.height.px]="cellPx()"
+        [class.border-t-2]="cell.edges.top"
+        [class.border-r-2]="cell.edges.right"
+        [class.border-b-2]="cell.edges.bottom"
+        [class.border-l-2]="cell.edges.left"
+        [attr.data-bag-code]="bag.code"
+        data-testid="arena-pocket"
+      ></div>
+    }
+  }
+  @for (item of view().items; track item.id) {
+    <div
+      role="img"
+      [attr.aria-label]="item.name"
+      data-testid="arena-item"
+      [attr.data-item-code]="item.code"
+      [attr.data-rotation]="item.rotation"
+    >
+      <img
+        class="pixelated pointer-events-none absolute max-w-none"
+        [src]="item.sprite.src"
+        alt=""
+        [width]="item.sprite.width"
+        [height]="item.sprite.height"
+        [style.left.px]="item.sprite.left"
+        [style.top.px]="item.sprite.top"
+        [style.transform]="item.sprite.transform"
+      />
+      @for (cell of item.cells; track $index) {
+        <div
+          class="pointer-events-none absolute"
+          [class]="rarityBorder[item.rarity]"
+          [style.left.px]="cell.x * cellPx() + (cell.edges.left ? gap : 0)"
+          [style.top.px]="cell.y * cellPx() + (cell.edges.top ? gap : 0)"
+          [style.width.px]="cellPx() - (cell.edges.left ? gap : 0) - (cell.edges.right ? gap : 0)"
+          [style.height.px]="cellPx() - (cell.edges.top ? gap : 0) - (cell.edges.bottom ? gap : 0)"
+          [class.border-t-2]="cell.edges.top"
+          [class.border-r-2]="cell.edges.right"
+          [class.border-b-2]="cell.edges.bottom"
+          [class.border-l-2]="cell.edges.left"
+        ></div>
+      }
+    </div>
+  }
+</section>

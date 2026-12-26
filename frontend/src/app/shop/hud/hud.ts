@@ -4,7 +4,7 @@ import type { RunState } from '../../api/run-state';
 import type { HeroClassDef } from '../../catalog/catalog-parser';
 
 const MAX_HEARTS = 5;
-const TROPHY_GOAL = 10;
+export const TROPHY_GOAL = 10;
 
 @Component({
   selector: 'mm-hud',

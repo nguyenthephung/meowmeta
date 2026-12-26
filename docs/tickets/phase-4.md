@@ -152,10 +152,10 @@ Tiêu chí pass:
   - `feat(frontend): fight and play the replay with speed control and skip`
 
 Tiêu chí pass:
-- [ ] Vitest: frame cuối của 4 replay golden (copy từ T2) bằng `leftFinal`/`rightFinal`; đồng hồ phát ở `1x/2x/4x` ra đúng tick; Skip ra tick cuối.
-- [ ] ESLint `meow/no-arena-timers` và `meow/no-arena-effect` xanh, không có `eslint-disable`.
-- [ ] Playwright F-06 bước 1 (thanh HP/Block/Stamina chạy theo replay) và bước 6 (đổi tốc độ, Skip ra đúng HP cuối); về Shop đúng Round, Vàng, Tim, Cúp của server; `0` console/page error; đính kèm screenshot.
-- [ ] `./scripts/verify.sh` exit 0.
+- [x] Vitest: frame cuối của 4 replay golden (copy từ T2) bằng `leftFinal`/`rightFinal`; đồng hồ phát ở `1x/2x/4x` ra đúng tick; Skip ra tick cuối.
+- [x] ESLint `meow/no-arena-timers` và `meow/no-arena-effect` xanh, không có `eslint-disable`.
+- [x] Playwright F-06 bước 1 (thanh HP/Block/Stamina chạy theo replay) và bước 6 (đổi tốc độ, Skip ra đúng HP cuối); về Shop đúng Round, Vàng, Tim, Cúp của server; `0` console/page error; đính kèm screenshot.
+- [x] `./scripts/verify.sh` exit 0.
 
 ## [ ] T5a: Vòng Cooldown, Hitstop, Crit flash và VFX
 - **Subagent:** `ui-dev`

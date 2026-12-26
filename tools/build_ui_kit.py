@@ -35,7 +35,7 @@ ColourMap = Mapping[str, str]
 
 PARCHMENT: ColourMap = {
     "fff1d2": "ead4aa",
-    "e8d0ac": "e8b796",
+    "e8d0ac": "ead4aa",
     "c58747": "b86f50",
     "a3703a": "733e39",
     "6d4b27": "3e2731",

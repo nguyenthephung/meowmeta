@@ -1,0 +1,141 @@
+<div class="flex min-h-screen items-center justify-center">
+  <main
+    class="pixelated relative h-[720px] w-[1280px] shrink-0 overflow-hidden bg-[url('/assets/ui/arena-bg.png')] bg-[length:1280px_720px] bg-top-left bg-no-repeat font-display text-parchment"
+    aria-label="Battle"
+    data-testid="arena-screen"
+    [attr.data-state]="ended() ? 'ENDED' : 'PLAYING'"
+    [attr.data-tick]="frame().tick"
+  >
+    <div class="absolute inset-x-0 top-0 flex h-[340px]" data-testid="arena-backpacks">
+      <div class="flex w-1/2 items-end justify-center pb-1">
+        <mm-arena-backpack
+          side="LEFT"
+          [grid]="replay().started.leftGrid"
+          [catalog]="catalog()"
+          [cellPx]="cellPx()"
+        />
+      </div>
+      <div class="flex w-1/2 items-end justify-center pb-1">
+        <mm-arena-backpack
+          side="RIGHT"
+          [grid]="replay().started.rightGrid"
+          [catalog]="catalog()"
+          [cellPx]="cellPx()"
+        />
+      </div>
+    </div>
+    <div class="absolute inset-x-0 top-[340px] flex h-[52px] justify-center">
+      <div class="pixel-panel flex items-center gap-2 px-1" data-testid="arena-strip">
+        <button
+          type="button"
+          class="btn-pixel h-9 gap-1 pr-2 pl-0.5 text-sm"
+          disabled
+          data-testid="open-log"
+        >
+          <img class="pixelated" src="assets/ui/icon-log-book.png" alt="" width="32" height="32" />
+          Open Log
+        </button>
+        <span
+          class="pixel-well flex h-8 items-center px-2 text-sm font-bold"
+          data-testid="arena-round"
+          >Round {{ run().round }}</span
+        >
+        <span
+          class="pixel-well flex h-8 items-center gap-1 px-2 text-sm font-bold"
+          data-testid="arena-trophies"
+          [attr.aria-label]="'Cúp ' + run().trophies + '/' + trophyGoal"
+        >
+          <span class="text-ember" aria-hidden="true">🏆</span> {{ run().trophies }}/{{
+            trophyGoal
+          }}
+        </span>
+        <span
+          class="pixel-well flex h-8 items-center gap-1 px-2 text-sm font-bold"
+          data-testid="arena-hearts"
+          [attr.aria-label]="'Tim ' + run().hearts + '/' + maxHearts"
+        >
+          <span class="text-danger" aria-hidden="true">♥</span> {{ run().hearts }}/{{ maxHearts }}
+        </span>
+        @if (ended()) {
+          <div
+            class="flex items-center gap-2"
+            role="group"
+            aria-label="Kết quả trận"
+            data-testid="battle-ended"
+          >
+            <h2
+              class="ribbon-banner w-40 text-lg tracking-wider"
+              data-testid="battle-result"
+              [attr.data-outcome]="replay().outcome"
+            >
+              {{ outcome() }}
+            </h2>
+            <button
+              type="button"
+              class="btn-pixel btn-ember h-9 px-4 text-sm"
+              [disabled]="returning()"
+              data-testid="continue-button"
+              (click)="leave.emit()"
+            >
+              Tiếp tục
+            </button>
+          </div>
+        } @else {
+          <mm-speed-controls
+            [speed]="scheduler.speed()"
+            [ended]="ended()"
+            (speedChange)="setSpeed($event)"
+            (skip)="skip()"
+          />
+        }
+      </div>
+    </div>
+    @if (notice(); as notice) {
+      <p
+        class="panel-parchment absolute top-[396px] left-1/2 -translate-x-1/2 px-1 text-center font-body text-xs"
+        role="status"
+        data-testid="arena-message"
+      >
+        {{ notice }}
+      </p>
+    }
+    <div class="absolute inset-x-0 bottom-0 flex h-[328px] items-end gap-3 px-3 pb-3">
+      <img
+        class="pixelated shrink-0"
+        [src]="heroes().left.sprite"
+        [alt]="heroes().left.name"
+        width="128"
+        height="128"
+        data-testid="hero-character"
+        data-side="LEFT"
+      />
+      <div class="flex flex-1 items-end justify-center gap-4">
+        <mm-hero-panel
+          class="w-[452px]"
+          side="LEFT"
+          [name]="heroes().left.name"
+          [kind]="heroes().left.kind"
+          [classCode]="heroes().left.classCode"
+          [hero]="frame().LEFT"
+        />
+        <mm-hero-panel
+          class="w-[452px]"
+          side="RIGHT"
+          [name]="heroes().right.name"
+          [kind]="heroes().right.kind"
+          [classCode]="heroes().right.classCode"
+          [hero]="frame().RIGHT"
+        />
+      </div>
+      <img
+        class="pixelated shrink-0 -scale-x-100"
+        [src]="heroes().right.sprite"
+        [alt]="heroes().right.name"
+        width="128"
+        height="128"
+        data-testid="hero-character"
+        data-side="RIGHT"
+      />
+    </div>
+  </main>
+</div>
