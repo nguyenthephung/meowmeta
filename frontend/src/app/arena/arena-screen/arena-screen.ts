@@ -8,7 +8,7 @@ import {
   type OnInit,
 } from '@angular/core';
 import type { BattleOutcome, BattleReplay, Opponent } from '../../api/battle-replay';
-import type { ClassCode } from '../../api/contract';
+import type { ClassCode, InstanceId, Side } from '../../api/contract';
 import { MAX_HEARTS } from '../../api/contract-limits';
 import type { RunState } from '../../api/run-state';
 import type { GameCatalog } from '../../catalog/catalog-parser';
@@ -16,9 +16,12 @@ import { TROPHY_GOAL } from '../../shop/hud/hud';
 import { spriteSrc, type Frame } from '../../shop/piece-style';
 import { ArenaBackpack } from '../arena-backpack/arena-backpack';
 import { battleCellPx, openCellBox } from '../arena-backpack/arena-backpack-view';
+import { battleFx, type HitPop, type ItemFx } from '../fx/battle-fx';
+import { CritFlash } from '../fx/crit-flash/crit-flash';
+import { DamageNumbers } from '../fx/damage-numbers/damage-numbers';
 import { HeroPanel } from '../hero-panel/hero-panel';
 import { BattleReplayScheduler } from '../replay/battle-replay-scheduler';
-import type { Speed } from '../replay/playback-clock';
+import { playbackTimeline, type Speed } from '../replay/playback-clock';
 import { replayFrames } from '../replay/replay-frames';
 import { SpeedControls } from '../speed-controls/speed-controls';
 
@@ -31,10 +34,28 @@ const OUTCOME_TEXT: Readonly<Record<BattleOutcome, string>> = {
 };
 
 const OPPONENT_NAME: Readonly<Record<Opponent['kind'], string>> = { GHOST: 'Ghost', BOT: 'Bot' };
+const SHAKE_STEP_MS = 20;
+const SHAKE_OFFSETS_PX: readonly (readonly [number, number])[] = [
+  [4, -2],
+  [-4, 2],
+  [3, 2],
+  [-3, -2],
+  [2, 0],
+  [-2, 1],
+];
+
+function settled(items: ReadonlyMap<InstanceId, ItemFx>): ReadonlyMap<InstanceId, ItemFx> {
+  return new Map(
+    [...items].map(([id, { ring }]) => [
+      id,
+      { ...(ring === undefined ? {} : { ring }), outOfStamina: false },
+    ]),
+  );
+}
 
 @Component({
   selector: 'mm-arena-screen',
-  imports: [ArenaBackpack, HeroPanel, SpeedControls],
+  imports: [ArenaBackpack, CritFlash, DamageNumbers, HeroPanel, SpeedControls],
   templateUrl: './arena-screen.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   providers: [BattleReplayScheduler],
@@ -52,6 +73,35 @@ export class ArenaScreen implements OnInit {
   private readonly frames = computed(() => replayFrames(this.replay()));
   protected readonly frame = computed(() => this.frames().frame(this.scheduler.tick()));
   protected readonly ended = this.scheduler.ended;
+  private readonly fx = computed(() => {
+    const items = this.catalog().items;
+    return battleFx(this.replay(), (code) => items.get(code)?.cooldownMs !== undefined);
+  });
+  protected readonly itemFx = computed(
+    (): Readonly<Record<Side, ReadonlyMap<InstanceId, ItemFx>>> => {
+      const fx = this.fx();
+      const tick = this.scheduler.tick();
+      const at = (side: Side) =>
+        this.ended() ? settled(fx.itemsAt(side, tick)) : fx.itemsAt(side, tick);
+      return { LEFT: at('LEFT'), RIGHT: at('RIGHT') };
+    },
+  );
+  protected readonly pops = computed((): Readonly<Record<Side, readonly HitPop[]>> => {
+    const hits = this.ended() ? [] : this.fx().hitsAt(this.scheduler.tick());
+    return {
+      LEFT: hits.filter((pop) => pop.target === 'LEFT'),
+      RIGHT: hits.filter((pop) => pop.target === 'RIGHT'),
+    };
+  });
+  protected readonly crit = computed(() =>
+    this.ended() ? undefined : this.fx().critAt(this.scheduler.tick()),
+  );
+  protected readonly shake = computed(() => {
+    if (this.crit() === undefined) return undefined;
+    const step = Math.floor(this.scheduler.elapsedMs() / SHAKE_STEP_MS);
+    const [x, y] = SHAKE_OFFSETS_PX[step % SHAKE_OFFSETS_PX.length];
+    return `${x}px ${y}px`;
+  });
   protected readonly outcome = computed(() => OUTCOME_TEXT[this.replay().outcome]);
   protected readonly cellPx = computed(() => {
     const { leftGrid, rightGrid } = this.replay().started;
@@ -82,7 +132,7 @@ export class ArenaScreen implements OnInit {
   });
 
   ngOnInit(): void {
-    this.scheduler.start(this.replay().ended.tick);
+    this.scheduler.start(playbackTimeline(this.replay()));
   }
 
   protected setSpeed(speed: Speed): void {

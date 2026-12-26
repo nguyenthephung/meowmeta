@@ -1,0 +1,15 @@
+@if (flash(); as flash) {
+  <div
+    class="absolute inset-0 bg-butter mix-blend-screen"
+    [style.opacity]="opacity()"
+    data-testid="crit-flash"
+    [attr.data-side]="flash.target"
+    [attr.data-age]="flash.age"
+  ></div>
+  <div
+    class="absolute bottom-0 h-[328px] w-1/2 bg-parchment"
+    [class.left-0]="flash.target === 'LEFT'"
+    [class.right-0]="flash.target === 'RIGHT'"
+    [style.opacity]="opacity()"
+  ></div>
+}

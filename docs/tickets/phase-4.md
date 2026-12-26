@@ -157,7 +157,7 @@ Tiêu chí pass:
 - [x] Playwright F-06 bước 1 (thanh HP/Block/Stamina chạy theo replay) và bước 6 (đổi tốc độ, Skip ra đúng HP cuối); về Shop đúng Round, Vàng, Tim, Cúp của server; `0` console/page error; đính kèm screenshot.
 - [x] `./scripts/verify.sh` exit 0.
 
-## [ ] T5a: Vòng Cooldown, Hitstop, Crit flash và VFX
+## [x] T5a: Vòng Cooldown, Hitstop, Crit flash và VFX
 - **Subagent:** `ui-dev`
 - **Bị chặn bởi:** T4
 - **Làm gì:**
@@ -167,11 +167,11 @@ Tiêu chí pass:
 - **Commit:** `feat(frontend): animate cooldown rings, damage numbers and crit hitstop`
 
 Tiêu chí pass:
-- [ ] Vitest: tỉ lệ vòng Cooldown bằng `0` ngay tại tick kích hoạt, đứng yên trong khoảng `ItemFrozen`.
-- [ ] Vitest: hitstop giữ tick đứng yên `60ms` ở mọi tốc độ; Skip bỏ hitstop.
-- [ ] Playwright F-06 bước 2–5; `0` console/page error.
-- [ ] ESLint `meow/*` xanh.
-- [ ] `./scripts/verify.sh` exit 0.
+- [x] Vitest: tỉ lệ vòng Cooldown bằng `0` ngay tại tick kích hoạt, đứng yên trong khoảng `ItemFrozen`.
+- [x] Vitest: hitstop giữ tick đứng yên `60ms` ở mọi tốc độ; Skip bỏ hitstop.
+- [x] Playwright F-06 bước 2–5; `0` console/page error.
+- [x] ESLint `meow/*` xanh.
+- [x] `./scripts/verify.sh` exit 0.
 
 ## [ ] T5b: Combat Log Breakdown và overlay Auto-Craft
 - **Subagent:** `ui-dev`

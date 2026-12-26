@@ -1,6 +1,6 @@
 import { EnvironmentInjector, createEnvironmentInjector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { asTick } from '../../api/contract';
+import { asTick, type Tick } from '../../api/contract';
 import {
   ANIMATION_FRAMES,
   BattleReplayScheduler,
@@ -25,6 +25,10 @@ class FakeFrames implements AnimationFrames {
   }
 }
 
+const timeline = (lastTick: number, hitstopMs: [number, number][] = []) => ({
+  lastTick: asTick(lastTick),
+  hitstopMs: new Map<Tick, number>(hitstopMs.map(([tick, ms]) => [asTick(tick), ms])),
+});
 function setup() {
   const frames = new FakeFrames();
   TestBed.configureTestingModule({ providers: [{ provide: ANIMATION_FRAMES, useValue: frames }] });
@@ -38,7 +42,7 @@ function setup() {
 describe('BattleReplayScheduler', () => {
   it('counts ticks from the first animation frame at the chosen speed', () => {
     const { frames, scheduler } = setup();
-    scheduler.start(asTick(90));
+    scheduler.start(timeline(90));
     frames.fire(5000);
     expect(scheduler.tick()).toBe(0);
     frames.fire(5250);
@@ -48,9 +52,20 @@ describe('BattleReplayScheduler', () => {
     expect([scheduler.speed(), scheduler.tick(), scheduler.elapsedMs()]).toEqual([4, 4, 300]);
   });
 
+  it('reports the hitstop phase while a crit tick is held', () => {
+    const { frames, scheduler } = setup();
+    scheduler.start(timeline(90, [[2, 60]]));
+    frames.fire(0);
+    frames.fire(230);
+    expect([scheduler.tick(), scheduler.phase()]).toEqual([2, 'HITSTOP']);
+    frames.fire(260);
+    expect([scheduler.tick(), scheduler.phase()]).toEqual([2, 'PLAYING']);
+    scheduler.skip();
+    expect([scheduler.tick(), scheduler.phase()]).toEqual([90, 'ENDED']);
+  });
   it('stops requesting frames once the replay has ended', () => {
     const { frames, scheduler } = setup();
-    scheduler.start(asTick(3));
+    scheduler.start(timeline(3));
     frames.fire(0);
     frames.fire(400);
     expect([scheduler.tick(), scheduler.ended()]).toEqual([3, true]);
@@ -59,7 +74,7 @@ describe('BattleReplayScheduler', () => {
 
   it('skips to the last tick and cancels the pending frame', () => {
     const { frames, scheduler } = setup();
-    scheduler.start(asTick(90));
+    scheduler.start(timeline(90));
     frames.fire(0);
     scheduler.skip();
     expect([scheduler.tick(), scheduler.ended()]).toEqual([90, true]);
@@ -68,7 +83,7 @@ describe('BattleReplayScheduler', () => {
 
   it('cancels its frame when its injector is destroyed', () => {
     const { frames, injector, scheduler } = setup();
-    scheduler.start(asTick(90));
+    scheduler.start(timeline(90));
     expect(frames.pending.size).toBe(1);
     injector.destroy();
     expect(frames.pending.size).toBe(0);

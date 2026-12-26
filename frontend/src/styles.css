@@ -159,6 +159,30 @@
   );
   box-shadow: inset -1px -1px 0 0 var(--color-wood);
 }
+@utility damage-outline {
+  text-shadow:
+    2px 0 0 var(--color-plum),
+    -2px 0 0 var(--color-plum),
+    0 2px 0 var(--color-plum),
+    0 -2px 0 var(--color-plum),
+    2px 2px 0 var(--color-plum),
+    -2px 2px 0 var(--color-plum),
+    2px -2px 0 var(--color-plum),
+    -2px -2px 0 var(--color-plum),
+    0 4px 0 var(--color-wood);
+}
+@utility damage-outline-crit {
+  text-shadow:
+    2px 0 0 var(--color-crimson),
+    -2px 0 0 var(--color-crimson),
+    0 2px 0 var(--color-crimson),
+    0 -2px 0 var(--color-crimson),
+    2px 2px 0 var(--color-crimson),
+    -2px 2px 0 var(--color-crimson),
+    2px -2px 0 var(--color-crimson),
+    -2px -2px 0 var(--color-crimson),
+    0 4px 0 var(--color-plum);
+}
 html,
 body {
   min-height: 100%;

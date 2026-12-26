@@ -1,4 +1,5 @@
 import type { GridSnapshot } from '../../api/battle-replay';
+import { PERMILLE } from '../../api/contract-limits';
 import type { GameCatalog } from '../../catalog/catalog-parser';
 import { placeShape } from '../../grid-geometry/polyomino';
 import {
@@ -76,4 +77,30 @@ export function arenaBackpackView(
       },
     })),
   };
+}
+
+export const RING_STEPS_PER_CELL = 16;
+
+export interface RingShade {
+  readonly heightPx: number;
+  readonly front: boolean;
+}
+
+/**
+ * The uncharged part of a cooldown ring drawn as a shade over each item cell (same order as `item.cells`): the charge
+ * rises from the bottom of the item's box in steps of `cellPx / 16`, and `front` marks the cell holding its top edge.
+ */
+export function ringShades(
+  item: ItemView,
+  ringPermille: number,
+  cellPx: BattleCellPx,
+): RingShade[] {
+  const steps = item.box.height * RING_STEPS_PER_CELL;
+  const chargedPx = (Math.floor((ringPermille * steps) / PERMILLE) * cellPx) / RING_STEPS_PER_CELL;
+  const shadePx = item.box.height * cellPx - chargedPx;
+  return item.cells.map((cell) => {
+    const above = (cell.y - item.box.y) * cellPx;
+    const heightPx = Math.min(cellPx, Math.max(0, shadePx - above));
+    return { heightPx, front: shadePx > above && shadePx <= above + cellPx && chargedPx > 0 };
+  });
 }

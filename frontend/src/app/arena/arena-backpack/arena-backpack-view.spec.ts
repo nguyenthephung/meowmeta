@@ -7,6 +7,7 @@ import {
   BATTLE_CELL_PX,
   battleCellPx,
   openCellBox,
+  ringShades,
 } from './arena-backpack-view';
 
 const box = (width: number, height: number) => ({ x: 0, y: 0, width, height });
@@ -62,5 +63,44 @@ describe('arenaBackpackView', () => {
     expect(popCat?.sprite).toEqual(
       expect.objectContaining({ left: 4 * 32, top: 0, width: 32, height: 64 }),
     );
+  });
+});
+
+describe('ringShades', () => {
+  const { leftGrid } = goldenReplay('chaos-vs-rich').started;
+  const popCat = (cellPx: 64 | 32) => {
+    const item = arenaBackpackView(leftGrid, realCatalog, cellPx).items.find(
+      (view) => view.code === 'POP_CAT',
+    );
+    if (item === undefined) throw new Error('POP_CAT is not in the golden grid');
+    return item;
+  };
+  const shades = (ring: number, cellPx: 64 | 32) =>
+    ringShades(popCat(cellPx), ring, cellPx).map(({ heightPx, front }) => [heightPx, front]);
+
+  it('shades the whole item when the ring is empty and nothing when it is full', () => {
+    expect(shades(0, 32)).toEqual([
+      [32, false],
+      [32, false],
+    ]);
+    expect(shades(1000, 64)).toEqual([
+      [0, false],
+      [0, false],
+    ]);
+  });
+
+  it('charges from the bottom of the item in 1/16-cell steps at 64px and 32px', () => {
+    expect(shades(250, 32)).toEqual([
+      [32, false],
+      [16, true],
+    ]);
+    expect(shades(500, 64)).toEqual([
+      [64, true],
+      [0, false],
+    ]);
+    expect(shades(560, 64)).toEqual([
+      [60, true],
+      [0, false],
+    ]);
   });
 });
