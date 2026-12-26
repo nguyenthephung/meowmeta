@@ -14,6 +14,7 @@ import {
   CHAOS_ITEMS,
   CHAOS_OFFERS,
 } from '../../testing/run-fixture';
+import { GOLDEN_EVENTS, replayDocument } from '../../testing/replay-fixture';
 import type { InstanceId } from '../api/contract';
 import type { RunCommand } from '../api/run-command';
 import { RunStore, type StateCommit } from './run-store';
@@ -387,5 +388,132 @@ describe('RunStore', () => {
 
     expect(store.state()).toEqual(chaosRun());
     expect(store.failure()).toEqual({ kind: 'FAILED', message: expect.stringContaining('500') });
+  });
+  describe('FIGHT (STATECHART 5)', () => {
+    const BATTLES_URL = `${RUN_URL}/battles`;
+    const replay = () => replayDocument(GOLDEN_EVENTS['chaos-vs-rich']);
+    const roundTwo = () => ({ ...chaosRunDocument(), round: 2, gold: 12, trophies: 1 });
+    function nextFight(http: HttpTestingController): Promise<TestRequest> {
+      return vi.waitFor(() => http.expectOne({ method: 'POST', url: BATTLES_URL }));
+    }
+    it('posts FIGHT with a null body and an Idempotency-Key, then holds the replay and the RunState it started from', async () => {
+      const { store, http } = await openStore();
+      const fighting = store.fight();
+      expect(store.battle()).toEqual({ kind: 'AWAITING_REPLAY' });
+      expect(store.canFight()).toBe(false);
+      const request = await nextFight(http);
+      expect(request.request.body).toBeNull();
+      expect(request.request.headers.get('Idempotency-Key')).toMatch(UUID);
+      request.flush(replay(), { status: 201, statusText: 'Created' });
+      await fighting;
+      const battle = store.battle();
+      expect(battle?.kind).toBe('REPLAY');
+      if (battle?.kind !== 'REPLAY') return;
+      expect(battle.replay.ended.leftFinal.hp).toBe(25);
+      expect(battle.before).toEqual(chaosRun());
+      expect(battle.returning).toBe(false);
+    });
+    it('sends no mutation while a battle is active', async () => {
+      const { store, http } = await openStore();
+      const fighting = store.fight();
+      const refused = store.dispatch(moveSandal);
+      expect(store.state()).toEqual(chaosRun());
+      (await nextFight(http)).flush(replay(), { status: 201, statusText: 'Created' });
+      await Promise.all([fighting, refused]);
+      http.expectNone(`${RUN_URL}/grid/place`);
+      expect(store.state()).toEqual(chaosRun());
+    });
+    it('does not fight while a mutation is pending', async () => {
+      const { store, http } = await openStore();
+      const moving = store.dispatch(moveSandal);
+      expect(store.canFight()).toBe(false);
+      const refused = store.fight();
+      expect(store.battle()).toBeUndefined();
+      (await nextMutation(http, 'grid/place')).flush(chaosRunDocument());
+      await Promise.all([moving, refused]);
+      http.expectNone(BATTLES_URL);
+      expect(store.canFight()).toBe(true);
+    });
+    it('does not fight outside phase SHOP', async () => {
+      const commits: StateCommit[] = [];
+      const store = TestBed.runInInjectionContext(
+        () =>
+          new RunStore(
+            () => RUN_ID,
+            (commit) => commits.push(commit),
+          ),
+      );
+      TestBed.tick();
+      const http = TestBed.inject(HttpTestingController);
+      http.expectOne(RUN_URL).flush({ ...chaosRunDocument(), status: 'GAME_OVER', phase: 'ENDED' });
+      http.expectOne('/api/catalog').flush(catalogDocument);
+      await TestBed.inject(ApplicationRef).whenStable();
+      expect(store.canFight()).toBe(false);
+      await store.fight();
+      http.expectNone(BATTLES_URL);
+    });
+    it('stays in the Shop with the failure on 409 and on a network error', async () => {
+      const { store, http } = await openStore();
+      const rejected = store.fight();
+      const { body, options } = problem(409, 'RUN_LOCKED');
+      (await nextFight(http)).flush(body, options);
+      await rejected;
+      expect(store.battle()).toBeUndefined();
+      expect(store.failure()).toEqual({ kind: 'REJECTED', status: 409, code: 'RUN_LOCKED' });
+      const failed = store.fight();
+      (await nextFight(http)).error(new ProgressEvent('error'));
+      await failed;
+      expect(store.battle()).toBeUndefined();
+      expect(store.failure()).toEqual({ kind: 'FAILED', message: expect.any(String) });
+      expect(store.canFight()).toBe(true);
+    });
+    it('halts on a replay that breaks the contract', async () => {
+      const { store, http } = await openStore();
+      const fighting = store.fight();
+      (await nextFight(http)).flush(replayDocument(GOLDEN_EVENTS['chaos-vs-rich'].slice(1)), {
+        status: 201,
+        statusText: 'Created',
+      });
+      await fighting;
+      expect(store.battle()).toBeUndefined();
+      expect(store.halted()).toBe(true);
+      expect(reported).toEqual([expect.objectContaining({ path: '$.events[0]' })]);
+      expect(store.canFight()).toBe(false);
+    });
+    async function replaying() {
+      const opened = await openStore();
+      const fighting = opened.store.fight();
+      (await nextFight(opened.http)).flush(replay(), { status: 201, statusText: 'Created' });
+      await fighting;
+      return opened;
+    }
+    it('leaves the replay for the RunState of GET /api/runs/{runId}', async () => {
+      const { store, http } = await replaying();
+      const leaving = store.leaveBattle();
+      expect(store.battle()).toEqual(expect.objectContaining({ kind: 'REPLAY', returning: true }));
+      http.expectOne({ method: 'GET', url: RUN_URL }).flush(roundTwo());
+      await leaving;
+      expect(store.battle()).toBeUndefined();
+      expect(store.state()).toEqual(expect.objectContaining({ round: 2, gold: 12, trophies: 1 }));
+      expect(store.canFight()).toBe(true);
+    });
+    it('keeps the replay with the failure when that read fails', async () => {
+      const { store, http } = await replaying();
+      const leaving = store.leaveBattle();
+      http.expectOne({ method: 'GET', url: RUN_URL }).error(new ProgressEvent('error'));
+      await leaving;
+      expect(store.battle()).toEqual(expect.objectContaining({ kind: 'REPLAY', returning: false }));
+      expect(store.failure()).toEqual({ kind: 'FAILED', message: expect.any(String) });
+    });
+    it('halts on a next RunState that breaks the contract', async () => {
+      const { store, http } = await replaying();
+      const leaving = store.leaveBattle();
+      http.expectOne({ method: 'GET', url: RUN_URL }).flush({ ...roundTwo(), hearts: 9 });
+      await leaving;
+      expect(store.battle()).toBeUndefined();
+      expect(store.halted()).toBe(true);
+      expect(store.state()).toEqual(chaosRun());
+      expect(reported).toHaveLength(1);
+    });
   });
 });

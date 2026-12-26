@@ -34,7 +34,11 @@ describe('parseCatalog', () => {
         { dx: -1, dy: 1, accepts: ['FOOD'] },
         { dx: 1, dy: 1, accepts: ['FOOD'] },
       ],
+      cooldownMs: 2000,
     });
+  });
+  it('reads an item without cooldownMs as having no cooldown', () => {
+    expect(catalog.items.get(itemCode('MOTORBIKE_HELMET'))).not.toHaveProperty('cooldownMs');
   });
 
   it('reads an item without starSlots as having none', () => {

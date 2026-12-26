@@ -1,5 +1,6 @@
 import {
   CLASS_CODES,
+  CLASS_POOLS,
   RARITIES,
   TAGS,
   isItemCode,
@@ -12,16 +13,18 @@ import {
   DEFAULT_SELL_REFUND_PERMILLE,
   MAX_CELL_DX,
   MAX_CELL_DY,
+  MAX_COOLDOWN_MS,
   MAX_GOLD,
   MAX_STAR_DX,
   MAX_STAR_DY,
   MAX_STAR_SLOTS,
+  MIN_COOLDOWN_MS,
   PERMILLE,
 } from '../api/contract-limits';
 import { JsonReader } from '../api/json-reader';
 import type { Offset, Shape, StarSlot, Tag } from '../grid-geometry/polyomino';
 
-export type ItemDef = Branded<Pick<Schemas['Item'], 'name' | 'rarity' | 'price'>> & {
+export type ItemDef = Branded<Pick<Schemas['Item'], 'name' | 'rarity' | 'price' | 'cooldownMs'>> & {
   readonly kind: 'ITEM';
   readonly code: ItemCode;
   readonly tags: readonly [Tag, ...Tag[]];
@@ -31,7 +34,7 @@ export type ItemDef = Branded<Pick<Schemas['Item'], 'name' | 'rarity' | 'price'>
 };
 
 export type BagDef = Branded<
-  Pick<Schemas['Bag'], 'name' | 'rarity' | 'price' | 'sellable' | 'movable'>
+  Pick<Schemas['Bag'], 'name' | 'rarity' | 'classPool' | 'price' | 'sellable' | 'movable'>
 > & {
   readonly kind: 'BAG';
   readonly code: ItemCode;
@@ -78,6 +81,9 @@ function starSlot(json: JsonReader): StarSlot {
 }
 
 function item(json: JsonReader): ItemDef {
+  const cooldownMs = json.optional('cooldownMs', (field) =>
+    field.int({ min: MIN_COOLDOWN_MS, max: MAX_COOLDOWN_MS }),
+  );
   return {
     kind: 'ITEM',
     code: code(json.field('code')),
@@ -91,6 +97,7 @@ function item(json: JsonReader): ItemDef {
     sellRefundPermille:
       json.optional('sellRefundPermille', (field) => field.int({ min: 0, max: PERMILLE })) ??
       DEFAULT_SELL_REFUND_PERMILLE,
+    ...(cooldownMs === undefined ? {} : { cooldownMs }),
   };
 }
 
@@ -100,6 +107,7 @@ function bag(json: JsonReader): BagDef {
     code: code(json.field('code')),
     name: localizedName(json.field('name')),
     rarity: json.field('rarity').oneOf(RARITIES),
+    classPool: json.field('classPool').oneOf(CLASS_POOLS),
     price: json.field('price').int({ min: 0, max: MAX_GOLD }),
     sellable: json.field('sellable').boolean(),
     movable: json.field('movable').boolean(),

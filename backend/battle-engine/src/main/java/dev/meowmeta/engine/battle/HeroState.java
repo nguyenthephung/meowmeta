@@ -4,6 +4,7 @@ import dev.meowmeta.engine.EngineLimits;
 import dev.meowmeta.engine.catalog.MilliStamina;
 import dev.meowmeta.engine.catalog.Permille;
 import dev.meowmeta.engine.catalog.StatusType;
+import dev.meowmeta.engine.event.HeroFinalState;
 import dev.meowmeta.engine.event.Hp;
 
 final class HeroState {
@@ -99,6 +100,9 @@ final class HeroState {
         return healed;
     }
 
+    HeroFinalState finalState() {
+        return new HeroFinalState(hp, statuses.stacks(StatusType.BLOCK), milliStamina);
+    }
     boolean isDown() {
         return hp.value() == 0;
     }

@@ -1,11 +1,18 @@
-import type { InstanceId, ItemCode, Rarity, Tag } from '../../api/contract';
+import type { InstanceId, ItemCode, Rarity } from '../../api/contract';
 import { GRID_COLUMNS, GRID_ROWS } from '../../api/contract-limits';
 import type { Backpack, RecipeLink } from '../../api/run-state';
 import type { GameCatalog } from '../../catalog/catalog-parser';
 import { buildGridLayout, cellKey, type LayoutItem } from '../../grid-geometry/placement';
-import { placeShape, type GridPoint } from '../../grid-geometry/polyomino';
+import { placeShape, type GridPoint, type Rotation } from '../../grid-geometry/polyomino';
 import { solveStars } from '../../grid-geometry/star-solver';
 import { boardBags, boardItems } from '../board';
+import {
+  CELL_PX,
+  pocketTileSrc,
+  spriteBox,
+  type PocketTileSrc,
+  type SpriteBox,
+} from '../piece-style';
 
 export interface Edges {
   readonly top: boolean;
@@ -32,7 +39,10 @@ export interface GridCellView extends GridPoint {
 export interface BagView {
   readonly id: InstanceId;
   readonly code: ItemCode;
+  readonly name: string;
   readonly cells: readonly PieceCell[];
+  readonly sprite: SpriteBox;
+  readonly pocket: PocketTileSrc;
 }
 
 export interface StarCount {
@@ -45,10 +55,11 @@ export interface ItemView {
   readonly code: ItemCode;
   readonly name: string;
   readonly rarity: Rarity;
-  readonly primaryTag: Tag;
+  readonly rotation: Rotation;
   readonly anchor: GridPoint;
   readonly cells: readonly PieceCell[];
   readonly box: Box;
+  readonly sprite: SpriteBox;
   readonly stars: StarCount;
 }
 
@@ -96,7 +107,7 @@ function withEdges(cells: readonly GridPoint[]): PieceCell[] {
   }));
 }
 
-function boundingBox(cells: readonly GridPoint[]): Box {
+export function boundingBox(cells: readonly GridPoint[]): Box {
   const xs = cells.map((cell) => cell.x);
   const ys = cells.map((cell) => cell.y);
   const x = Math.min(...xs);
@@ -112,6 +123,7 @@ export function backpackView(
   backpack: Backpack,
   catalog: GameCatalog,
   preview?: StarPreview,
+  cellPx = CELL_PX,
 ): BackpackView {
   const bags = boardBags(backpack, catalog);
   const placed = boardItems(backpack, catalog);
@@ -131,15 +143,23 @@ export function backpackView(
 
   const items = placed.map((item): ItemView => {
     const cells = placeShape(item);
+    const box = boundingBox(cells);
     return {
       id: item.id,
       code: item.def.code,
       name: item.def.name.vi,
       rarity: item.def.rarity,
-      primaryTag: item.def.tags[0],
+      rotation: item.rotation,
       anchor: item.anchor,
       cells: withEdges(cells),
-      box: boundingBox(cells),
+      box,
+      sprite: spriteBox({
+        code: item.def.code,
+        cells: item.cells,
+        rotation: item.rotation,
+        origin: box,
+        cellPx,
+      }),
       stars: { active: activeLinks.get(item.id) ?? 0, total: item.starSlots.length },
     };
   });
@@ -156,11 +176,23 @@ export function backpackView(
       const point = { x: index % GRID_COLUMNS, y: Math.floor(index / GRID_COLUMNS) };
       return { ...point, open: layout.openCells.has(cellKey(point)) };
     }),
-    bags: bags.map((bag) => ({
-      id: bag.id,
-      code: bag.def.code,
-      cells: withEdges(placeShape(bag)),
-    })),
+    bags: bags.map((bag) => {
+      const cells = placeShape(bag);
+      return {
+        id: bag.id,
+        code: bag.def.code,
+        name: bag.def.name.vi,
+        cells: withEdges(cells),
+        sprite: spriteBox({
+          code: bag.def.code,
+          cells: bag.cells,
+          rotation: bag.rotation,
+          origin: boundingBox(cells),
+          cellPx,
+        }),
+        pocket: pocketTileSrc(bag.def.classPool),
+      };
+    }),
     items,
     stars: solution.cells.flatMap(({ source, position, state }) =>
       state.kind === 'IGNORED'

@@ -3,6 +3,8 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { Router } from '@angular/router';
 import { CLASS_CODES, type ClassCode } from '../api/contract';
 import { RunApi } from '../api/run-api';
+import { spriteSrc } from '../shop/piece-style';
+const CLASS_ICON_PX = 128;
 
 type CreateRunState =
   | { readonly kind: 'IDLE' }
@@ -19,6 +21,8 @@ export class ClassSelect {
   private readonly router = inject(Router);
 
   protected readonly classCodes = CLASS_CODES;
+  protected readonly iconPx = CLASS_ICON_PX;
+  protected readonly iconSrc = spriteSrc;
   protected readonly state = signal<CreateRunState>({ kind: 'IDLE' });
 
   protected async choose(classCode: ClassCode): Promise<void> {

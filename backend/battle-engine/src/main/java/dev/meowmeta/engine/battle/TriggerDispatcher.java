@@ -76,7 +76,7 @@ final class TriggerDispatcher {
         HeroState hero = runtime.hero();
         if (!hero.canPay(item.staminaCost())) {
             item.backOffForStamina();
-            events.add(new OutOfStamina(tick, runtime.side(), item.id()));
+            events.add(new OutOfStamina(tick, runtime.side(), item.id(), hero.milliStamina()));
             return;
         }
         hero.pay(item.staminaCost());
@@ -119,7 +119,8 @@ final class TriggerDispatcher {
     private void emitTriggered(Tick tick, SideRuntime runtime, Source source, boolean targetsEnemy) {
         runtime.credited(source).ifPresent(ItemRuntime::recordTrigger);
         Side side = runtime.side();
-        events.add(new ItemTriggered(tick, side, source.id(), source.code(), targetsEnemy ? side.opponent() : side, runtime.starCount(source)));
+        events.add(new ItemTriggered(tick, side, source.id(), source.code(), targetsEnemy ? side.opponent() : side, runtime.starCount(source),
+                runtime.hero().milliStamina()));
     }
 
     private static boolean isDue(Trigger trigger, Tick tick) {

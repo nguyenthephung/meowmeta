@@ -9,6 +9,7 @@ import dev.meowmeta.engine.event.BattleStarted;
 import dev.meowmeta.engine.event.BattleWinner;
 import dev.meowmeta.engine.event.FatigueTicked;
 import dev.meowmeta.engine.event.GridSnapshot;
+import dev.meowmeta.engine.event.HeroFinalState;
 import dev.meowmeta.engine.event.HeroInit;
 import dev.meowmeta.engine.event.Side;
 import dev.meowmeta.engine.event.Tick;
@@ -62,7 +63,7 @@ public final class BattleSimulator {
             applyFatigue(tick);
             winner = endCheck(tick);
         }
-        events.add(new BattleEnded(tick, winner.orElseThrow(), summary()));
+        events.add(new BattleEnded(tick, winner.orElseThrow(), finalState(Side.LEFT), finalState(Side.RIGHT), summary()));
         return List.copyOf(events);
     }
 
@@ -119,6 +120,9 @@ public final class BattleSimulator {
         return new GridSnapshot(loadout.bags(), loadout.items());
     }
 
+    private HeroFinalState finalState(Side side) {
+        return sides.get(side).hero().finalState();
+    }
     private CombatStatsSummary summary() {
         return new CombatStatsSummary(sides.get(Side.LEFT).combatStats(), sides.get(Side.RIGHT).combatStats());
     }

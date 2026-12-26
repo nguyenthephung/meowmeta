@@ -1,3 +1,4 @@
+import { MAX_TICK } from './contract-limits';
 import type { components } from './generated/api-contract';
 
 export type Schemas = components['schemas'];
@@ -8,13 +9,17 @@ export type Brand<T, Name extends string> = T & { readonly [brand]: Name };
 export type ItemCode = Brand<Schemas['ItemCode'], 'ItemCode'>;
 export type InstanceId = Brand<Schemas['InstanceId'], 'InstanceId'>;
 export type RunId = Brand<Schemas['RunId'], 'RunId'>;
+export type Tick = Brand<Schemas['Tick'], 'Tick'>;
 
 export type ClassCode = Schemas['ClassCode'];
+export type ClassPool = Schemas['ClassPool'];
 export type Rarity = Schemas['Rarity'];
 export type Tag = Schemas['Tag'];
 export type Rotation = Schemas['Rotation'];
 export type ErrorCode = Schemas['ErrorCode'];
 export type GridPoint = Readonly<Schemas['GridPoint']>;
+export type StatusType = Schemas['StatusType'];
+export type Side = Schemas['Side'];
 
 interface BrandedFields {
   readonly runId: RunId;
@@ -25,6 +30,10 @@ interface BrandedFields {
   readonly bagInstanceId: InstanceId;
   readonly primaryInstanceId: InstanceId;
   readonly secondaryInstanceId: InstanceId;
+  readonly resultInstanceId: InstanceId;
+  readonly resultItemCode: ItemCode;
+  readonly tick: Tick;
+  readonly totalTicks: Tick;
 }
 
 export type Branded<T> = T extends readonly (infer E)[]
@@ -46,8 +55,18 @@ export function isInstanceId(value: string): value is InstanceId {
   return INSTANCE_ID.test(value);
 }
 
+export function isUuid(value: string): value is string {
+  return UUID.test(value);
+}
 export function isRunId(value: string): value is RunId {
   return UUID.test(value);
+}
+export function isTick(value: number): value is Tick {
+  return Number.isInteger(value) && value >= 0 && value <= MAX_TICK;
+}
+export function asTick(value: number): Tick {
+  if (!isTick(value)) throw new RangeError(`not a Tick in 0..${MAX_TICK}: ${value}`);
+  return value;
 }
 
 export function asInstanceId(value: string): InstanceId {
@@ -61,6 +80,7 @@ export const allOf =
     members;
 
 export const CLASS_CODES = allOf<ClassCode>()(['CHAOS', 'RICH', 'EMO', 'TECH']);
+export const CLASS_POOLS = allOf<ClassPool>()(['ALL', ...CLASS_CODES]);
 export const RARITIES = allOf<Rarity>()(['COMMON', 'RARE', 'EPIC', 'LEGENDARY', 'GODLY', 'UNIQUE']);
 export const TAGS = allOf<Tag>()(['CAT', 'WEAPON', 'FOOD', 'ARMOR', 'GEM', 'ACCESSORY', 'BAG']);
 export const ROTATIONS = allOf<Rotation>()([0, 90, 180, 270]);
@@ -76,6 +96,20 @@ export const RUN_PHASES = allOf<Schemas['RunPhase']>()([
   'VICTORY_CHOICE',
   'ENDED',
 ]);
+export const STATUS_TYPES = allOf<StatusType>()([
+  'BLOCK',
+  'HASTE',
+  'EMPOWER',
+  'REGEN',
+  'LUCK',
+  'VAMPIRISM',
+  'THORNS',
+  'POISON',
+  'BURN',
+  'BLIND',
+  'COLD',
+]);
+export const SIDES = allOf<Side>()(['LEFT', 'RIGHT']);
 export const LINK_COLORS = allOf<Schemas['RecipeLink']['color']>()(['GOLD', 'BLUE']);
 export const ERROR_CODES = allOf<ErrorCode>()([
   'VALIDATION_FAILED',

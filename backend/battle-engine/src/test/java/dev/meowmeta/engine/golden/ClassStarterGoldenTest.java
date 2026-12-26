@@ -12,6 +12,8 @@ import dev.meowmeta.engine.catalog.Item;
 import dev.meowmeta.engine.catalog.ItemCode;
 import dev.meowmeta.engine.event.BattleEventJson;
 import dev.meowmeta.engine.event.Hp;
+import dev.meowmeta.engine.event.ReplayHeroFold;
+import dev.meowmeta.engine.event.Side;
 import dev.meowmeta.engine.grid.Cell;
 import dev.meowmeta.engine.grid.Rotation;
 import dev.meowmeta.engine.layout.InstanceId;
@@ -26,6 +28,8 @@ import java.util.Locale;
 import java.util.Map;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 class ClassStarterGoldenTest {
     private static final Hp ROUND_ONE_MAX_HP = new Hp(25);
@@ -70,6 +74,21 @@ class ClassStarterGoldenTest {
             assertThat(snapshot).as("committed snapshot %s", battle.snapshotName()).isNotNull();
             assertThat(battle.replay()).isEqualTo(snapshot.readAllBytes());
         }
+    }
+
+    @ParameterizedTest
+    @EnumSource(GoldenBattle.class)
+    void gdd62_summingHpAndBlockOfTheCommittedSnapshotYieldsBattleEndedFinals(GoldenBattle battle) throws IOException {
+        JsonNode events;
+        try (InputStream snapshot = ClassStarterGoldenTest.class.getResourceAsStream(battle.snapshotName())) {
+            events = JsonMapper.builder().build().readTree(snapshot);
+        }
+
+        Map<Side, ReplayHeroFold.HpAndBlock> folded = ReplayHeroFold.fold(events);
+
+        JsonNode ended = events.get(events.size() - 1);
+        assertThat(folded.get(Side.LEFT)).isEqualTo(ReplayHeroFold.finalOf(ended, Side.LEFT));
+        assertThat(folded.get(Side.RIGHT)).isEqualTo(ReplayHeroFold.finalOf(ended, Side.RIGHT));
     }
 
     static Loadout starter(ClassCode code) {

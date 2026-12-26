@@ -25,10 +25,10 @@
 @for (link of links(); track link.key) {
   <button
     type="button"
-    class="absolute flex items-center justify-center rounded-full border-2 border-wood font-display text-[10px] leading-none font-bold text-wood"
+    class="btn-pixel absolute text-[10px]"
     [class.pointer-events-auto]="interactive()"
-    [class.bg-link-gold]="link.color === 'GOLD'"
-    [class.bg-link-blue]="link.color === 'BLUE'"
+    [class.btn-ember]="link.color === 'GOLD'"
+    [class.btn-blue]="link.color === 'BLUE'"
     [style.left.px]="midpoint(link, 'x')"
     [style.top.px]="midpoint(link, 'y')"
     [style.width.px]="buttonPx"

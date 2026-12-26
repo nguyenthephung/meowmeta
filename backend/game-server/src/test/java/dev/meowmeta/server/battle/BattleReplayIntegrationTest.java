@@ -3,11 +3,14 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.meowmeta.server.run.RunId;
 import dev.meowmeta.server.web.RunLock;
 import java.net.http.HttpResponse;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
 import org.springframework.beans.factory.annotation.Autowired;
+import tools.jackson.databind.JsonNode;
 class BattleReplayIntegrationTest extends BattleIntegrationTest {
     @Autowired
     private RedissonClient redisson;
@@ -35,6 +38,35 @@ class BattleReplayIntegrationTest extends BattleIntegrationTest {
                 contentType -> assertThat(contentType).startsWith("application/json"));
         assertThat(stored.body()).isEqualTo(fought.body());
     }
+    @Test
+    void gdd62_storedReplayCarriesHeroFinalsThornsSplitAndStaminaAndRepeatsByteForByte() {
+        HttpResponse<String> fought = fight(createRun("CHAOS"), newKey());
+        assertThat(fought.statusCode()).as(fought.body()).isEqualTo(201);
+        String replayPath = "/api/battles/" + json(fought).get("battleId").asString() + "/replay";
+
+        HttpResponse<String> first = get(replayPath);
+        HttpResponse<String> second = get(replayPath);
+
+        assertThat(first.statusCode()).as(first.body()).isEqualTo(200);
+        assertThat(second.body()).isEqualTo(first.body()).isEqualTo(fought.body());
+        JsonNode replay = json(first);
+        JsonNode ended = battleEnded(replay);
+        for (String hero : List.of("leftFinal", "rightFinal")) {
+            assertThat(ended.get(hero).propertyNames()).containsExactly("hp", "block", "milliStamina");
+        }
+        List<JsonNode> events = new ArrayList<>();
+        replay.get("events").forEach(events::add);
+        assertThat(events).filteredOn(event -> event.get("type").asString().equals("ItemTriggered"))
+                .isNotEmpty()
+                .allSatisfy(event -> assertThat(event.get("milliStaminaAfter").isIntegralNumber()).isTrue());
+        assertThat(events).filteredOn(event -> event.get("type").asString().equals("AttackResolved"))
+                .isNotEmpty()
+                .allSatisfy(event -> {
+                    assertThat(event.get("thornsBlockAbsorbed").isIntegralNumber()).isTrue();
+                    assertThat(event.get("thornsHpLost").isIntegralNumber()).isTrue();
+                });
+    }
+
     @Test
     void t4_anUnknownBattleReplayIs404NotFound() {
         assertProblem(get("/api/battles/" + UUID.randomUUID() + "/replay"), 404, "NOT_FOUND");

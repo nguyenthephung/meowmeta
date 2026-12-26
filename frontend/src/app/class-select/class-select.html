@@ -1,9 +1,12 @@
-<main class="flex min-h-screen min-w-[1280px] flex-col items-center justify-center gap-8 bg-wood">
+<main class="flex min-h-screen min-w-[1280px] flex-col items-center justify-center gap-8">
   <header class="flex flex-col items-center gap-2">
-    <h1 class="font-display text-6xl font-bold tracking-wide text-ember">MeowMeta</h1>
-    <p class="font-body text-lg text-parchment">Backpack Battles 2D Edition</p>
+    <h1 class="pixel-title font-display text-6xl font-bold tracking-wide text-ember">MeowMeta</h1>
+    <p class="font-body text-lg text-peach">Backpack Battles 2D Edition</p>
   </header>
-  <section class="flex flex-col items-center gap-4" aria-labelledby="class-select-title">
+  <section
+    class="pixel-panel flex flex-col items-center gap-4 px-8 pt-5 pb-7"
+    aria-labelledby="class-select-title"
+  >
     <h2 id="class-select-title" class="font-display text-2xl font-semibold text-parchment">
       Chọn 1 trong 4 Class
     </h2>
@@ -11,18 +14,26 @@
       @for (classCode of classCodes; track classCode) {
         <button
           type="button"
-          class="h-28 w-48 rounded-sm border-2 border-cell-open bg-cell-locked font-display text-2xl font-bold tracking-wide text-parchment hover:border-ember hover:text-ember disabled:opacity-50"
+          class="btn-pixel w-48 flex-col gap-2 py-3 text-2xl tracking-wide enabled:hover:text-ember"
           [disabled]="state().kind === 'CREATING'"
           [attr.data-class-code]="classCode"
           (click)="choose(classCode)"
         >
+          <img
+            class="pixelated"
+            [src]="iconSrc(classCode)"
+            alt=""
+            [width]="iconPx"
+            [height]="iconPx"
+            data-testid="class-icon"
+          />
           {{ classCode }}
         </button>
       }
     </div>
     @let current = state();
     @if (current.kind === 'CREATING') {
-      <p class="font-body text-parchment/70" role="status">Đang tạo Run {{ current.classCode }}…</p>
+      <p class="font-body text-tan" role="status">Đang tạo Run {{ current.classCode }}…</p>
     } @else if (current.kind === 'FAILED') {
       <p class="font-body text-danger" role="alert">{{ current.message }}</p>
     }

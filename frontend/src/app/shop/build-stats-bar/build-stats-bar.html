@@ -1,19 +1,19 @@
 <section
-  class="flex h-10 items-center gap-5 rounded-sm border-2 border-cell-open bg-cell-locked px-3 font-display text-sm text-parchment"
+  class="ml-2 flex items-center gap-3 border-l-2 border-plum pl-3 font-display text-xs text-tan"
   aria-label="Live Build Stats"
   data-testid="build-stats"
 >
   <span data-testid="stat-dps"
-    >DPS ước tính <strong class="text-ember">{{ dps() }}</strong></span
+    >DPS ước tính <strong class="text-sm text-ember">{{ dps() }}</strong></span
   >
   <span data-testid="stat-stamina-use"
-    >Stamina dùng/s <strong>{{ staminaUse() }}</strong></span
+    >Stamina dùng/s <strong class="text-sm text-parchment">{{ staminaUse() }}</strong></span
   >
   <span data-testid="stat-stamina-regen"
-    >Stamina hồi/s <strong>{{ staminaRegen() }}</strong></span
+    >Stamina hồi/s <strong class="text-sm text-parchment">{{ staminaRegen() }}</strong></span
   >
   <div
-    class="ml-auto h-3 w-40 overflow-hidden rounded-sm bg-wood"
+    class="pixel-well h-4 w-28 overflow-hidden"
     role="meter"
     aria-label="Stamina dùng so với hồi"
     aria-valuemin="0"
@@ -23,8 +23,8 @@
     data-testid="stamina-bar"
   >
     <div
-      class="h-full"
-      [class.bg-tag-food]="!overBudget()"
+      class="h-full bg-[repeating-linear-gradient(90deg,transparent_0_6px,var(--color-cell-locked)_6px_8px)]"
+      [class.bg-stamina]="!overBudget()"
       [class.bg-danger]="overBudget()"
       [style.width.%]="usePercent()"
     ></div>

@@ -1,0 +1,90 @@
+<section
+  class="relative block select-none"
+  [style.width.px]="view().width"
+  [style.height.px]="view().height"
+  [attr.aria-label]="side() === 'LEFT' ? 'Balo của bạn' : 'Balo đối thủ'"
+  data-testid="arena-backpack"
+  [attr.data-side]="side()"
+  [attr.data-cell-px]="cellPx()"
+>
+  @for (bag of view().bags; track bag.id) {
+    @for (cell of bag.cells; track $index) {
+      <div
+        class="pocket-tile absolute border-dashed border-sand/60"
+        [style.background-image]="'url(' + bag.pocket + ')'"
+        [style.left.px]="cell.x * cellPx()"
+        [style.top.px]="cell.y * cellPx()"
+        [style.width.px]="cellPx()"
+        [style.height.px]="cellPx()"
+        [class.border-t-2]="cell.edges.top"
+        [class.border-r-2]="cell.edges.right"
+        [class.border-b-2]="cell.edges.bottom"
+        [class.border-l-2]="cell.edges.left"
+        [attr.data-bag-code]="bag.code"
+        data-testid="arena-pocket"
+      ></div>
+    }
+  }
+  @for (entry of items(); track entry.item.id) {
+    @let item = entry.item;
+    <div
+      class="pointer-events-none absolute inset-0"
+      [style.translate]="entry.translate"
+      role="img"
+      [attr.aria-label]="item.name"
+      data-testid="arena-item"
+      [attr.data-item-code]="item.code"
+      [attr.data-instance-id]="item.id"
+      [attr.data-rotation]="item.rotation"
+      [attr.data-cooldown]="entry.ringPermille"
+      [attr.data-bounce]="entry.bouncing"
+      [attr.data-out-of-stamina]="entry.outOfStamina"
+    >
+      <img
+        class="pixelated absolute max-w-none"
+        [src]="item.sprite.src"
+        alt=""
+        [width]="item.sprite.width"
+        [height]="item.sprite.height"
+        [style.left.px]="item.sprite.left"
+        [style.top.px]="item.sprite.top"
+        [style.transform]="item.sprite.transform"
+      />
+      @for (cell of item.cells; track $index) {
+        @if (entry.shades[$index]; as shade) {
+          <div
+            class="absolute bg-wood/70"
+            [class.border-b-2]="shade.holdsChargeEdge"
+            [class.border-butter]="shade.holdsChargeEdge"
+            [style.left.px]="cell.x * cellPx()"
+            [style.top.px]="cell.y * cellPx()"
+            [style.width.px]="cellPx()"
+            [style.height.px]="shade.heightPx"
+            data-testid="cooldown-shade"
+          ></div>
+        }
+        <div
+          class="absolute"
+          [class]="rarityBorder[item.rarity]"
+          [style.left.px]="cell.x * cellPx() + (cell.edges.left ? gap : 0)"
+          [style.top.px]="cell.y * cellPx() + (cell.edges.top ? gap : 0)"
+          [style.width.px]="cellPx() - (cell.edges.left ? gap : 0) - (cell.edges.right ? gap : 0)"
+          [style.height.px]="cellPx() - (cell.edges.top ? gap : 0) - (cell.edges.bottom ? gap : 0)"
+          [class.border-t-2]="cell.edges.top"
+          [class.border-r-2]="cell.edges.right"
+          [class.border-b-2]="cell.edges.bottom"
+          [class.border-l-2]="cell.edges.left"
+        ></div>
+      }
+      @if (entry.outOfStamina) {
+        <span
+          class="absolute -translate-x-1/2 border-2 border-plum bg-crimson px-0.5 font-display text-[10px] leading-3 font-bold whitespace-nowrap text-parchment"
+          [style.left.px]="(item.box.x + item.box.width / 2) * cellPx()"
+          [style.top.px]="item.box.y * cellPx() + 2"
+          data-testid="out-of-stamina"
+          >Hết STA</span
+        >
+      }
+    </div>
+  }
+</section>

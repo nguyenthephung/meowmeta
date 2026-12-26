@@ -190,8 +190,40 @@ class AttackResolverTest {
         AttackResolved attack = strike(CAT, melee(7), attacker, defender);
 
         assertThat(attack.thornsReflected()).isEqualTo(4);
+        assertThat(attack.thornsBlockAbsorbed()).isEqualTo(1);
+        assertThat(attack.thornsHpLost()).isEqualTo(3);
         assertThat(attacker.statuses().stacks(StatusType.BLOCK)).isZero();
         assertThat(attacker.hp()).isEqualTo(new Hp(47));
+    }
+
+    @Test
+    void gdd62_thornsSplitCountsOnlyTheAttackerBlockAndHpActuallyLostWhenHpFloorsAtZero() {
+        HeroState attacker = hero(2);
+        attacker.statuses().add(StatusType.BLOCK, 1);
+        HeroState defender = hero(50);
+        defender.statuses().add(StatusType.THORNS, 6);
+
+        AttackResolved attack = strike(WEAPON, melee(7), attacker, defender);
+
+        assertThat(attack.thornsReflected()).isEqualTo(6);
+        assertThat(attack.thornsBlockAbsorbed()).isEqualTo(1);
+        assertThat(attack.thornsHpLost()).isEqualTo(2);
+        assertThat(attacker.hp()).isEqualTo(new Hp(0));
+    }
+
+    @Test
+    void gdd62_withoutReflectedThornsBothSplitFieldsAreZero() {
+        HeroState attacker = hero(50);
+        attacker.statuses().add(StatusType.BLOCK, 3);
+        HeroState defender = hero(50);
+        defender.statuses().add(StatusType.THORNS, 4);
+
+        AttackResolved ranged = strike(CAT, ranged(7), attacker, defender);
+
+        assertThat(ranged.thornsReflected()).isZero();
+        assertThat(ranged.thornsBlockAbsorbed()).isZero();
+        assertThat(ranged.thornsHpLost()).isZero();
+        assertThat(attacker.statuses().stacks(StatusType.BLOCK)).isEqualTo(3);
     }
 
     @Test

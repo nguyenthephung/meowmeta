@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse, httpResource } from '@angular/common/htt
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import type { ClassCode, ErrorCode, RunId, Schemas } from './contract';
+import { parseBattleReplay, type BattleReplay } from './battle-replay';
 import { parseProblem } from './problem';
 import { COMMAND_PATHS, type RunCommand } from './run-command';
 import { parseRunState, type RunState } from './run-state';
@@ -27,6 +28,10 @@ function rejectionOf(error: unknown): unknown {
     : error;
 }
 
+function runPath(runId: RunId, action?: string): string {
+  const run = `/api/runs/${encodeURIComponent(runId)}`;
+  return action === undefined ? run : `${run}/${action}`;
+}
 function idempotencyHeaders() {
   return { 'Idempotency-Key': crypto.randomUUID() };
 }
@@ -43,25 +48,32 @@ export class RunApi {
     return parseRunState(response);
   }
 
-  async mutate(runId: RunId, command: RunCommand): Promise<RunState> {
-    const url = `/api/runs/${encodeURIComponent(runId)}/${COMMAND_PATHS[command.kind]}`;
+  mutate(runId: RunId, command: RunCommand): Promise<RunState> {
     const body = command.kind === 'ROLL' ? null : command.body;
+    return this.post(runPath(runId, COMMAND_PATHS[command.kind]), body, parseRunState);
+  }
+  startBattle(runId: RunId): Promise<BattleReplay> {
+    return this.post(runPath(runId, 'battles'), null, parseBattleReplay);
+  }
+  async getRun(runId: RunId): Promise<RunState> {
+    return parseRunState(await firstValueFrom(this.http.get<unknown>(runPath(runId))));
+  }
+  private async post<T>(url: string, body: unknown, parse: (value: unknown) => T): Promise<T> {
     try {
       const response = await firstValueFrom(
         this.http.post<unknown>(url, body, { headers: idempotencyHeaders() }),
       );
-      return parseRunState(response);
+      return parse(response);
     } catch (error) {
       throw rejectionOf(error);
     }
   }
 }
-
 export function runResource(runId: () => RunId | undefined) {
   return httpResource(
     () => {
       const id = runId();
-      return id === undefined ? undefined : `/api/runs/${encodeURIComponent(id)}`;
+      return id === undefined ? undefined : runPath(id);
     },
     { parse: parseRunState },
   );

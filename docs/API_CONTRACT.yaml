@@ -993,6 +993,18 @@ components:
           $ref: '#/components/schemas/MilliStamina'
           const: 5000
       additionalProperties: false
+    HeroFinalState:
+      description: One hero after step 6 of the last tick, i.e. after a revive if any. Summing the hp and Block changes of `events` from BattleStarted yields hp and block (GDD 6.2).
+      type: object
+      required: [hp, block, milliStamina]
+      properties:
+        hp:
+          $ref: '#/components/schemas/Hp'
+        block:
+          $ref: '#/components/schemas/NonNegative'
+        milliStamina:
+          $ref: '#/components/schemas/MilliStamina'
+      additionalProperties: false
     GridSnapshot:
       type: object
       required: [bags, items]
@@ -1105,7 +1117,7 @@ components:
     ItemTriggered:
       description: Emitted first for every activation of an item or bag (any trigger except PASSIVE and ON_HIT, GDD 6.3); the events of each action follow in the action order declared in the catalog. The item's own effects run first, then effects granted through star cells ordered by the source item's anchor (y, x). A bag reports its bagInstanceId, its bagCode and triggeredStarCount 0.
       type: object
-      required: [type, tick, side, itemInstanceId, itemCode, targetSide, triggeredStarCount]
+      required: [type, tick, side, itemInstanceId, itemCode, targetSide, triggeredStarCount, milliStaminaAfter]
       properties:
         type:
           const: ItemTriggered
@@ -1125,10 +1137,14 @@ components:
           type: integer
           minimum: 0
           maximum: 8
+        milliStaminaAfter:
+          description: Stamina of hero `side` when the event is emitted. For ON_COOLDOWN it is read after paying the activation cost (GDD 6.3); other triggers cost nothing, so it is the current stamina.
+          $ref: '#/components/schemas/MilliStamina'
       additionalProperties: false
     AttackResolved:
+      description: '`side` is the attacker. blockAbsorbed and hpLost are removed from the defender; vampirismHealed, thornsBlockAbsorbed and thornsHpLost apply to the attacker.'
       type: object
-      required: [type, tick, side, itemInstanceId, rawDamage, isCrit, isMissed, divineShieldBroken, blockAbsorbed, hpLost, vampirismHealed, thornsReflected]
+      required: [type, tick, side, itemInstanceId, rawDamage, isCrit, isMissed, divineShieldBroken, blockAbsorbed, hpLost, vampirismHealed, thornsReflected, thornsBlockAbsorbed, thornsHpLost]
       properties:
         type:
           const: AttackResolved
@@ -1160,11 +1176,17 @@ components:
         thornsReflected:
           description: Defender THORNS damage min(blockAbsorbed + hpLost, stacks) on a melee hit, before the attacker's Block absorbs it. Does not trigger VAMPIRISM or THORNS.
           $ref: '#/components/schemas/NonNegative'
+        thornsBlockAbsorbed:
+          description: Attacker Block actually lost to thornsReflected. thornsBlockAbsorbed + thornsHpLost = min(thornsReflected, attacker Block + HP); 0 when no THORNS damage is reflected.
+          $ref: '#/components/schemas/NonNegative'
+        thornsHpLost:
+          description: Attacker HP actually lost to thornsReflected (HP floors at 0; overkill is not counted); 0 when no THORNS damage is reflected.
+          $ref: '#/components/schemas/NonNegative'
       additionalProperties: false
     OutOfStamina:
       description: Emitted instead of ItemTriggered; no stamina is spent, the trigger counter is unchanged, and progress drops by 500 ms until it reaches cooldownMs again.
       type: object
-      required: [type, tick, side, itemInstanceId]
+      required: [type, tick, side, itemInstanceId, milliStamina]
       properties:
         type:
           const: OutOfStamina
@@ -1174,6 +1196,9 @@ components:
           $ref: '#/components/schemas/Side'
         itemInstanceId:
           $ref: '#/components/schemas/InstanceId'
+        milliStamina:
+          description: Stamina of hero `side` at the check; always below the item's staminaCostMilli.
+          $ref: '#/components/schemas/MilliStamina'
       additionalProperties: false
     StatusChanged:
       description: Emitted on GAIN_STATUS, APPLY_STATUS (stacks actually added after the target's REDUCE and NEGATE_INCOMING_STATUS), CLEANSE removing stacks, DESTROY_ENEMY_BLOCK removing Block, and the 1-stack BURN decay right after its StatusTicked. Never emitted with delta 0. Not emitted when an attack or BURN consumes Block (see blockAbsorbed on AttackResolved and StatusTicked).
@@ -1302,7 +1327,7 @@ components:
       additionalProperties: false
     BattleEnded:
       type: object
-      required: [type, tick, winner, totalTicks, combatStatsSummary]
+      required: [type, tick, winner, totalTicks, leftFinal, rightFinal, combatStatsSummary]
       properties:
         type:
           const: BattleEnded
@@ -1312,6 +1337,10 @@ components:
           $ref: '#/components/schemas/BattleWinner'
         totalTicks:
           $ref: '#/components/schemas/Tick'
+        leftFinal:
+          $ref: '#/components/schemas/HeroFinalState'
+        rightFinal:
+          $ref: '#/components/schemas/HeroFinalState'
         combatStatsSummary:
           $ref: '#/components/schemas/CombatStatsSummary'
       additionalProperties: false

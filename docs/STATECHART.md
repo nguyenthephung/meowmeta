@@ -170,3 +170,54 @@ stateDiagram-v2
 - A Lock covers one pair (one recipe line) only and does not reserve its two items: an ingredient that also belongs to another eligible pair can still be crafted through that pair. To keep an item out of every craft, lock every pair that contains it.
 - Results created in this pass never join another pair in the same pass (no chaining).
 - Each craft consumes exactly 2 items and creates exactly 1 (recipe conservation invariant).
+
+## 5. Replay player (client)
+
+```mermaid
+stateDiagram-v2
+    state "Shop (phase SHOP)" as Shop
+    state "Fighting (POST /battles in flight)" as Fighting
+    state "Halted (contract-breaking reply, section 2)" as Halted
+    state "Playing (100ms per tick at 1x, 50ms at 2x, 25ms at 4x)" as Playing
+    state "Hitstop (clock held 60ms real time per crit)" as Hitstop
+    state "Ended (state of BattleEnded leftFinal and rightFinal)" as Ended
+    state "CombatLog (Combat Log Breakdown from summary)" as CombatLog
+    state CraftCheck <<choice>>
+    state "CraftOverlay (crafted item names and placedIn)" as CraftOverlay
+    state "ReadRun (GET /api/runs/runId)" as ReadRun
+    state RunCheck <<choice>>
+    state "Victory modal (status VICTORY, no Survival button before Phase 5)" as Victory
+    state "GameOver summary (status GAME_OVER)" as GameOver
+
+    [*] --> Shop
+    Shop --> Fighting: FIGHT with Idempotency-Key
+    Fighting --> Shop: 409/422, other HTTP error, or network failure, rolled back to the last server RunState
+    Fighting --> Halted: reply breaks docs/API_CONTRACT.yaml
+    Fighting --> Playing: 201 BattleReplay parsed, clock at tick 0
+    Playing --> Playing: 1x / 2x / 4x, current tick kept
+    Playing --> Hitstop: clock reaches a tick with AttackResolved isCrit true
+    Hitstop --> Playing: 60ms per crit of that tick elapsed
+    Playing --> Ended: clock passes totalTicks
+    Playing --> Ended: Skip
+    Hitstop --> Ended: Skip, remaining hitstop dropped
+    Ended --> CombatLog
+    CombatLog --> CraftCheck: close
+    CraftCheck --> CraftOverlay: crafted not empty
+    CraftCheck --> ReadRun: crafted empty
+    CraftOverlay --> ReadRun: close
+    ReadRun --> RunCheck: RunState parsed
+    ReadRun --> Halted: reply breaks docs/API_CONTRACT.yaml
+    RunCheck --> Shop: phase SHOP, next round
+    RunCheck --> Victory: status VICTORY, phase ENDED
+    RunCheck --> GameOver: status GAME_OVER, phase ENDED
+    Victory --> ClassSelect: New run
+    GameOver --> ClassSelect: New run
+    ClassSelect --> [*]
+```
+
+- A FIGHT failure follows section 2: a `409`/`422`, other HTTP error or network failure rolls the Shop back to the last server `RunState`; a reply that breaks `docs/API_CONTRACT.yaml` halts the client.
+- Playback timing is GDD 7.1 "Nhịp phát": hitstop is `60ms` real time per `AttackResolved` with `isCrit: true` at every speed, and Skip jumps to the `BattleEnded` state without hitstop. Only `BattleReplayScheduler` drives the clock (N3).
+- `CraftOverlay` is entered only when `BattleReplay.crafted` is not empty.
+- `POST /battles` advances the run on the server before it replies, so a reload anywhere from `Fighting` to `CraftOverlay` opens straight from the current `RunState`: the replay, Combat Log and overlay are not shown again. A reload on `Victory` or `GameOver` shows the same screen.
+- Before Phase 5 `RunCheck` has only these three branches; `SUBCLASS_SELECT` and `VICTORY_CHOICE` (section 1) start in Phase 5.
+- The Victory modal and the Game Over summary both show Round, trophies, hearts and class from `RunState` (GDD 7.1).

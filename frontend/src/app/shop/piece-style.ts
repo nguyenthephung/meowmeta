@@ -1,7 +1,7 @@
-import type { ItemCode, Rarity, Tag } from '../api/contract';
+import type { ClassCode, ClassPool, ItemCode, Rarity } from '../api/contract';
 import type { GameCatalog } from '../catalog/catalog-parser';
+import type { GridPoint, Rotation, Shape } from '../grid-geometry/polyomino';
 import { pieceDef } from './board';
-
 export const RARITY_BORDER: Readonly<Record<Rarity, string>> = {
   COMMON: 'border-rarity-common',
   RARE: 'border-rarity-rare',
@@ -10,27 +10,115 @@ export const RARITY_BORDER: Readonly<Record<Rarity, string>> = {
   GODLY: 'border-rarity-godly',
   UNIQUE: 'border-rarity-unique',
 };
-
-export const TAG_FILL: Readonly<Record<Tag, string>> = {
-  CAT: 'bg-tag-cat',
-  WEAPON: 'bg-tag-weapon',
-  FOOD: 'bg-tag-food',
-  ARMOR: 'bg-tag-armor',
-  GEM: 'bg-tag-gem',
-  ACCESSORY: 'bg-tag-accessory',
-  BAG: 'bg-tag-bag',
+export const RARITY_BADGE: Readonly<Record<Rarity, string>> = {
+  COMMON: 'bg-rarity-common',
+  RARE: 'bg-rarity-rare',
+  EPIC: 'bg-rarity-epic',
+  LEGENDARY: 'bg-rarity-legendary',
+  GODLY: 'bg-rarity-godly',
+  UNIQUE: 'bg-rarity-unique',
 };
-
-export const CELL_PX = 48;
-
-export interface PieceLabel {
+export const CELL_PX = 64;
+const THUMBNAIL_CELL_PX = [CELL_PX, CELL_PX / 2, CELL_PX / 4] as const;
+export type SpriteSrc = `assets/sprites/${string}.png`;
+export function spriteSrc(code: ItemCode | ClassCode): SpriteSrc {
+  return `assets/sprites/${code}.png`;
+}
+export type PocketTileSrc = `assets/ui/pocket-tile${'' | `-${ClassCode}`}.png`;
+export function pocketTileSrc(classPool: ClassPool): PocketTileSrc {
+  return classPool === 'ALL'
+    ? 'assets/ui/pocket-tile.png'
+    : `assets/ui/pocket-tile-${classPool}.png`;
+}
+export interface Footprint {
+  readonly columns: number;
+  readonly rows: number;
+}
+export function footprint(cells: Shape): Footprint {
+  return {
+    columns: Math.max(...cells.map((cell) => cell.dx)) + 1,
+    rows: Math.max(...cells.map((cell) => cell.dy)) + 1,
+  };
+}
+function isQuarterTurned(rotation: Rotation): boolean {
+  return rotation === 90 || rotation === 270;
+}
+export interface SpriteBox {
+  readonly src: SpriteSrc;
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+  readonly rotation: Rotation;
+  readonly transform: string;
+}
+export interface SpritePlacement {
+  readonly code: ItemCode;
+  readonly cells: Shape;
+  readonly rotation: Rotation;
+  readonly origin: GridPoint;
+  readonly cellPx?: number;
+}
+function centredRotationOffset(size: number, turnedSize: number): number {
+  return (turnedSize - size) / 2;
+}
+export function spriteBox({
+  code,
+  cells,
+  rotation,
+  origin,
+  cellPx = CELL_PX,
+}: SpritePlacement): SpriteBox {
+  const { columns, rows } = footprint(cells);
+  const width = columns * cellPx;
+  const height = rows * cellPx;
+  const [turnedWidth, turnedHeight] = isQuarterTurned(rotation) ? [height, width] : [width, height];
+  return {
+    src: spriteSrc(code),
+    left: origin.x * cellPx + centredRotationOffset(width, turnedWidth),
+    top: origin.y * cellPx + centredRotationOffset(height, turnedHeight),
+    width,
+    height,
+    rotation,
+    transform: `rotate(${rotation}deg)`,
+  };
+}
+export interface Frame {
+  readonly width: number;
+  readonly height: number;
+}
+export const SHOP_SLOT_FRAME: Frame = { width: 2 * CELL_PX, height: CELL_PX };
+export const STORAGE_SLOT_FRAME: Frame = { width: 96, height: 96 };
+export function thumbnailCellPx(cells: Shape, frame: Frame): number {
+  const { columns, rows } = footprint(cells);
+  const fit = THUMBNAIL_CELL_PX.find(
+    (cellPx) => columns * cellPx <= frame.width && rows * cellPx <= frame.height,
+  );
+  if (fit === undefined) {
+    throw new Error(
+      `a ${columns}×${rows} sprite does not fit a ${frame.width}×${frame.height} frame`,
+    );
+  }
+  return fit;
+}
+export interface PieceThumbnail {
   readonly code: ItemCode;
   readonly name: string;
-  readonly classes: string;
+  readonly border: string;
+  readonly sprite: SpriteBox;
 }
-
-export function describePiece(catalog: GameCatalog, code: ItemCode): PieceLabel {
+export function pieceThumbnail(catalog: GameCatalog, code: ItemCode, frame: Frame): PieceThumbnail {
   const piece = pieceDef(catalog, code);
-  const fill = piece.kind === 'ITEM' ? TAG_FILL[piece.tags[0]] : TAG_FILL.BAG;
-  return { code, name: piece.name.vi, classes: `${fill} ${RARITY_BORDER[piece.rarity]}` };
+  return {
+    code,
+    name: piece.name.vi,
+    border: RARITY_BORDER[piece.rarity],
+    sprite: spriteBox({
+      code,
+      cells: piece.cells,
+      rotation: 0,
+      origin: { x: 0, y: 0 },
+      cellPx: thumbnailCellPx(piece.cells, frame),
+    }),
+  };
 }

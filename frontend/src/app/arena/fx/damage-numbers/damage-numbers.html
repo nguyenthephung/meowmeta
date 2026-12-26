@@ -1,0 +1,23 @@
+@for (entry of shown(); track entry.pop.key) {
+  <span
+    class="absolute -translate-x-1/2 -translate-y-full font-display leading-none font-bold whitespace-nowrap"
+    [class.text-3xl]="entry.pop.kind === 'HIT' && !entry.crit"
+    [class.text-4xl]="entry.crit"
+    [class.text-xl]="entry.pop.kind === 'MISS'"
+    [class.text-parchment]="entry.pop.kind === 'HIT' && !entry.crit"
+    [class.text-butter]="entry.crit"
+    [class.text-sand]="entry.pop.kind === 'MISS'"
+    [class.damage-outline]="!entry.crit"
+    [class.damage-outline-crit]="entry.crit"
+    [style.left]="entry.left"
+    [style.top.px]="entry.top"
+    [style.scale]="entry.scale"
+    [style.opacity]="entry.opacity"
+    [attr.data-testid]="entry.pop.kind === 'MISS' ? 'miss-marker' : 'damage-number'"
+    [attr.data-side]="side()"
+    [attr.data-amount]="entry.amount"
+    [attr.data-crit]="entry.crit"
+    [attr.data-ticks-since-attack]="entry.pop.ticksSinceAttack"
+    >{{ entry.text }}</span
+  >
+}

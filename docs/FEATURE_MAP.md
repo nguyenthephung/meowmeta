@@ -37,9 +37,12 @@ Setup: only `cd frontend && npm start` (no backend needed).
    - `RICH`: `MOTORBIKE_HELMET` `(6,2)` filling the class bag, `BELUGA` `(2,2)` in `STARTER_BACKPACK`.
    - `EMO`: `BANANA_CAT` `(6,2)`, `MEDICAL_MASK` `(7,2)`.
    - `TECH`: `FEATHER_DUSTER` `(6,2)`, `HUH_CAT` `(7,2)`, `DRIED_FISH` `(7,3)`.
+4. Expect every starter item drawn as its pixel sprite `assets/sprites/<CODE>.png` at `0°` with the item's rarity border and no colour block with a name, both bags drawn as pocket tiles (`assets/ui/pocket-tile*.png`, the class variant for the class bag) with Bag Mode off (GDD 7.1.1), and no image request failing with `404`.
+5. Resize the viewport to `1280×720`, then to `1440×900`.
+   - Expect at both sizes `document.documentElement.scrollWidth <= document.documentElement.clientWidth`, and the whole `576×448` grid, every Top bar button, the Stamina bar and the Sell zone inside the viewport (`getBoundingClientRect`).
 
 ## F-02 Buy, place, rotate, auto-swap, snap-back (Phase 3)
-1. Drag a shop item over the grid; expect a green ghost on open cells and red over locked cells.
+1. Drag a shop item over the grid; expect a green ghost on open cells and red over locked cells, with the held sprite drawn above the ghost and not tinted.
 2. Press `R` and right-click while holding; expect a 90° clockwise rotation each time and no context menu.
 3. Drop onto exactly one item; expect auto-swap (the old item is now held).
 4. Drop overlapping two items; expect snap-back to origin and gold unchanged.
@@ -47,6 +50,7 @@ Setup: only `cd frontend && npm start` (no backend needed).
 
 ## F-03 Bag Mode (Phase 3)
 1. Toggle Bag Mode; drag an empty starter bag and rotate it; expect it to move.
+   - Expect each bag's full sprite `assets/sprites/<CODE>.png` shown while Bag Mode is on, and hidden again (pocket tiles only) after toggling it off.
 2. Try with a non-empty bag; expect it not to lift.
 3. Try to sell a starter bag; expect a refusal.
 
@@ -63,15 +67,46 @@ Setup: only `cd frontend && npm start` (no backend needed).
 2. Reserve a slot and roll; expect `-2` gold and the reserved slot unchanged.
 
 ## F-06 Fight and watch the replay (Phase 4)
-1. Press FIGHT; expect cooldown overlays, damage numbers, HP/Block/Stamina bars driven by the replay.
-2. Switch `1x/2x/4x`, then Skip; expect the final HP to equal the `BattleEnded` state.
-3. Expect the Combat Log Breakdown to list damage, block and healing per item.
+Rules: GDD 6.2 "State Hero trong Replay", GDD 7.1 Battle Phase, STATECHART section 5. "The reply" is the `201` body of `POST /api/runs/{runId}/battles`, read with `browser_network_requests`.
+1. In a fresh Round 1 run, press FIGHT.
+   - Expect the Battle screen in the GDD 7.1 face-off layout: only the open cells of both backpacks, left and right on the arena background (`assets/ui/arena-bg.png`), with no empty dark grid frame; a middle strip with `Open Log`, Round / trophies / hearts and `1x/2x/4x/Skip`; two parchment Hero panels, each under a name ribbon, showing Health, Stamina and Block plus a Buffs row and a Debuffs row of status icons with stack counts.
+   - Expect the opponent kind and class equal to the reply's `opponent`, and HP starting at `maxHp` of `BattleStarted`.
+   - Expect at `1280×720` every element of the Battle screen inside the viewport (`getBoundingClientRect`) and `document.documentElement.scrollWidth <= document.documentElement.clientWidth`.
+2. At `1x`, watch the first item with `cooldownMs` that fires.
+   - Expect its cooldown ring empty on the tick of its `ItemTriggered`, then filling until its next trigger, and the item bouncing each time it fires.
+3. Watch a hit (`AttackResolved` with `isMissed: false`).
+   - Expect a damage number equal to `blockAbsorbed + hpLost` over the hit hero, and that hero's Block and HP numbers dropping by those amounts.
+4. Watch a crit (`AttackResolved` with `isCrit: true`); if the reply has none, fight the next rounds until one does.
+   - Expect a crit flash and a screen shake on that hit.
+5. Press `2x`, then `4x`.
+   - Expect the pressed button marked active and the cooldown rings filling twice, then four times, as fast as at `1x`.
+6. Press Skip.
+   - Expect both heroes' HP and Block numbers equal to `hp` and `block` of `leftFinal` and `rightFinal` in the reply's `BattleEnded`.
+7. Read the Combat Log Breakdown shown after the replay.
+   - Expect one row per entry of `summary.left` and `summary.right`, in that order, with damage, Block and healing equal to `damageDealt`, `blockGained` and `hpHealed`.
+8. Close the Combat Log (no gold recipe line, so `crafted` is empty).
+   - Expect the Shop of the next Round with Round, gold, hearts and trophies equal to `GET /api/runs/{runId}`.
+9. Press FIGHT again and reload the page while the replay plays.
+   - Expect the Shop of the Round after that, from the server `RunState`, with no replay, Combat Log or craft overlay shown.
 
 ## F-07 Post-battle auto-craft overlay (Phase 4)
-1. Fight with a gold recipe line; expect the overlay naming the crafted item and its location (grid or storage).
+1. In a fresh `CHAOS` run, buy `BIRD_EYE_CHILI` (Ớt Chỉ Thiên; roll until offered) and place it on a star cell of `POP_CAT`.
+   - Expect a gold recipe line between `POP_CAT` and `BIRD_EYE_CHILI`.
+2. Press FIGHT, press Skip and close the Combat Log.
+   - Expect the craft overlay naming "Pop Cat Phun Lửa" and showing Balo or Storage Box as given by `crafted[].placedIn` in the reply.
+3. Close the overlay.
+   - Expect the `POP_CAT_FLAMETHROWER` sprite at the former `POP_CAT` anchor and rotation when `placedIn` is `GRID`, or in the Storage Box when it is `STORAGE`, and neither ingredient left.
 
 ## F-08 Full run (Phase 4)
-1. Play rounds until 10 trophies or 0 hearts; expect the Victory modal or the Game Over summary.
+Scripted check (Q1): with the Setup stack running, `cd frontend && npm run e2e` plays one full run and passes. The Playwright MCP walk below is still required for the console evidence.
+1. In a fresh run, each Round press FIGHT, press Skip, close the Combat Log and any craft overlay, until the run ends.
+   - Expect the Victory modal at `10` trophies, or the Game Over summary at `0` hearts or after Round `18`.
+2. Read the end screen.
+   - Expect Round, trophies, hearts and class equal to `GET /api/runs/{runId}`, and no Survival button on the Victory modal.
+3. Reload the page.
+   - Expect the same end screen.
+4. Press "Run mới".
+   - Expect the class screen, and picking a class starts Round 1 as in F-01.
 
 ## F-09 Round 8 Subclass pick (Phase 5)
 1. Reach Round 8; expect a modal with exactly 3 relics of the run's class; pick one and expect its `1×1` relic in the backpack or storage.

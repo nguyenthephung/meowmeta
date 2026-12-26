@@ -92,6 +92,11 @@ export class JsonReader {
     return value;
   }
 
+  brandedInt<T extends number>(isBranded: (value: number) => value is T, expected: string): T {
+    const value = this.value;
+    if (typeof value !== 'number' || !isBranded(value)) this.fail(expected);
+    return value;
+  }
   private record(): Readonly<Record<string, unknown>> {
     if (!isRecord(this.value)) this.fail('an object');
     return this.value;

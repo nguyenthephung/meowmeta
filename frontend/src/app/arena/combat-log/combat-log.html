@@ -1,0 +1,95 @@
+<div class="absolute inset-0 z-20 flex items-center justify-center bg-wood/70 p-2">
+  <section
+    class="panel-parchment flex max-h-full w-[1220px] flex-col gap-2 px-2 pb-1"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="combat-log-title"
+    data-testid="combat-log"
+  >
+    <header class="relative flex h-8 items-center justify-center">
+      <h2 id="combat-log-title" class="ribbon-banner w-72 gap-1.5 text-lg tracking-wider">
+        <img class="pixelated" src="assets/ui/icon-log-book.png" alt="" width="32" height="32" />
+        Combat Log
+      </h2>
+      <span
+        class="pixel-well absolute right-0 flex h-8 items-center px-3 font-display text-sm font-bold text-parchment"
+        data-testid="combat-log-outcome"
+        [attr.data-outcome]="outcome()"
+        >{{ outcomeText() }}</span
+      >
+    </header>
+    <div class="grid min-h-0 flex-1 grid-cols-2 gap-x-4 overflow-y-auto pr-1">
+      @for (column of columns(); track column.side) {
+        <section [attr.aria-label]="column.name" [attr.data-side]="column.side">
+          <div
+            class="sticky top-0 z-10 grid h-9 grid-cols-[32px_minmax(0,1fr)_repeat(3,124px)] items-center gap-x-2 border-b-2 border-plum/40 bg-parchment font-display text-xs font-bold"
+          >
+            <h3 class="col-span-2 truncate text-sm" data-testid="combat-log-side-name">
+              {{ column.name }}
+            </h3>
+            @for (metric of metrics; track metric.key) {
+              <span class="flex items-center gap-1 uppercase">
+                <img class="pixelated" [src]="metric.icon" alt="" width="24" height="24" />
+                {{ metric.label }}
+              </span>
+            }
+          </div>
+          <ol>
+            @for (row of column.rows; track row.instanceId) {
+              <li
+                class="grid h-9 grid-cols-[32px_minmax(0,1fr)_repeat(3,124px)] items-center gap-x-2 border-b border-plum/20"
+                data-testid="combat-log-row"
+                [attr.data-side]="row.side"
+                [attr.data-item-code]="row.itemCode"
+                [attr.data-damage]="row.damage.value"
+                [attr.data-block]="row.block.value"
+                [attr.data-heal]="row.heal.value"
+              >
+                <img
+                  class="pixelated size-8 object-contain"
+                  [src]="row.sprite"
+                  alt=""
+                  width="32"
+                  height="32"
+                />
+                <span class="truncate font-body text-sm font-medium" [title]="row.name">{{
+                  row.name
+                }}</span>
+                @for (metric of metrics; track metric.key) {
+                  <span
+                    class="flex items-center gap-1"
+                    role="img"
+                    [attr.aria-label]="metric.label + ' ' + row[metric.key].value"
+                  >
+                    <span class="pixel-well h-3.5 flex-1 overflow-hidden">
+                      <span
+                        class="block h-full"
+                        [class]="metric.fill"
+                        [style.width.%]="row[metric.key].percent"
+                      ></span>
+                    </span>
+                    <span class="w-8 text-right font-display text-sm font-bold">{{
+                      row[metric.key].value
+                    }}</span>
+                  </span>
+                }
+              </li>
+            } @empty {
+              <li class="py-2 font-body text-xs text-plum/60">Không có món</li>
+            }
+          </ol>
+        </section>
+      }
+    </div>
+    <footer class="flex justify-center">
+      <button
+        type="button"
+        class="btn-pixel btn-ember h-9 px-6 text-sm"
+        data-testid="combat-log-close"
+        (click)="closed.emit()"
+      >
+        Đóng
+      </button>
+    </footer>
+  </section>
+</div>

@@ -18,8 +18,15 @@ Rule: Chỉ code trong phạm vi Phase đang Active. Mọi tính năng thuộc P
 - Output: Angular Tick Replay Player (vòng Cooldown, hitstop `60ms`, Crit flash, `1x/2x/4x`, Skip, Post-Battle Combat Log Breakdown), nạp 20 sprite pixel qua `pixelize.py`, Playwright E2E chơi trọn 1 Run, dọn `/unslop` & `/no-comments`.
 - Exit gate: Tag `v0.1-playable`.
 
+## [PLANNED] Phase 4.5: UI & Art Polish Pass
+- Output: Nền vẽ tay (`shop-bg`, `arena-bg`); nền lặp `page-bg-tile` và khung 9-slice (gỗ, giấy da, well, ribbon, ô Túi, ô khóa) vẽ bằng code trong `tools/build_ui_kit.py`, thay ảnh dựng từ pack Kenney; bộ nút mới (vẽ bằng code) có trạng thái hover / pressed / disabled; font game hỗ trợ tiếng Việt cho tiêu đề và số; khung thẻ Shop theo Rarity; 4 ảnh mèo Class toàn thân vẽ tay, thở idle bằng CSS animation ở màn Battle; toàn bộ Game Feel & micro-interaction hình ảnh (xu bay khi mua / bán, nhấc / nghiêng / squash khi kéo thả, Roll so le, Auto-Craft, lunge / đạn / đẩy lùi, thanh HP trễ, rung theo độ mạnh cú đánh, số damage), tôn trọng `prefers-reduced-motion`, hitstop giữ `60ms` (không đổi luật); ảnh chụp Playwright, `./scripts/verify.sh` và QA. Ticket: `docs/tickets/phase-4.5.md`.
+- Ranh giới kỹ thuật: mọi art UI và Game Feel của Phase 4.5 làm bằng DOM, CSS và Web Animations API, không WebGL, không Canvas; giữ `image-rendering: pixelated` và bảng màu Endesga 32.
+- Out of scope: Mọi thay đổi gameplay, luật trận, hợp đồng (`docs/API_CONTRACT.yaml`, `catalog/schema/`) và dữ liệu `catalog/`; món mới, Subclass, Survival Mode, SFX Web Audio (kể cả pitch tăng dần theo chuỗi event), hiệu ứng hạt Canvas / WebGL, Share Replay Link (vẫn thuộc Phase 5).
+- Exit gate: User duyệt ảnh chụp; `./scripts/verify.sh --full < /dev/null` exit 0; `qa-slop-hunter` báo READY TO MERGE.
+
 ## [ ] Phase 5: Full 80 Items, 12 Subclasses & Game Feel
-- Output: Mở rộng trọn bộ 80 món + 26 công thức + 12 Subclass Relic (Round 8) + Survival Mode (Round 11–18), nạp đủ 80 sprite pixel, Web Audio API SFX, hiệu ứng hạt & Share Replay Link.
+- Output: Mở rộng trọn bộ 80 món + 26 công thức + 12 Subclass Relic (Round 8) + Survival Mode (Round 11–18), nạp đủ 80 sprite pixel, Web Audio API SFX (pitch tăng dần khi event nối chuỗi), hiệu ứng hạt trên Canvas & Share Replay Link.
+- Ranh giới với Phase 4.5: Game Feel ở Phase 5 chỉ gồm âm thanh Web Audio (kèm pitch tăng dần) và hạt trên Canvas. Sprite mèo Class toàn thân và mọi Game Feel bằng DOM / CSS / Web Animations API (micro-interaction Shop, lunge, đạn, đẩy lùi, thanh HP trễ, rung, số damage) đã làm ở Phase 4.5; Phase 5 không làm lại phần đó.
 
 ## [ ] Phase 6: Meta Analytics & Deploy
 - Output: Kafka event pipeline, Prometheus + Grafana Meta Winrate Dashboard (Class, Subclass, Crafted Item), multi-stage Docker deploy.

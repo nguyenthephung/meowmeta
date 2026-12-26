@@ -5,3 +5,5 @@
 /.angular/cache
 .vscode/
 npm-debug.log
+/test-results
+/playwright-report

@@ -7,6 +7,7 @@ import {
   signal,
   type WritableSignal,
 } from '@angular/core';
+import type { BattleReplay } from '../api/battle-replay';
 import { asInstanceId, type ErrorCode, type InstanceId, type RunId } from '../api/contract';
 import { RunApi, RunRejected, runResource } from '../api/run-api';
 import type { RunCommand } from '../api/run-command';
@@ -28,6 +29,14 @@ export type ServerChange =
   | { readonly kind: 'ANSWERED'; readonly renamed?: InstanceRename }
   | { readonly kind: 'ROLLED_BACK' };
 
+export type Battle =
+  | { readonly kind: 'AWAITING_REPLAY' }
+  | {
+      readonly kind: 'REPLAY';
+      readonly replay: BattleReplay;
+      readonly before: RunState;
+      readonly returning: boolean;
+    };
 type Answered = Extract<ServerChange, { readonly kind: 'ANSWERED' }>;
 
 export interface StateCommit {
@@ -150,10 +159,21 @@ export class RunStore {
   private readonly loaded: ReturnType<typeof runResource>;
   private readonly confirmed: WritableSignal<RunState | undefined>;
   private readonly outbox = signal<Outbox>(EMPTY);
+  private readonly activeBattle = signal<Battle | undefined>(undefined);
   private sending: Promise<void> = Promise.resolve();
 
   readonly failure = signal<MutationFailure | undefined>(undefined);
   readonly halted = computed(() => this.outbox().kind === 'HALTED');
+  readonly battle = this.activeBattle.asReadonly();
+  readonly canFight = computed(() => {
+    const outbox = this.outbox();
+    return (
+      outbox.kind === 'OPEN' &&
+      outbox.queue.length === 0 &&
+      this.activeBattle() === undefined &&
+      this.confirmed()?.phase === 'SHOP'
+    );
+  });
   readonly catalog = computed(() =>
     this.catalogResource.hasValue() ? this.catalogResource.value() : undefined,
   );
@@ -180,11 +200,11 @@ export class RunStore {
 
   /**
    * Applies `command` optimistically and resolves once the server has answered it, it was dropped, or the store
-   * halted. Never rejects. Does nothing once the store has halted.
+   * halted. Never rejects. Does nothing while a battle is active or once the store has halted.
    */
   dispatch(command: RunCommand): Promise<void> {
     const outbox = this.outbox();
-    if (outbox.kind === 'HALTED') return this.sending;
+    if (outbox.kind === 'HALTED' || this.activeBattle() !== undefined) return this.sending;
     const pending: Pending = { command, provisionalId: provisionalInstanceId() };
     this.failure.set(undefined);
     this.outbox.set({ kind: 'OPEN', queue: [...outbox.queue, pending] });
@@ -192,6 +212,54 @@ export class RunStore {
     return this.sending;
   }
 
+  /** Never rejects: failures surface through `failure` and `halted`. */
+  fight(): Promise<void> {
+    if (!this.canFight()) return this.sending;
+    this.failure.set(undefined);
+    this.activeBattle.set({ kind: 'AWAITING_REPLAY' });
+    this.sending = this.sending.then(() => this.sendFight());
+    return this.sending;
+  }
+  /** Never rejects: failures surface through `failure` and `halted`. */
+  async leaveBattle(): Promise<void> {
+    const battle = this.activeBattle();
+    if (battle?.kind !== 'REPLAY' || battle.returning) return;
+    this.failure.set(undefined);
+    this.activeBattle.set({ ...battle, returning: true });
+    try {
+      const next = await this.api.getRun(battle.before.runId);
+      this.confirmed.set(next);
+      this.activeBattle.set(undefined);
+    } catch (error) {
+      if (error instanceof HttpErrorResponse) {
+        this.failure.set(failureOf(error));
+        this.activeBattle.set(battle);
+        return;
+      }
+      this.halt(error);
+    }
+  }
+  private async sendFight(): Promise<void> {
+    try {
+      const before = this.confirmed();
+      if (before === undefined)
+        throw new Error('FIGHT was sent before GET /api/runs/{runId} loaded');
+      const replay = await this.api.startBattle(before.runId);
+      this.activeBattle.set({ kind: 'REPLAY', replay, before, returning: false });
+    } catch (error) {
+      if (isRequestFailure(error)) {
+        this.activeBattle.set(undefined);
+        this.failure.set(failureOf(error));
+        return;
+      }
+      this.halt(error);
+    }
+  }
+  private halt(error: unknown): void {
+    this.errorHandler.handleError(error);
+    this.activeBattle.set(undefined);
+    this.outbox.set(HALTED);
+  }
   private async sendOrHalt(provisionalId: InstanceId): Promise<void> {
     const outbox = this.outbox();
     if (outbox.kind === 'HALTED') return;

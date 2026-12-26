@@ -23,6 +23,7 @@ import dev.meowmeta.engine.event.BattleEvent;
 import dev.meowmeta.engine.event.BattleStarted;
 import dev.meowmeta.engine.event.BattleWinner;
 import dev.meowmeta.engine.event.FatigueTicked;
+import dev.meowmeta.engine.event.HeroFinalState;
 import dev.meowmeta.engine.event.HeroInit;
 import dev.meowmeta.engine.event.Hp;
 import dev.meowmeta.engine.event.ItemTriggered;
@@ -115,6 +116,39 @@ class BattleSimulatorTest {
     }
 
     @Test
+    void gdd62_itemTriggeredReportsStaminaAfterPayingAndOutOfStaminaReportsTheShortfallAtTheCheck() {
+        List<BattleEvent> events = simulate(LEFT_FIRST_SEED,
+                loadout(HUGE_HP,
+                        placed("spear001", "PIXEL_PIG_SPEAR", 0, 0),
+                        placed("spear002", "PIXEL_PIG_SPEAR", 1, 0),
+                        placed("spear003", "PIXEL_PIG_SPEAR", 2, 0),
+                        placed("spear004", "PIXEL_PIG_SPEAR", 3, 0)),
+                empty(HUGE_HP));
+        List<BattleEvent> early = events.stream().filter(event -> event.tick().value() <= 34).toList();
+
+        assertThat(early).filteredOn(event -> event instanceof ItemTriggered || event instanceof OutOfStamina)
+                .extracting(BattleEvent::tick, BattleSimulatorTest::instanceOf, BattleSimulatorTest::staminaMilestone)
+                .containsExactly(
+                        tuple(new Tick(24), "spear001", 3_600),
+                        tuple(new Tick(24), "spear002", 2_200),
+                        tuple(new Tick(24), "spear003", 800),
+                        tuple(new Tick(24), "spear004", 800),
+                        tuple(new Tick(29), "spear004", 1_300),
+                        tuple(new Tick(34), "spear004", 400));
+    }
+
+    @Test
+    void gdd62_battleEndedReportsEachHeroAfterStepSixOfTheLastTick() {
+        List<BattleEvent> events = simulate(LEFT_FIRST_SEED,
+                loadout(HUGE_HP, placed("elgato01", "EL_GATO", 0, 0)),
+                empty(1));
+        BattleEnded ended = (BattleEnded) events.getLast();
+
+        assertThat(ended.leftFinal()).isEqualTo(new HeroFinalState(new Hp(HUGE_HP), 0, new MilliStamina(4_000)));
+        assertThat(ended.rightFinal()).isEqualTo(new HeroFinalState(new Hp(0), 0, new MilliStamina(5_000)));
+    }
+
+    @Test
     void gdd61_landedDamageWithoutStatusesIsTheRolledRangeTakenFromHp() {
         List<BattleEvent> events = simulate(LEFT_FIRST_SEED,
                 loadout(HUGE_HP, placed("popcat01", "POP_CAT", 0, 0)),
@@ -159,7 +193,9 @@ class BattleSimulatorTest {
         assertThat(eventsOf(AttackResolved.class, events))
                 .extracting(AttackResolved::tick, AttackResolved::side, AttackResolved::hpLost)
                 .containsExactly(tuple(new Tick(21), Side.LEFT, 1), tuple(new Tick(21), Side.RIGHT, 1));
-        assertThat(events.getLast()).isEqualTo(new BattleEnded(new Tick(21), BattleWinner.DRAW, ((BattleEnded) events.getLast()).combatStatsSummary()));
+        HeroFinalState downAfterPayingElGato = new HeroFinalState(new Hp(0), 0, new MilliStamina(4_000));
+        assertThat(events.getLast()).isEqualTo(new BattleEnded(new Tick(21), BattleWinner.DRAW, downAfterPayingElGato, downAfterPayingElGato,
+                ((BattleEnded) events.getLast()).combatStatsSummary()));
     }
 
     @Test
@@ -232,7 +268,8 @@ class BattleSimulatorTest {
                 empty(HUGE_HP));
 
         assertThat(eventsOf(ItemTriggered.class, events)).first()
-                .isEqualTo(new ItemTriggered(new Tick(17), Side.LEFT, new InstanceId("popcat01"), new ItemCode("POP_CAT"), Side.RIGHT, 2));
+                .isEqualTo(new ItemTriggered(new Tick(17), Side.LEFT, new InstanceId("popcat01"), new ItemCode("POP_CAT"), Side.RIGHT, 2,
+                        new MilliStamina(4_200)));
     }
 
     @Test
@@ -258,7 +295,7 @@ class BattleSimulatorTest {
                 empty(HUGE_HP));
 
         assertThat(atTick(30, events)).containsExactly(
-                new ItemTriggered(new Tick(30), Side.LEFT, chili, new ItemCode("BIRD_EYE_CHILI"), Side.RIGHT, 0),
+                new ItemTriggered(new Tick(30), Side.LEFT, chili, new ItemCode("BIRD_EYE_CHILI"), Side.RIGHT, 0, new MilliStamina(5_000)),
                 new StatusChanged(new Tick(30), Side.RIGHT, StatusType.BURN, 2, 2, Optional.of(chili)),
                 new StatusChanged(new Tick(30), Side.LEFT, StatusType.HASTE, 1, 1, Optional.of(chili)),
                 new StatusTicked(new Tick(30), Side.RIGHT, PeriodicStatus.BURN, 2, 0, 2, 0),
@@ -271,7 +308,7 @@ class BattleSimulatorTest {
         List<BattleEvent> events = simulate(LEFT_FIRST_SEED, loadout(HUGE_HP, beluga), empty(HUGE_HP));
 
         assertThat(atTick(35, events)).containsExactly(
-                new ItemTriggered(new Tick(35), Side.LEFT, beluga.id(), beluga.code(), Side.LEFT, 0),
+                new ItemTriggered(new Tick(35), Side.LEFT, beluga.id(), beluga.code(), Side.LEFT, 0, new MilliStamina(5_000)),
                 new StatusChanged(new Tick(35), Side.LEFT, StatusType.LUCK, 2, 2, Optional.of(beluga.id())),
                 new StatusChanged(new Tick(35), Side.LEFT, StatusType.BLOCK, 3, 3, Optional.of(beluga.id())));
         ItemCombatStats stats = ((BattleEnded) events.getLast()).combatStatsSummary().left().getFirst();
@@ -321,6 +358,14 @@ class BattleSimulatorTest {
             case ItemTriggered triggered -> triggered.itemInstanceId().value();
             case OutOfStamina outOfStamina -> outOfStamina.itemInstanceId().value();
             default -> "";
+        };
+    }
+
+    private static int staminaMilestone(BattleEvent event) {
+        return switch (event) {
+            case ItemTriggered triggered -> triggered.milliStaminaAfter().value();
+            case OutOfStamina outOfStamina -> outOfStamina.milliStamina().value();
+            default -> throw new AssertionError("not a stamina milestone: " + event);
         };
     }
 }
