@@ -211,4 +211,4 @@ Tiêu chí pass:
 - [x] `qa-slop-hunter` chạy lại F-01 → F-08 trên `feat/phase-4-replay`: `0` console/page error.
 - [ ] User đánh dấu Phase 4 hoàn tất trong `docs/ROADMAP.md` và gắn tag `v0.1-playable`.
 
-Ngoài scope Phase 4: Subclass Round 8, Victory choice / Survival, 54 món mở rộng ngoài bộ MVP và sprite của chúng, sprite nhân vật mèo toàn thân ở màn Battle, SFX Web Audio, hiệu ứng hạt, Share Replay Link (Phase 5); Kafka, Grafana, deploy (Phase 6).
+Ngoài scope Phase 4: sprite nhân vật mèo toàn thân ở màn Battle (Phase 4.5); Subclass Round 8, Victory choice / Survival, 54 món mở rộng ngoài bộ MVP và sprite của chúng, SFX Web Audio, hiệu ứng hạt, Share Replay Link (Phase 5); Kafka, Grafana, deploy (Phase 6).
