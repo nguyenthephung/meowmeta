@@ -8,6 +8,7 @@
     "watch": "ng build --watch --configuration development",
     "test": "ng test",
     "lint": "ng lint",
+    "e2e": "playwright test",
     "test:lint-rules": "vitest run --config eslint-rules/vitest.config.mjs",
     "gen:api": "openapi-typescript ../docs/API_CONTRACT.yaml --default-non-nullable false --output src/app/api/generated/api-contract.ts"
   },
@@ -30,6 +31,7 @@
     "@angular/cli": "^21.2.34",
     "@angular/compiler-cli": "^21.2.0",
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.1.12",
     "angular-eslint": "21.4.0",
     "eslint": "^10.3.0",

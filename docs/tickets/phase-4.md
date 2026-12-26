@@ -201,8 +201,8 @@ Tiêu chí pass:
   - `refactor: remove slop and narration comments found by the Phase 4 gate`
 
 Tiêu chí pass:
-- [ ] Playwright F-08: Run kết thúc ở Victory modal (10 Cúp) hoặc Game Over summary (`0` Tim hoặc hết Round 18), số trên màn khớp `RunState`.
-- [ ] `npm run e2e` xanh 3 lần liên tiếp trên stack mới dựng (mỗi lần 1 Run mới).
+- [x] Playwright F-08: Run kết thúc ở Victory modal (10 Cúp) hoặc Game Over summary (`0` Tim hoặc hết Round 18), số trên màn khớp `RunState`.
+- [x] `npm run e2e` xanh 3 lần liên tiếp trên stack mới dựng (mỗi lần 1 Run mới).
 - [ ] Báo cáo `qa-slop-hunter`: `0` finding chưa xử lý từ `comment-sicko` và unslop.
 - [ ] `./scripts/verify.sh --full` exit 0.
 

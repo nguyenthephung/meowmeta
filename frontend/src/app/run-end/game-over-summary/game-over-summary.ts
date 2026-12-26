@@ -1,0 +1,17 @@
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { RouterLink } from '@angular/router';
+import type { RunState } from '../../api/run-state';
+import type { HeroClassDef } from '../../catalog/catalog-parser';
+import { gameOverReason, runEndView } from '../run-end-view';
+@Component({
+  selector: 'mm-game-over-summary',
+  imports: [RouterLink],
+  templateUrl: './game-over-summary.html',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class GameOverSummary {
+  readonly run = input.required<RunState>();
+  readonly heroClass = input.required<HeroClassDef>();
+  protected readonly view = computed(() => runEndView(this.run(), this.heroClass()));
+  protected readonly reason = computed(() => gameOverReason(this.run()));
+}

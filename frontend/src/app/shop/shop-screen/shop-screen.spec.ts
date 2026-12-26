@@ -86,7 +86,7 @@ const richRoundOne = {
   buildStats: { dpsMilli: 0, staminaUseMilliPerSec: 0, staminaRegenMilliPerSec: 1000 },
 };
 
-async function openRun(run: object): Promise<HTMLElement> {
+async function openRunHarness(run: object): Promise<RouterTestingHarness> {
   const harness = await RouterTestingHarness.create();
   const navigation = harness.navigateByUrl(`/runs/${RUN_ID}`);
   await navigation;
@@ -96,7 +96,10 @@ async function openRun(run: object): Promise<HTMLElement> {
   http.expectOne('/api/catalog').flush(catalogDocument);
   await TestBed.inject(ApplicationRef).whenStable();
   harness.detectChanges();
-  const root = harness.routeNativeElement;
+  return harness;
+}
+async function openRun(run: object): Promise<HTMLElement> {
+  const root = (await openRunHarness(run)).routeNativeElement;
   if (root === null) throw new Error('no routed component');
   return root;
 }
@@ -373,6 +376,23 @@ describe('ShopScreen', () => {
       click(root, 'combat-log-close');
       await readRoundTwo(root);
     });
+    it('opens the Game Over summary when the RunState read after the battle has ended', async () => {
+      const root = await openRun(richRoundOne);
+      await fight(root);
+      click(root, 'skip-button');
+      await settle();
+      click(root, 'combat-log-close');
+      TestBed.inject(HttpTestingController)
+        .expectOne({ method: 'GET', url: RUN_URL })
+        .flush({ ...roundTwo, hearts: 0, status: 'GAME_OVER', phase: 'ENDED' });
+      await settle();
+      expect(root.querySelector('[data-testid="arena-screen"]')).toBeNull();
+      expect(root.querySelector('[data-testid="fight-button"]')).toBeNull();
+      expect(text(root, 'game-over-summary')).toContain('Game Over');
+      expect(text(root, 'run-end-reason')).toBe('Hết Tim');
+      expect(text(root, 'run-end-round')).toBe('Round 2');
+      expect(text(root, 'run-end-hearts')).toBe('Tim 0/5');
+    });
     it('shows the craft overlay between the Combat Log and the next RunState', async () => {
       const root = await openRun(richRoundOne);
       fightButton(root)?.click();
@@ -441,6 +461,44 @@ describe('ShopScreen', () => {
       expect(root.querySelector('[data-testid="arena-screen"]')).toBeNull();
       expect(text(root, 'shop-message')).not.toBe('');
       expect(fightButton(root)?.disabled).toBe(false);
+    });
+  });
+  describe('run end screens (STATECHART 5 RunCheck)', () => {
+    const victory = {
+      ...richRoundOne,
+      round: 13,
+      hearts: 2,
+      trophies: 10,
+      status: 'VICTORY',
+      phase: 'ENDED',
+    };
+    it('opens the Victory modal on a direct load of an ended run, with no Shop and no Survival', async () => {
+      const root = await openRun(victory);
+      expect(root.querySelector('[data-testid="game-over-summary"]')).toBeNull();
+      expect(root.querySelector('[data-testid="fight-button"]')).toBeNull();
+      expect(root.querySelector('mm-hud')).toBeNull();
+      expect(text(root, 'victory-modal')).toContain('Chiến thắng!');
+      expect(text(root, 'run-end-class')).toBe('Tư Bản · RICH');
+      expect(root.querySelector('[data-testid="run-end-class-icon"]')?.getAttribute('src')).toBe(
+        'assets/sprites/RICH.png',
+      );
+      expect(text(root, 'run-end-round')).toBe('Round 13');
+      expect(text(root, 'run-end-trophies')).toBe('Cúp 10/10');
+      expect(text(root, 'run-end-hearts')).toBe('Tim 2/5');
+      const actions = [...root.querySelectorAll('button, a')].map((el) => el.textContent?.trim());
+      expect(actions).toEqual(['Run mới']);
+    });
+    it('goes to the class screen on Run mới', async () => {
+      const harness = await openRunHarness({ ...victory, status: 'GAME_OVER', trophies: 4 });
+      harness.routeNativeElement
+        ?.querySelector<HTMLAnchorElement>('[data-testid="new-run-button"]')
+        ?.click();
+      await settle();
+      harness.detectChanges();
+      expect(harness.routeNativeElement?.querySelector('h1')?.textContent).toBe('MeowMeta');
+      expect(harness.routeNativeElement?.querySelectorAll('button[data-class-code]').length).toBe(
+        4,
+      );
     });
   });
   it('reports a run id that is not a UUID as not found without asking the server', async () => {

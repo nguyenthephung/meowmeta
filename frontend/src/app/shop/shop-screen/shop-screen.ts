@@ -12,6 +12,9 @@ import { RouterLink } from '@angular/router';
 import { isRunId, type RunId } from '../../api/contract';
 import { ArenaScreen } from '../../arena/arena-screen/arena-screen';
 import type { RunCommand } from '../../api/run-command';
+import { GameOverSummary } from '../../run-end/game-over-summary/game-over-summary';
+import { runEnding } from '../../run-end/run-end-view';
+import { VictoryModal } from '../../run-end/victory-modal/victory-modal';
 import type { LinkView } from '../backpack-grid/backpack-view';
 import { BackpackGrid, type GridGrab } from '../backpack-grid/backpack-grid';
 import { BuildStatsBar } from '../build-stats-bar/build-stats-bar';
@@ -72,6 +75,8 @@ function isHolding(state: DragState): boolean {
     SellZone,
     RouterLink,
     ArenaScreen,
+    VictoryModal,
+    GameOverSummary,
   ],
   templateUrl: './shop-screen.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -123,6 +128,12 @@ export class ShopScreen {
     return { run, catalog, heroClass, board, scene: dragScene(board, this.drag()) };
   });
 
+  protected readonly ending = computed(() => {
+    const screen = this.screen();
+    if (screen === undefined) return undefined;
+    const kind = runEnding(screen.run);
+    return kind === undefined ? undefined : { kind, run: screen.run, heroClass: screen.heroClass };
+  });
   protected readonly floating = computed(() => {
     const screen = this.screen();
     const floating = screen?.scene.floating;

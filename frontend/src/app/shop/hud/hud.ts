@@ -1,10 +1,8 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { MAX_HEARTS, TROPHY_GOAL } from '../../api/contract-limits';
 import type { RunState } from '../../api/run-state';
 import type { HeroClassDef } from '../../catalog/catalog-parser';
-
-const MAX_HEARTS = 5;
-export const TROPHY_GOAL = 10;
 
 @Component({
   selector: 'mm-hud',

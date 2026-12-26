@@ -4,6 +4,7 @@ export const SHOP_SLOTS = 5;
 export const STORAGE_CAPACITY = 12;
 export const MAX_HEARTS = 5;
 export const MAX_TROPHIES = 18;
+export const TROPHY_GOAL = 10;
 export const MAX_ROUND = 18;
 export const MAX_GOLD = 999;
 export const SUBCLASS_OFFER_SIZE = 3;

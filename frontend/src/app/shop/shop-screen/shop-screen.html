@@ -7,6 +7,15 @@
     [notice]="arena.notice"
     (leave)="leaveBattle()"
   />
+} @else if (ending(); as ending) {
+  @switch (ending.kind) {
+    @case ('VICTORY') {
+      <mm-victory-modal [run]="ending.run" [heroClass]="ending.heroClass" />
+    }
+    @case ('GAME_OVER') {
+      <mm-game-over-summary [run]="ending.run" [heroClass]="ending.heroClass" />
+    }
+  }
 } @else {
   <main
     class="mx-auto flex min-h-screen w-[1280px] flex-col justify-center gap-1.5 p-1.5"

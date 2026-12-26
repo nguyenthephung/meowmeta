@@ -10,10 +10,9 @@ import {
 } from '@angular/core';
 import type { BattleOutcome, BattleReplay, Opponent } from '../../api/battle-replay';
 import type { ClassCode, InstanceId, Side } from '../../api/contract';
-import { MAX_HEARTS } from '../../api/contract-limits';
+import { MAX_HEARTS, TROPHY_GOAL } from '../../api/contract-limits';
 import type { RunState } from '../../api/run-state';
 import type { GameCatalog } from '../../catalog/catalog-parser';
-import { TROPHY_GOAL } from '../../shop/hud/hud';
 import { spriteSrc, type Frame } from '../../shop/piece-style';
 import { ArenaBackpack } from '../arena-backpack/arena-backpack';
 import { battleCellPx, openCellBox } from '../arena-backpack/arena-backpack-view';

@@ -1,0 +1,57 @@
+@let end = view();
+<div class="flex min-h-screen items-center justify-center">
+  <main
+    class="pixelated relative h-[720px] w-[1280px] shrink-0 overflow-hidden bg-[url('/assets/ui/arena-bg.png')] bg-[length:1280px_720px] bg-top-left bg-no-repeat font-display"
+    aria-label="Kết thúc Run"
+    data-testid="run-end"
+    data-status="VICTORY"
+  >
+    <div class="absolute inset-0 flex items-center justify-center bg-wood/60">
+      <section
+        class="panel-parchment flex w-[520px] flex-col items-center gap-3 px-4 pb-4"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="victory-title"
+        data-testid="victory-modal"
+      >
+        <h2 id="victory-title" class="ribbon-banner w-80 text-xl tracking-wider">Chiến thắng!</h2>
+        <img
+          class="pixelated"
+          [src]="end.icon"
+          alt=""
+          width="128"
+          height="128"
+          data-testid="run-end-class-icon"
+        />
+        <p
+          class="text-2xl font-bold"
+          data-testid="run-end-class"
+          [attr.data-class-code]="end.classCode"
+        >
+          {{ end.className }}
+        </p>
+        <p class="font-body text-sm font-medium" data-testid="run-end-reason">{{ reason }}</p>
+        <dl class="grid w-full grid-cols-3 gap-2">
+          @for (stat of end.stats; track stat.key) {
+            <div
+              class="pixel-well flex h-16 flex-col items-center justify-center gap-1 text-parchment"
+              [attr.data-testid]="'run-end-' + stat.key"
+              [attr.data-value]="stat.value"
+            >
+              <dt class="text-xs font-semibold tracking-wide text-tan uppercase">
+                {{ stat.label }}
+              </dt>
+              <dd class="text-2xl leading-none font-bold">{{ stat.text }}</dd>
+            </div>
+          }
+        </dl>
+        <a
+          class="btn-pixel btn-ember mt-1 h-10 px-8 text-lg"
+          routerLink="/"
+          data-testid="new-run-button"
+          >Run mới</a
+        >
+      </section>
+    </div>
+  </main>
+</div>
