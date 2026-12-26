@@ -234,6 +234,15 @@ describe('ShopScreen', () => {
     expect(text(root, 'shop-dock')).toContain('-50% SALE');
   });
 
+  it('shows FIGHT! in the dock as a disabled button that sends nothing', async () => {
+    const root = await openRun(richRoundOne);
+    const fight = root.querySelector<HTMLButtonElement>('[data-testid="fight-button"]');
+    expect(fight?.textContent?.trim()).toBe('FIGHT!');
+    expect(fight?.disabled).toBe(true);
+    fight?.click();
+    await settle();
+    TestBed.inject(HttpTestingController).expectNone((request) => request.method === 'POST');
+  });
   it('reports a run id that is not a UUID as not found without asking the server', async () => {
     const harness = await RouterTestingHarness.create();
     await harness.navigateByUrl('/runs/not-a-run');

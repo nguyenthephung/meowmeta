@@ -3,7 +3,7 @@ import type { ShopSlotIndex } from '../../api/run-command';
 import type { ShopState } from '../../api/run-state';
 import type { GameCatalog } from '../../catalog/catalog-parser';
 import { PRIMARY_BUTTON } from '../interaction/pointer-drag';
-import { pieceThumbnail, SHOP_SLOT_FRAME } from '../piece-style';
+import { pieceThumbnail, RARITY_BADGE, SHOP_SLOT_FRAME } from '../piece-style';
 
 export interface SlotGrab {
   readonly slotIndex: ShopSlotIndex;
@@ -40,6 +40,8 @@ export class ShopDock {
           ? undefined
           : {
               ...pieceThumbnail(this.catalog(), offer.itemCode, SHOP_SLOT_FRAME),
+              rarity: offer.rarity,
+              badge: RARITY_BADGE[offer.rarity],
               price: offer.price,
               onSale: offer.onSale,
             },

@@ -10,6 +10,14 @@ export const RARITY_BORDER: Readonly<Record<Rarity, string>> = {
   GODLY: 'border-rarity-godly',
   UNIQUE: 'border-rarity-unique',
 };
+export const RARITY_BADGE: Readonly<Record<Rarity, string>> = {
+  COMMON: 'bg-rarity-common',
+  RARE: 'bg-rarity-rare',
+  EPIC: 'bg-rarity-epic',
+  LEGENDARY: 'bg-rarity-legendary',
+  GODLY: 'bg-rarity-godly',
+  UNIQUE: 'bg-rarity-unique',
+};
 export const CELL_PX = 64;
 const THUMBNAIL_CELL_PX = [CELL_PX, CELL_PX / 2, CELL_PX / 4] as const;
 export type SpriteSrc = `assets/sprites/${string}.png`;

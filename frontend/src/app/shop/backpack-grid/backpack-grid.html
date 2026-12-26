@@ -1,6 +1,6 @@
 <section
   #grid
-  class="relative box-content touch-none rounded-sm border-2 border-cell-locked select-none"
+  class="pixel-well relative box-content block touch-none select-none"
   [class.cursor-grabbing]="holding()"
   [style.width.px]="widthPx"
   [style.height.px]="heightPx"
@@ -15,9 +15,8 @@
   <div class="absolute inset-0 grid grid-cols-9 grid-rows-7" data-layer="L1">
     @for (cell of view().cells; track $index) {
       <div
-        class="border border-wood/70"
-        [class.bg-cell-open]="cell.open"
-        [class.bg-cell-locked]="!cell.open"
+        [class.pixel-cell-open]="cell.open"
+        [class.pixel-cell-locked]="!cell.open"
         [attr.data-cell]="cell.x + ',' + cell.y"
         [attr.data-open]="cell.open"
       ></div>
@@ -42,7 +41,7 @@
       @for (cell of bag.cells; track $index) {
         <div
           class="absolute border-dashed"
-          [class]="bagMode() ? 'border-ember' : 'border-parchment/35'"
+          [class]="bagMode() ? 'border-butter' : 'border-sand/45'"
           [style.left.px]="cell.x * cellPx"
           [style.top.px]="cell.y * cellPx"
           [style.width.px]="cellPx"
@@ -154,7 +153,7 @@
   @if (tooltip(); as item) {
     <div
       role="tooltip"
-      class="pointer-events-none absolute z-20 flex w-max flex-col gap-0.5 rounded-sm border-2 border-ember bg-wood px-2 py-1 font-body text-xs text-parchment shadow-lg"
+      class="pointer-events-none absolute z-20 flex w-max flex-col gap-0.5 rounded-sm border-2 border-ember bg-wood px-2 py-1 font-body text-xs text-parchment shadow-[3px_3px_0_0_var(--color-cell-locked)]"
       [style.left.px]="(item.box.x + item.box.width) * cellPx + 6"
       [style.top.px]="item.box.y * cellPx"
       data-testid="item-tooltip"

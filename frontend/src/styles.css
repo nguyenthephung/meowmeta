@@ -3,47 +3,151 @@
 @import '@fontsource/chakra-petch/700.css';
 @import '@fontsource/be-vietnam-pro/400.css';
 @import '@fontsource/be-vietnam-pro/500.css';
-
 @theme {
   --font-display: 'Chakra Petch', ui-sans-serif, system-ui, sans-serif;
   --font-body: 'Be Vietnam Pro', ui-sans-serif, system-ui, sans-serif;
-
   --color-wood: #1f1712;
   --color-cell-open: #3a2a1e;
   --color-cell-locked: #16100c;
   --color-parchment: #ead4aa;
+  --color-peach: #e8b796;
+  --color-sand: #e4a672;
+  --color-tan: #c28569;
+  --color-copper: #b86f50;
+  --color-clay: #d77643;
+  --color-rust: #be4a2f;
+  --color-bark: #733e39;
+  --color-plum: #3e2731;
+  --color-crimson: #a22633;
+  --color-blush: #f6757a;
+  --color-butter: #fee761;
   --color-ember: #feae34;
-
+  --color-navy: #124e89;
+  --color-stamina: #3e8948;
   --color-rarity-common: #8b9bb4;
   --color-rarity-rare: #0099db;
   --color-rarity-epic: #b55088;
   --color-rarity-legendary: #f77622;
   --color-rarity-godly: #e43b44;
   --color-rarity-unique: #2ce8f5;
-  --color-tag-cat: #b86f50;
-  --color-tag-weapon: #733e39;
-  --color-tag-food: #3e8948;
-  --color-tag-armor: #3a4466;
-  --color-tag-gem: #68386c;
-  --color-tag-accessory: #265c42;
-  --color-tag-bag: #5a6988;
   --color-star-idle: #8b9bb4;
   --color-link-gold: #feae34;
   --color-link-blue: #0099db;
   --color-danger: #e43b44;
   --color-ghost-valid: #63c74d;
-
   --radius-sm: 2px;
 }
-
 @utility pixelated {
   image-rendering: pixelated;
 }
-
+@utility pixel-title {
+  text-shadow: 4px 4px 0 var(--color-crimson);
+}
+@utility btn-pixel {
+  --btn-drop: 3px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  border: 2px solid var(--btn-border, var(--color-plum));
+  border-radius: var(--radius-sm);
+  background-color: var(--btn-face, var(--color-bark));
+  color: var(--btn-ink, var(--color-parchment));
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  box-shadow:
+    inset 0 2px 0 0 var(--btn-light, var(--color-copper)),
+    0 var(--btn-drop) 0 0 var(--btn-edge, var(--color-cell-locked));
+  &:hover:not(:disabled) {
+    filter: brightness(1.12);
+  }
+  &:active:not(:disabled),
+  &[aria-pressed='true'] {
+    --btn-drop: 1px;
+    translate: 0 2px;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--color-butter);
+    outline-offset: 3px;
+  }
+  &:disabled {
+    --btn-face: var(--color-cell-open);
+    --btn-light: var(--color-plum);
+    --btn-edge: var(--color-cell-locked);
+    --btn-ink: var(--color-tan);
+    --btn-border: var(--color-plum);
+    cursor: not-allowed;
+  }
+}
+@utility btn-ember {
+  --btn-face: var(--color-ember);
+  --btn-light: var(--color-butter);
+  --btn-edge: var(--color-clay);
+  --btn-ink: var(--color-wood);
+  --btn-border: var(--color-bark);
+}
+@utility btn-fight {
+  --btn-face: var(--color-danger);
+  --btn-light: var(--color-blush);
+  --btn-edge: var(--color-crimson);
+  --btn-ink: var(--color-parchment);
+  --btn-border: var(--color-plum);
+}
+@utility btn-blue {
+  --btn-face: var(--color-link-blue);
+  --btn-light: var(--color-rarity-unique);
+  --btn-edge: var(--color-navy);
+  --btn-ink: var(--color-parchment);
+  --btn-border: var(--color-navy);
+}
+@utility pixel-panel {
+  border: 3px solid var(--color-bark);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-cell-open);
+  box-shadow:
+    inset 0 2px 0 0 color-mix(in srgb, var(--color-copper) 55%, transparent),
+    inset 0 -2px 0 0 var(--color-plum),
+    0 4px 0 0 var(--color-cell-locked);
+}
+@utility pixel-well {
+  border: 2px solid var(--color-plum);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-cell-locked);
+  box-shadow: inset 0 2px 0 0 var(--color-wood);
+}
+@utility pixel-cell-open {
+  background-color: var(--color-cell-open);
+  background-image: repeating-conic-gradient(
+    color-mix(in srgb, var(--color-tan) 7%, transparent) 0 25%,
+    transparent 0 50%
+  );
+  background-size: 8px 8px;
+  box-shadow:
+    inset 2px 2px 0 0 color-mix(in srgb, var(--color-copper) 35%, transparent),
+    inset -2px -2px 0 0 var(--color-plum);
+}
+@utility pixel-cell-locked {
+  background-color: var(--color-cell-locked);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent 0 6px,
+    color-mix(in srgb, var(--color-plum) 45%, transparent) 6px 8px
+  );
+  box-shadow: inset -1px -1px 0 0 var(--color-wood);
+}
 html,
 body {
   min-height: 100%;
   background-color: var(--color-wood);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0 62px,
+    color-mix(in srgb, var(--color-cell-locked) 70%, transparent) 62px 64px
+  );
   color: var(--color-parchment);
   font-family: var(--font-body);
 }

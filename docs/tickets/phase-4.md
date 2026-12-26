@@ -124,11 +124,11 @@ Tiêu chí pass:
 - **Commit:** `feat(frontend): reskin the shop in a cozy retro pixel style that fits 1280x720`
 
 Tiêu chí pass:
-- [ ] Playwright MCP F-01 → F-05 xanh, `0` console/page error.
-- [ ] Ở `1280×720` và `1440×900`: `document.documentElement.scrollWidth <= clientWidth`; mọi nút Top bar, thanh Stamina và ô Bán nằm trọn trong viewport (đo bằng `getBoundingClientRect`).
-- [ ] Ảnh chụp Playwright MCP ở 2 viewport đính kèm báo cáo.
-- [ ] Không có `box-shadow` blur `> 0` trong `app/` (grep).
-- [ ] `./scripts/verify.sh` exit 0.
+- [x] Playwright MCP F-01 → F-05 xanh, `0` console/page error.
+- [x] Ở `1280×720` và `1440×900`: `document.documentElement.scrollWidth <= clientWidth`; mọi nút Top bar, thanh Stamina và ô Bán nằm trọn trong viewport (đo bằng `getBoundingClientRect`).
+- [x] Ảnh chụp Playwright MCP ở 2 viewport đính kèm báo cáo.
+- [x] Không có `box-shadow` blur `> 0` trong `app/` (grep).
+- [x] `./scripts/verify.sh` exit 0.
 - [ ] User duyệt ảnh chụp trước khi bắt đầu T4.
 
 ## [ ] T4: FIGHT → Replay Player: thanh Hero, `1x/2x/4x`, Skip
