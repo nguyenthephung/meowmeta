@@ -1,6 +1,6 @@
 # Phase 4.5 Tickets: UI & Art Polish Pass
 
-Trạng thái: **chờ user duyệt** (Q1–Q4 đã chốt).
+Trạng thái: **đã duyệt** (Q1–Q4 đã chốt).
 
 Phase 4.5 chỉ đổi hình và cảm giác của bản v0.1: nền vẽ tay, khung và nút vẽ bằng code, font, thẻ Shop, nhân vật Class toàn thân, Game Feel & micro-interaction làm bằng DOM / CSS / Web Animations API (không WebGL, không Canvas). Không đổi gameplay, luật trận, `docs/API_CONTRACT.yaml`, `catalog/schema/` hay dữ liệu `catalog/`. Không chạm dòng nào của D1–D5, A1–A3, N1–N3. Phase 4.5 chỉ bắt đầu khi user đánh dấu Phase 4 hoàn tất và chuyển Phase 4.5 sang `[ACTIVE]` trong `docs/ROADMAP.md`.
 
