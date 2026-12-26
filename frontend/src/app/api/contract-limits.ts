@@ -16,3 +16,10 @@ export const MAX_STAR_SLOTS = 8;
 
 export const PERMILLE = 1000;
 export const DEFAULT_SELL_REFUND_PERMILLE = 500;
+export const MAX_TICK = 600;
+export const MAX_UNTIL_TICK = 601;
+export const FATIGUE_START_TICK = 180;
+export const MAX_HP = 9999;
+export const MAX_MILLI_STAMINA = 5000;
+export const MAX_TRIGGERED_STARS = 8;
+export const MAX_DISPLAY_NAME_LENGTH = 32;

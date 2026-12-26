@@ -41,11 +41,11 @@ export type BuildStats = RunState['buildStats'];
 const NON_NEGATIVE = { min: 0 };
 const GOLD = { min: 0, max: MAX_GOLD };
 
-function itemCode(json: JsonReader): ItemCode {
+export function itemCode(json: JsonReader): ItemCode {
   return json.branded(isItemCode, 'an UPPER_SNAKE_CASE ItemCode');
 }
 
-function instanceId(json: JsonReader): InstanceId {
+export function instanceId(json: JsonReader): InstanceId {
   return json.branded(isInstanceId, 'an InstanceId matching ^[a-z0-9]{8,32}$');
 }
 
@@ -56,7 +56,7 @@ function gridPoint(json: JsonReader): GridPoint {
   };
 }
 
-function bagPlacement(json: JsonReader): BagPlacement {
+export function bagPlacement(json: JsonReader): BagPlacement {
   return {
     bagInstanceId: instanceId(json.field('bagInstanceId')),
     bagCode: itemCode(json.field('bagCode')),
@@ -65,7 +65,7 @@ function bagPlacement(json: JsonReader): BagPlacement {
   };
 }
 
-function itemPlacement(json: JsonReader): ItemPlacement {
+export function itemPlacement(json: JsonReader): ItemPlacement {
   return {
     itemInstanceId: instanceId(json.field('itemInstanceId')),
     itemCode: itemCode(json.field('itemCode')),
