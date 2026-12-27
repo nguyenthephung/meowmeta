@@ -82,6 +82,7 @@ BUTTON_SETS = ("fight", "gold", "wood", "blue")
 BUTTON_STATES = ("idle", "hover", "pressed")
 RARITIES = ("common", "rare", "epic", "legendary", "godly", "unique")
 OUTLINED_ICONS = ("icon-gold.png", "icon-heart.png", "icon-trophy.png", "icon-craft.png")
+FX_SPRITES = ("fx-projectile.png", "fx-impact.png")
 
 
 def framed_48(path: str) -> Asset:
@@ -100,7 +101,11 @@ T2_MANIFEST: tuple[Asset, ...] = (
     Asset("icon-trophy.png", (16, 16), Fill.TRANSPARENT, None, Source.CODE),
     Asset("icon-craft.png", (32, 32), Fill.TRANSPARENT, None, Source.CODE),
 )
-MANIFEST = (*T1_MANIFEST, *T2_MANIFEST)
+T3B_MANIFEST: tuple[Asset, ...] = (
+    Asset(FX_SPRITES[0], (16, 16), Fill.TRANSPARENT, None, Source.CODE),
+    Asset(FX_SPRITES[1], (32, 32), Fill.TRANSPARENT, None, Source.CODE),
+)
+MANIFEST = (*T1_MANIFEST, *T2_MANIFEST, *T3B_MANIFEST)
 CODE_DRAWN = tuple(asset for asset in MANIFEST if asset.source is Source.CODE)
 
 BRIGHTNESS_RAMPS: tuple[tuple[str, ...], ...] = (
@@ -399,7 +404,7 @@ def test_card_border_is_its_rarity_token(rarity: str) -> None:
     assert outer_ring.most_common(1)[0][0] == token
 
 
-@pytest.mark.parametrize("path", OUTLINED_ICONS)
+@pytest.mark.parametrize("path", (*OUTLINED_ICONS, *FX_SPRITES))
 def test_icon_has_a_1px_dark_outline(path: str) -> None:
     image = load(named(path))
     width, height = image.size

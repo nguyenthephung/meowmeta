@@ -769,6 +769,43 @@ HAMMER_AND_ANVIL = (
     "......LMMMMMMMMMMMMMMMMMMD....",
     "......DDDDDDDDDDDDDDDDDDDD....",
 )
+PROJECTILE = (
+    "......EEOO..",
+    "..RREEOOYYO.",
+    "RREEOOYYWWYO",
+    "RREEOOYYWWYO",
+    "..RREEOOYYO.",
+    "......EEOO..",
+)
+IMPACT_SPARK = (
+    ".............R.............",
+    ".............R.............",
+    ".............R.............",
+    ".............E.............",
+    "............EEE............",
+    "............EEE............",
+    "......E.....EEE.....E......",
+    ".......E....OOO....E.......",
+    "........EE..OOO..EE........",
+    "........EOOOOOOOOOE........",
+    ".........OOYYYYYOO.........",
+    ".........OYYYWYYYO.........",
+    "....EEEOOOYYWWWYYOOOEEE....",
+    "RRREEEEOOOYWWWWWYOOOEEEERRR",
+    "....EEEOOOYYWWWYYOOOEEE....",
+    ".........OYYYWYYYO.........",
+    ".........OOYYYYYOO.........",
+    "........EOOOOOOOOOE........",
+    "........EE..OOO..EE........",
+    ".......E....OOO....E.......",
+    "......E.....EEE.....E......",
+    "............EEE............",
+    "............EEE............",
+    ".............E.............",
+    ".............R.............",
+    ".............R.............",
+    ".............R.............",
+)
 GOLD_LEGEND: Mapping[str, Hex] = {"Y": BUTTER, "O": EMBER, "E": ORANGE, "C": COPPER, "W": WHITE}
 HEART_LEGEND: Mapping[str, Hex] = {"P": BLUSH, "R": RED, "D": CRIMSON, "W": WHITE}
 TROPHY_LEGEND: Mapping[str, Hex] = {**GOLD_LEGEND, "B": COPPER, "K": BARK}
@@ -784,6 +821,7 @@ CRAFT_LEGEND: Mapping[str, Hex] = {
     "E": ORANGE,
 }
 
+FX_LEGEND: Mapping[str, Hex] = {"W": WHITE, "Y": BUTTER, "O": EMBER, "E": ORANGE, "R": RUST}
 
 DRAWN: Mapping[str, Callable[[], Image.Image]] = {
     "page-bg-tile": page_bg_tile,
@@ -806,6 +844,8 @@ DRAWN: Mapping[str, Callable[[], Image.Image]] = {
     "icon-heart": lambda: outlined_icon(16, HEART, HEART_LEGEND),
     "icon-trophy": lambda: outlined_icon(16, TROPHY, TROPHY_LEGEND),
     "icon-craft": lambda: outlined_icon(32, HAMMER_AND_ANVIL, CRAFT_LEGEND),
+    "fx-projectile": lambda: outlined_icon(16, PROJECTILE, FX_LEGEND),
+    "fx-impact": lambda: outlined_icon(32, IMPACT_SPARK, FX_LEGEND),
 }
 
 
