@@ -20,7 +20,7 @@ An agent may report UI work done only after walking every flow of the `[ACTIVE]`
 | F-06 | Fight and watch the replay | 4 |
 | F-07 | Post-battle auto-craft overlay | 4 |
 | F-08 | Full run to Victory or Game Over | 4 |
-| F-09 | Round 8 Subclass pick | 5 |
+| F-09 | Round 5 Subclass pick | 5 |
 | F-10 | Victory choice and Survival | 5 |
 
 ## F-00 App shell boots (Phase 1)
@@ -109,8 +109,8 @@ Scripted check (Q1): with the Setup stack running, `cd frontend && npm run e2e` 
 4. Press "Run mới".
    - Expect the class screen, and picking a class starts Round 1 as in F-01.
 
-## F-09 Round 8 Subclass pick (Phase 5)
-1. Reach Round 8; expect a modal with exactly 3 relics of the run's class; pick one and expect its `1×1` relic in the backpack or storage.
+## F-09 Round 5 Subclass pick (Phase 5)
+1. Reach Round 5; expect a modal with exactly 3 relics of the run's class; pick one and expect its `1×1` relic in the backpack or storage.
 
 ## F-10 Victory choice and Survival (Phase 5)
 1. Reach 10 trophies; choose Survival; expect Round 11.

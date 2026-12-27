@@ -27,7 +27,7 @@
    - Nhận Vàng đầu Round: `10 + min(Round, 6)` Vàng (`11g` ở Round 1 → tối đa `16g` từ Round 6+, **Vàng dư được cộng dồn** sang Round sau giống Backpack Battles, kích thích chiến thuật tích tiền của hệ Tư Bản!).
    - Shop có **5 ô hiển thị** (kèm tỉ lệ xuất hiện **Giảm giá 50% — On Sale** ở 10% mỗi ô).
    - Thao tác: Mua đồ kéo thẳng vào **Balo 2D** hoặc **Storage Box (Hộp chứa tạm)**, Xoay 90° (`R` / chuột phải), Roll Shop (`2g`), Khóa ô (**Reserve**, `0g`), Bán đồ (hoàn **50% giá gốc**, làm tròn xuống; Túi mở rộng cũng bán được nếu đang trống).
-   - **Chọn Subclass (Round 8):** Đầu Round 8, Shop tặng miễn phí lựa chọn **1 trong 3 Thánh Vật Chuyển Chức (Subclass Relic)** độc quyền theo Class của bạn.
+   - **Chọn Subclass (Round 5):** Đầu Round 5 (`subclassPickRound` trong `catalog/rules.json`), Shop tặng miễn phí lựa chọn **1 trong 3 Thánh Vật Chuyển Chức (Subclass Relic)** độc quyền theo Class của bạn.
 2. **Battle Phase (Chiến đấu Real-Time Deterministic Tick):**
    - Bấm **FIGHT!** → Server lưu **Ghost Snapshot** của Balo hiện tại, ghép với 1 Ghost người chơi khác cùng Round (hoặc **Bot Ghost Fallback** theo Round khi cold-start).
    - Chạy mô phỏng trên `battle-engine` (Pure Java 21, `100ms/tick`, tối đa `600 ticks = 60s`), trả về `BattleEvent[]` và `CombatStatsSummary` để Angular diễn hoạt mượt mà ở tốc độ `1x / 2x / 4x` hoặc **Skip**.
@@ -98,7 +98,7 @@
 | **8 – 11** | 20% | 30% | 28% | 17% | 5% |
 | **12 – 18** | 10% | 22% | 30% | 25% | 13% |
 
-*(Độ hiếm thứ 6: **`UNIQUE`** — chỉ nhận từ Subclass Relic ở Round 8 hoặc một số Công thức Thần Thoại).*
+*(Độ hiếm thứ 6: **`UNIQUE`** — chỉ nhận từ Subclass Relic ở Round 5 hoặc một số Công thức Thần Thoại).*
 
 ### 2.5. Kinh tế Shop
 - **Pool:** món (`catalog/items.json`) và Túi (`catalog/bags.json`) có `shopEligible: true` và `classPool` là `ALL` hoặc Class của Run.
@@ -119,12 +119,12 @@
 
 ## Phần 3: 4 Đại Sư Mèo (Classes) & 12 Chuyển Chức (Subclasses)
 
-Mỗi Run bắt đầu bằng việc chọn **1 trong 4 Class**. Class quyết định **Túi khởi đầu**, **2–3 món khởi đầu**, và **Pool đồ độc quyền** xuất hiện trong Shop. Đến **Round 8**, chọn **1 trong 3 Subclass Relic (`1×1`, `UNIQUE`, `0g`)** để định hình lối chơi late-game.
+Mỗi Run bắt đầu bằng việc chọn **1 trong 4 Class**. Class quyết định **Túi khởi đầu**, **2–3 món khởi đầu**, và **Pool đồ độc quyền** xuất hiện trong Shop. Đến **Round 5**, chọn **1 trong 3 Subclass Relic (`1×1`, `UNIQUE`, `0g`)** để định hình lối chơi từ giữa Run trở đi.
 
 ### 3.1. Tổ Lái (`CHAOS`) — *Tốc đánh, Bạo kích, Cháy (Burn) & Nổ sát thương*
 - **Túi khởi đầu:** **Túi Bô Độ (`2×2`)** — Món đặt bên trong tăng `+10%` tốc độ kích hoạt.
 - **Đồ khởi đầu:** `Pop Cat` (`1×2`) + `Dép Tổ Ong` (`1×2`).
-- **3 Subclasses (Round 8):**
+- **3 Subclasses (Round 5):**
   1. **Vua Bão Đêm (Drift King):** Mỗi `3.0s` nhận `2 Haste`; mỗi món ở ô `★` tăng `+15%` tốc độ kích hoạt và gây `2` sát thương khi kích hoạt.
   2. **Pháo Thủ Đường Phố (Pyro Cat):** Mọi đòn Crit áp thêm `2 Burn`; mỗi `5 Burn` trên địch tăng `+10%` sát thương cho toàn bộ Vũ khí/Mèo.
   3. **Xăng Pha Nhớt (Nitro Chaos):** Giảm `25%` tiêu hao Stamina cho Vũ khí ở ô `★`; mỗi `4.0s` kích hoạt quá tải `+40%` tốc độ trong `3s` cho 1 món ngẫu nhiên.
@@ -132,7 +132,7 @@ Mỗi Run bắt đầu bằng việc chọn **1 trong 4 Class**. Class quyết �
 ### 3.2. Tư Bản (`RICH`) — *Khiên (Block), Vàng, May mắn (Luck) & Phản đòn (Thorns)*
 - **Túi khởi đầu:** **Vali Tiền Mặt (`2×2`)** — Đầu mỗi Shop Phase tặng `+1 Vàng` nếu chứa từ 3 món trở lên; đầu trận tặng `6 Block`.
 - **Đồ khởi đầu:** `Beluga` (`1×1`) + `Mũ Bảo Hiểm` (`2×2`).
-- **3 Subclasses (Round 8):**
+- **3 Subclasses (Round 5):**
   1. **Cá Mập Phố Wall (Shark Tycoon):** Đầu trận nhận `Block = 1.5 × Vàng đang giữ` (tối đa `45 Block`); mỗi `4.0s` nhận `2 Luck`.
   2. **Ông Trùm Bảo Kê (Godfather):** Mỗi khi nhận đủ `10 Block`, tự nhận `2 Thorns` và bắn `4` sát thương vào địch.
   3. **Tỉ Phú Kim Cương (Gem Mogul):** Các Đá Quý & Phụ kiện ở ô `★` tăng `+100%` hiệu lực; đầu trận đánh cắp `30% Block` của địch về mình.
@@ -140,7 +140,7 @@ Mỗi Run bắt đầu bằng việc chọn **1 trong 4 Class**. Class quyết �
 ### 3.3. Trầm Cảm (`EMO`) — *Độc (Poison), Hồi máu (Regen), Hút máu (Vampirism), Mù (Blind) & Fatigue*
 - **Túi khởi đầu:** **Túi Đựng Nước Mắt (`2×2`)** — Mỗi `4.0s` áp `1 Poison` lên địch và hồi `2 HP` cho bản thân.
 - **Đồ khởi đầu:** `Banana Cat` (`1×2`) + `Khẩu Trang Y Tế` (`1×1`).
-- **3 Subclasses (Round 8):**
+- **3 Subclasses (Round 5):**
   1. **Chúa Tể Ưu Tư (Abyssal Cry):** Độc (`Poison`) trên địch gây sát thương nhanh hơn `25%` (`1.5s/lần` thay vì `2.0s`); khi địch đạt `15+ Poison`, tự động áp `3 Blind`.
   2. **Ma Cà Rồng Khuya (Night Owl):** Đầu trận nhận `4 Vampirism`; mỗi `3 Vampirism` bạn đang có tăng `+1` sát thương cho mọi đòn đánh Vũ khí/Mèo.
   3. **Bất Tử Trầm Luân (Fatigue Monarch):** Khi vào giai đoạn **Fatigue (`18.0s`)**, bạn chịu ít hơn `50%` sát thương Fatigue, đồng thời nhận ngay `6 Regen` và `18 Block`.
@@ -148,7 +148,7 @@ Mỗi Run bắt đầu bằng việc chọn **1 trong 4 Class**. Class quyết �
 ### 3.4. Chế Đạo (`TECH`) — *Cường hóa (Empower), Lạnh (Cold), Combo Ô Sao (`★`) & Đồ Ăn/Thức Uống*
 - **Túi khởi đầu:** **Balo Cáp Sạc (`2×2`)** — Đầu trận nhận `2 Empower`; các món trong túi nhận hiệu ứng từ ô `★` mạnh hơn `+30%`.
 - **Đồ khởi đầu:** `Huh Cat` (`1×1`) + `Cá Khô` (`1×1`) + `Chổi Lông Gà` (`1×2`).
-- **3 Subclasses (Round 8):**
+- **3 Subclasses (Round 5):**
   1. **Kiến Trúc Sư Quá Xung (Overclocker):** Toàn bộ Đồ ăn & Mèo kích hoạt nhanh hơn `+20%`; mỗi lần bất kỳ món nào kích hoạt, nạp `1` năng lượng — đủ `10` năng lượng bắn tia Laser `12` sát thương.
   2. **Hacker Mũ Mèo (Zero-Day Cat):** Đầu trận khóa (đóng băng Cooldown `3.5s`) món đắt tiền nhất của địch; mỗi `4.5s` đánh cắp `2` stack Buff ngẫu nhiên từ địch.
   3. **Kỹ Sư Cơ Khí (Mecha Forger):** Toàn bộ đồ chế tạo từ **Công thức (Crafted Items)** tăng `+35%` sát thương và `+35%` Block; đầu trận tạo `20 Block`.
@@ -553,7 +553,7 @@ Mục này chốt cách engine chạy các Trigger, Condition và Action mà 26 
   - **Không khí Shop:** Lớp phủ `pointer-events: none` gồm vignette bậc, đèn nhấp nháy nhẹ và tối đa `8` hạt bụi vàng, làm bằng DOM / CSS (không Canvas).
   - **Chuyển cảnh:** Màn tối khoảng `250ms` khi chuyển Shop ↔ Battle, không chặn input hay state.
   - **`prefers-reduced-motion: reduce`:** Không xu bay, nghiêng, rung, lunge, đẩy lùi, so le hay squash; tắt lớp Không khí Shop và bỏ Chuyển cảnh; state đổi hiện ngay. Highlight tĩnh (`★` sáng, viền chớp) giữ nguyên.
-- **Đầy đủ luồng Màn hình & Modal:** (1) Màn chọn 1/4 Class khởi đầu; (2) Màn chơi chính Shop/Battle kèm **Rich Hover Tooltip** khung `frame-parchment` khi hover món ở Balo, Storage Box và thẻ Shop (đủ thông tin món từ catalog: tên, Rarity, tag, giá, footprint `W×H`, `cooldownMs` và `staminaCostMilli` khi món có, ô `★` và tag nhận, 1 dòng mỗi effect, `X/Y ★ active`, và dòng công thức "Ghép với … → …" / "Ghép từ … + …" theo `catalog/recipes.json`); (3) Overlay báo kết quả Auto-Craft sau trận; (4) Modal chọn 1/3 Subclass ở Round 8; (5) Modal Victory 10 Cúp (Dừng / Survival 11–18) & Game Over Summary.
+- **Đầy đủ luồng Màn hình & Modal:** (1) Màn chọn 1/4 Class khởi đầu; (2) Màn chơi chính Shop/Battle kèm **Rich Hover Tooltip** khung `frame-parchment` khi hover món ở Balo, Storage Box và thẻ Shop (đủ thông tin món từ catalog: tên, Rarity, tag, giá, footprint `W×H`, `cooldownMs` và `staminaCostMilli` khi món có, ô `★` và tag nhận, 1 dòng mỗi effect, `X/Y ★ active`, và dòng công thức "Ghép với … → …" / "Ghép từ … + …" theo `catalog/recipes.json`); (3) Overlay báo kết quả Auto-Craft sau trận; (4) Modal chọn 1/3 Subclass ở Round 5; (5) Modal Victory 10 Cúp (Dừng / Survival 11–18) & Game Over Summary.
 
 ---
 
