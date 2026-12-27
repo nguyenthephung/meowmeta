@@ -9,11 +9,13 @@ export function runEnding(run: RunState): RunEnding | undefined {
   if (run.status === 'VICTORY' || run.status === 'GAME_OVER') return run.status;
   throw new Error(`RunState phase ENDED needs status VICTORY or GAME_OVER, got ${run.status}`);
 }
+export type RunEndIcon = `assets/ui/icon-${'trophy' | 'heart'}.png`;
 export interface RunEndStat {
   readonly key: 'round' | 'trophies' | 'hearts';
   readonly label: string;
   readonly value: number;
   readonly text: string;
+  readonly icon?: RunEndIcon;
 }
 export interface RunEndView {
   readonly classCode: ClassCode;
@@ -33,8 +35,15 @@ export function runEndView(run: RunState, heroClass: HeroClassDef): RunEndView {
         label: 'Cúp',
         value: run.trophies,
         text: `${run.trophies}/${TROPHY_GOAL}`,
+        icon: 'assets/ui/icon-trophy.png',
       },
-      { key: 'hearts', label: 'Tim', value: run.hearts, text: `${run.hearts}/${MAX_HEARTS}` },
+      {
+        key: 'hearts',
+        label: 'Tim',
+        value: run.hearts,
+        text: `${run.hearts}/${MAX_HEARTS}`,
+        icon: 'assets/ui/icon-heart.png',
+      },
     ],
   };
 }

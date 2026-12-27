@@ -39,6 +39,14 @@ async function expectEndScreen(page: Page, run: RunState): Promise<void> {
   );
   await expect(screen.getByTestId('run-end-hearts')).toHaveAttribute('data-value', `${run.hearts}`);
   await expect(screen.getByTestId('run-end-hearts')).toContainText(`${run.hearts}/${MAX_HEARTS}`);
+  for (const [stat, icon] of [
+    ['run-end-trophies', 'icon-trophy.png'],
+    ['run-end-hearts', 'icon-heart.png'],
+  ] as const) {
+    const image = screen.getByTestId(stat).locator(`img[src$="assets/ui/${icon}"]`);
+    await expect(image).toHaveCount(1);
+    expect(await image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBe(16);
+  }
   await expect(screen.getByTestId('run-end-class')).toHaveAttribute(
     'data-class-code',
     run.classCode,
@@ -56,6 +64,11 @@ test('plays one run from the class screen to its end screen and starts a new run
     if (message.type() === 'error') errors.push(`console: ${message.text()}`);
   });
   page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
+  page.on('response', (response) => {
+    if (response.request().resourceType() === 'image' && response.status() >= 400) {
+      errors.push(`image ${response.status()}: ${response.url()}`);
+    }
+  });
   await page.goto('/');
   const created = page.waitForResponse(
     (response) =>

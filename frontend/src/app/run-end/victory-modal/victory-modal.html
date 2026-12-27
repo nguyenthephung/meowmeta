@@ -14,7 +14,7 @@
         aria-labelledby="victory-title"
         data-testid="victory-modal"
       >
-        <h2 id="victory-title" class="ribbon-banner w-80 text-xl tracking-wider">Chiến thắng!</h2>
+        <h2 id="victory-title" class="ribbon-banner w-72 text-2xl tracking-wider">Chiến thắng!</h2>
         <img
           class="pixelated"
           [src]="end.icon"
@@ -23,11 +23,7 @@
           height="128"
           data-testid="run-end-class-icon"
         />
-        <p
-          class="text-2xl font-bold"
-          data-testid="run-end-class"
-          [attr.data-class-code]="end.classCode"
-        >
+        <p class="text-3xl" data-testid="run-end-class" [attr.data-class-code]="end.classCode">
           {{ end.className }}
         </p>
         <p class="font-body text-sm font-medium" data-testid="run-end-reason">{{ reason }}</p>
@@ -38,15 +34,20 @@
               [attr.data-testid]="'run-end-' + stat.key"
               [attr.data-value]="stat.value"
             >
-              <dt class="text-xs font-semibold tracking-wide text-tan uppercase">
+              <dt class="text-base tracking-wide text-tan uppercase">
                 {{ stat.label }}
               </dt>
-              <dd class="text-2xl leading-none font-bold">{{ stat.text }}</dd>
+              <dd class="flex items-center gap-1 text-3xl leading-none">
+                @if (stat.icon; as icon) {
+                  <img class="pixelated" [src]="icon" alt="" width="16" height="16" />
+                }
+                {{ stat.text }}
+              </dd>
             </div>
           }
         </dl>
         <a
-          class="btn-pixel btn-ember mt-1 h-10 px-8 text-lg"
+          class="btn-pixel btn-ember mt-1 h-10 px-8 text-2xl"
           routerLink="/"
           data-testid="new-run-button"
           >Run mới</a

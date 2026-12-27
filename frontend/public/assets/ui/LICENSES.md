@@ -1,20 +1,52 @@
 # UI kit sources
-
-Every file in this directory is built by `tools/build_ui_kit.py` from the packs below, all released under
-[CC0 1.0 Universal (Public Domain Dedication)](https://creativecommons.org/publicdomain/zero/1.0/).
-The build recolours each pixel to the Endesga 32 palette; no other artwork is used.
-
-| Output | Pack | Author | Source | Licence |
-| :-- | :-- | :-- | :-- | :-- |
-| `pocket-tile.png`, `pocket-tile-{CHAOS,RICH,EMO,TECH}.png` (tile 14 plus a stitch ring) | UI Pack - Pixel Adventure | Kenney (kenney.nl) | https://kenney.nl/assets/ui-pack-pixel-adventure | CC0 1.0 |
-| `panel-parchment.png` (tile 13) | UI Pack - Pixel Adventure | Kenney (kenney.nl) | https://kenney.nl/assets/ui-pack-pixel-adventure | CC0 1.0 |
-| `panel-wood.png` (tile 1) | UI Pack - Pixel Adventure | Kenney (kenney.nl) | https://kenney.nl/assets/ui-pack-pixel-adventure | CC0 1.0 |
-| `ribbon-banner.png` (tiles 56, 57, 58) | UI Pack - Pixel Adventure | Kenney (kenney.nl) | https://kenney.nl/assets/ui-pack-pixel-adventure | CC0 1.0 |
-| `arena-bg.png` (floor, wall, window, rug, table and chair tiles) | Roguelike RPG Pack | Kenney (kenney.nl) | https://kenney.nl/assets/roguelike-rpg-pack | CC0 1.0 |
-| `status/*.png`, `icon-log-book.png`, `icon-crossed-swords.png` | 496 pixel art icons for medieval/fantasy RPG | Henrique Lazarini (7Soul1) | https://opengameart.org/content/496-pixel-art-icons-for-medievalfantasy-rpg | CC0 1.0 |
-
+Every PNG in this directory uses only the Endesga 32 palette.
+| Output | Source | Licence |
+| :-- | :-- | :-- |
+| `shop-bg.png` | vẽ riêng cho MeowMeta, thuộc quyền của user | All rights reserved by the user |
+| `arena-bg.png` | vẽ riêng cho MeowMeta, thuộc quyền của user | All rights reserved by the user |
+| `page-bg-tile.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `frame-wood.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `frame-parchment.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `frame-well.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `ribbon-banner.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `pocket-tile.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `pocket-tile-CHAOS.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `pocket-tile-RICH.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `pocket-tile-EMO.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `pocket-tile-TECH.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `cell-locked.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `btn-fight-idle.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `btn-fight-hover.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `btn-fight-pressed.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `btn-gold-idle.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `btn-gold-hover.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `btn-gold-pressed.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `btn-wood-idle.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `btn-wood-hover.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `btn-wood-pressed.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `btn-blue-idle.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `btn-blue-hover.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `btn-blue-pressed.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `btn-disabled.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `card-common.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `card-rare.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `card-epic.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `card-legendary.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `card-godly.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `card-unique.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `badge-sale.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `sell-zone.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `sell-zone-active.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `icon-gold.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `icon-heart.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `icon-trophy.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `icon-craft.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `fx-projectile.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `fx-impact.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `cursor-default.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `cursor-grab.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `status/*.png`, `icon-log-book.png`, `icon-crossed-swords.png` | 496 pixel art icons for medieval/fantasy RPG, Henrique Lazarini (7Soul1), https://opengameart.org/content/496-pixel-art-icons-for-medievalfantasy-rpg | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 Icon picks (source file in the 496-icon pack):
-
 | Output | Source |
 | :-- | :-- |
 | `status/BLOCK.png` | `E_Wood01.png` |
@@ -30,6 +62,4 @@ Icon picks (source file in the 496-icon pack):
 | `status/COLD.png` | `S_Ice02.png` |
 | `icon-log-book.png` | `W_Book01.png` |
 | `icon-crossed-swords.png` | `S_Magic08.png` |
-
-To rebuild: download each pack, unzip it into `raw-assets/ui-kit/` (`ui-pack-pixel-adventure/`,
-`roguelike-rpg-pack/`, `oga496/`), then run `tools/.venv/bin/python tools/build_ui_kit.py`.
+To rebuild: unzip the 7Soul1 pack into `raw-assets/ui-kit/oga496/`, then run `tools/.venv/bin/python tools/build_ui_kit.py`.

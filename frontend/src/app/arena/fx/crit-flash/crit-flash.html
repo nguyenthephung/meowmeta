@@ -1,6 +1,7 @@
 @if (flash(); as flash) {
   <div
     class="absolute inset-0 bg-butter mix-blend-screen"
+    data-fx="crit-flash"
     [style.opacity]="opacity()"
     data-testid="crit-flash"
     [attr.data-side]="flash.target"

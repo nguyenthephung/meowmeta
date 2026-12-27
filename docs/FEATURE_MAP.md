@@ -26,7 +26,7 @@ An agent may report UI work done only after walking every flow of the `[ACTIVE]`
 ## F-00 App shell boots (Phase 1)
 Setup: only `cd frontend && npm start` (no backend needed).
 1. Open `http://localhost:4200` at `1280×720`.
-2. Expect the heading `MeowMeta` in Chakra Petch on the wood background `#1F1712`.
+2. Expect the heading `MeowMeta` in `VT323` (titles, HUD, buttons, damage numbers; body text uses `Be Vietnam Pro`) on the wood background `#1F1712`.
 3. Expect `0` console errors and `0` page errors. Take a screenshot.
 
 ## F-01 Choose a class and enter Round 1 (Phase 3)
@@ -37,9 +37,10 @@ Setup: only `cd frontend && npm start` (no backend needed).
    - `RICH`: `MOTORBIKE_HELMET` `(6,2)` filling the class bag, `BELUGA` `(2,2)` in `STARTER_BACKPACK`.
    - `EMO`: `BANANA_CAT` `(6,2)`, `MEDICAL_MASK` `(7,2)`.
    - `TECH`: `FEATHER_DUSTER` `(6,2)`, `HUH_CAT` `(7,2)`, `DRIED_FISH` `(7,3)`.
-4. Expect every starter item drawn as its pixel sprite `assets/sprites/<CODE>.png` at `0°` with the item's rarity border and no colour block with a name, both bags drawn as pocket tiles (`assets/ui/pocket-tile*.png`, the class variant for the class bag) with Bag Mode off (GDD 7.1.1), and no image request failing with `404`.
+4. Expect every starter item drawn as its pixel sprite `assets/sprites/<CODE>.png` at `0°` with a hard pixel drop-shadow, no rarity border and no colour block with a name, both bags drawn as pocket tiles (`assets/ui/pocket-tile*.png`, the class variant for the class bag) with Bag Mode off (GDD 7.1.1), and no image request failing with `404`.
 5. Resize the viewport to `1280×720`, then to `1440×900`.
    - Expect at both sizes `document.documentElement.scrollWidth <= document.documentElement.clientWidth`, and the whole `576×448` grid, every Top bar button, the Stamina bar and the Sell zone inside the viewport (`getBoundingClientRect`).
+   - Expect `fullscreen-button` as the rightmost Top bar button with `aria-pressed="false"`, and the computed `cursor` of `body` using `assets/ui/cursor-default.png` with hotspot `0 0`.
 
 ## F-02 Buy, place, rotate, auto-swap, snap-back (Phase 3)
 1. Drag a shop item over the grid; expect a green ghost on open cells and red over locked cells, with the held sprite drawn above the ghost and not tinted.

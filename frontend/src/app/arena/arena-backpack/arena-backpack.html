@@ -38,10 +38,13 @@
       [attr.data-rotation]="item.rotation"
       [attr.data-cooldown]="entry.ringPermille"
       [attr.data-bounce]="entry.bouncing"
+      [attr.data-strike]="entry.strike"
+      [attr.data-lunge-px]="entry.lunge"
+      [attr.data-flash]="entry.flashing"
       [attr.data-out-of-stamina]="entry.outOfStamina"
     >
       <img
-        class="pixelated absolute max-w-none"
+        class="pixelated placed-shadow absolute max-w-none"
         [src]="item.sprite.src"
         alt=""
         [width]="item.sprite.width"
@@ -49,6 +52,7 @@
         [style.left.px]="item.sprite.left"
         [style.top.px]="item.sprite.top"
         [style.transform]="item.sprite.transform"
+        data-testid="arena-item-sprite"
       />
       @for (cell of item.cells; track $index) {
         @if (entry.shades[$index]; as shade) {
@@ -63,22 +67,26 @@
             data-testid="cooldown-shade"
           ></div>
         }
-        <div
-          class="absolute"
-          [class]="rarityBorder[item.rarity]"
-          [style.left.px]="cell.x * cellPx() + (cell.edges.left ? gap : 0)"
-          [style.top.px]="cell.y * cellPx() + (cell.edges.top ? gap : 0)"
-          [style.width.px]="cellPx() - (cell.edges.left ? gap : 0) - (cell.edges.right ? gap : 0)"
-          [style.height.px]="cellPx() - (cell.edges.top ? gap : 0) - (cell.edges.bottom ? gap : 0)"
-          [class.border-t-2]="cell.edges.top"
-          [class.border-r-2]="cell.edges.right"
-          [class.border-b-2]="cell.edges.bottom"
-          [class.border-l-2]="cell.edges.left"
-        ></div>
+        @if (entry.flashing) {
+          <div
+            class="absolute border-butter"
+            data-testid="item-flash"
+            [style.left.px]="cell.x * cellPx() + (cell.edges.left ? gap : 0)"
+            [style.top.px]="cell.y * cellPx() + (cell.edges.top ? gap : 0)"
+            [style.width.px]="cellPx() - (cell.edges.left ? gap : 0) - (cell.edges.right ? gap : 0)"
+            [style.height.px]="
+              cellPx() - (cell.edges.top ? gap : 0) - (cell.edges.bottom ? gap : 0)
+            "
+            [class.border-t-2]="cell.edges.top"
+            [class.border-r-2]="cell.edges.right"
+            [class.border-b-2]="cell.edges.bottom"
+            [class.border-l-2]="cell.edges.left"
+          ></div>
+        }
       }
       @if (entry.outOfStamina) {
         <span
-          class="absolute -translate-x-1/2 border-2 border-plum bg-crimson px-0.5 font-display text-[10px] leading-3 font-bold whitespace-nowrap text-parchment"
+          class="absolute -translate-x-1/2 border-2 border-plum bg-crimson px-0.5 font-display text-sm leading-3 whitespace-nowrap text-parchment"
           [style.left.px]="(item.box.x + item.box.width / 2) * cellPx()"
           [style.top.px]="item.box.y * cellPx() + 2"
           data-testid="out-of-stamina"

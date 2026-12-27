@@ -32,6 +32,11 @@ describe('runEndView', () => {
       ['trophies', 10, '10/10'],
       ['hearts', 3, '3/5'],
     ]);
+    expect(view.stats.map(({ key, icon }) => [key, icon])).toEqual([
+      ['round', undefined],
+      ['trophies', 'assets/ui/icon-trophy.png'],
+      ['hearts', 'assets/ui/icon-heart.png'],
+    ]);
   });
 });
 describe('gameOverReason', () => {

@@ -3,18 +3,23 @@ import {
   ChangeDetectionStrategy,
   Component,
   DOCUMENT,
+  ElementRef,
   computed,
   inject,
   input,
+  linkedSignal,
   signal,
+  viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { isRunId, type RunId } from '../../api/contract';
 import { ArenaScreen } from '../../arena/arena-screen/arena-screen';
+import { REDUCED_MOTION } from '../../motion/reduced-motion';
 import type { RunCommand } from '../../api/run-command';
 import { GameOverSummary } from '../../run-end/game-over-summary/game-over-summary';
 import { runEnding } from '../../run-end/run-end-view';
 import { VictoryModal } from '../../run-end/victory-modal/victory-modal';
+import { ShopAtmosphere } from '../atmosphere/shop-atmosphere';
 import type { LinkView } from '../backpack-grid/backpack-view';
 import { BackpackGrid, type GridGrab } from '../backpack-grid/backpack-grid';
 import { BuildStatsBar } from '../build-stats-bar/build-stats-bar';
@@ -31,6 +36,10 @@ import {
   type Transition,
 } from '../interaction/drag-machine';
 import { dragScene } from '../interaction/drag-scene';
+import { dropFeedback } from '../interaction/drop-feedback';
+import { HELD_SCALE, tiltFromVelocity } from '../interaction/feel';
+import { craftBursts } from '../fx/craft-burst/craft-burst';
+import { ShopFx } from '../fx/shop-fx';
 import {
   clientPoint,
   floatingTranslate,
@@ -43,6 +52,7 @@ import { CELL_PX, RARITY_BORDER, spriteBox } from '../piece-style';
 import { RunStore, type StateCommit } from '../run-store';
 import { SellZone } from '../sell-zone/sell-zone';
 import { ShopDock, type SlotGrab, type SlotReserve } from '../shop-dock/shop-dock';
+import { RecipeBook } from '../recipe-book/recipe-book';
 import { HALTED_TEXT, dragNoticeText, failureText, type DragNotice } from '../shop-notice';
 import { StorageBox, type StoredGrab } from '../storage-box/storage-box';
 
@@ -77,6 +87,8 @@ function isHolding(state: DragState): boolean {
     ArenaScreen,
     VictoryModal,
     GameOverSummary,
+    RecipeBook,
+    ShopAtmosphere,
   ],
   templateUrl: './shop-screen.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -100,9 +112,16 @@ export class ShopScreen {
   private readonly pointer = signal<ClientPoint>({ x: 0, y: 0 });
   private readonly notice = signal<DragNotice | undefined>(undefined);
   private lastTarget: PointerTarget = { zone: 'NONE' };
+  private lastMove: { readonly x: number; readonly at: number } | undefined;
+  private readonly fx = new ShopFx();
+  private readonly heldTilt = viewChild<ElementRef<HTMLElement>>('heldTilt');
+  private readonly heldTurn = viewChild<ElementRef<HTMLElement>>('heldTurn');
+  protected readonly recipeBookOpen = signal(false);
 
   protected readonly cellPx = CELL_PX;
   protected readonly holding = computed(() => isHolding(this.drag()));
+  protected readonly holdingBag = computed(() => this.drag().kind === 'HOLDING_BAG');
+  protected readonly reducedMotion = inject(REDUCED_MOTION);
   protected readonly canFight = computed(() => this.store.canFight() && !this.holding());
   protected readonly arena = computed(() => {
     const battle = this.store.battle();
@@ -115,6 +134,15 @@ export class ShopScreen {
       notice: failure === undefined ? undefined : failureText(failure),
     };
   });
+
+  private readonly sceneKind = computed(() => (this.arena() === undefined ? 'SHOP' : 'BATTLE'));
+  private readonly sceneSwitches = linkedSignal<'SHOP' | 'BATTLE', number>({
+    source: this.sceneKind,
+    computation: (_, previous) => (previous === undefined ? 0 : previous.value + 1),
+  });
+  protected readonly curtainPlaying = linkedSignal(
+    () => this.sceneSwitches() > 0 && !this.reducedMotion(),
+  );
 
   protected readonly screen = computed(() => {
     const run = this.store.state();
@@ -148,6 +176,8 @@ export class ShopScreen {
         origin: { x: 0, y: 0 },
       }),
       translate: floatingTranslate(this.pointer(), floating.grip),
+      pivot: `${floating.grip.dx * CELL_PX + CELL_PX / 2}px ${floating.grip.dy * CELL_PX + CELL_PX / 2}px`,
+      lift: `scale(${HELD_SCALE})`,
     };
   });
 
@@ -187,7 +217,19 @@ export class ShopScreen {
     void this.store.fight();
   }
   protected leaveBattle(): void {
-    void this.store.leaveBattle();
+    const battle = this.store.battle();
+    void this.store.leaveBattle().then(() => {
+      const run = this.store.state();
+      if (battle?.kind !== 'REPLAY' || this.store.battle() !== undefined || run === undefined)
+        return;
+      if (runEnding(run) !== undefined) return;
+      this.fx.rewarded(battle.before.gold, run.gold);
+      const catalog = this.store.catalog();
+      if (catalog === undefined) throw new Error('the catalog left the store during a battle');
+      this.fx.crafted(
+        craftBursts(battle.before.backpack, run.backpack, battle.replay.crafted, catalog),
+      );
+    });
   }
   protected roll(): void {
     this.send({ kind: 'ROLL' });
@@ -211,6 +253,7 @@ export class ShopScreen {
   protected onPointerMove(event: PointerEvent): void {
     if (!this.holding()) return;
     this.pointer.set(clientPoint(event));
+    this.tiltHeld(event);
     this.moveTo(pointerTarget(this.document, clientPoint(event)));
   }
 
@@ -232,13 +275,26 @@ export class ShopScreen {
   protected onKeyDown(event: KeyboardEvent): void {
     if (!this.holding() || !isRotateKey(event)) return;
     event.preventDefault();
-    this.step({ type: 'ROTATE' });
+    this.rotateHeld();
   }
 
   protected onContextMenu(event: MouseEvent): void {
     if (!this.holding()) return;
     event.preventDefault();
+    this.rotateHeld();
+  }
+
+  private rotateHeld(): void {
     this.step({ type: 'ROTATE' });
+    this.fx.turned(() => this.heldTurn()?.nativeElement);
+  }
+
+  private tiltHeld(event: PointerEvent): void {
+    const last = this.lastMove;
+    this.lastMove = { x: event.clientX, at: event.timeStamp };
+    if (last === undefined || event.timeStamp <= last.at) return;
+    const velocity = (event.clientX - last.x) / (event.timeStamp - last.at);
+    this.fx.tilted(this.heldTilt()?.nativeElement, tiltFromVelocity(velocity));
   }
 
   private grab(source: GrabSource, event: PointerEvent): void {
@@ -247,6 +303,7 @@ export class ShopScreen {
     this.notice.set(undefined);
     this.pointer.set(clientPoint(event));
     this.lastTarget = { zone: 'NONE' };
+    this.lastMove = undefined;
     this.step({ type: 'GRAB', source });
     if (this.holding()) this.moveTo(pointerTarget(this.document, clientPoint(event)));
   }
@@ -260,11 +317,42 @@ export class ShopScreen {
   private step(event: DragEvent): void {
     const board = this.screen()?.board;
     if (board === undefined) return;
-    this.take(transition(this.drag(), event, board));
+    const held = this.drag();
+    const next = transition(held, event, board);
+    this.take(next);
+    const feedback = event.type === 'RELEASE' ? dropFeedback(held, next.effect) : undefined;
+    if (feedback !== undefined) this.fx.dropped(feedback);
   }
 
-  private serverCommitted({ change, before, after }: StateCommit): void {
+  private serverCommitted(commit: StateCommit): void {
+    const { change, before, after } = commit;
     this.take(afterServerChange(this.drag(), change, before, after));
+    if (change.kind === 'ANSWERED') this.celebrate(commit);
+  }
+
+  private celebrate({ command, before, confirmed }: StateCommit): void {
+    const gained = confirmed.after.gold - confirmed.before.gold;
+    switch (command.kind) {
+      case 'BUY':
+        this.fx.bought(command.body.slotIndex, -gained);
+        return;
+      case 'SELL':
+        this.fx.sold(gained);
+        return;
+      case 'ROLL':
+        this.fx.rolled(
+          before.run.shop.slots
+            .filter(({ reserved }) => !reserved)
+            .map(({ slotIndex }) => slotIndex),
+        );
+        return;
+      case 'RESERVE':
+      case 'PLACE_ITEM':
+      case 'STORE_ITEM':
+      case 'PLACE_BAG':
+      case 'SET_LOCK':
+        return;
+    }
   }
 
   private take({ state, effect }: Transition): void {

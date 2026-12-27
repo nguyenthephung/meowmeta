@@ -47,6 +47,9 @@ export class JsonReader {
     return this.value;
   }
 
+  isString(): boolean {
+    return typeof this.value === 'string';
+  }
   boolean(): boolean {
     if (typeof this.value !== 'boolean') this.fail('a boolean');
     return this.value;

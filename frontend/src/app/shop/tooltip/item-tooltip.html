@@ -1,0 +1,50 @@
+<div
+  role="tooltip"
+  class="panel-parchment pointer-events-none fixed z-40 flex flex-col gap-0.5 px-1 font-body text-xs leading-4"
+  [style.width.px]="width"
+  [style.left.px]="placement().left"
+  [style.top.px]="placement().top"
+  [style.bottom.px]="placement().bottom"
+  data-testid="item-tooltip"
+  [attr.data-item-code]="view().code"
+>
+  <strong class="font-display text-lg font-normal" data-testid="tooltip-name">{{
+    view().name
+  }}</strong>
+  <span class="flex flex-wrap gap-x-2">
+    <span class="font-bold" data-testid="tooltip-rarity">{{ view().rarity }}</span>
+    <span data-testid="tooltip-tags">{{ view().tags.join(' · ') }}</span>
+  </span>
+  <span class="flex flex-wrap gap-x-2">
+    <span data-testid="tooltip-price">Giá {{ view().price }}</span>
+    <span data-testid="tooltip-footprint">Ô {{ view().footprint }}</span>
+    @if (view().cooldown; as cooldown) {
+      <span data-testid="tooltip-cooldown">Hồi chiêu {{ cooldown }}</span>
+    }
+    @if (view().stamina; as stamina) {
+      <span data-testid="tooltip-stamina">Tốn {{ stamina }}</span>
+    }
+  </span>
+  @if (view().starSlots; as starSlots) {
+    <span data-testid="tooltip-star-slots">{{ starSlots }}</span>
+  }
+  @if (stars(); as stars) {
+    @if (stars.total > 0) {
+      <span data-testid="tooltip-stars">{{ stars.active }}/{{ stars.total }} ★ active</span>
+    }
+  }
+  @if (view().effects.length > 0) {
+    <ul class="flex flex-col border-t border-plum/30 pt-0.5">
+      @for (line of view().effects; track $index) {
+        <li data-testid="tooltip-effect">{{ line }}</li>
+      }
+    </ul>
+  }
+  @if (view().recipes.length > 0) {
+    <ul class="flex flex-col border-t border-plum/30 pt-0.5 font-bold">
+      @for (line of view().recipes; track $index) {
+        <li data-testid="tooltip-recipe">{{ line }}</li>
+      }
+    </ul>
+  }
+</div>

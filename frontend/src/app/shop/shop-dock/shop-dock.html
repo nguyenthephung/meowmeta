@@ -1,37 +1,38 @@
 <section class="flex items-stretch gap-2 select-none" aria-label="Shop" data-testid="shop-dock">
   @for (slot of slots(); track slot.slotIndex) {
     <article
-      class="relative flex w-[148px] flex-col gap-1 rounded-sm border-2 bg-plum p-0.5 font-display text-parchment"
-      [class]="
-        slot.offer === undefined
-          ? 'border-dashed border-tan/40 bg-cell-locked/60'
-          : slot.offer.border
-      "
+      #card
+      class="relative flex h-[112px] w-[144px] flex-col gap-1 font-display text-parchment"
+      [class]="slot.offer === undefined ? 'pixel-well' : 'shop-card'"
+      [style.--card-frame]="slot.offer?.card ?? null"
       [attr.aria-label]="slot.offer?.name ?? null"
-      [class.cursor-grab]="slot.offer !== undefined"
+      [class.cursor-pixel-grab]="slot.offer !== undefined"
       [class.touch-none]="slot.offer !== undefined"
       [class.opacity-40]="slot.held"
       [attr.data-slot]="slot.slotIndex"
       [attr.data-item-code]="slot.offer?.code ?? null"
       [attr.data-reserved]="slot.reserved"
+      [class.card-lift]="slot.offer !== undefined"
+      [style.transform]="slot.lift"
       (pointerdown)="onPointerDown(slot.slotIndex, $event)"
+      (pointerenter)="onHover(slot.slotIndex, card, $event)"
+      (pointermove)="onTilt(slot.slotIndex, card, $event)"
+      (pointerleave)="onLeave()"
     >
       @if (slot.offer; as offer) {
         <span
-          class="absolute -top-2 left-1.5 rounded-sm border border-plum px-1 text-[9px] leading-3 font-bold tracking-wide text-wood"
+          class="absolute -top-3 left-0.5 rounded-sm border border-plum px-1 text-xs leading-3 tracking-wide text-wood"
           [class]="offer.badge"
           data-testid="slot-rarity"
           >{{ offer.rarity }}</span
         >
         @if (offer.onSale) {
-          <span
-            class="absolute -top-2 right-1.5 rounded-sm border border-plum bg-danger px-1 text-[9px] leading-3 font-bold text-parchment"
-            data-testid="slot-sale"
+          <span class="badge-sale absolute -top-3 right-0 text-xs" data-testid="slot-sale"
             >-50% SALE</span
           >
         }
         <span
-          class="pocket-frame-sm box-content flex shrink-0 items-center justify-center self-center"
+          class="flex shrink-0 items-center justify-center self-center"
           [style.width.px]="frame.width"
           [style.height.px]="frame.height"
         >
@@ -44,16 +45,18 @@
             data-testid="slot-sprite"
           />
         </span>
-        <span class="flex h-6 items-center justify-between gap-1 px-0.5 pb-0.5">
+        <span class="flex h-8 items-center justify-between gap-1">
           <strong
-            class="pixel-well flex h-full items-center gap-1 px-1.5 text-sm text-ember"
+            class="pixel-well flex h-full items-center gap-1 px-1 text-lg font-normal text-ember"
             [class.text-butter]="offer.onSale"
             data-testid="slot-price"
-            ><span class="text-xs" aria-hidden="true">●</span>{{ offer.price }}g</strong
+            ><img class="pixelated" src="assets/ui/icon-gold.png" alt="" width="16" height="16" />{{
+              offer.price
+            }}g</strong
           >
           <button
             type="button"
-            class="btn-pixel h-full px-1.5 text-[11px]"
+            class="btn-pixel h-full px-2 text-base"
             [class.btn-blue]="slot.reserved"
             [attr.aria-pressed]="slot.reserved"
             [attr.aria-label]="(slot.reserved ? 'Bỏ Reserve ô ' : 'Reserve ô ') + slot.slotIndex"
@@ -65,7 +68,7 @@
           </button>
         </span>
       } @else {
-        <span class="m-auto text-xs text-tan">Đã mua</span>
+        <span class="m-auto text-base text-tan">Đã mua</span>
       }
     </article>
   }
@@ -76,7 +79,10 @@
     data-testid="roll-button"
     (click)="roll.emit()"
   >
-    <span class="text-xl">Roll</span>
-    <span class="text-sm">{{ shop().rollCost }}g</span>
+    <span class="text-3xl">Roll</span>
+    <span class="text-xl">{{ shop().rollCost }}g</span>
   </button>
+  @if (tooltip(); as tooltip) {
+    <mm-item-tooltip [view]="tooltip.view" [anchor]="tooltip.anchor" />
+  }
 </section>

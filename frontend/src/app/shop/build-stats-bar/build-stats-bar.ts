@@ -1,13 +1,14 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import type { BuildStats } from '../../api/run-state';
 
-const MILLI_DIGITS = 3;
+const SHOWN_DIGITS = 1;
 const perSecond = new Intl.NumberFormat('en-US', {
-  minimumFractionDigits: MILLI_DIGITS,
-  maximumFractionDigits: MILLI_DIGITS,
+  minimumFractionDigits: SHOWN_DIGITS,
+  maximumFractionDigits: SHOWN_DIGITS,
+  useGrouping: false,
 });
 
-export function formatMilli(milli: number): string {
+export function formatPerSecond(milli: number): string {
   return perSecond.format(milli / 1000);
 }
 
@@ -19,10 +20,12 @@ export function formatMilli(milli: number): string {
 export class BuildStatsBar {
   readonly stats = input.required<BuildStats>();
 
-  protected readonly dps = computed(() => formatMilli(this.stats().dpsMilli));
-  protected readonly staminaUse = computed(() => formatMilli(this.stats().staminaUseMilliPerSec));
+  protected readonly dps = computed(() => formatPerSecond(this.stats().dpsMilli));
+  protected readonly staminaUse = computed(() =>
+    formatPerSecond(this.stats().staminaUseMilliPerSec),
+  );
   protected readonly staminaRegen = computed(() =>
-    formatMilli(this.stats().staminaRegenMilliPerSec),
+    formatPerSecond(this.stats().staminaRegenMilliPerSec),
   );
   protected readonly overBudget = computed(
     () => this.stats().staminaUseMilliPerSec > this.stats().staminaRegenMilliPerSec,

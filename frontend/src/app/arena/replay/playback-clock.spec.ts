@@ -10,6 +10,7 @@ import {
   skip,
   startClock,
   tickAt,
+  tickProgress,
   withSpeed,
   type PlaybackTimeline,
 } from './playback-clock';
@@ -63,6 +64,22 @@ describe('playback clock', () => {
     expect(skipped.speed).toBe(4);
   });
 
+  it('reads how far the shown tick has played, scaled by the speed', () => {
+    const at1x = startClock(PLAIN, 0);
+    expect([0, 25, 50, 99, 100, 150].map((ms) => tickProgress(at1x, ms))).toEqual([
+      0, 0.25, 0.5, 0.99, 0, 0.5,
+    ]);
+    const at4x = withSpeed(startClock(PLAIN, 0), 4, 0);
+    expect([0, 10, 25, 30].map((ms) => tickProgress(at4x, ms))).toEqual([0, 0.4, 0, 0.2]);
+    expect(tickProgress(skip(at1x), 300)).toBe(0);
+    expect(tickProgress(at1x, 9500)).toBe(0);
+  });
+  it('holds the progress of a crit tick at 0 for the whole hitstop', () => {
+    const clock = startClock(CRITS_AT_3, 0);
+    expect([300, 360, 419, 420, 470].map((ms) => tickProgress(clock, ms))).toEqual([
+      0, 0, 0, 0, 0.5,
+    ]);
+  });
   describe('hitstop', () => {
     it.each(SPEEDS)('holds a crit tick 60ms per crit of real time at %sx', (speed) => {
       const msPerTick = 100 / speed;

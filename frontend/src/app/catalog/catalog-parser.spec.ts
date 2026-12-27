@@ -1,10 +1,14 @@
 import { ContractViolation } from '../api/json-reader';
-import { catalogDocument, itemCode } from '../../testing/catalog-fixture';
-import { parseCatalog, sellRefund } from './catalog-parser';
+import { catalogDocument, catalogItem, itemCode } from '../../testing/catalog-fixture';
+import { damageDelivery, parseCatalog, sellRefund } from './catalog-parser';
 
 function withFirstItem(patch: Record<string, unknown>): unknown {
   const [first, ...rest] = catalogDocument.items;
   return { ...catalogDocument, items: [{ ...first, ...patch }, ...rest] };
+}
+function withFirstRecipe(patch: Record<string, unknown>): unknown {
+  const [first, ...rest] = catalogDocument.recipes;
+  return { ...catalogDocument, recipes: [{ ...first, ...patch }, ...rest] };
 }
 
 describe('parseCatalog', () => {
@@ -35,7 +39,113 @@ describe('parseCatalog', () => {
         { dx: 1, dy: 1, accepts: ['FOOD'] },
       ],
       cooldownMs: 2000,
+      staminaCostMilli: 800,
+      effects: [
+        {
+          trigger: { type: 'ON_COOLDOWN' },
+          actions: [{ type: 'DAMAGE', min: 3, max: 5, delivery: 'RANGED' }],
+        },
+        {
+          trigger: { type: 'PASSIVE' },
+          actions: [
+            { type: 'SPEED_MODIFIER', target: 'THIS_ITEM', permille: 100, perStarMatch: true },
+          ],
+        },
+      ],
     });
+  });
+  it('keeps the trigger, conditions, star tag and actions of every effect', () => {
+    expect(catalog.items.get(itemCode('RUBY_GEM'))?.effects[1]).toEqual({
+      starTag: 'ARMOR',
+      trigger: { type: 'EVERY_MS', intervalMs: 4000 },
+      actions: [{ type: 'HEAL', amount: 3 }],
+    });
+    expect(catalog.items.get(itemCode('HONEYCOMB_SANDAL'))?.effects[1]?.conditions).toEqual([
+      { type: 'CHANCE', permille: 200 },
+    ]);
+    expect(catalog.bags.get(itemCode('STARTER_BACKPACK'))?.effects).toEqual([]);
+  });
+  it('rejects an action type outside the effect schema', () => {
+    const effects = [{ trigger: { type: 'PASSIVE' }, actions: [{ type: 'LASER' }] }];
+    expect(() => parseCatalog(withFirstItem({ effects }))).toThrowError(
+      /^\$\.items\[0\]\.effects\[0\]\.actions\[0\]\.type: expected one of DAMAGE, .*, got "LASER"$/,
+    );
+  });
+  it('rejects a DAMAGE action whose min exceeds max', () => {
+    const effects = [
+      {
+        trigger: { type: 'ON_COOLDOWN' },
+        actions: [{ type: 'DAMAGE', min: 5, max: 3, delivery: 'MELEE' }],
+      },
+    ];
+    expect(() => parseCatalog(withFirstItem({ effects }))).toThrowError(ContractViolation);
+  });
+  it('reads the MELEE or RANGED delivery of every DAMAGE action in the catalog', () => {
+    const documented: readonly {
+      readonly code: string;
+      readonly effects: readonly { readonly actions: readonly Record<string, unknown>[] }[];
+    }[] = catalogDocument.items;
+    const deliveries = documented.flatMap(({ code, effects }) =>
+      effects
+        .flatMap(({ actions }) => actions)
+        .filter((action) => action['type'] === 'DAMAGE')
+        .map((action) => [code, action['delivery']] as const),
+    );
+    expect(deliveries.length).toBeGreaterThan(0);
+    for (const [code, delivery] of deliveries) {
+      expect(damageDelivery(catalogItem(code)), code).toBe(delivery);
+    }
+    expect(damageDelivery(catalogItem('POP_CAT'))).toBe('RANGED');
+    expect(damageDelivery(catalogItem('HONEYCOMB_SANDAL'))).toBe('MELEE');
+    expect(damageDelivery(catalogItem('BELUGA'))).toBeUndefined();
+  });
+  it('rejects an item whose DAMAGE actions disagree on delivery', () => {
+    const effects = [
+      {
+        trigger: { type: 'ON_COOLDOWN' },
+        actions: [{ type: 'DAMAGE', min: 3, max: 5, delivery: 'MELEE' }],
+      },
+      {
+        trigger: { type: 'ON_COOLDOWN' },
+        actions: [{ type: 'DAMAGE', min: 1, max: 2, delivery: 'RANGED' }],
+      },
+    ];
+    expect(() => parseCatalog(withFirstItem({ effects }))).toThrowError(
+      new ContractViolation('$.items[0].effects', 'DAMAGE actions sharing one delivery', [
+        'MELEE',
+        'RANGED',
+      ]),
+    );
+  });
+  it('rejects a DAMAGE action without a delivery', () => {
+    const effects = [
+      { trigger: { type: 'ON_COOLDOWN' }, actions: [{ type: 'DAMAGE', min: 3, max: 5 }] },
+    ];
+    expect(() => parseCatalog(withFirstItem({ effects }))).toThrowError(
+      /^\$\.items\[0\]\.effects\[0\]\.actions\[0\]\.delivery: /,
+    );
+  });
+  it('links every recipe of catalog/recipes.json to its catalog items, in file order', () => {
+    expect(catalog.recipes.map((recipe) => recipe.code)).toEqual(
+      catalogDocument.recipes.map((recipe) => recipe.code),
+    );
+    const [first] = catalog.recipes;
+    expect(first?.primary.code).toBe('POP_CAT');
+    expect(first?.secondary.name.vi).toBe('Ớt Chỉ Thiên');
+    expect(first?.result.code).toBe('POP_CAT_FLAMETHROWER');
+  });
+  it.each(['primary', 'secondary', 'result'])(
+    'rejects a recipe whose %s is not an item of the catalog',
+    (field) => {
+      expect(() => parseCatalog(withFirstRecipe({ [field]: 'NOT_IN_CATALOG' }))).toThrowError(
+        new ContractViolation(`$.recipes[0].${field}`, 'an item code of $.items', 'NOT_IN_CATALOG'),
+      );
+    },
+  );
+  it('rejects a recipe ingredient that is a bag', () => {
+    expect(() => parseCatalog(withFirstRecipe({ secondary: 'LEATHER_POUCH' }))).toThrowError(
+      ContractViolation,
+    );
   });
   it('reads an item without cooldownMs as having no cooldown', () => {
     expect(catalog.items.get(itemCode('MOTORBIKE_HELMET'))).not.toHaveProperty('cooldownMs');

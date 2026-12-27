@@ -13,24 +13,29 @@ import {
   DEFAULT_SELL_REFUND_PERMILLE,
   MAX_CELL_DX,
   MAX_CELL_DY,
-  MAX_COOLDOWN_MS,
+  MAX_MILLIS,
+  MAX_MILLI_STAMINA,
   MAX_GOLD,
   MAX_STAR_DX,
   MAX_STAR_DY,
   MAX_STAR_SLOTS,
-  MIN_COOLDOWN_MS,
+  MIN_MILLIS,
   PERMILLE,
 } from '../api/contract-limits';
-import { JsonReader } from '../api/json-reader';
+import { ContractViolation, JsonReader } from '../api/json-reader';
 import type { Offset, Shape, StarSlot, Tag } from '../grid-geometry/polyomino';
+import { effect, type Effect } from './effect-parser';
 
-export type ItemDef = Branded<Pick<Schemas['Item'], 'name' | 'rarity' | 'price' | 'cooldownMs'>> & {
+export type ItemDef = Branded<
+  Pick<Schemas['Item'], 'name' | 'rarity' | 'price' | 'cooldownMs' | 'staminaCostMilli'>
+> & {
   readonly kind: 'ITEM';
   readonly code: ItemCode;
   readonly tags: readonly [Tag, ...Tag[]];
   readonly cells: Shape;
   readonly starSlots: readonly StarSlot[];
   readonly sellRefundPermille: number;
+  readonly effects: readonly Effect[];
 };
 
 export type BagDef = Branded<
@@ -40,16 +45,25 @@ export type BagDef = Branded<
   readonly code: ItemCode;
   readonly cells: Shape;
   readonly sellRefundPermille: number;
+  readonly effects: readonly Effect[];
+};
+
+export type RecipeDef = Branded<Pick<Schemas['Recipe'], 'code'>> & {
+  readonly primary: ItemDef;
+  readonly secondary: ItemDef;
+  readonly result: ItemDef;
 };
 
 export type HeroClassDef = Branded<Pick<Schemas['HeroClass'], 'code' | 'name'>>;
 
 export type CatalogPiece = ItemDef | BagDef;
+export type Delivery = Schemas['DamageAction']['delivery'];
 
 export interface GameCatalog {
   readonly items: ReadonlyMap<ItemCode, ItemDef>;
   readonly bags: ReadonlyMap<ItemCode, BagDef>;
   readonly classes: ReadonlyMap<ClassCode, HeroClassDef>;
+  readonly recipes: readonly RecipeDef[];
   piece(code: ItemCode): CatalogPiece | undefined;
 }
 
@@ -80,9 +94,29 @@ function starSlot(json: JsonReader): StarSlot {
   };
 }
 
+function damageDeliveries(effects: readonly Effect[]): ReadonlySet<Delivery> {
+  return new Set(
+    effects.flatMap(({ actions }) =>
+      actions.flatMap((action) => (action.type === 'DAMAGE' ? [action.delivery] : [])),
+    ),
+  );
+}
+
+function effectsWithOneDelivery(json: JsonReader): Effect[] {
+  const effects = json.array(effect);
+  const deliveries = damageDeliveries(effects);
+  if (deliveries.size > 1) {
+    throw new ContractViolation(json.path, 'DAMAGE actions sharing one delivery', [...deliveries]);
+  }
+  return effects;
+}
+
 function item(json: JsonReader): ItemDef {
   const cooldownMs = json.optional('cooldownMs', (field) =>
-    field.int({ min: MIN_COOLDOWN_MS, max: MAX_COOLDOWN_MS }),
+    field.int({ min: MIN_MILLIS, max: MAX_MILLIS }),
+  );
+  const staminaCostMilli = json.optional('staminaCostMilli', (field) =>
+    field.int({ min: 0, max: MAX_MILLI_STAMINA }),
   );
   return {
     kind: 'ITEM',
@@ -97,7 +131,9 @@ function item(json: JsonReader): ItemDef {
     sellRefundPermille:
       json.optional('sellRefundPermille', (field) => field.int({ min: 0, max: PERMILLE })) ??
       DEFAULT_SELL_REFUND_PERMILLE,
+    effects: effectsWithOneDelivery(json.field('effects')),
     ...(cooldownMs === undefined ? {} : { cooldownMs }),
+    ...(staminaCostMilli === undefined ? {} : { staminaCostMilli }),
   };
 }
 
@@ -113,6 +149,7 @@ function bag(json: JsonReader): BagDef {
     movable: json.field('movable').boolean(),
     cells: json.field('cells').nonEmptyArray(cell),
     sellRefundPermille: DEFAULT_SELL_REFUND_PERMILLE,
+    effects: json.field('effects').array(effect),
   };
 }
 
@@ -123,6 +160,26 @@ function heroClass(json: JsonReader): HeroClassDef {
   };
 }
 
+function recipe(json: JsonReader, items: ReadonlyMap<ItemCode, ItemDef>): RecipeDef {
+  const ingredient = (field: JsonReader): ItemDef => {
+    const def = items.get(code(field));
+    if (def === undefined) {
+      throw new ContractViolation(field.path, 'an item code of $.items', field.string());
+    }
+    return def;
+  };
+  return {
+    code: json.field('code').string(),
+    primary: ingredient(json.field('primary')),
+    secondary: ingredient(json.field('secondary')),
+    result: ingredient(json.field('result')),
+  };
+}
+
+export function damageDelivery(item: ItemDef): Delivery | undefined {
+  const [delivery] = damageDeliveries(item.effects);
+  return delivery;
+}
 export function sellRefund(piece: CatalogPiece): number {
   return Math.floor((piece.price * piece.sellRefundPermille) / PERMILLE);
 }
@@ -147,10 +204,12 @@ export function parseCatalog(value: unknown): GameCatalog {
       .array(heroClass)
       .map((def) => [def.code, def] as const),
   );
+  const recipes = json.field('recipes').array((entry) => recipe(entry, items));
   return {
     items,
     bags,
     classes,
+    recipes,
     piece: (pieceCode) => items.get(pieceCode) ?? bags.get(pieceCode),
   };
 }

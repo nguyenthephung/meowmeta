@@ -4,7 +4,7 @@ import {
   provideHttpClientTesting,
   type TestRequest,
 } from '@angular/common/http/testing';
-import { ApplicationRef, ErrorHandler } from '@angular/core';
+import { ApplicationRef, ErrorHandler, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -12,6 +12,7 @@ import { catalogDocument } from '../../../testing/catalog-fixture';
 import { GOLDEN_EVENTS, replayDocument } from '../../../testing/replay-fixture';
 import { ANIMATION_FRAMES } from '../../arena/replay/battle-replay-scheduler';
 import { routes } from '../../app.routes';
+import { REDUCED_MOTION } from '../../motion/reduced-motion';
 import { CELL_PX } from '../piece-style';
 import { HALTED_TEXT, dragNoticeText } from '../shop-notice';
 
@@ -171,6 +172,7 @@ describe('ShopScreen', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: ANIMATION_FRAMES, useValue: { request: () => 1, cancel: () => undefined } },
+        { provide: REDUCED_MOTION, useValue: signal(true).asReadonly() },
         {
           provide: ErrorHandler,
           useValue: { handleError: (error: unknown) => reported.push(error) },
@@ -226,15 +228,17 @@ describe('ShopScreen', () => {
       },
     });
     const sources = (selector: string) =>
-      [...root.querySelectorAll(`${selector} img`)].map((img) => img.getAttribute('src'));
-    expect(sources('[data-testid="shop-dock"]')).toEqual([
+      [...root.querySelectorAll(selector)].map((img) => img.getAttribute('src'));
+    expect(sources('[data-testid="shop-dock"] img[data-testid="slot-sprite"]')).toEqual([
       'assets/sprites/PIGGY_BANK.png',
       'assets/sprites/RUBY_GEM.png',
       'assets/sprites/LEATHER_POUCH.png',
       'assets/sprites/DRIED_FISH.png',
       'assets/sprites/BELUGA.png',
     ]);
-    expect(sources('[data-testid="storage-box"]')).toEqual(['assets/sprites/PIXEL_PIG_SPEAR.png']);
+    expect(sources('[data-testid="storage-box"] img')).toEqual([
+      'assets/sprites/PIXEL_PIG_SPEAR.png',
+    ]);
     const pieces = root.querySelectorAll(
       '[data-layer="L2"], [data-testid="shop-dock"], [data-testid="storage-box"]',
     );
@@ -341,10 +345,8 @@ describe('ShopScreen', () => {
           .map((name) => row.getAttribute(name))
           .join(' '),
       );
-    async function readRoundTwo(root: HTMLElement): Promise<void> {
-      TestBed.inject(HttpTestingController)
-        .expectOne({ method: 'GET', url: RUN_URL })
-        .flush(roundTwo);
+    async function readRoundTwo(root: HTMLElement, run: object = roundTwo): Promise<void> {
+      TestBed.inject(HttpTestingController).expectOne({ method: 'GET', url: RUN_URL }).flush(run);
       await settle();
       expect(root.querySelector('[data-testid="arena-screen"]')).toBeNull();
       expect(text(root, 'hud-round')).toBe('Round 2');
@@ -394,7 +396,27 @@ describe('ShopScreen', () => {
       expect(text(root, 'run-end-hearts')).toBe('Tim 0/5');
     });
     it('shows the craft overlay between the Combat Log and the next RunState', async () => {
-      const root = await openRun(richRoundOne);
+      const tycoonLine = {
+        recipeCode: 'TYCOON_BELUGA',
+        primaryInstanceId: 'item0002',
+        secondaryInstanceId: 'item0003',
+        color: 'GOLD',
+        locked: false,
+      };
+      const piggy = {
+        itemInstanceId: 'item0003',
+        itemCode: 'PIGGY_BANK',
+        anchor: { x: 3, y: 2 },
+        rotation: 0,
+      };
+      const root = await openRun({
+        ...richRoundOne,
+        backpack: {
+          ...richRoundOne.backpack,
+          items: [...richRoundOne.backpack.items, piggy],
+          recipeLinks: [tycoonLine],
+        },
+      });
       fightButton(root)?.click();
       const http = TestBed.inject(HttpTestingController);
       (await vi.waitFor(() => http.expectOne({ method: 'POST', url: BATTLES_URL }))).flush(
@@ -402,9 +424,9 @@ describe('ShopScreen', () => {
           ...battleReply(),
           crafted: [
             {
-              recipeCode: 'POP_CAT_FLAMETHROWER',
+              recipeCode: 'TYCOON_BELUGA',
               resultInstanceId: 'crafted1',
-              resultItemCode: 'POP_CAT_FLAMETHROWER',
+              resultItemCode: 'TYCOON_BELUGA',
               placedIn: 'STORAGE',
             },
           ],
@@ -419,12 +441,19 @@ describe('ShopScreen', () => {
       http.expectNone({ method: 'GET', url: RUN_URL });
       expect(root.querySelector('[data-testid="combat-log"]')).toBeNull();
       const line = root.querySelector('[data-testid="craft-line"]');
-      expect(line?.getAttribute('data-item-code')).toBe('POP_CAT_FLAMETHROWER');
+      expect(line?.getAttribute('data-item-code')).toBe('TYCOON_BELUGA');
       expect(line?.getAttribute('data-placed-in')).toBe('STORAGE');
-      expect(line?.textContent).toContain('Pop Cat Phun Lửa');
+      expect(line?.textContent).toContain('Beluga Tỉ Phú');
       expect(line?.textContent).toContain('Storage Box');
       click(root, 'craft-overlay-close');
-      await readRoundTwo(root);
+      await readRoundTwo(root, {
+        ...roundTwo,
+        backpack: {
+          ...richRoundOne.backpack,
+          items: [richRoundOne.backpack.items[0]],
+          storage: [{ instanceId: 'crafted1', itemCode: 'TYCOON_BELUGA' }],
+        },
+      });
     });
     it('keeps the ended replay after a failed RunState read, with Open Log and Tiếp tục to retry', async () => {
       const root = await openRun(richRoundOne);

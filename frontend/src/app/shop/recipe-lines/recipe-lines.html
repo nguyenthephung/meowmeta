@@ -17,6 +17,8 @@
       [class.stroke-link-gold]="link.color === 'GOLD'"
       [class.stroke-link-blue]="link.color === 'BLUE'"
       [attr.stroke-dasharray]="link.locked ? '6 4' : null"
+      [attr.pathLength]="link.locked ? null : 1"
+      [class.link-draw]="!link.locked"
       [attr.data-link-color]="link.color"
       [attr.data-link]="link.key"
     />

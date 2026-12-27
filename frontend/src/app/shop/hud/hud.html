@@ -3,35 +3,76 @@
   aria-label="HUD"
 >
   <span
-    class="pixel-well flex h-7 items-center border-ember px-2 text-sm font-bold tracking-wide text-ember"
+    class="pixel-well flex h-7 items-center px-2 text-lg tracking-wide text-ember"
     data-testid="hud-class"
   >
     {{ heroClass().name.vi }} · {{ run().classCode }}
   </span>
-  <span class="pixel-well flex h-7 items-center px-2 text-sm font-bold" data-testid="hud-round"
+  <span class="pixel-well flex h-7 items-center px-2 text-lg" data-testid="hud-round"
     >Round {{ run().round }}</span
   >
   <span
-    class="pixel-well flex h-7 items-center gap-1 px-2 text-sm font-bold"
+    class="pixel-well flex h-7 items-center gap-1 px-2 text-lg"
     data-testid="hud-hearts"
     [attr.aria-label]="'Tim ' + run().hearts + '/' + maxHearts"
   >
-    <span class="text-danger" aria-hidden="true">♥</span> {{ run().hearts }}/{{ maxHearts }}
+    <img class="pixelated" src="assets/ui/icon-heart.png" alt="" width="16" height="16" />
+    {{ run().hearts }}/{{ maxHearts }}
   </span>
   <span
-    class="pixel-well flex h-7 items-center gap-1 px-2 text-sm font-bold"
+    class="pixel-well flex h-7 items-center gap-1 px-2 text-lg"
     data-testid="hud-trophies"
     [attr.aria-label]="'Cúp ' + run().trophies + '/' + trophyGoal"
   >
-    <span class="text-ember" aria-hidden="true">🏆</span> {{ run().trophies }}/{{ trophyGoal }}
+    <img class="pixelated" src="assets/ui/icon-trophy.png" alt="" width="16" height="16" />
+    {{ run().trophies }}/{{ trophyGoal }}
   </span>
   <span
-    class="pixel-well flex h-7 items-center gap-1 px-2 text-sm font-bold text-ember"
+    class="pixel-well flex h-7 items-center gap-1 px-2 text-lg text-ember"
     data-testid="hud-gold"
     [attr.aria-label]="'Vàng ' + run().gold"
+    [attr.data-value]="run().gold"
   >
-    <span aria-hidden="true">●</span> {{ run().gold }}g
+    <img
+      class="pixelated"
+      src="assets/ui/icon-gold.png"
+      alt=""
+      width="16"
+      height="16"
+      data-testid="hud-gold-icon"
+    />
+    <span class="sr-only">{{ run().gold }}g</span>
+    <span
+      class="gold-count"
+      aria-hidden="true"
+      data-testid="hud-gold-count"
+      [style.--gold]="run().gold"
+    ></span>
   </span>
   <ng-content />
-  <a class="btn-pixel ml-auto h-7 px-3 text-sm" routerLink="/">Run mới</a>
+  <button
+    type="button"
+    class="btn-pixel ml-auto h-8 px-3 text-lg"
+    data-testid="recipe-book-button"
+    (click)="openRecipeBook.emit()"
+  >
+    Công thức
+  </button>
+  <a class="btn-pixel btn-ember h-8 px-3 text-lg" routerLink="/">Run mới</a>
+  <button
+    type="button"
+    class="btn-pixel h-8 w-8"
+    [attr.aria-pressed]="fullscreen()"
+    [attr.aria-label]="fullscreen() ? fullscreenLabel.on : fullscreenLabel.off"
+    [attr.title]="fullscreenRefusal() ?? (fullscreen() ? fullscreenLabel.on : fullscreenLabel.off)"
+    [attr.data-refused]="fullscreenRefusal() !== undefined"
+    data-testid="fullscreen-button"
+    (click)="toggleFullscreen()"
+  >
+    <span
+      class="glyph-fullscreen"
+      [class.glyph-fullscreen-exit]="fullscreen()"
+      aria-hidden="true"
+    ></span>
+  </button>
 </header>

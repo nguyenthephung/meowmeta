@@ -40,9 +40,11 @@ export type Battle =
 type Answered = Extract<ServerChange, { readonly kind: 'ANSWERED' }>;
 
 export interface StateCommit {
+  readonly command: RunCommand;
   readonly change: ServerChange;
   readonly before: Board;
   readonly after: Board;
+  readonly confirmed: { readonly before: RunState; readonly after: RunState };
 }
 
 interface Pending {
@@ -269,14 +271,14 @@ export class RunStore {
       await this.send(pending);
     } catch (error) {
       if (isRequestFailure(error)) {
-        this.commit({ kind: 'ROLLED_BACK' }, () => {
+        this.commit(pending.command, { kind: 'ROLLED_BACK' }, () => {
           this.outbox.set(EMPTY);
           this.failure.set(failureOf(error));
         });
         return;
       }
       this.errorHandler.handleError(error);
-      this.commit({ kind: 'ROLLED_BACK' }, () => this.outbox.set(HALTED));
+      this.commit(pending.command, { kind: 'ROLLED_BACK' }, () => this.outbox.set(HALTED));
     }
   }
 
@@ -286,7 +288,7 @@ export class RunStore {
       throw new Error('a mutation was sent before GET /api/runs/{runId} loaded');
     const answer = await this.api.mutate(before.runId, pending.command);
     const change = answerChange(pending, before, answer);
-    this.commit(change, () => {
+    this.commit(pending.command, change, () => {
       this.outbox.set({ kind: 'OPEN', queue: afterAnswer(this.openQueue(), pending, change) });
       this.confirmed.set(answer);
     });
@@ -298,10 +300,24 @@ export class RunStore {
     return outbox.queue;
   }
 
-  private commit(change: ServerChange, apply: () => void): void {
+  private commit(command: RunCommand, change: ServerChange, apply: () => void): void {
     const before = this.shown();
+    const confirmedBefore = this.confirmedRun();
     apply();
-    this.committed({ change, before, after: this.shown() });
+    this.committed({
+      command,
+      change,
+      before,
+      after: this.shown(),
+      confirmed: { before: confirmedBefore, after: this.confirmedRun() },
+    });
+  }
+
+  private confirmedRun(): RunState {
+    const run = this.confirmed();
+    if (run === undefined)
+      throw new Error('a mutation was answered before GET /api/runs/{runId} loaded');
+    return run;
   }
 
   private shown(): Board {

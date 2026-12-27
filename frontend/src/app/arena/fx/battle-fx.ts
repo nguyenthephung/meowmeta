@@ -1,14 +1,24 @@
-import type { BattleReplay, EventOf } from '../../api/battle-replay';
+import type { BattleEvent, BattleReplay, EventOf } from '../../api/battle-replay';
 import type { InstanceId, ItemCode, Side, Tick } from '../../api/contract';
+import type { Delivery } from '../../catalog/catalog-parser';
 import { cooldownTracks } from '../replay/cooldown-track';
-
-export const DAMAGE_NUMBER_TICKS = 8;
+import {
+  DAMAGE_NUMBER_TICKS,
+  HIT_FLASH_TICKS,
+  IMPACT_TICKS,
+  KNOCKBACK_TICKS,
+  LUNGE_TICKS,
+  PROJECTILE_FLIGHT_TICKS,
+  SHAKE_TICKS,
+  trauma,
+} from '../replay/fx-curves';
 export const BOUNCE_TICKS = 2;
+export const ITEM_FLASH_TICKS = 2;
 export const OUT_OF_STAMINA_TICKS = 6;
 export const CRIT_FLASH_TICKS = 2;
-
+const STRIKE_TICKS = Math.max(LUNGE_TICKS, PROJECTILE_FLIGHT_TICKS + 1);
+const HERO_HIT_TICKS = Math.max(HIT_FLASH_TICKS, KNOCKBACK_TICKS, IMPACT_TICKS);
 const OTHER: Readonly<Record<Side, Side>> = { LEFT: 'RIGHT', RIGHT: 'LEFT' };
-
 export type HitPop =
   | {
       readonly kind: 'HIT';
@@ -16,6 +26,7 @@ export type HitPop =
       readonly target: Side;
       readonly ticksSinceAttack: number;
       readonly amount: number;
+      readonly hpLost: number;
       readonly isCrit: boolean;
     }
   | {
@@ -23,36 +34,74 @@ export type HitPop =
       readonly key: number;
       readonly target: Side;
       readonly ticksSinceAttack: number;
+    }
+  | {
+      readonly kind: 'HEAL';
+      readonly key: number;
+      readonly target: Side;
+      readonly ticksSinceAttack: number;
+      readonly amount: number;
     };
-
+type WithoutAge<Pop> = Pop extends HitPop ? Omit<Pop, 'ticksSinceAttack'> : never;
+type PopAtTick = WithoutAge<HitPop>;
+export interface Strike {
+  readonly delivery: Delivery;
+  readonly age: number;
+}
 export interface ItemFx {
   readonly ringPermille?: number;
   readonly bounceAge?: number;
+  readonly flashAge?: number;
+  readonly strike?: Strike;
   readonly outOfStamina: boolean;
 }
-
 export interface CritHit {
   readonly target: Side;
   readonly ticksSinceAttack: number;
 }
-
+export interface Projectile {
+  readonly key: number;
+  readonly side: Side;
+  readonly itemInstanceId: InstanceId;
+  readonly age: number;
+}
+export interface HeroHit {
+  readonly key: number;
+  readonly target: Side;
+  readonly attacker: Side;
+  readonly age: number;
+}
+export interface Shake {
+  readonly trauma: number;
+  readonly age: number;
+}
 export interface BattleFx {
   hitsAt(tick: Tick): readonly HitPop[];
   itemsAt(side: Side, tick: Tick): ReadonlyMap<InstanceId, ItemFx>;
   critAt(tick: Tick): CritHit | undefined;
+  projectilesAt(tick: Tick): readonly Projectile[];
+  heroHitsAt(tick: Tick): readonly HeroHit[];
+  shakeAt(tick: Tick): Shake | undefined;
 }
-
+export interface FxCatalog {
+  hasCooldown(code: ItemCode): boolean;
+  deliveryOf(code: ItemCode): Delivery | undefined;
+}
+interface Activation {
+  readonly side: Side;
+  readonly itemInstanceId: InstanceId;
+  readonly itemCode: ItemCode;
+  delivery?: Delivery;
+  flashes: boolean;
+}
 interface Indexed<T> {
   readonly key: number;
   readonly event: T;
 }
-
 type ByTick<T> = Indexed<T>[][];
-
 function byTick<T>(lastTick: number): ByTick<T> {
   return Array.from({ length: lastTick + 1 }, () => []);
 }
-
 function recent<T>(index: ByTick<T>, tick: Tick, window: number): (Indexed<T> & { age: number })[] {
   const shown: (Indexed<T> & { age: number })[] = [];
   for (let age = 0; age < window && age <= tick; age++) {
@@ -60,39 +109,102 @@ function recent<T>(index: ByTick<T>, tick: Tick, window: number): (Indexed<T> & 
   }
   return shown;
 }
-
-function hitPop({ key, event, age }: Indexed<EventOf<'AttackResolved'>> & { age: number }): HitPop {
-  const target = OTHER[event.side];
-  return event.isMissed
-    ? { kind: 'MISS', key, target, ticksSinceAttack: age }
-    : {
+function popsOf(event: BattleEvent, key: number): PopAtTick[] {
+  switch (event.type) {
+    case 'AttackResolved': {
+      const target = OTHER[event.side];
+      if (event.isMissed) return [{ kind: 'MISS', key: 2 * key, target }];
+      const hit: PopAtTick = {
         kind: 'HIT',
-        key,
+        key: 2 * key,
         target,
-        ticksSinceAttack: age,
         amount: event.blockAbsorbed + event.hpLost,
+        hpLost: event.hpLost,
         isCrit: event.isCrit,
       };
+      return event.vampirismHealed === 0
+        ? [hit]
+        : [
+            hit,
+            { kind: 'HEAL', key: 2 * key + 1, target: event.side, amount: event.vampirismHealed },
+          ];
+    }
+    case 'HeroHealed':
+    case 'StatusTicked':
+      return event.hpHealed === 0
+        ? []
+        : [{ kind: 'HEAL', key: 2 * key, target: event.side, amount: event.hpHealed }];
+    default:
+      return [];
+  }
 }
-
-export function battleFx(replay: BattleReplay, hasCooldown: (code: ItemCode) => boolean): BattleFx {
+function activations(
+  replay: BattleReplay,
+  deliveryOf: FxCatalog['deliveryOf'],
+): ByTick<Activation> {
+  const index = byTick<Activation>(replay.ended.tick);
+  let current: Activation | undefined;
+  const owns = (id: string | undefined) => current !== undefined && current.itemInstanceId === id;
+  replay.events.forEach((event, key) => {
+    switch (event.type) {
+      case 'ItemTriggered':
+        current = {
+          side: event.side,
+          itemInstanceId: event.itemInstanceId,
+          itemCode: event.itemCode,
+          flashes: false,
+        };
+        index[event.tick].push({ key, event: current });
+        return;
+      case 'AttackResolved':
+        if (current === undefined || !owns(event.itemInstanceId) || current.side !== event.side) {
+          return;
+        }
+        current.delivery = deliveryOf(current.itemCode);
+        if (current.delivery === undefined) {
+          throw new Error(`${current.itemCode} attacked but has no DAMAGE delivery in the catalog`);
+        }
+        return;
+      case 'StatusChanged':
+      case 'HeroHealed':
+        if (current !== undefined && owns(event.sourceItemId)) current.flashes = true;
+        return;
+      default:
+        return;
+    }
+  });
+  return index;
+}
+export function battleFx(replay: BattleReplay, catalog: FxCatalog): BattleFx {
   const lastTick = replay.ended.tick;
-  const rings = cooldownTracks(replay, hasCooldown);
+  const rings = cooldownTracks(replay, (code) => catalog.hasCooldown(code));
   const hits = byTick<EventOf<'AttackResolved'>>(lastTick);
-  const fires = byTick<EventOf<'ItemTriggered'>>(lastTick);
+  const pops = byTick<PopAtTick>(lastTick);
   const outOfStamina = byTick<EventOf<'OutOfStamina'>>(lastTick);
+  const fires = activations(replay, (code) => catalog.deliveryOf(code));
   replay.events.forEach((event, key) => {
     if (event.type === 'AttackResolved') hits[event.tick].push({ key, event });
-    if (event.type === 'ItemTriggered') fires[event.tick].push({ key, event });
     if (event.type === 'OutOfStamina') outOfStamina[event.tick].push({ key, event });
+    for (const pop of popsOf(event, key)) pops[event.tick].push({ key: pop.key, event: pop });
   });
+  const maxHp = { LEFT: replay.started.leftHero.maxHp, RIGHT: replay.started.rightHero.maxHp };
   const grids = { LEFT: replay.started.leftGrid, RIGHT: replay.started.rightGrid };
   return {
-    hitsAt: (tick) => recent(hits, tick, DAMAGE_NUMBER_TICKS).map(hitPop),
+    hitsAt: (tick) =>
+      recent(pops, tick, DAMAGE_NUMBER_TICKS).map(({ event, age }): HitPop => ({
+        ...event,
+        ticksSinceAttack: age,
+      })),
     itemsAt(side, tick) {
       const bounceAge = new Map<InstanceId, number>();
-      for (const { event, age } of recent(fires, tick, BOUNCE_TICKS).reverse()) {
-        if (event.side === side) bounceAge.set(event.itemInstanceId, age);
+      const flashAge = new Map<InstanceId, number>();
+      const strikes = new Map<InstanceId, Strike>();
+      for (const { event, age } of recent(fires, tick, STRIKE_TICKS).reverse()) {
+        if (event.side !== side) continue;
+        const id = event.itemInstanceId;
+        if (event.delivery !== undefined) strikes.set(id, { delivery: event.delivery, age });
+        else if (age < BOUNCE_TICKS) bounceAge.set(id, age);
+        if (event.flashes && age < ITEM_FLASH_TICKS) flashAge.set(id, age);
       }
       const tired = new Set(
         recent(outOfStamina, tick, OUT_OF_STAMINA_TICKS)
@@ -102,10 +214,14 @@ export function battleFx(replay: BattleReplay, hasCooldown: (code: ItemCode) => 
       return new Map(
         grids[side].items.map(({ itemInstanceId: id }) => {
           const ringPermille = rings.ringPermilleAt(side, id, tick);
-          const age = bounceAge.get(id);
+          const bounce = bounceAge.get(id);
+          const flash = flashAge.get(id);
+          const strike = strikes.get(id);
           const fx: ItemFx = {
             ...(ringPermille === undefined ? {} : { ringPermille }),
-            ...(age === undefined ? {} : { bounceAge: age }),
+            ...(bounce === undefined ? {} : { bounceAge: bounce }),
+            ...(flash === undefined ? {} : { flashAge: flash }),
+            ...(strike === undefined ? {} : { strike }),
             outOfStamina: tired.has(id),
           };
           return [id, fx];
@@ -117,6 +233,34 @@ export function battleFx(replay: BattleReplay, hasCooldown: (code: ItemCode) => 
       return crit === undefined
         ? undefined
         : { target: OTHER[crit.event.side], ticksSinceAttack: crit.age };
+    },
+    projectilesAt: (tick) =>
+      recent(fires, tick, PROJECTILE_FLIGHT_TICKS + 1)
+        .filter(({ event }) => event.delivery === 'RANGED')
+        .map(({ key, event, age }) => ({
+          key,
+          side: event.side,
+          itemInstanceId: event.itemInstanceId,
+          age,
+        })),
+    heroHitsAt: (tick) =>
+      recent(hits, tick, HERO_HIT_TICKS)
+        .filter(({ event }) => !event.isMissed)
+        .map(({ key, event, age }) => ({
+          key,
+          target: OTHER[event.side],
+          attacker: event.side,
+          age,
+        })),
+    shakeAt(tick) {
+      let shake: Shake | undefined;
+      for (const { event, age } of recent(hits, tick, SHAKE_TICKS)) {
+        if (!event.isCrit) continue;
+        if (shake !== undefined && shake.age < age) break;
+        const level = trauma(event.blockAbsorbed + event.hpLost, maxHp[OTHER[event.side]]);
+        if (shake === undefined || level > shake.trauma) shake = { trauma: level, age };
+      }
+      return shake;
     },
   };
 }

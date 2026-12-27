@@ -27,10 +27,12 @@ export class HeroPanel {
   readonly kind = input.required<string>();
   readonly classCode = input.required<ClassCode>();
   readonly hero = input.required<HeroFrame>();
+  readonly drainHp = input.required<number>();
   protected readonly buffs = BUFFS;
   protected readonly debuffs = DEBUFFS;
   protected readonly maxStamina = MAX_MILLI_STAMINA;
   protected readonly hpPercent = computed(() => percent(this.hero().hp, this.hero().maxHp));
+  protected readonly drainPercent = computed(() => percent(this.drainHp(), this.hero().maxHp));
   protected readonly staminaPercent = computed(() =>
     percent(this.hero().milliStamina, MAX_MILLI_STAMINA),
   );

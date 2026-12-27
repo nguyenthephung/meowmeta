@@ -5,6 +5,7 @@
     data-testid="arena-screen"
     [attr.data-state]="scheduler.phase()"
     [attr.data-tick]="frame().tick"
+    [attr.data-tick-progress]="progress()"
     [attr.data-shaking]="shake() !== undefined"
   >
     <div class="absolute inset-0" [style.translate]="shake()" data-testid="arena-stage">
@@ -16,6 +17,8 @@
             [catalog]="catalog()"
             [cellPx]="cellPx()"
             [fx]="itemFx().LEFT"
+            [tickProgress]="progress()"
+            [reducedMotion]="reducedMotion()"
           />
         </div>
         <div class="flex w-1/2 items-end justify-center pb-1">
@@ -25,14 +28,19 @@
             [catalog]="catalog()"
             [cellPx]="cellPx()"
             [fx]="itemFx().RIGHT"
+            [tickProgress]="progress()"
+            [reducedMotion]="reducedMotion()"
           />
         </div>
       </div>
       <div class="absolute inset-x-0 top-[340px] flex h-[52px] justify-center">
-        <div class="pixel-panel flex items-center gap-2 px-1" data-testid="arena-strip">
+        <div
+          class="pixel-well flex items-center gap-2 px-1 [--well-border:8px]"
+          data-testid="arena-strip"
+        >
           <button
             type="button"
-            class="btn-pixel h-9 gap-1 pr-2 pl-0.5 text-sm"
+            class="btn-pixel h-9 gap-1 pr-2 pl-0.5 text-lg"
             [disabled]="postBattle() !== 'LEAVE_FOR_NEXT_RUN' || returning()"
             data-testid="open-log"
             (click)="openLog()"
@@ -46,26 +54,24 @@
             />
             Open Log
           </button>
-          <span
-            class="pixel-well flex h-8 items-center px-2 text-sm font-bold"
-            data-testid="arena-round"
+          <span class="pixel-well flex h-8 items-center px-2 text-lg" data-testid="arena-round"
             >Round {{ run().round }}</span
           >
           <span
-            class="pixel-well flex h-8 items-center gap-1 px-2 text-sm font-bold"
+            class="pixel-well flex h-8 items-center gap-1 px-2 text-lg"
             data-testid="arena-trophies"
             [attr.aria-label]="'Cúp ' + run().trophies + '/' + trophyGoal"
           >
-            <span class="text-ember" aria-hidden="true">🏆</span> {{ run().trophies }}/{{
-              trophyGoal
-            }}
+            <img class="pixelated" src="assets/ui/icon-trophy.png" alt="" width="16" height="16" />
+            {{ run().trophies }}/{{ trophyGoal }}
           </span>
           <span
-            class="pixel-well flex h-8 items-center gap-1 px-2 text-sm font-bold"
+            class="pixel-well flex h-8 items-center gap-1 px-2 text-lg"
             data-testid="arena-hearts"
             [attr.aria-label]="'Tim ' + run().hearts + '/' + maxHearts"
           >
-            <span class="text-danger" aria-hidden="true">♥</span> {{ run().hearts }}/{{ maxHearts }}
+            <img class="pixelated" src="assets/ui/icon-heart.png" alt="" width="16" height="16" />
+            {{ run().hearts }}/{{ maxHearts }}
           </span>
           @if (ended()) {
             <div
@@ -84,7 +90,7 @@
               @if (postBattle() === 'LEAVE_FOR_NEXT_RUN') {
                 <button
                   type="button"
-                  class="btn-pixel btn-ember h-9 px-4 text-sm"
+                  class="btn-pixel btn-ember h-9 px-4 text-lg"
                   [disabled]="returning()"
                   data-testid="continue-button"
                   (click)="leave.emit()"
@@ -113,17 +119,22 @@
         </p>
       }
       <div class="absolute inset-x-0 bottom-0 flex h-[328px] items-end gap-3 px-3 pb-3">
-        <img
-          class="pixelated shrink-0"
-          [src]="heroes().left.sprite"
-          [alt]="heroes().left.name"
-          width="128"
-          height="128"
+        <mm-hero-sprite
+          side="LEFT"
+          [classCode]="heroes().left.classCode"
+          [name]="heroes().left.name"
+          [style.translate]="heroLook().LEFT.translate"
+          [style.filter]="heroLook().LEFT.filter"
+          [attr.data-hit]="heroLook().LEFT.hit"
           data-testid="hero-character"
-          data-side="LEFT"
         />
         <div class="flex flex-1 items-end justify-center gap-4">
-          <div class="relative w-[452px]">
+          <div
+            class="relative w-[416px]"
+            [style.translate]="heroLook().LEFT.translate"
+            data-testid="hero-panel-slot"
+            [attr.data-side]="'LEFT'"
+          >
             <mm-hero-panel
               class="block"
               side="LEFT"
@@ -131,10 +142,22 @@
               [kind]="heroes().left.kind"
               [classCode]="heroes().left.classCode"
               [hero]="frame().LEFT"
+              [drainHp]="drainHp().LEFT"
             />
-            <mm-damage-numbers side="LEFT" [pops]="pops().LEFT" />
+            <mm-damage-numbers
+              side="LEFT"
+              [pops]="pops().LEFT"
+              [maxHp]="frame().LEFT.maxHp"
+              [tickProgress]="progress()"
+              [reducedMotion]="reducedMotion()"
+            />
           </div>
-          <div class="relative w-[452px]">
+          <div
+            class="relative w-[416px]"
+            [style.translate]="heroLook().RIGHT.translate"
+            data-testid="hero-panel-slot"
+            [attr.data-side]="'RIGHT'"
+          >
             <mm-hero-panel
               class="block"
               side="RIGHT"
@@ -142,19 +165,59 @@
               [kind]="heroes().right.kind"
               [classCode]="heroes().right.classCode"
               [hero]="frame().RIGHT"
+              [drainHp]="drainHp().RIGHT"
             />
-            <mm-damage-numbers side="RIGHT" [pops]="pops().RIGHT" />
+            <mm-damage-numbers
+              side="RIGHT"
+              [pops]="pops().RIGHT"
+              [maxHp]="frame().RIGHT.maxHp"
+              [tickProgress]="progress()"
+              [reducedMotion]="reducedMotion()"
+            />
           </div>
         </div>
-        <img
-          class="pixelated shrink-0 -scale-x-100"
-          [src]="heroes().right.sprite"
-          [alt]="heroes().right.name"
-          width="128"
-          height="128"
+        <mm-hero-sprite
+          side="RIGHT"
+          [classCode]="heroes().right.classCode"
+          [name]="heroes().right.name"
+          [style.translate]="heroLook().RIGHT.translate"
+          [style.filter]="heroLook().RIGHT.filter"
+          [attr.data-hit]="heroLook().RIGHT.hit"
           data-testid="hero-character"
-          data-side="RIGHT"
         />
+      </div>
+      <div class="pointer-events-none absolute inset-0" data-testid="strike-layer">
+        @for (shot of projectiles(); track shot.key) {
+          <img
+            class="pixelated pointer-events-none absolute max-w-none"
+            src="assets/ui/fx-projectile.png"
+            alt=""
+            width="16"
+            height="16"
+            [style.left.px]="shot.left"
+            [style.top.px]="shot.top"
+            [style.scale]="shot.mirrored ? '-1 1' : null"
+            data-fx="projectile"
+            data-testid="fx-projectile"
+            [attr.data-side]="shot.side"
+            [attr.data-age]="shot.age"
+          />
+        }
+        @for (impact of impacts(); track impact.key) {
+          <img
+            class="pixelated pointer-events-none absolute max-w-none"
+            src="assets/ui/fx-impact.png"
+            alt=""
+            width="32"
+            height="32"
+            [style.left.px]="impact.left"
+            [style.top.px]="impact.top"
+            [style.opacity]="impact.opacity"
+            data-fx="impact"
+            data-testid="fx-impact"
+            [attr.data-side]="impact.target"
+          />
+        }
       </div>
     </div>
     <mm-crit-flash [flash]="crit()" />

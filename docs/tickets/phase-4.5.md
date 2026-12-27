@@ -1,6 +1,6 @@
 # Phase 4.5 Tickets: UI & Art Polish Pass
 
-Trạng thái: **chờ user duyệt** (Q1–Q4 đã chốt).
+Trạng thái: **đã duyệt** (Q1–Q4 đã chốt).
 
 Phase 4.5 chỉ đổi hình và cảm giác của bản v0.1: nền vẽ tay, khung và nút vẽ bằng code, font, thẻ Shop, nhân vật Class toàn thân, Game Feel & micro-interaction làm bằng DOM / CSS / Web Animations API (không WebGL, không Canvas). Không đổi gameplay, luật trận, `docs/API_CONTRACT.yaml`, `catalog/schema/` hay dữ liệu `catalog/`. Không chạm dòng nào của D1–D5, A1–A3, N1–N3. Phase 4.5 chỉ bắt đầu khi user đánh dấu Phase 4 hoàn tất và chuyển Phase 4.5 sang `[ACTIVE]` trong `docs/ROADMAP.md`.
 
@@ -39,7 +39,7 @@ Phụ thuộc: T1 → T2 → T3 → T3b → T4 nối tiếp. T1–T3b cùng sử
 ## Asset Manifest
 Cột "Nguồn":
 - **User vẽ tay**: 6 file do user vẽ, thuộc quyền của user, phải có mặt trước khi ticket ở cột "Ticket" bắt đầu. `ui/LICENSES.md` ghi "vẽ riêng cho MeowMeta, thuộc quyền của user".
-- **`tools/build_ui_kit.py` vẽ bằng code**: 39 file. Trong ticket ở cột "Ticket", `engine-dev` viết code vẽ trong `tools/build_ui_kit.py` và mở rộng `tools/tests/test_ui_kit.py`, rồi `ui-dev` nối CSS. `ui/LICENSES.md` ghi "vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta".
+- **`tools/build_ui_kit.py` vẽ bằng code**: 41 file. Trong ticket ở cột "Ticket", `engine-dev` viết code vẽ trong `tools/build_ui_kit.py` và mở rộng `tools/tests/test_ui_kit.py`, rồi `ui-dev` nối CSS. `ui/LICENSES.md` ghi "vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta".
 - **Giữ CC0 hiện có**: 13 file tùy chọn giữ nguyên. `tools/build_ui_kit.py` vẫn dựng chúng từ pack 7Soul1 như hiện nay; `ui/LICENSES.md` giữ dòng 7Soul1 và bảng icon picks.
 
 Luật chung cho file "User vẽ tay" và "`tools/build_ui_kit.py` vẽ bằng code" (file "Giữ CC0 hiện có" giữ nguyên như hiện nay):
@@ -111,10 +111,12 @@ Luật chung cho file "User vẽ tay" và "`tools/build_ui_kit.py` vẽ bằng c
 | `sprites/heroes/TECH.png` | 160×240 | 2:3 | Trong suốt | Như trên | Nhân vật Class `TECH` | User vẽ tay | T3 |
 | `ui/fx-projectile.png` | 16×16 | 1:1 | Trong suốt | Một ảnh: 1 viên đạn / tia pixel, viền tối `1px` | Đạn bay của món có `DAMAGE` `delivery: RANGED` ở màn Battle | `tools/build_ui_kit.py` vẽ bằng code | T3b |
 | `ui/fx-impact.png` | 32×32 | 1:1 | Trong suốt | Một khung: tia lửa va chạm hình sao | Chỗ trúng đòn trên Hero panel; va chạm khi Auto-Craft | `tools/build_ui_kit.py` vẽ bằng code | T3b |
+| `ui/cursor-default.png` | 32×32 | 1:1 | Trong suốt | Một ảnh; hotspot `0 0` | Con trỏ chuột mặc định toàn app | `tools/build_ui_kit.py` vẽ bằng code | Polish |
+| `ui/cursor-grab.png` | 32×32 | 1:1 | Trong suốt | Một ảnh; hotspot `15 18` | Con trỏ chuột khi cầm / kéo món hoặc Túi | `tools/build_ui_kit.py` vẽ bằng code | Polish |
 
-Tổng: `45` file bắt buộc = `6` "User vẽ tay" (T1 `2`, T3 `4`) + `39` "`tools/build_ui_kit.py` vẽ bằng code" (T1 `11`, T2 `26`, T3b `2`), và `13` file tùy chọn "Giữ CC0 hiện có" (2 icon + 11 icon status). Không cần file font: font lấy từ @fontsource ở T2.
+Tổng: `47` file bắt buộc = `6` "User vẽ tay" (T1 `2`, T3 `4`) + `41` "`tools/build_ui_kit.py` vẽ bằng code" (T1 `11`, T2 `26`, T3b `2`, Polish `2`), và `13` file tùy chọn "Giữ CC0 hiện có" (2 icon + 11 icon status). Không cần file font: font lấy từ @fontsource ở T2.
 
-## [ ] T1: Nền vẽ tay & Khung chất liệu
+## [x] T1: Nền vẽ tay & Khung chất liệu
 - **Subagent:** `engine-dev` (`tools/`), `ui-dev` (CSS, template), `architect` (GDD)
 - **Bị chặn bởi:** Phase 4.5 `[ACTIVE]`; `ui/shop-bg.png` và `ui/arena-bg.png` ("User vẽ tay") có mặt
 - **Làm gì:**
@@ -141,20 +143,20 @@ Tổng: `45` file bắt buộc = `6` "User vẽ tay" (T1 `2`, T3 `4`) + `39` "`t
   - `feat(frontend): skin panels, wells and backgrounds with the new frames`
 
 Tiêu chí pass:
-- [ ] Đủ 2 file "User vẽ tay" của T1 trước khi code.
-- [ ] `pytest tools/tests/test_ui_kit.py` xanh; xóa 1 file manifest hoặc đổi kích thước 1 file thì test fail, trả lại thì xanh.
-- [ ] `tools/build_ui_kit.py` không đọc pack Kenney; chạy 2 lần thì 11 file vẽ bằng code của T1 giống từng byte.
-- [ ] Grep `Kenney` trong `ui/LICENSES.md` ra `0` dòng.
-- [ ] Grep `panel-wood`, `panel-parchment.png`, `repeating-linear-gradient`, `pocket-frame` trong `frontend/src/styles.css` và `app/` ra `0` dòng. Grep `bg-(wood|cell-open|cell-locked|bark|plum)` trong `app/**/*.html` không còn trên khối panel / khung nào; chỗ còn lại (thanh chỉ số, vòng Cooldown) liệt kê trong báo cáo.
-- [ ] Dải giữa màn Battle dùng `frame-well.png`, cao `52px`, và vùng bên trong cao `36px` (`getBoundingClientRect`).
-- [ ] Bố cục F-01 → F-08 không đổi: lưới Shop vẫn `576×448` với ô `64px`, các khối giữ vị trí, `document.documentElement.scrollWidth <= clientWidth` ở `1280×720` và `1440×900`.
-- [ ] Ở `1440×900`, phần ngoài khung `1280×720` hiện `page-bg-tile`.
-- [ ] Playwright F-01 → F-08 xanh, `0` console/page error (không có `404` ảnh).
-- [ ] Ảnh chụp Shop, Battle, Combat Log, Victory hoặc Game Over ở `1280×720` và `1440×900` đính kèm báo cáo.
-- [ ] Fast Check exit 0; `(cd tools && .venv/bin/python -m pytest)` xanh.
-- [ ] User duyệt ảnh chụp trước khi bắt đầu T2.
+- [x] Đủ 2 file "User vẽ tay" của T1 trước khi code.
+- [x] `pytest tools/tests/test_ui_kit.py` xanh; xóa 1 file manifest hoặc đổi kích thước 1 file thì test fail, trả lại thì xanh.
+- [x] `tools/build_ui_kit.py` không đọc pack Kenney; chạy 2 lần thì 11 file vẽ bằng code của T1 giống từng byte.
+- [x] Grep `Kenney` trong `ui/LICENSES.md` ra `0` dòng.
+- [x] Grep `panel-wood`, `panel-parchment.png`, `repeating-linear-gradient`, `pocket-frame` trong `frontend/src/styles.css` và `app/` ra `0` dòng. Grep `bg-(wood|cell-open|cell-locked|bark|plum)` trong `app/**/*.html` không còn trên khối panel / khung nào; chỗ còn lại (thanh chỉ số, vòng Cooldown) liệt kê trong báo cáo.
+- [x] Dải giữa màn Battle dùng `frame-well.png`, cao `52px`, và vùng bên trong cao `36px` (`getBoundingClientRect`).
+- [x] Bố cục F-01 → F-08 không đổi: lưới Shop vẫn `576×448` với ô `64px`, các khối giữ vị trí, `document.documentElement.scrollWidth <= clientWidth` ở `1280×720` và `1440×900`.
+- [x] Ở `1440×900`, phần ngoài khung `1280×720` hiện `page-bg-tile`.
+- [x] Playwright F-01 → F-08 xanh, `0` console/page error (không có `404` ảnh).
+- [x] Ảnh chụp Shop, Battle, Combat Log, Victory hoặc Game Over ở `1280×720` và `1440×900` đính kèm báo cáo.
+- [x] Fast Check exit 0; `(cd tools && .venv/bin/python -m pytest)` xanh.
+- [x] User duyệt ảnh chụp trước khi bắt đầu T2.
 
-## [ ] T2: Bộ nút bấm, Font tiếng Việt & Thẻ Shop
+## [x] T2: Bộ nút bấm, Font tiếng Việt & Thẻ Shop
 - **Subagent:** `engine-dev` (`tools/`), `ui-dev`, `architect` (GDD)
 - **Bị chặn bởi:** T1; user duyệt ảnh chụp T1
 - **Làm gì:**
@@ -179,22 +181,22 @@ Tiêu chí pass:
   - `feat(frontend): show full item tooltips, recipe lines and a recipe book`
 
 Tiêu chí pass:
-- [ ] `pytest tools/tests/test_ui_kit.py` xanh với manifest T2 trước khi nối CSS; chạy `tools/build_ui_kit.py` 2 lần thì 26 file T2 giống từng byte.
-- [ ] Playwright: sau `await document.fonts.ready`, `document.fonts.check('16px "VT323"', 'Tổ Lái Trầm Cảm Chế Đạo Tư Bản Ớt Chỉ Thiên')` trả `true`, có ít nhất 1 `FontFace` của `VT323` ở trạng thái `loaded`, và `getComputedStyle` của nút `FIGHT!` có `font-family` bắt đầu bằng `VT323` (`check` một mình trả `true` cả khi font không được khai báo).
-- [ ] Playwright: mỗi thẻ Shop có `getBoundingClientRect()` đúng `144×112`.
-- [ ] Playwright: hover và nhấn giữ `FIGHT!`, Roll, Reserve, Skip đổi `border-image-source` sang đúng ảnh hover / pressed; nút disabled dùng `btn-disabled.png`; ảnh chụp từng trạng thái đính kèm.
-- [ ] Grep `box-shadow` và `text-shadow` trong `app/` và `frontend/src/styles.css`: không có giá trị blur `> 0`.
-- [ ] Grep `●`, `♥`, `🏆` trong `app/**/*.html` ra `0` dòng.
-- [ ] Mọi `data-testid` của nút trước T2 vẫn có mặt (so danh sách trước và sau).
-- [ ] Vitest `effect-text.spec.ts` xanh: format đủ 26 món MVP và 7 Túi trong catalog không throw; snapshot `POP_CAT`, `BIRD_EYE_CHILI` và 1 Túi; `switch` trigger và action có nhánh `never`, không có chữ dự phòng.
-- [ ] Playwright: hover `POP_CAT` và `BIRD_EYE_CHILI` hiện tooltip `frame-parchment` có đủ tên (vi), Rarity, tag, giá, footprint, `cooldownMs` và `staminaCostMilli` khi món có, số ô `★` và tag nhận, 1 dòng mỗi effect, dòng `X/Y ★ active`; `getBoundingClientRect()` của tooltip nằm trọn trong viewport ở `1280×720` và `1440×900`.
-- [ ] Playwright: dòng công thức của `POP_CAT`, `BIRD_EYE_CHILI` và `POP_CAT_FLAMETHROWER` có chữ đúng bằng tên (vi) trong catalog; spec parser: mã lạ trong recipes thì throw.
-- [ ] Playwright: bấm `recipe-book-button` mở bảng liệt kê đúng các công thức của `catalog/recipes.json` (cùng số lượng và mã), `0` ảnh lỗi (mọi `img` có `naturalWidth > 0`); `Esc` đóng bảng, click ra ngoài đóng bảng; mở và đóng bảng ở Shop không đổi `RunState`; ở Battle không mở được.
-- [ ] Playwright F-01 → F-08 xanh, `0` console/page error; ảnh chụp Shop và Battle ở `1280×720` và `1440×900`.
-- [ ] Fast Check exit 0; `(cd tools && .venv/bin/python -m pytest)` xanh.
-- [ ] User duyệt ảnh chụp trước khi bắt đầu T3.
+- [x] `pytest tools/tests/test_ui_kit.py` xanh với manifest T2 trước khi nối CSS; chạy `tools/build_ui_kit.py` 2 lần thì 26 file T2 giống từng byte.
+- [x] Playwright: sau `await document.fonts.ready`, `document.fonts.check('16px "VT323"', 'Tổ Lái Trầm Cảm Chế Đạo Tư Bản Ớt Chỉ Thiên')` trả `true`, có ít nhất 1 `FontFace` của `VT323` ở trạng thái `loaded`, và `getComputedStyle` của nút `FIGHT!` có `font-family` bắt đầu bằng `VT323` (`check` một mình trả `true` cả khi font không được khai báo).
+- [x] Playwright: mỗi thẻ Shop có `getBoundingClientRect()` đúng `144×112`.
+- [x] Playwright: hover và nhấn giữ `FIGHT!`, Roll, Reserve, Skip đổi `border-image-source` sang đúng ảnh hover / pressed; nút disabled dùng `btn-disabled.png`; ảnh chụp từng trạng thái đính kèm.
+- [x] Grep `box-shadow` và `text-shadow` trong `app/` và `frontend/src/styles.css`: không có giá trị blur `> 0`.
+- [x] Grep `●`, `♥`, `🏆` trong `app/**/*.html` ra `0` dòng.
+- [x] Mọi `data-testid` của nút trước T2 vẫn có mặt (so danh sách trước và sau).
+- [x] Vitest `effect-text.spec.ts` xanh: format đủ 26 món MVP và 7 Túi trong catalog không throw; snapshot `POP_CAT`, `BIRD_EYE_CHILI` và 1 Túi; `switch` trigger và action có nhánh `never`, không có chữ dự phòng.
+- [x] Playwright: hover `POP_CAT` và `BIRD_EYE_CHILI` hiện tooltip `frame-parchment` có đủ tên (vi), Rarity, tag, giá, footprint, `cooldownMs` và `staminaCostMilli` khi món có, số ô `★` và tag nhận, 1 dòng mỗi effect, dòng `X/Y ★ active`; `getBoundingClientRect()` của tooltip nằm trọn trong viewport ở `1280×720` và `1440×900`.
+- [x] Playwright: dòng công thức của `POP_CAT`, `BIRD_EYE_CHILI` và `POP_CAT_FLAMETHROWER` có chữ đúng bằng tên (vi) trong catalog; spec parser: mã lạ trong recipes thì throw.
+- [x] Playwright: bấm `recipe-book-button` mở bảng liệt kê đúng các công thức của `catalog/recipes.json` (cùng số lượng và mã), `0` ảnh lỗi (mọi `img` có `naturalWidth > 0`); `Esc` đóng bảng, click ra ngoài đóng bảng; mở và đóng bảng ở Shop không đổi `RunState`; ở Battle không mở được.
+- [x] Playwright F-01 → F-08 xanh, `0` console/page error; ảnh chụp Shop và Battle ở `1280×720` và `1440×900`.
+- [x] Fast Check exit 0; `(cd tools && .venv/bin/python -m pytest)` xanh.
+- [x] User duyệt ảnh chụp trước khi bắt đầu T3.
 
-## [ ] T3: 4 Nhân vật Class toàn thân
+## [x] T3: 4 Nhân vật Class toàn thân
 - **Subagent:** `ui-dev`, `engine-dev` (`tools/`), `architect` (GDD)
 - **Bị chặn bởi:** T2; user duyệt ảnh chụp T2; 4 file "User vẽ tay" `sprites/heroes/{CHAOS,RICH,EMO,TECH}.png` có mặt
 - **Làm gì:**
@@ -210,15 +212,15 @@ Tiêu chí pass:
   - `feat(frontend): show breathing class heroes on the battle screen`
 
 Tiêu chí pass:
-- [ ] Đủ 4 file T3 trước khi code.
-- [ ] ESLint `meow/no-arena-timers` và `meow/no-arena-effect` xanh, không có `eslint-disable`.
-- [ ] Playwright: ở `1280×720` và `1440×900`, 2 nhân vật và 2 Hero panel nằm trọn trong viewport, không chồng nhau (`getBoundingClientRect`); nhân vật phải lật ngang; `getComputedStyle` của nhân vật có `animation-duration` bằng chu kỳ đã chốt và `animation-timing-function` dạng `steps(…)`, giữ nguyên ở `1x`, `2x`, `4x`.
-- [ ] `pytest tools/tests/test_sprites.py` xanh; xóa 1 ảnh hoặc đổi kích thước 1 ảnh thì fail.
-- [ ] Playwright F-01 → F-08 xanh, `0` console/page error; ảnh chụp Battle giữa replay đính kèm.
-- [ ] Fast Check exit 0; `(cd tools && .venv/bin/python -m pytest)` xanh.
-- [ ] User duyệt ảnh chụp trước khi bắt đầu T3b.
+- [x] Đủ 4 file T3 trước khi code.
+- [x] ESLint `meow/no-arena-timers` và `meow/no-arena-effect` xanh, không có `eslint-disable`.
+- [x] Playwright: ở `1280×720` và `1440×900`, 2 nhân vật và 2 Hero panel nằm trọn trong viewport, không chồng nhau (`getBoundingClientRect`); nhân vật phải lật ngang; `getComputedStyle` của nhân vật có `animation-duration` bằng chu kỳ đã chốt và `animation-timing-function` dạng `steps(…)`, giữ nguyên ở `1x`, `2x`, `4x`.
+- [x] `pytest tools/tests/test_sprites.py` xanh; xóa 1 ảnh hoặc đổi kích thước 1 ảnh thì fail.
+- [x] Playwright F-01 → F-08 xanh, `0` console/page error; ảnh chụp Battle giữa replay đính kèm.
+- [x] Fast Check exit 0; `(cd tools && .venv/bin/python -m pytest)` xanh.
+- [x] User duyệt ảnh chụp trước khi bắt đầu T3b.
 
-## [ ] T3b: Game Feel & Micro-Interactions
+## [x] T3b: Game Feel & Micro-Interactions
 - **Subagent:** `ui-dev`, `engine-dev` (`tools/`), `architect` (GDD)
 - **Bị chặn bởi:** T3; user duyệt ảnh chụp T3
 - **Nguồn nghiên cứu** (diễn giải):
@@ -267,41 +269,41 @@ Tiêu chí pass:
   - `feat(frontend): add lunge, projectile, knockback and delayed drain bar to the battle`
 
 Tiêu chí pass:
-- [ ] `pytest tools/tests/test_ui_kit.py` xanh với manifest T3b trước khi nối; chạy `tools/build_ui_kit.py` 2 lần thì 2 file T3b giống từng byte.
-- [ ] Xu Mua: mua 1 món giá `p`, Playwright đếm đúng `min(p, 5)` node xu, mỗi đồng sống `400–500ms`, bắt đầu cách nhau `40ms`; Vitest: Bézier bậc 2 bắt đầu ở icon vàng HUD và kết thúc ở thẻ vừa mua.
-- [ ] Xu Bán: bán thành công 1 món hoàn `r` vàng, Playwright đếm đúng `min(r, 5)` node xu, mỗi đồng sống `400–500ms`, bắt đầu cách nhau `40ms`; Vitest: Bézier bậc 2 bắt đầu ở ô Bán và kết thúc ở icon vàng HUD.
-- [ ] Xu thưởng cuối Round: Shop mở sau trận với vàng tăng `g > 0` so với trước trận, Playwright đếm đúng `min(g, 5)` node xu, mỗi đồng sống `400–500ms`, bắt đầu cách nhau `40ms`; Vitest: Bézier bậc 2 bắt đầu ở giữa Dock và kết thúc ở icon vàng HUD.
-- [ ] Số vàng sau Mua, Bán và thưởng cuối Round: `data-value` bằng giá trị server ngay khi có phản hồi HTTP; số hiện nảy `1 → 1.25 → 1` trong `160ms` và tới giá trị mới trong `≤ 400ms`.
-- [ ] Món đang cầm: computed `transform` có scale trong `[1.06, 1.08]`; `filter` là `drop-shadow(0 4px 0 …)` blur `0`, màu thuộc Endesga 32.
-- [ ] Vitest: góc nghiêng là số nguyên trong `[-8, 8]` với mọi vận tốc, về `0°` trong `≤ 150ms` khi vận tốc `0`.
-- [ ] Vitest: squash đi qua `1.12×0.88`, `0.94×1.06` và dừng đúng `1×1` ở `180ms`; rung thả sai biên độ `3px`, 2 lần, về `0` trong `≤ 200ms`.
-- [ ] Xoay `R` / chuột phải: ghost và state xoay đổi ngay ở frame nhấn; tween `120ms`, vượt đà `≤ 6°`, dừng ở bội số `90°`.
-- [ ] Ô `★` sáng có `animation-timing-function` dạng `steps(…)`, chu kỳ khoảng `600ms`; tia Recipe mới animate `stroke-dashoffset` trong `200ms`.
-- [ ] Hover thẻ Shop: nhấc `4px`, góc nghiêng trong `±4°`.
-- [ ] Roll: 5 thẻ cũ ra (`+24px`, opacity `0`, `120ms`), 5 thẻ mới vào (từ `16px`, scale `0.9 → 1`, `180ms`), độ trễ `0, 40, 80, 120, 160ms` từ trái sang phải; kéo mua thẻ mới ngay sau phản hồi Roll thì thành công.
-- [ ] Auto-Craft: chớp `2 × 60ms` → trượt `250ms` → tia va chạm → bật `0 → 1.15 → 1` trong `200ms`, tổng `≤ 800ms`; lưới khớp state server ngay frame đầu.
-- [ ] Parser catalog frontend đọc `delivery` (`MELEE` / `RANGED`) của mọi action `DAMAGE`, spec parser xanh; `git diff` không chạm `catalog/`.
-- [ ] Vitest: món `MELEE` lệch `-4px` (ra xa đối thủ) hết tick lấy đà, `+12px` (về phía đối thủ) hết tick lao, về `0` sau 2 tick nữa; đạn `RANGED` tới Hero panel đối thủ đúng tick thứ 3; món không có `DAMAGE` vẫn nảy như T5a.
-- [ ] Hero trúng: chớp trắng đúng 1 tick, `filter` không blur; đẩy lùi `6px` ra xa phía tấn công, về `0` sau 2 tick; tia va chạm hiện ở chỗ trúng.
-- [ ] Vitest thanh HP trễ: luôn `≥` HP thật, bằng HP lớn nhất của 6 tick gần nhất, bằng HP thật ở tick cuối, Ended và Skip.
-- [ ] Vitest số damage: độ nổi tăng đơn điệu, độ mờ giảm đơn điệu về `0` cuối vòng đời; cỡ tăng đơn điệu theo damage, chặn ở `×1.4`; Crit `×1.6`, màu ember, có `!`; màu đúng theo loại HP / Block / hồi máu.
-- [ ] Vitest rung Crit: trauma = `min(1, 4 × damage / maxHp)`, độ lệch = `round(8 × trauma²)` px nguyên, về `0` sau 4 tick.
-- [ ] Vitest hitstop có sẵn vẫn xanh: đúng `60ms` mỗi Crit ở `1x/2x/4x`, Skip bỏ hitstop.
-- [ ] Món gây status hoặc hồi máu chớp viền đúng tick của event.
-- [ ] Không chặn: trong lúc xu đang bay hoặc Roll đang so le, Playwright kéo mua ngay thì mua thành công; mọi node FX có computed `pointer-events: none`.
-- [ ] Vitest: danh sách FX rỗng ở Ended và sau Skip; thanh HP trễ bằng HP ở tick cuối; Vitest có sẵn của `leftFinal` / `rightFinal` và frame replay vẫn xanh.
-- [ ] Grep `setTimeout|setInterval|effect\(|\.animate\(` trong `app/arena/` ra `0` dòng; `requestAnimationFrame` chỉ có trong `battle-replay-scheduler.ts`; ESLint `meow/no-arena-timers` và `meow/no-arena-effect` xanh, không có `eslint-disable`.
-- [ ] Reduced motion: ở chế độ `reduce` không có node xu bay, nghiêng, rung, lunge, đẩy lùi, so le hay squash; state đổi hiện ngay; `★` sáng và viền chớp được giữ. Signal đọc `matchMedia` 1 lần, `styles.css` có khối `@media (prefers-reduced-motion: reduce)`.
-- [ ] `frontend/playwright.config.ts` đặt `reducedMotion: 'reduce'`; lần đi Playwright MCP chạy F-01 → F-08 ở cả 2 chế độ motion.
-- [ ] Kỷ luật pixel: FX chỉ animate `transform`, `opacity` và `filter` không blur; độ lệch pixel nguyên; `image-rendering: pixelated` giữ nguyên.
-- [ ] Đếm node FX trong lúc Roll và replay `4x`: không lúc nào quá `24`; về `0` khi hết FX.
-- [ ] PerformanceObserver `longtask` trong Playwright: không task nào `> 50ms` lúc Roll hoặc lúc trúng đòn.
-- [ ] Vitest cho mọi hàm đường cong / quỹ đạo thuần: Bézier đúng điểm đầu và cuối, chặn nghiêng, squash về `1×1`, trauma / rung về `0`, thanh trễ `≥` HP và `==` HP ở cuối.
-- [ ] Playwright F-01 → F-08 xanh, `0` console/page error ở cả 2 chế độ motion.
-- [ ] `npm run e2e` xanh 3 lần liên tiếp.
-- [ ] Fast Check exit 0; `(cd tools && .venv/bin/python -m pytest)` xanh.
-- [ ] Ảnh chụp hoặc đoạn quay ngắn của từng nhóm a–d ở `1280×720` đính kèm báo cáo.
-- [ ] User duyệt trước khi bắt đầu T4.
+- [x] `pytest tools/tests/test_ui_kit.py` xanh với manifest T3b trước khi nối; chạy `tools/build_ui_kit.py` 2 lần thì 2 file T3b giống từng byte.
+- [x] Xu Mua: mua 1 món giá `p`, Playwright đếm đúng `min(p, 5)` node xu, mỗi đồng sống `400–500ms`, bắt đầu cách nhau `40ms`; Vitest: Bézier bậc 2 bắt đầu ở icon vàng HUD và kết thúc ở thẻ vừa mua.
+- [x] Xu Bán: bán thành công 1 món hoàn `r` vàng, Playwright đếm đúng `min(r, 5)` node xu, mỗi đồng sống `400–500ms`, bắt đầu cách nhau `40ms`; Vitest: Bézier bậc 2 bắt đầu ở ô Bán và kết thúc ở icon vàng HUD.
+- [x] Xu thưởng cuối Round: Shop mở sau trận với vàng tăng `g > 0` so với trước trận, Playwright đếm đúng `min(g, 5)` node xu, mỗi đồng sống `400–500ms`, bắt đầu cách nhau `40ms`; Vitest: Bézier bậc 2 bắt đầu ở giữa Dock và kết thúc ở icon vàng HUD.
+- [x] Số vàng sau Mua, Bán và thưởng cuối Round: `data-value` bằng giá trị server ngay khi có phản hồi HTTP; số hiện nảy `1 → 1.25 → 1` trong `160ms` và tới giá trị mới trong `≤ 400ms`.
+- [x] Món đang cầm: computed `transform` có scale trong `[1.06, 1.08]`; `filter` là `drop-shadow(0 4px 0 …)` blur `0`, màu thuộc Endesga 32.
+- [x] Vitest: góc nghiêng là số nguyên trong `[-8, 8]` với mọi vận tốc, về `0°` trong `≤ 150ms` khi vận tốc `0`.
+- [x] Vitest: squash đi qua `1.12×0.88`, `0.94×1.06` và dừng đúng `1×1` ở `180ms`; rung thả sai biên độ `3px`, 2 lần, về `0` trong `≤ 200ms`.
+- [x] Xoay `R` / chuột phải: ghost và state xoay đổi ngay ở frame nhấn; tween `120ms`, vượt đà `≤ 6°`, dừng ở bội số `90°`.
+- [x] Ô `★` sáng có `animation-timing-function` dạng `steps(…)`, chu kỳ khoảng `600ms`; tia Recipe mới animate `stroke-dashoffset` trong `200ms`.
+- [x] Hover thẻ Shop: nhấc `4px`, góc nghiêng trong `±4°`.
+- [x] Roll: 5 thẻ cũ ra (`+24px`, opacity `0`, `120ms`), 5 thẻ mới vào (từ `16px`, scale `0.9 → 1`, `180ms`), độ trễ `0, 40, 80, 120, 160ms` từ trái sang phải; kéo mua thẻ mới ngay sau phản hồi Roll thì thành công.
+- [x] Auto-Craft: chớp `2 × 60ms` → trượt `250ms` → tia va chạm → bật `0 → 1.15 → 1` trong `200ms`, tổng `≤ 800ms`; lưới khớp state server ngay frame đầu.
+- [x] Parser catalog frontend đọc `delivery` (`MELEE` / `RANGED`) của mọi action `DAMAGE`, spec parser xanh; `git diff` không chạm `catalog/`.
+- [x] Vitest: món `MELEE` lệch `-4px` (ra xa đối thủ) hết tick lấy đà, `+12px` (về phía đối thủ) hết tick lao, về `0` sau 2 tick nữa; đạn `RANGED` tới Hero panel đối thủ đúng tick thứ 3; món không có `DAMAGE` vẫn nảy như T5a.
+- [x] Hero trúng: chớp trắng đúng 1 tick, `filter` không blur; đẩy lùi `6px` ra xa phía tấn công, về `0` sau 2 tick; tia va chạm hiện ở chỗ trúng.
+- [x] Vitest thanh HP trễ: luôn `≥` HP thật, bằng HP lớn nhất của 6 tick gần nhất, bằng HP thật ở tick cuối, Ended và Skip.
+- [x] Vitest số damage: độ nổi tăng đơn điệu, độ mờ giảm đơn điệu về `0` cuối vòng đời; cỡ tăng đơn điệu theo damage, chặn ở `×1.4`; Crit `×1.6`, màu ember, có `!`; màu đúng theo loại HP / Block / hồi máu.
+- [x] Vitest rung Crit: trauma = `min(1, 4 × damage / maxHp)`, độ lệch = `round(8 × trauma²)` px nguyên, về `0` sau 4 tick.
+- [x] Vitest hitstop có sẵn vẫn xanh: đúng `60ms` mỗi Crit ở `1x/2x/4x`, Skip bỏ hitstop.
+- [x] Món gây status hoặc hồi máu chớp viền đúng tick của event.
+- [x] Không chặn: trong lúc xu đang bay hoặc Roll đang so le, Playwright kéo mua ngay thì mua thành công; mọi node FX có computed `pointer-events: none`.
+- [x] Vitest: danh sách FX rỗng ở Ended và sau Skip; thanh HP trễ bằng HP ở tick cuối; Vitest có sẵn của `leftFinal` / `rightFinal` và frame replay vẫn xanh.
+- [x] Grep `setTimeout|setInterval|effect\(|\.animate\(` trong `app/arena/` ra `0` dòng; `requestAnimationFrame` chỉ có trong `battle-replay-scheduler.ts`; ESLint `meow/no-arena-timers` và `meow/no-arena-effect` xanh, không có `eslint-disable`.
+- [x] Reduced motion: ở chế độ `reduce` không có node xu bay, nghiêng, rung, lunge, đẩy lùi, so le hay squash; state đổi hiện ngay; `★` sáng và viền chớp được giữ. Signal đọc `matchMedia` 1 lần, `styles.css` có khối `@media (prefers-reduced-motion: reduce)`.
+- [x] `frontend/playwright.config.ts` đặt `reducedMotion: 'reduce'`; lần đi Playwright MCP chạy F-01 → F-08 ở cả 2 chế độ motion.
+- [x] Kỷ luật pixel: FX chỉ animate `transform`, `opacity` và `filter` không blur; độ lệch pixel nguyên; `image-rendering: pixelated` giữ nguyên.
+- [x] Đếm node FX trong lúc Roll và replay `4x`: không lúc nào quá `24`; về `0` khi hết FX.
+- [x] PerformanceObserver `longtask` trong Playwright: không task nào `> 50ms` lúc Roll hoặc lúc trúng đòn.
+- [x] Vitest cho mọi hàm đường cong / quỹ đạo thuần: Bézier đúng điểm đầu và cuối, chặn nghiêng, squash về `1×1`, trauma / rung về `0`, thanh trễ `≥` HP và `==` HP ở cuối.
+- [x] Playwright F-01 → F-08 xanh, `0` console/page error ở cả 2 chế độ motion.
+- [x] `npm run e2e` xanh 3 lần liên tiếp.
+- [x] Fast Check exit 0; `(cd tools && .venv/bin/python -m pytest)` xanh.
+- [x] Ảnh chụp hoặc đoạn quay ngắn của từng nhóm a–d ở `1280×720` đính kèm báo cáo.
+- [x] User duyệt trước khi bắt đầu T4.
 
 ## [ ] T4: Kiểm chứng Playwright & QA
 - **Subagent:** `ui-dev` (ảnh chụp, sửa finding), `qa-slop-hunter` (gate, chỉ báo cáo)
@@ -314,15 +316,29 @@ Tiêu chí pass:
 - **Commit:** `refactor: remove slop and narration comments found by the Phase 4.5 gate` (nếu có finding)
 
 Tiêu chí pass:
-- [ ] 12 ảnh chụp (6 màn × 2 viewport) đính kèm báo cáo.
-- [ ] Playwright F-01 → F-08 xanh, `0` console/page error; `npm run e2e` xanh.
-- [ ] `./scripts/verify.sh --full < /dev/null` exit 0.
+- [x] 12 ảnh chụp (6 màn × 2 viewport) đính kèm báo cáo.
+- [x] Playwright F-01 → F-08 xanh, `0` console/page error; `npm run e2e` xanh.
+- [x] `./scripts/verify.sh --full < /dev/null` exit 0.
 - [ ] Báo cáo `qa-slop-hunter`: `0` finding chưa xử lý từ `comment-sicko` và unslop, kết luận READY TO MERGE.
 
+## [x] Polish: Native Game Feel & Backpack Polish
+Đợt chỉnh hình cuối do user yêu cầu, không đổi gameplay. GDD 7.1, 7.1.1, 7.2 ghi lại các mục dưới.
+
+Tiêu chí pass:
+- [x] Món đặt trong lưới Balo (Shop và Battle) không có khung Rarity; sprite có bóng đổ pixel cứng trên da Túi. Thẻ Shop và Tooltip giữ khung Rarity.
+- [x] `ui/cell-locked.png` là gỗ tối tương phản thấp (Endesga `181425` / `3e2731`), hiển thị trong mờ để `shop-bg` lộ qua.
+- [x] Đường lưới chỉ hiện rõ khi Bag Mode bật hoặc khi đang kéo Túi; đường chỉ của `pocket-tile` có tương phản thấp hơn.
+- [x] HUD `DPS ước tính`, `Stamina dùng/s`, `Stamina hồi/s` hiện tối đa 1 chữ số thập phân.
+- [x] Toàn app `user-select: none`, `-webkit-user-drag: none`; không có thanh cuộn ở `1280×720` và `1440×900`.
+- [x] Con trỏ pixel `ui/cursor-default.png` (`32×32`, hotspot `0 0`) và `ui/cursor-grab.png` (`32×32`, hotspot `15 18`) vẽ bằng `tools/build_ui_kit.py`.
+- [x] Nút toàn màn hình ở đầu phải Top bar HUD, `data-testid="fullscreen-button"`, có `aria-pressed`.
+- [x] Lớp không khí Shop (`pointer-events: none`): vignette bậc, đèn nhấp nháy nhẹ, tối đa `8` hạt bụi vàng bằng DOM / CSS (không Canvas); tắt khi `prefers-reduced-motion: reduce`.
+- [x] Màn tối chuyển cảnh khoảng `250ms` giữa Shop và Battle, không chặn input hay state; bỏ qua khi `prefers-reduced-motion: reduce`.
+
 ## Cổng hoàn tất Phase 4.5
-- [ ] `./scripts/verify.sh --full < /dev/null` exit 0 trên `feat/phase-4.5-polish`.
+- [x] `./scripts/verify.sh --full < /dev/null` exit 0 trên `feat/phase-4.5-polish`.
 - [ ] `qa-slop-hunter` chạy lại F-01 → F-08 trên `feat/phase-4.5-polish`: `0` console/page error, READY TO MERGE.
-- [ ] User duyệt bộ ảnh chụp của T4.
-- [ ] User đánh dấu Phase 4.5 hoàn tất trong `docs/ROADMAP.md`.
+- [x] User duyệt bộ ảnh chụp của T4.
+- [x] User đánh dấu Phase 4.5 hoàn tất trong `docs/ROADMAP.md`.
 
 Ngoài scope Phase 4.5: mọi thay đổi gameplay, luật trận, `docs/API_CONTRACT.yaml`, `catalog/schema/` và dữ liệu `catalog/`; D1–D5, A1–A3, N1–N3; món mới, Subclass Round 8, Victory choice / Survival, SFX Web Audio và pitch tăng dần khi event nối chuỗi, hiệu ứng hạt Canvas / WebGL, Share Replay Link (Phase 5); Kafka, Grafana, deploy (Phase 6).

@@ -1,14 +1,14 @@
 <section
-  class="panel-parchment flex flex-col gap-1.5 px-1 pb-0.5"
+  class="panel-parchment flex flex-col gap-1 px-1 pb-1"
   [attr.aria-label]="name()"
   data-testid="hero-panel"
   [attr.data-side]="side()"
 >
-  <h2 class="ribbon-banner gap-1.5 text-base">
+  <h2 class="ribbon-banner w-[352px] gap-1.5 self-center text-xl">
     <img class="pixelated" src="assets/ui/icon-crossed-swords.png" alt="" width="32" height="32" />
     <span class="truncate" data-testid="hero-name">{{ name() }}</span>
   </h2>
-  <p class="flex items-center gap-2 font-display text-xs font-bold">
+  <p class="flex items-center gap-2 font-display text-base">
     <span class="border-2 border-plum px-1 leading-4" data-testid="hero-kind">{{ kind() }}</span>
     <span data-testid="hero-class">{{ classCode() }}</span>
   </p>
@@ -19,9 +19,7 @@
       [attr.aria-label]="'Block ' + hero().block"
     >
       <img class="pixelated" src="assets/ui/status/BLOCK.png" alt="" width="32" height="32" />
-      <span class="font-display text-lg font-bold" data-testid="hero-block">{{
-        hero().block
-      }}</span>
+      <span class="font-display text-2xl" data-testid="hero-block">{{ hero().block }}</span>
     </span>
     <div
       class="pixel-well relative h-7 flex-1 overflow-hidden"
@@ -32,18 +30,24 @@
       [attr.aria-valuenow]="hero().hp"
     >
       <div
-        class="h-full bg-danger shadow-[inset_0_3px_0_0_var(--color-blush),inset_0_-3px_0_0_var(--color-crimson)]"
+        class="absolute inset-y-0 left-0 bg-blush"
+        [style.width.%]="drainPercent()"
+        data-testid="hero-hp-drain"
+        [attr.data-value]="drainHp()"
+      ></div>
+      <div
+        class="relative h-full bg-danger shadow-[inset_0_3px_0_0_var(--color-blush),inset_0_-3px_0_0_var(--color-crimson)]"
         [style.width.%]="hpPercent()"
       ></div>
       <span
-        class="absolute inset-0 flex items-center justify-center font-display text-sm font-bold text-parchment [text-shadow:1px_1px_0_var(--color-plum)]"
+        class="absolute inset-0 flex items-center justify-center font-display text-lg text-parchment [text-shadow:1px_1px_0_var(--color-plum)]"
         data-testid="hero-hp"
         >{{ hero().hp }}/{{ hero().maxHp }}</span
       >
     </div>
   </div>
   <div class="flex items-center gap-2">
-    <span class="w-16 shrink-0 font-display text-xs font-bold uppercase">Stamina</span>
+    <span class="w-16 shrink-0 font-display text-base uppercase">Stamina</span>
     <div
       class="pixel-well relative h-5 flex-1 overflow-hidden"
       role="meter"
@@ -58,7 +62,7 @@
         data-testid="hero-stamina-fill"
       ></div>
       <span
-        class="absolute inset-0 flex items-center justify-center font-display text-xs font-bold text-parchment [text-shadow:1px_1px_0_var(--color-plum)]"
+        class="absolute inset-0 flex items-center justify-center font-display text-base text-parchment [text-shadow:1px_1px_0_var(--color-plum)]"
         data-testid="hero-stamina"
         >{{ stamina() }}</span
       >

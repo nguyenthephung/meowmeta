@@ -18,6 +18,15 @@ export const RARITY_BADGE: Readonly<Record<Rarity, string>> = {
   GODLY: 'bg-rarity-godly',
   UNIQUE: 'bg-rarity-unique',
 };
+export type RarityCardFrame = `url('/assets/ui/card-${Lowercase<Rarity>}.png')`;
+export const RARITY_CARD: Readonly<Record<Rarity, RarityCardFrame>> = {
+  COMMON: "url('/assets/ui/card-common.png')",
+  RARE: "url('/assets/ui/card-rare.png')",
+  EPIC: "url('/assets/ui/card-epic.png')",
+  LEGENDARY: "url('/assets/ui/card-legendary.png')",
+  GODLY: "url('/assets/ui/card-godly.png')",
+  UNIQUE: "url('/assets/ui/card-unique.png')",
+};
 export const CELL_PX = 64;
 const THUMBNAIL_CELL_PX = [CELL_PX, CELL_PX / 2, CELL_PX / 4] as const;
 export type SpriteSrc = `assets/sprites/${string}.png`;

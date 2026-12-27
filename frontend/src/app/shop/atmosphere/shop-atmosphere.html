@@ -1,0 +1,20 @@
+<div class="ambient-vignette pointer-events-none absolute inset-0" data-ambient="vignette"></div>
+@for (glow of glows; track $index) {
+  <div
+    class="ambient-lamp pointer-events-none absolute"
+    [style.left.px]="glow.left"
+    [style.top.px]="glow.top"
+    data-ambient="lamp"
+  ></div>
+}
+@for (mote of motes; track $index) {
+  <div
+    class="ambient-mote pointer-events-none absolute"
+    [style.left.px]="mote.left"
+    [style.top.px]="mote.top"
+    [style.--mote-dx]="mote.driftPx + 'px'"
+    [style.animation-duration.ms]="mote.durationMs"
+    [style.animation-delay.ms]="mote.delayMs"
+    data-ambient="mote"
+  ></div>
+}
