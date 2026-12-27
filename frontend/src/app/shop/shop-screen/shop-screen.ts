@@ -35,6 +35,7 @@ import {
 import { dragScene } from '../interaction/drag-scene';
 import { dropFeedback } from '../interaction/drop-feedback';
 import { HELD_SCALE, tiltFromVelocity } from '../interaction/feel';
+import { craftBursts } from '../fx/craft-burst/craft-burst';
 import { ShopFx } from '../fx/shop-fx';
 import {
   clientPoint,
@@ -206,7 +207,13 @@ export class ShopScreen {
       const run = this.store.state();
       if (battle?.kind !== 'REPLAY' || this.store.battle() !== undefined || run === undefined)
         return;
-      if (runEnding(run) === undefined) this.fx.rewarded(battle.before.gold, run.gold);
+      if (runEnding(run) !== undefined) return;
+      this.fx.rewarded(battle.before.gold, run.gold);
+      const catalog = this.store.catalog();
+      if (catalog === undefined) throw new Error('the catalog left the store during a battle');
+      this.fx.crafted(
+        craftBursts(battle.before.backpack, run.backpack, battle.replay.crafted, catalog),
+      );
     });
   }
   protected roll(): void {

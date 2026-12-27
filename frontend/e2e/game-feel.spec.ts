@@ -8,6 +8,9 @@ const FRAME_MS = 17;
 const FX_NODE_LIMIT = 24;
 const POP_CAT_ANCHOR = { x: 6, y: 2 };
 const INJECTED_CHILI = 'e2efeelchili';
+const CRAFTED_FLAME = 'e2efeelflame';
+const BATTLES_PATH = /\/api\/runs\/[0-9a-f-]{36}\/battles$/;
+const CRAFT_BUDGET_MS = 800;
 
 interface Point {
   readonly x: number;
@@ -25,6 +28,7 @@ interface FxFrame {
   readonly transform?: string;
   readonly opacity?: string | number;
   readonly gold?: string;
+  readonly filter?: string;
 }
 
 interface FxAnimation {
@@ -41,6 +45,7 @@ interface FxLog {
   readonly animations: FxAnimation[];
   readonly longTasks: { readonly start: number; readonly duration: number }[];
   maxLive: number;
+  craftGrid?: readonly string[];
   live: number;
 }
 
@@ -91,6 +96,7 @@ function installProbes(): void {
           transform: frame['transform'] as string | undefined,
           opacity: frame['opacity'] as string | undefined,
           gold: frame['--gold'] as string | undefined,
+          filter: frame['filter'] as string | undefined,
         })),
       });
     }
@@ -101,6 +107,14 @@ function installProbes(): void {
     for (const record of records) {
       record.addedNodes.forEach((node) => {
         if (!(node instanceof HTMLElement) || node.dataset['fx'] === undefined) return;
+        if (node.dataset['fx'] === 'craft-ghost' && log.craftGrid === undefined) {
+          log.craftGrid = [...document.querySelectorAll('[data-testid="backpack-item"]')]
+            .map(
+              (item) =>
+                `${item.getAttribute('data-item-code')}@${item.getAttribute('data-anchor')}`,
+            )
+            .sort();
+        }
         const entry = {
           kind: node.dataset['fx'],
           added: now,
@@ -388,6 +402,65 @@ async function injectChiliAndRecipeLine(page: Page): Promise<void> {
   await expect(page.locator('[data-star="lit"]').first()).toBeVisible();
 }
 
+async function craftAfterBattle(page: Page): Promise<string[]> {
+  await injectChiliAndRecipeLine(page);
+  let battled = false;
+  await page.route(BATTLES_PATH, async (route) => {
+    const response = await route.fetch();
+    const replay = await response.json();
+    battled = true;
+    return route.fulfill({
+      response,
+      json: {
+        ...replay,
+        crafted: [
+          {
+            recipeCode: 'POP_CAT_FLAMETHROWER',
+            resultInstanceId: CRAFTED_FLAME,
+            resultItemCode: 'POP_CAT_FLAMETHROWER',
+            placedIn: 'GRID',
+          },
+        ],
+      },
+    });
+  });
+  let served: string[] = [];
+  await page.route(RUN_PATH, async (route) => {
+    if (!battled || route.request().method() !== 'GET') return route.fallback();
+    const response = await route.fetch();
+    const run = await response.json();
+    run.backpack.items = run.backpack.items.map(
+      (item: { itemCode: string; itemInstanceId: string }) =>
+        item.itemCode === 'POP_CAT'
+          ? { ...item, itemCode: 'POP_CAT_FLAMETHROWER', itemInstanceId: CRAFTED_FLAME }
+          : item,
+    );
+    run.backpack.recipeLinks = [];
+    served = run.backpack.items
+      .map(
+        ({ itemCode, anchor }: { itemCode: string; anchor: Point }) =>
+          `${itemCode}@${anchor.x},${anchor.y}`,
+      )
+      .sort();
+    return route.fulfill({ response, json: run });
+  });
+  await page.getByTestId('fight-button').click();
+  await page.getByTestId('skip-button').click();
+  await page.getByTestId('combat-log-close').click();
+  await expect(page.getByTestId('craft-line')).toHaveAttribute(
+    'data-item-code',
+    'POP_CAT_FLAMETHROWER',
+  );
+  await resetLog(page);
+  const read = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'GET' && RUN_PATH.test(new URL(response.url()).pathname),
+  );
+  await page.getByTestId('craft-overlay-close').click();
+  await read;
+  await expect(page.locator('[data-testid="fight-button"]:enabled')).toBeVisible();
+  return served;
+}
 test.describe('with motion', () => {
   test.use({ reducedMotion: 'no-preference' });
 
@@ -732,6 +805,60 @@ test.describe('with motion', () => {
     expect(errors).toEqual([]);
   });
 
+  test('c. Auto-Craft flashes both ingredient ghosts twice, slides them 250ms, sparks and pops the result, all within 800ms', async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    const errors = collectErrors(page);
+    await startRun(page);
+    const served = await craftAfterBattle(page);
+    await page.waitForTimeout(250);
+    await snap(page, 'c-auto-craft-burst');
+    await settleFx(page);
+    const log = await fxLog(page);
+    expect(log.craftGrid).toEqual(served);
+    expect(served).toContain(`POP_CAT_FLAMETHROWER@${POP_CAT_ANCHOR.x},${POP_CAT_ANCHOR.y}`);
+    const ghostNodes = log.nodes.filter(({ kind }) => kind === 'craft-ghost');
+    expect(ghostNodes).toHaveLength(2);
+    const ghosts = log.animations.filter(({ target }) => target === 'fx:craft-ghost');
+    const flashes = ghosts.filter(({ frames }) => frames[0]?.filter !== undefined);
+    const slides = ghosts.filter(({ frames }) => frames[0]?.filter === undefined);
+    expect(flashes).toHaveLength(2);
+    for (const flash of flashes) {
+      expect(flash.duration).toBe(180);
+      expect(flash.frames.map(({ filter }) => filter)).toEqual([
+        'brightness(0) invert(1)',
+        'none',
+        'brightness(0) invert(1)',
+        'brightness(0) invert(1)',
+      ]);
+    }
+    expect(slides).toHaveLength(2);
+    for (const slide of slides) expect([slide.delay, slide.duration]).toEqual([180, 250]);
+    const impact = log.animations.find(({ target }) => target === 'fx:craft-impact');
+    expect([impact?.delay, impact?.duration]).toEqual([430, 120]);
+    const pop = log.animations.find(
+      ({ target }) => target === `item:${POP_CAT_ANCHOR.x},${POP_CAT_ANCHOR.y}`,
+    );
+    expect(pop?.delay).toBe(430);
+    expect(pop?.duration).toBe(200);
+    expect(pop?.frames.map(({ transform }) => transform)).toEqual([
+      'scale(0)',
+      'scale(1.15)',
+      'scale(1)',
+    ]);
+    const craft = [...ghosts, ...(impact ? [impact] : []), ...(pop ? [pop] : [])];
+    const start = Math.min(...craft.map(({ at }) => at));
+    const end = Math.max(...craft.map(({ at, delay, duration }) => at + delay + duration));
+    expect(end - start).toBeLessThanOrEqual(CRAFT_BUDGET_MS);
+    for (const node of log.nodes.filter(({ kind }) => kind.startsWith('craft-'))) {
+      expect(node.pointerEvents).toBe('none');
+      expect(node.removed).not.toBeNull();
+      expect((node.removed ?? 0) - node.added).toBeLessThanOrEqual(CRAFT_BUDGET_MS);
+    }
+    expect(log.maxLive).toBeLessThanOrEqual(FX_NODE_LIMIT);
+    expect(errors).toEqual([]);
+  });
   test('c. evidence: a Roll caught mid-stagger', async ({ page }) => {
     const errors = collectErrors(page);
     await startRun(page);
@@ -798,6 +925,28 @@ test.describe('with prefers-reduced-motion: reduce', () => {
     expect(await star.evaluate((element) => getComputedStyle(element).animationName)).toBe(
       'star-pulse',
     );
+    expect(errors).toEqual([]);
+  });
+  test('Auto-Craft shows the crafted result at once with no ghost, spark or pop', async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    const errors = collectErrors(page);
+    await startRun(page);
+    const served = await craftAfterBattle(page);
+    const grid = await page
+      .getByTestId('backpack-item')
+      .evaluateAll((items) =>
+        items
+          .map(
+            (item) => `${item.getAttribute('data-item-code')}@${item.getAttribute('data-anchor')}`,
+          )
+          .sort(),
+      );
+    expect(grid).toEqual(served);
+    const log = await fxLog(page);
+    expect(log.nodes).toEqual([]);
+    expect(log.animations).toEqual([]);
     expect(errors).toEqual([]);
   });
 });

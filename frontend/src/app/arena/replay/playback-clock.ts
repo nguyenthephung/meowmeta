@@ -49,24 +49,37 @@ export function startClock(timeline: PlaybackTimeline, nowMs: number): PlaybackC
   };
 }
 
-export function readClock(clock: PlaybackClock, nowMs: number): ClockReading {
+interface Located {
+  readonly reading: ClockReading;
+  readonly playedMs: number;
+}
+function locate(clock: PlaybackClock, nowMs: number): Located {
   const { lastTick, hitstopMs } = clock.timeline;
-  if (clock.kind === 'ENDED') return { phase: 'ENDED', tick: lastTick };
+  if (clock.kind === 'ENDED') return { reading: { phase: 'ENDED', tick: lastTick }, playedMs: 0 };
   const msPerTick = MS_PER_TICK_AT_1X / clock.speed;
   let unspentMs = nowMs - clock.originMs;
   let tickHitstopMs = clock.hitstopLeftAtOriginMs;
   for (let tick: number = clock.originTick; tick <= lastTick; tick++) {
     if (unspentMs < tickHitstopMs) {
-      return { phase: 'HITSTOP', tick: asTick(tick), hitstopLeftMs: tickHitstopMs - unspentMs };
+      const hitstopLeftMs = tickHitstopMs - unspentMs;
+      return { reading: { phase: 'HITSTOP', tick: asTick(tick), hitstopLeftMs }, playedMs: 0 };
     }
     unspentMs -= tickHitstopMs;
-    if (unspentMs < msPerTick) return { phase: 'PLAYING', tick: asTick(tick) };
+    if (unspentMs < msPerTick) {
+      return { reading: { phase: 'PLAYING', tick: asTick(tick) }, playedMs: unspentMs };
+    }
     unspentMs -= msPerTick;
     tickHitstopMs = tick < lastTick ? (hitstopMs.get(asTick(tick + 1)) ?? 0) : 0;
   }
-  return { phase: 'ENDED', tick: lastTick };
+  return { reading: { phase: 'ENDED', tick: lastTick }, playedMs: 0 };
 }
-
+export function readClock(clock: PlaybackClock, nowMs: number): ClockReading {
+  return locate(clock, nowMs).reading;
+}
+/** Share in `[0, 1)` of the shown tick already played; `0` while held by a hitstop and once ended. */
+export function tickProgress(clock: PlaybackClock, nowMs: number): number {
+  return locate(clock, nowMs).playedMs / (MS_PER_TICK_AT_1X / clock.speed);
+}
 export function tickAt(clock: PlaybackClock, nowMs: number): Tick {
   return readClock(clock, nowMs).tick;
 }

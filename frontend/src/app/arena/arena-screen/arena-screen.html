@@ -5,6 +5,7 @@
     data-testid="arena-screen"
     [attr.data-state]="scheduler.phase()"
     [attr.data-tick]="frame().tick"
+    [attr.data-tick-progress]="progress()"
     [attr.data-shaking]="shake() !== undefined"
   >
     <div class="absolute inset-0" [style.translate]="shake()" data-testid="arena-stage">
@@ -16,6 +17,8 @@
             [catalog]="catalog()"
             [cellPx]="cellPx()"
             [fx]="itemFx().LEFT"
+            [tickProgress]="progress()"
+            [reducedMotion]="reducedMotion()"
           />
         </div>
         <div class="flex w-1/2 items-end justify-center pb-1">
@@ -25,6 +28,8 @@
             [catalog]="catalog()"
             [cellPx]="cellPx()"
             [fx]="itemFx().RIGHT"
+            [tickProgress]="progress()"
+            [reducedMotion]="reducedMotion()"
           />
         </div>
       </div>
@@ -118,10 +123,18 @@
           side="LEFT"
           [classCode]="heroes().left.classCode"
           [name]="heroes().left.name"
+          [style.translate]="heroLook().LEFT.translate"
+          [style.filter]="heroLook().LEFT.filter"
+          [attr.data-hit]="heroLook().LEFT.hit"
           data-testid="hero-character"
         />
         <div class="flex flex-1 items-end justify-center gap-4">
-          <div class="relative w-[416px]">
+          <div
+            class="relative w-[416px]"
+            [style.translate]="heroLook().LEFT.translate"
+            data-testid="hero-panel-slot"
+            [attr.data-side]="'LEFT'"
+          >
             <mm-hero-panel
               class="block"
               side="LEFT"
@@ -129,10 +142,22 @@
               [kind]="heroes().left.kind"
               [classCode]="heroes().left.classCode"
               [hero]="frame().LEFT"
+              [drainHp]="drainHp().LEFT"
             />
-            <mm-damage-numbers side="LEFT" [pops]="pops().LEFT" />
+            <mm-damage-numbers
+              side="LEFT"
+              [pops]="pops().LEFT"
+              [maxHp]="frame().LEFT.maxHp"
+              [tickProgress]="progress()"
+              [reducedMotion]="reducedMotion()"
+            />
           </div>
-          <div class="relative w-[416px]">
+          <div
+            class="relative w-[416px]"
+            [style.translate]="heroLook().RIGHT.translate"
+            data-testid="hero-panel-slot"
+            [attr.data-side]="'RIGHT'"
+          >
             <mm-hero-panel
               class="block"
               side="RIGHT"
@@ -140,16 +165,59 @@
               [kind]="heroes().right.kind"
               [classCode]="heroes().right.classCode"
               [hero]="frame().RIGHT"
+              [drainHp]="drainHp().RIGHT"
             />
-            <mm-damage-numbers side="RIGHT" [pops]="pops().RIGHT" />
+            <mm-damage-numbers
+              side="RIGHT"
+              [pops]="pops().RIGHT"
+              [maxHp]="frame().RIGHT.maxHp"
+              [tickProgress]="progress()"
+              [reducedMotion]="reducedMotion()"
+            />
           </div>
         </div>
         <mm-hero-sprite
           side="RIGHT"
           [classCode]="heroes().right.classCode"
           [name]="heroes().right.name"
+          [style.translate]="heroLook().RIGHT.translate"
+          [style.filter]="heroLook().RIGHT.filter"
+          [attr.data-hit]="heroLook().RIGHT.hit"
           data-testid="hero-character"
         />
+      </div>
+      <div class="pointer-events-none absolute inset-0" data-testid="strike-layer">
+        @for (shot of projectiles(); track shot.key) {
+          <img
+            class="pixelated pointer-events-none absolute max-w-none"
+            src="assets/ui/fx-projectile.png"
+            alt=""
+            width="16"
+            height="16"
+            [style.left.px]="shot.left"
+            [style.top.px]="shot.top"
+            [style.scale]="shot.mirrored ? '-1 1' : null"
+            data-fx="projectile"
+            data-testid="fx-projectile"
+            [attr.data-side]="shot.side"
+            [attr.data-age]="shot.age"
+          />
+        }
+        @for (impact of impacts(); track impact.key) {
+          <img
+            class="pixelated pointer-events-none absolute max-w-none"
+            src="assets/ui/fx-impact.png"
+            alt=""
+            width="32"
+            height="32"
+            [style.left.px]="impact.left"
+            [style.top.px]="impact.top"
+            [style.opacity]="impact.opacity"
+            data-fx="impact"
+            data-testid="fx-impact"
+            [attr.data-side]="impact.target"
+          />
+        }
       </div>
     </div>
     <mm-crit-flash [flash]="crit()" />

@@ -2,10 +2,15 @@ import { instanceId, realCatalog } from '../../../testing/catalog-fixture';
 import { GOLDEN_EVENTS, goldenReplay, replayDocument } from '../../../testing/replay-fixture';
 import { parseBattleReplay, type BattleReplay } from '../../api/battle-replay';
 import { asTick, type ItemCode } from '../../api/contract';
+import { damageDelivery } from '../../catalog/catalog-parser';
 import { battleFx } from './battle-fx';
 
 const hasCooldown = (code: ItemCode) => realCatalog.items.get(code)?.cooldownMs !== undefined;
-const fxOf = (replay: BattleReplay) => battleFx(replay, hasCooldown);
+const deliveryOf = (code: ItemCode) => {
+  const item = realCatalog.items.get(code);
+  return item === undefined ? undefined : damageDelivery(item);
+};
+const fxOf = (replay: BattleReplay) => battleFx(replay, { hasCooldown, deliveryOf });
 
 describe('battleFx', () => {
   const chaosVsRich = fxOf(goldenReplay('chaos-vs-rich'));
@@ -37,28 +42,68 @@ describe('battleFx', () => {
     expect(miss[0]).not.toHaveProperty('amount');
   });
 
-  it('bounces an item on the ticks after each ItemTriggered and carries its ring', () => {
+  it('strikes with the catalog delivery instead of bouncing when an ItemTriggered deals DAMAGE', () => {
     const at18 = chaosVsRich.itemsAt('LEFT', asTick(18));
     expect(at18.get(instanceId('chaositem1'))).toEqual({
       ringPermille: 0,
-      bounceAge: 0,
+      strike: { delivery: 'RANGED', age: 0 },
       outOfStamina: false,
     });
     expect(at18.get(instanceId('chaositem2'))).toEqual({
       ringPermille: 58,
+      strike: { delivery: 'MELEE', age: 1 },
+      outOfStamina: false,
+    });
+    expect(chaosVsRich.itemsAt('LEFT', asTick(20)).get(instanceId('chaositem2'))?.strike).toEqual({
+      delivery: 'MELEE',
+      age: 3,
+    });
+    expect(chaosVsRich.itemsAt('LEFT', asTick(22)).get(instanceId('chaositem1'))).toEqual({
+      ringPermille: 222,
+      outOfStamina: false,
+    });
+  });
+  it('bounces and flashes the border of an item without DAMAGE that gives a status, on its event tick', () => {
+    expect(
+      chaosVsRich.itemsAt('RIGHT', asTick(34)).get(instanceId('richitem1')),
+    ).not.toHaveProperty('flashAge');
+    expect(chaosVsRich.itemsAt('RIGHT', asTick(35)).get(instanceId('richitem1'))).toMatchObject({
+      bounceAge: 0,
+      flashAge: 0,
+    });
+    expect(chaosVsRich.itemsAt('RIGHT', asTick(36)).get(instanceId('richitem1'))).toMatchObject({
       bounceAge: 1,
-      outOfStamina: false,
+      flashAge: 1,
     });
-    expect(chaosVsRich.itemsAt('LEFT', asTick(20)).get(instanceId('chaositem1'))).toEqual({
-      ringPermille: 111,
-      outOfStamina: false,
-    });
+    expect(
+      chaosVsRich.itemsAt('RIGHT', asTick(37)).get(instanceId('richitem1')),
+    ).not.toHaveProperty('flashAge');
+  });
+  it('flies a RANGED shot for ticks 0 to 3 after its ItemTriggered', () => {
+    expect(chaosVsRich.projectilesAt(asTick(17))).toEqual([]);
+    expect(chaosVsRich.projectilesAt(asTick(18))).toEqual([
+      expect.objectContaining({ side: 'LEFT', itemInstanceId: 'chaositem1', age: 0 }),
+    ]);
+    expect(chaosVsRich.projectilesAt(asTick(21))).toEqual([
+      expect.objectContaining({ side: 'LEFT', itemInstanceId: 'chaositem1', age: 3 }),
+    ]);
+    expect(chaosVsRich.projectilesAt(asTick(22))).toEqual([]);
+  });
+  it('hits the defender of every landed attack for 2 ticks, newest first', () => {
+    expect(chaosVsRich.heroHitsAt(asTick(16))).toEqual([]);
+    expect(chaosVsRich.heroHitsAt(asTick(18))).toEqual([
+      expect.objectContaining({ target: 'RIGHT', attacker: 'LEFT', age: 0 }),
+      expect.objectContaining({ target: 'RIGHT', attacker: 'LEFT', age: 1 }),
+    ]);
+    expect(chaosVsRich.heroHitsAt(asTick(20))).toEqual([]);
+    expect(fxOf(goldenReplay('tech-vs-chaos')).heroHitsAt(asTick(32))).toEqual([]);
   });
 
   it('keeps each side to its own items', () => {
     expect([...chaosVsRich.itemsAt('RIGHT', asTick(0)).keys()]).toEqual(['richitem1', 'richitem2']);
     expect(chaosVsRich.itemsAt('RIGHT', asTick(0)).get(instanceId('richitem2'))).toEqual({
       bounceAge: 0,
+      flashAge: 0,
       outOfStamina: false,
     });
   });
@@ -78,6 +123,25 @@ describe('battleFx', () => {
             milliStamina: 200,
           },
           { ...hit, tick: 4, side: 'RIGHT', isCrit: true, blockAbsorbed: 2, hpLost: 9 },
+          { ...hit, tick: 4, side: 'LEFT', blockAbsorbed: 0, hpLost: 2, vampirismHealed: 1 },
+          {
+            type: 'ItemTriggered',
+            tick: 5,
+            side: 'LEFT',
+            itemInstanceId: 'chaositem2',
+            itemCode: 'HONEYCOMB_SANDAL',
+            targetSide: 'LEFT',
+            triggeredStarCount: 0,
+            milliStaminaAfter: 200,
+          },
+          {
+            type: 'HeroHealed',
+            tick: 5,
+            side: 'LEFT',
+            sourceItemId: 'chaositem2',
+            amount: 3,
+            hpHealed: 3,
+          },
           { ...golden.at(-1), tick: 12, totalTicks: 12 },
         ]),
       ),
@@ -98,7 +162,26 @@ describe('battleFx', () => {
       ]);
       expect(fx.hitsAt(asTick(4))).toEqual([
         expect.objectContaining({ kind: 'HIT', target: 'LEFT', amount: 11, isCrit: true }),
+        expect.objectContaining({ kind: 'HIT', target: 'RIGHT', amount: 2, hpLost: 2 }),
+        expect.objectContaining({ kind: 'HEAL', target: 'LEFT', amount: 1 }),
       ]);
+    });
+    it('shakes for 4 ticks after a crit with trauma min(1, 4 × damage / defender maxHp)', () => {
+      expect([3, 4, 7, 8].map((tick) => fx.shakeAt(asTick(tick)))).toEqual([
+        undefined,
+        { trauma: 1, age: 0 },
+        { trauma: 1, age: 3 },
+        undefined,
+      ]);
+    });
+    it('pops a green heal over the healed hero and flashes the healing item', () => {
+      expect(fx.hitsAt(asTick(5))[0]).toEqual(
+        expect.objectContaining({ kind: 'HEAL', target: 'LEFT', amount: 3, ticksSinceAttack: 0 }),
+      );
+      expect(fx.itemsAt('LEFT', asTick(5)).get(instanceId('chaositem2'))).toMatchObject({
+        bounceAge: 0,
+        flashAge: 0,
+      });
     });
   });
 });

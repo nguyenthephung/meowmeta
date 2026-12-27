@@ -1,6 +1,6 @@
 import { ContractViolation } from '../api/json-reader';
-import { catalogDocument, itemCode } from '../../testing/catalog-fixture';
-import { parseCatalog, sellRefund } from './catalog-parser';
+import { catalogDocument, catalogItem, itemCode } from '../../testing/catalog-fixture';
+import { damageDelivery, parseCatalog, sellRefund } from './catalog-parser';
 
 function withFirstItem(patch: Record<string, unknown>): unknown {
   const [first, ...rest] = catalogDocument.items;
@@ -79,6 +79,33 @@ describe('parseCatalog', () => {
       },
     ];
     expect(() => parseCatalog(withFirstItem({ effects }))).toThrowError(ContractViolation);
+  });
+  it('reads the MELEE or RANGED delivery of every DAMAGE action in the catalog', () => {
+    const documented: readonly {
+      readonly code: string;
+      readonly effects: readonly { readonly actions: readonly Record<string, unknown>[] }[];
+    }[] = catalogDocument.items;
+    const deliveries = documented.flatMap(({ code, effects }) =>
+      effects
+        .flatMap(({ actions }) => actions)
+        .filter((action) => action['type'] === 'DAMAGE')
+        .map((action) => [code, action['delivery']] as const),
+    );
+    expect(deliveries.length).toBeGreaterThan(0);
+    for (const [code, delivery] of deliveries) {
+      expect(damageDelivery(catalogItem(code)), code).toBe(delivery);
+    }
+    expect(damageDelivery(catalogItem('POP_CAT'))).toBe('RANGED');
+    expect(damageDelivery(catalogItem('HONEYCOMB_SANDAL'))).toBe('MELEE');
+    expect(damageDelivery(catalogItem('BELUGA'))).toBeUndefined();
+  });
+  it('rejects a DAMAGE action without a delivery', () => {
+    const effects = [
+      { trigger: { type: 'ON_COOLDOWN' }, actions: [{ type: 'DAMAGE', min: 3, max: 5 }] },
+    ];
+    expect(() => parseCatalog(withFirstItem({ effects }))).toThrowError(
+      /^\$\.items\[0\]\.effects\[0\]\.actions\[0\]\.delivery: /,
+    );
   });
   it('links every recipe of catalog/recipes.json to its catalog items, in file order', () => {
     expect(catalog.recipes.map((recipe) => recipe.code)).toEqual(

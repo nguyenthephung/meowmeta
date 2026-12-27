@@ -345,10 +345,8 @@ describe('ShopScreen', () => {
           .map((name) => row.getAttribute(name))
           .join(' '),
       );
-    async function readRoundTwo(root: HTMLElement): Promise<void> {
-      TestBed.inject(HttpTestingController)
-        .expectOne({ method: 'GET', url: RUN_URL })
-        .flush(roundTwo);
+    async function readRoundTwo(root: HTMLElement, run: object = roundTwo): Promise<void> {
+      TestBed.inject(HttpTestingController).expectOne({ method: 'GET', url: RUN_URL }).flush(run);
       await settle();
       expect(root.querySelector('[data-testid="arena-screen"]')).toBeNull();
       expect(text(root, 'hud-round')).toBe('Round 2');
@@ -398,7 +396,27 @@ describe('ShopScreen', () => {
       expect(text(root, 'run-end-hearts')).toBe('Tim 0/5');
     });
     it('shows the craft overlay between the Combat Log and the next RunState', async () => {
-      const root = await openRun(richRoundOne);
+      const tycoonLine = {
+        recipeCode: 'TYCOON_BELUGA',
+        primaryInstanceId: 'item0002',
+        secondaryInstanceId: 'item0003',
+        color: 'GOLD',
+        locked: false,
+      };
+      const piggy = {
+        itemInstanceId: 'item0003',
+        itemCode: 'PIGGY_BANK',
+        anchor: { x: 3, y: 2 },
+        rotation: 0,
+      };
+      const root = await openRun({
+        ...richRoundOne,
+        backpack: {
+          ...richRoundOne.backpack,
+          items: [...richRoundOne.backpack.items, piggy],
+          recipeLinks: [tycoonLine],
+        },
+      });
       fightButton(root)?.click();
       const http = TestBed.inject(HttpTestingController);
       (await vi.waitFor(() => http.expectOne({ method: 'POST', url: BATTLES_URL }))).flush(
@@ -406,9 +424,9 @@ describe('ShopScreen', () => {
           ...battleReply(),
           crafted: [
             {
-              recipeCode: 'POP_CAT_FLAMETHROWER',
+              recipeCode: 'TYCOON_BELUGA',
               resultInstanceId: 'crafted1',
-              resultItemCode: 'POP_CAT_FLAMETHROWER',
+              resultItemCode: 'TYCOON_BELUGA',
               placedIn: 'STORAGE',
             },
           ],
@@ -423,12 +441,19 @@ describe('ShopScreen', () => {
       http.expectNone({ method: 'GET', url: RUN_URL });
       expect(root.querySelector('[data-testid="combat-log"]')).toBeNull();
       const line = root.querySelector('[data-testid="craft-line"]');
-      expect(line?.getAttribute('data-item-code')).toBe('POP_CAT_FLAMETHROWER');
+      expect(line?.getAttribute('data-item-code')).toBe('TYCOON_BELUGA');
       expect(line?.getAttribute('data-placed-in')).toBe('STORAGE');
-      expect(line?.textContent).toContain('Pop Cat Phun Lửa');
+      expect(line?.textContent).toContain('Beluga Tỉ Phú');
       expect(line?.textContent).toContain('Storage Box');
       click(root, 'craft-overlay-close');
-      await readRoundTwo(root);
+      await readRoundTwo(root, {
+        ...roundTwo,
+        backpack: {
+          ...richRoundOne.backpack,
+          items: [richRoundOne.backpack.items[0]],
+          storage: [{ instanceId: 'crafted1', itemCode: 'TYCOON_BELUGA' }],
+        },
+      });
     });
     it('keeps the ended replay after a failed RunState read, with Open Log and Tiếp tục to retry', async () => {
       const root = await openRun(richRoundOne);

@@ -38,6 +38,9 @@
       [attr.data-rotation]="item.rotation"
       [attr.data-cooldown]="entry.ringPermille"
       [attr.data-bounce]="entry.bouncing"
+      [attr.data-strike]="entry.strike"
+      [attr.data-lunge-px]="entry.lunge"
+      [attr.data-flash]="entry.flashing"
       [attr.data-out-of-stamina]="entry.outOfStamina"
     >
       <img
@@ -66,6 +69,8 @@
         <div
           class="absolute"
           [class]="rarityBorder[item.rarity]"
+          [style.border-color]="entry.flashing ? 'var(--color-butter)' : null"
+          data-testid="item-border"
           [style.left.px]="cell.x * cellPx() + (cell.edges.left ? gap : 0)"
           [style.top.px]="cell.y * cellPx() + (cell.edges.top ? gap : 0)"
           [style.width.px]="cellPx() - (cell.edges.left ? gap : 0) - (cell.edges.right ? gap : 0)"

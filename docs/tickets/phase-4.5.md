@@ -218,7 +218,7 @@ Tiêu chí pass:
 - [x] Fast Check exit 0; `(cd tools && .venv/bin/python -m pytest)` xanh.
 - [ ] User duyệt ảnh chụp trước khi bắt đầu T3b.
 
-## [ ] T3b: Game Feel & Micro-Interactions
+## [x] T3b: Game Feel & Micro-Interactions
 - **Subagent:** `ui-dev`, `engine-dev` (`tools/`), `architect` (GDD)
 - **Bị chặn bởi:** T3; user duyệt ảnh chụp T3
 - **Nguồn nghiên cứu** (diễn giải):
@@ -267,40 +267,40 @@ Tiêu chí pass:
   - `feat(frontend): add lunge, projectile, knockback and delayed drain bar to the battle`
 
 Tiêu chí pass:
-- [ ] `pytest tools/tests/test_ui_kit.py` xanh với manifest T3b trước khi nối; chạy `tools/build_ui_kit.py` 2 lần thì 2 file T3b giống từng byte.
-- [ ] Xu Mua: mua 1 món giá `p`, Playwright đếm đúng `min(p, 5)` node xu, mỗi đồng sống `400–500ms`, bắt đầu cách nhau `40ms`; Vitest: Bézier bậc 2 bắt đầu ở icon vàng HUD và kết thúc ở thẻ vừa mua.
-- [ ] Xu Bán: bán thành công 1 món hoàn `r` vàng, Playwright đếm đúng `min(r, 5)` node xu, mỗi đồng sống `400–500ms`, bắt đầu cách nhau `40ms`; Vitest: Bézier bậc 2 bắt đầu ở ô Bán và kết thúc ở icon vàng HUD.
-- [ ] Xu thưởng cuối Round: Shop mở sau trận với vàng tăng `g > 0` so với trước trận, Playwright đếm đúng `min(g, 5)` node xu, mỗi đồng sống `400–500ms`, bắt đầu cách nhau `40ms`; Vitest: Bézier bậc 2 bắt đầu ở giữa Dock và kết thúc ở icon vàng HUD.
-- [ ] Số vàng sau Mua, Bán và thưởng cuối Round: `data-value` bằng giá trị server ngay khi có phản hồi HTTP; số hiện nảy `1 → 1.25 → 1` trong `160ms` và tới giá trị mới trong `≤ 400ms`.
-- [ ] Món đang cầm: computed `transform` có scale trong `[1.06, 1.08]`; `filter` là `drop-shadow(0 4px 0 …)` blur `0`, màu thuộc Endesga 32.
-- [ ] Vitest: góc nghiêng là số nguyên trong `[-8, 8]` với mọi vận tốc, về `0°` trong `≤ 150ms` khi vận tốc `0`.
-- [ ] Vitest: squash đi qua `1.12×0.88`, `0.94×1.06` và dừng đúng `1×1` ở `180ms`; rung thả sai biên độ `3px`, 2 lần, về `0` trong `≤ 200ms`.
-- [ ] Xoay `R` / chuột phải: ghost và state xoay đổi ngay ở frame nhấn; tween `120ms`, vượt đà `≤ 6°`, dừng ở bội số `90°`.
-- [ ] Ô `★` sáng có `animation-timing-function` dạng `steps(…)`, chu kỳ khoảng `600ms`; tia Recipe mới animate `stroke-dashoffset` trong `200ms`.
-- [ ] Hover thẻ Shop: nhấc `4px`, góc nghiêng trong `±4°`.
-- [ ] Roll: 5 thẻ cũ ra (`+24px`, opacity `0`, `120ms`), 5 thẻ mới vào (từ `16px`, scale `0.9 → 1`, `180ms`), độ trễ `0, 40, 80, 120, 160ms` từ trái sang phải; kéo mua thẻ mới ngay sau phản hồi Roll thì thành công.
-- [ ] Auto-Craft: chớp `2 × 60ms` → trượt `250ms` → tia va chạm → bật `0 → 1.15 → 1` trong `200ms`, tổng `≤ 800ms`; lưới khớp state server ngay frame đầu.
-- [ ] Parser catalog frontend đọc `delivery` (`MELEE` / `RANGED`) của mọi action `DAMAGE`, spec parser xanh; `git diff` không chạm `catalog/`.
-- [ ] Vitest: món `MELEE` lệch `-4px` (ra xa đối thủ) hết tick lấy đà, `+12px` (về phía đối thủ) hết tick lao, về `0` sau 2 tick nữa; đạn `RANGED` tới Hero panel đối thủ đúng tick thứ 3; món không có `DAMAGE` vẫn nảy như T5a.
-- [ ] Hero trúng: chớp trắng đúng 1 tick, `filter` không blur; đẩy lùi `6px` ra xa phía tấn công, về `0` sau 2 tick; tia va chạm hiện ở chỗ trúng.
-- [ ] Vitest thanh HP trễ: luôn `≥` HP thật, bằng HP lớn nhất của 6 tick gần nhất, bằng HP thật ở tick cuối, Ended và Skip.
-- [ ] Vitest số damage: độ nổi tăng đơn điệu, độ mờ giảm đơn điệu về `0` cuối vòng đời; cỡ tăng đơn điệu theo damage, chặn ở `×1.4`; Crit `×1.6`, màu ember, có `!`; màu đúng theo loại HP / Block / hồi máu.
-- [ ] Vitest rung Crit: trauma = `min(1, 4 × damage / maxHp)`, độ lệch = `round(8 × trauma²)` px nguyên, về `0` sau 4 tick.
-- [ ] Vitest hitstop có sẵn vẫn xanh: đúng `60ms` mỗi Crit ở `1x/2x/4x`, Skip bỏ hitstop.
-- [ ] Món gây status hoặc hồi máu chớp viền đúng tick của event.
-- [ ] Không chặn: trong lúc xu đang bay hoặc Roll đang so le, Playwright kéo mua ngay thì mua thành công; mọi node FX có computed `pointer-events: none`.
-- [ ] Vitest: danh sách FX rỗng ở Ended và sau Skip; thanh HP trễ bằng HP ở tick cuối; Vitest có sẵn của `leftFinal` / `rightFinal` và frame replay vẫn xanh.
-- [ ] Grep `setTimeout|setInterval|effect\(|\.animate\(` trong `app/arena/` ra `0` dòng; `requestAnimationFrame` chỉ có trong `battle-replay-scheduler.ts`; ESLint `meow/no-arena-timers` và `meow/no-arena-effect` xanh, không có `eslint-disable`.
-- [ ] Reduced motion: ở chế độ `reduce` không có node xu bay, nghiêng, rung, lunge, đẩy lùi, so le hay squash; state đổi hiện ngay; `★` sáng và viền chớp được giữ. Signal đọc `matchMedia` 1 lần, `styles.css` có khối `@media (prefers-reduced-motion: reduce)`.
-- [ ] `frontend/playwright.config.ts` đặt `reducedMotion: 'reduce'`; lần đi Playwright MCP chạy F-01 → F-08 ở cả 2 chế độ motion.
-- [ ] Kỷ luật pixel: FX chỉ animate `transform`, `opacity` và `filter` không blur; độ lệch pixel nguyên; `image-rendering: pixelated` giữ nguyên.
-- [ ] Đếm node FX trong lúc Roll và replay `4x`: không lúc nào quá `24`; về `0` khi hết FX.
-- [ ] PerformanceObserver `longtask` trong Playwright: không task nào `> 50ms` lúc Roll hoặc lúc trúng đòn.
-- [ ] Vitest cho mọi hàm đường cong / quỹ đạo thuần: Bézier đúng điểm đầu và cuối, chặn nghiêng, squash về `1×1`, trauma / rung về `0`, thanh trễ `≥` HP và `==` HP ở cuối.
-- [ ] Playwright F-01 → F-08 xanh, `0` console/page error ở cả 2 chế độ motion.
-- [ ] `npm run e2e` xanh 3 lần liên tiếp.
-- [ ] Fast Check exit 0; `(cd tools && .venv/bin/python -m pytest)` xanh.
-- [ ] Ảnh chụp hoặc đoạn quay ngắn của từng nhóm a–d ở `1280×720` đính kèm báo cáo.
+- [x] `pytest tools/tests/test_ui_kit.py` xanh với manifest T3b trước khi nối; chạy `tools/build_ui_kit.py` 2 lần thì 2 file T3b giống từng byte.
+- [x] Xu Mua: mua 1 món giá `p`, Playwright đếm đúng `min(p, 5)` node xu, mỗi đồng sống `400–500ms`, bắt đầu cách nhau `40ms`; Vitest: Bézier bậc 2 bắt đầu ở icon vàng HUD và kết thúc ở thẻ vừa mua.
+- [x] Xu Bán: bán thành công 1 món hoàn `r` vàng, Playwright đếm đúng `min(r, 5)` node xu, mỗi đồng sống `400–500ms`, bắt đầu cách nhau `40ms`; Vitest: Bézier bậc 2 bắt đầu ở ô Bán và kết thúc ở icon vàng HUD.
+- [x] Xu thưởng cuối Round: Shop mở sau trận với vàng tăng `g > 0` so với trước trận, Playwright đếm đúng `min(g, 5)` node xu, mỗi đồng sống `400–500ms`, bắt đầu cách nhau `40ms`; Vitest: Bézier bậc 2 bắt đầu ở giữa Dock và kết thúc ở icon vàng HUD.
+- [x] Số vàng sau Mua, Bán và thưởng cuối Round: `data-value` bằng giá trị server ngay khi có phản hồi HTTP; số hiện nảy `1 → 1.25 → 1` trong `160ms` và tới giá trị mới trong `≤ 400ms`.
+- [x] Món đang cầm: computed `transform` có scale trong `[1.06, 1.08]`; `filter` là `drop-shadow(0 4px 0 …)` blur `0`, màu thuộc Endesga 32.
+- [x] Vitest: góc nghiêng là số nguyên trong `[-8, 8]` với mọi vận tốc, về `0°` trong `≤ 150ms` khi vận tốc `0`.
+- [x] Vitest: squash đi qua `1.12×0.88`, `0.94×1.06` và dừng đúng `1×1` ở `180ms`; rung thả sai biên độ `3px`, 2 lần, về `0` trong `≤ 200ms`.
+- [x] Xoay `R` / chuột phải: ghost và state xoay đổi ngay ở frame nhấn; tween `120ms`, vượt đà `≤ 6°`, dừng ở bội số `90°`.
+- [x] Ô `★` sáng có `animation-timing-function` dạng `steps(…)`, chu kỳ khoảng `600ms`; tia Recipe mới animate `stroke-dashoffset` trong `200ms`.
+- [x] Hover thẻ Shop: nhấc `4px`, góc nghiêng trong `±4°`.
+- [x] Roll: 5 thẻ cũ ra (`+24px`, opacity `0`, `120ms`), 5 thẻ mới vào (từ `16px`, scale `0.9 → 1`, `180ms`), độ trễ `0, 40, 80, 120, 160ms` từ trái sang phải; kéo mua thẻ mới ngay sau phản hồi Roll thì thành công.
+- [x] Auto-Craft: chớp `2 × 60ms` → trượt `250ms` → tia va chạm → bật `0 → 1.15 → 1` trong `200ms`, tổng `≤ 800ms`; lưới khớp state server ngay frame đầu.
+- [x] Parser catalog frontend đọc `delivery` (`MELEE` / `RANGED`) của mọi action `DAMAGE`, spec parser xanh; `git diff` không chạm `catalog/`.
+- [x] Vitest: món `MELEE` lệch `-4px` (ra xa đối thủ) hết tick lấy đà, `+12px` (về phía đối thủ) hết tick lao, về `0` sau 2 tick nữa; đạn `RANGED` tới Hero panel đối thủ đúng tick thứ 3; món không có `DAMAGE` vẫn nảy như T5a.
+- [x] Hero trúng: chớp trắng đúng 1 tick, `filter` không blur; đẩy lùi `6px` ra xa phía tấn công, về `0` sau 2 tick; tia va chạm hiện ở chỗ trúng.
+- [x] Vitest thanh HP trễ: luôn `≥` HP thật, bằng HP lớn nhất của 6 tick gần nhất, bằng HP thật ở tick cuối, Ended và Skip.
+- [x] Vitest số damage: độ nổi tăng đơn điệu, độ mờ giảm đơn điệu về `0` cuối vòng đời; cỡ tăng đơn điệu theo damage, chặn ở `×1.4`; Crit `×1.6`, màu ember, có `!`; màu đúng theo loại HP / Block / hồi máu.
+- [x] Vitest rung Crit: trauma = `min(1, 4 × damage / maxHp)`, độ lệch = `round(8 × trauma²)` px nguyên, về `0` sau 4 tick.
+- [x] Vitest hitstop có sẵn vẫn xanh: đúng `60ms` mỗi Crit ở `1x/2x/4x`, Skip bỏ hitstop.
+- [x] Món gây status hoặc hồi máu chớp viền đúng tick của event.
+- [x] Không chặn: trong lúc xu đang bay hoặc Roll đang so le, Playwright kéo mua ngay thì mua thành công; mọi node FX có computed `pointer-events: none`.
+- [x] Vitest: danh sách FX rỗng ở Ended và sau Skip; thanh HP trễ bằng HP ở tick cuối; Vitest có sẵn của `leftFinal` / `rightFinal` và frame replay vẫn xanh.
+- [x] Grep `setTimeout|setInterval|effect\(|\.animate\(` trong `app/arena/` ra `0` dòng; `requestAnimationFrame` chỉ có trong `battle-replay-scheduler.ts`; ESLint `meow/no-arena-timers` và `meow/no-arena-effect` xanh, không có `eslint-disable`.
+- [x] Reduced motion: ở chế độ `reduce` không có node xu bay, nghiêng, rung, lunge, đẩy lùi, so le hay squash; state đổi hiện ngay; `★` sáng và viền chớp được giữ. Signal đọc `matchMedia` 1 lần, `styles.css` có khối `@media (prefers-reduced-motion: reduce)`.
+- [x] `frontend/playwright.config.ts` đặt `reducedMotion: 'reduce'`; lần đi Playwright MCP chạy F-01 → F-08 ở cả 2 chế độ motion.
+- [x] Kỷ luật pixel: FX chỉ animate `transform`, `opacity` và `filter` không blur; độ lệch pixel nguyên; `image-rendering: pixelated` giữ nguyên.
+- [x] Đếm node FX trong lúc Roll và replay `4x`: không lúc nào quá `24`; về `0` khi hết FX.
+- [x] PerformanceObserver `longtask` trong Playwright: không task nào `> 50ms` lúc Roll hoặc lúc trúng đòn.
+- [x] Vitest cho mọi hàm đường cong / quỹ đạo thuần: Bézier đúng điểm đầu và cuối, chặn nghiêng, squash về `1×1`, trauma / rung về `0`, thanh trễ `≥` HP và `==` HP ở cuối.
+- [x] Playwright F-01 → F-08 xanh, `0` console/page error ở cả 2 chế độ motion.
+- [x] `npm run e2e` xanh 3 lần liên tiếp.
+- [x] Fast Check exit 0; `(cd tools && .venv/bin/python -m pytest)` xanh.
+- [x] Ảnh chụp hoặc đoạn quay ngắn của từng nhóm a–d ở `1280×720` đính kèm báo cáo.
 - [ ] User duyệt trước khi bắt đầu T4.
 
 ## [ ] T4: Kiểm chứng Playwright & QA

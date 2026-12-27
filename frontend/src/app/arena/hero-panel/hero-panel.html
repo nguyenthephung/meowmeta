@@ -30,7 +30,13 @@
       [attr.aria-valuenow]="hero().hp"
     >
       <div
-        class="h-full bg-danger shadow-[inset_0_3px_0_0_var(--color-blush),inset_0_-3px_0_0_var(--color-crimson)]"
+        class="absolute inset-y-0 left-0 bg-blush"
+        [style.width.%]="drainPercent()"
+        data-testid="hero-hp-drain"
+        [attr.data-value]="drainHp()"
+      ></div>
+      <div
+        class="relative h-full bg-danger shadow-[inset_0_3px_0_0_var(--color-blush),inset_0_-3px_0_0_var(--color-crimson)]"
         [style.width.%]="hpPercent()"
       ></div>
       <span

@@ -57,6 +57,7 @@ export type RecipeDef = Branded<Pick<Schemas['Recipe'], 'code'>> & {
 export type HeroClassDef = Branded<Pick<Schemas['HeroClass'], 'code' | 'name'>>;
 
 export type CatalogPiece = ItemDef | BagDef;
+export type Delivery = Schemas['DamageAction']['delivery'];
 
 export interface GameCatalog {
   readonly items: ReadonlyMap<ItemCode, ItemDef>;
@@ -158,6 +159,13 @@ function recipe(json: JsonReader, items: ReadonlyMap<ItemCode, ItemDef>): Recipe
   };
 }
 
+/** `delivery` of the item's first DAMAGE action, or `undefined` for an item that deals no damage. */
+export function damageDelivery(item: ItemDef): Delivery | undefined {
+  for (const { actions } of item.effects) {
+    for (const action of actions) if (action.type === 'DAMAGE') return action.delivery;
+  }
+  return undefined;
+}
 export function sellRefund(piece: CatalogPiece): number {
   return Math.floor((piece.price * piece.sellRefundPermille) / PERMILLE);
 }

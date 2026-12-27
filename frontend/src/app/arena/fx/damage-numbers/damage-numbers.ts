@@ -1,12 +1,45 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import type { Side } from '../../../api/contract';
-import { DAMAGE_NUMBER_TICKS, type HitPop } from '../battle-fx';
-
+import type { HitPop } from '../battle-fx';
+import {
+  CRIT_NUMBER_SCALE,
+  critPopScale,
+  damageOpacity,
+  damageRisePx,
+  damageSizeScale,
+  numberLook,
+  type NumberTone,
+} from '../../replay/fx-curves';
 const LANE_OFFSET_PX: readonly number[] = [0, -72, 72];
-const RISE_PX_PER_TICK = 4;
-const POP_SCALE: readonly number[] = [1.35, 1.15];
-const FADING_TICKS = 2;
-
+type Tone = NumberTone | 'MISS';
+const TONE_CLASS: Readonly<Record<Tone, string>> = {
+  HP: 'text-danger damage-outline',
+  BLOCK: 'text-link-blue damage-outline',
+  HEAL: 'text-ghost-valid damage-outline',
+  CRIT: 'text-ember damage-outline-crit',
+  MISS: 'text-sand damage-outline',
+};
+const TEST_ID: Readonly<Record<HitPop['kind'], string>> = {
+  HIT: 'damage-number',
+  MISS: 'miss-marker',
+  HEAL: 'heal-number',
+};
+function look(pop: HitPop, maxHp: number, age: number, still: boolean) {
+  switch (pop.kind) {
+    case 'MISS':
+      return { tone: 'MISS' as const, text: 'Trượt', scale: 1 };
+    case 'HEAL':
+      return { ...numberLook(pop), scale: damageSizeScale(pop.amount, maxHp) };
+    case 'HIT': {
+      const scale = pop.isCrit
+        ? still
+          ? CRIT_NUMBER_SCALE
+          : critPopScale(age)
+        : damageSizeScale(pop.amount, maxHp);
+      return { ...numberLook(pop), scale };
+    }
+  }
+}
 @Component({
   selector: 'mm-damage-numbers',
   templateUrl: './damage-numbers.html',
@@ -16,16 +49,28 @@ const FADING_TICKS = 2;
 export class DamageNumbers {
   readonly side = input.required<Side>();
   readonly pops = input.required<readonly HitPop[]>();
-  protected readonly shown = computed(() =>
-    this.pops().map((pop) => ({
-      pop,
-      text: pop.kind === 'MISS' ? 'Trượt' : pop.isCrit ? `${pop.amount}!` : `${pop.amount}`,
-      crit: pop.kind === 'HIT' && pop.isCrit,
-      amount: pop.kind === 'HIT' ? pop.amount : undefined,
-      left: `calc(50% + ${LANE_OFFSET_PX[pop.key % LANE_OFFSET_PX.length]}px)`,
-      top: -RISE_PX_PER_TICK * pop.ticksSinceAttack,
-      scale: POP_SCALE[pop.ticksSinceAttack] ?? 1,
-      opacity: pop.ticksSinceAttack >= DAMAGE_NUMBER_TICKS - FADING_TICKS ? 0.5 : 1,
-    })),
-  );
+  readonly maxHp = input.required<number>();
+  readonly tickProgress = input(0);
+  readonly reducedMotion = input(false);
+  protected readonly shown = computed(() => {
+    const progress = this.tickProgress();
+    const still = this.reducedMotion();
+    return this.pops().map((pop) => {
+      const age = pop.ticksSinceAttack + progress;
+      const { tone, text, scale } = look(pop, this.maxHp(), age, still);
+      return {
+        pop,
+        text,
+        tone,
+        toneClass: TONE_CLASS[tone],
+        testId: TEST_ID[pop.kind],
+        crit: pop.kind === 'HIT' && pop.isCrit,
+        amount: pop.kind === 'MISS' ? undefined : pop.amount,
+        left: `calc(50% + ${LANE_OFFSET_PX[pop.key % LANE_OFFSET_PX.length]}px)`,
+        top: still ? 0 : -damageRisePx(age),
+        scale,
+        opacity: damageOpacity(age),
+      };
+    });
+  });
 }

@@ -4,6 +4,7 @@ import {
   readClock,
   skip,
   startClock,
+  tickProgress,
   withSpeed,
   type ClockReading,
   type PlaybackClock,
@@ -40,6 +41,10 @@ export class BattleReplayScheduler {
       : readClock(clock, this.nowMs());
   });
   readonly tick = computed(() => this.reading().tick);
+  readonly tickProgress = computed((): number => {
+    const clock = this.clock();
+    return clock === undefined ? 0 : tickProgress(clock, this.nowMs());
+  });
   readonly phase = computed(() => this.reading().phase);
   readonly ended = computed(() => this.phase() === 'ENDED');
 

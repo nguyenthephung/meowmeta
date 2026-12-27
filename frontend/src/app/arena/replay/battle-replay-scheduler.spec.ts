@@ -52,6 +52,15 @@ describe('BattleReplayScheduler', () => {
     expect([scheduler.speed(), scheduler.tick(), scheduler.elapsedMs()]).toEqual([4, 4, 300]);
   });
 
+  it('reports how far the shown tick has played, and 0 once ended', () => {
+    const { frames, scheduler } = setup();
+    scheduler.start(timeline(90));
+    frames.fire(1000);
+    frames.fire(1240);
+    expect([scheduler.tick(), scheduler.tickProgress()]).toEqual([2, 0.4]);
+    scheduler.skip();
+    expect(scheduler.tickProgress()).toBe(0);
+  });
   it('reports the hitstop phase while a crit tick is held', () => {
     const { frames, scheduler } = setup();
     scheduler.start(timeline(90, [[2, 60]]));
