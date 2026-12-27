@@ -114,7 +114,7 @@ Luật chung cho file "User vẽ tay" và "`tools/build_ui_kit.py` vẽ bằng c
 
 Tổng: `45` file bắt buộc = `6` "User vẽ tay" (T1 `2`, T3 `4`) + `39` "`tools/build_ui_kit.py` vẽ bằng code" (T1 `11`, T2 `26`, T3b `2`), và `13` file tùy chọn "Giữ CC0 hiện có" (2 icon + 11 icon status). Không cần file font: font lấy từ @fontsource ở T2.
 
-## [ ] T1: Nền vẽ tay & Khung chất liệu
+## [x] T1: Nền vẽ tay & Khung chất liệu
 - **Subagent:** `engine-dev` (`tools/`), `ui-dev` (CSS, template), `architect` (GDD)
 - **Bị chặn bởi:** Phase 4.5 `[ACTIVE]`; `ui/shop-bg.png` và `ui/arena-bg.png` ("User vẽ tay") có mặt
 - **Làm gì:**
@@ -141,17 +141,17 @@ Tổng: `45` file bắt buộc = `6` "User vẽ tay" (T1 `2`, T3 `4`) + `39` "`t
   - `feat(frontend): skin panels, wells and backgrounds with the new frames`
 
 Tiêu chí pass:
-- [ ] Đủ 2 file "User vẽ tay" của T1 trước khi code.
-- [ ] `pytest tools/tests/test_ui_kit.py` xanh; xóa 1 file manifest hoặc đổi kích thước 1 file thì test fail, trả lại thì xanh.
-- [ ] `tools/build_ui_kit.py` không đọc pack Kenney; chạy 2 lần thì 11 file vẽ bằng code của T1 giống từng byte.
-- [ ] Grep `Kenney` trong `ui/LICENSES.md` ra `0` dòng.
-- [ ] Grep `panel-wood`, `panel-parchment.png`, `repeating-linear-gradient`, `pocket-frame` trong `frontend/src/styles.css` và `app/` ra `0` dòng. Grep `bg-(wood|cell-open|cell-locked|bark|plum)` trong `app/**/*.html` không còn trên khối panel / khung nào; chỗ còn lại (thanh chỉ số, vòng Cooldown) liệt kê trong báo cáo.
-- [ ] Dải giữa màn Battle dùng `frame-well.png`, cao `52px`, và vùng bên trong cao `36px` (`getBoundingClientRect`).
-- [ ] Bố cục F-01 → F-08 không đổi: lưới Shop vẫn `576×448` với ô `64px`, các khối giữ vị trí, `document.documentElement.scrollWidth <= clientWidth` ở `1280×720` và `1440×900`.
-- [ ] Ở `1440×900`, phần ngoài khung `1280×720` hiện `page-bg-tile`.
-- [ ] Playwright F-01 → F-08 xanh, `0` console/page error (không có `404` ảnh).
-- [ ] Ảnh chụp Shop, Battle, Combat Log, Victory hoặc Game Over ở `1280×720` và `1440×900` đính kèm báo cáo.
-- [ ] Fast Check exit 0; `(cd tools && .venv/bin/python -m pytest)` xanh.
+- [x] Đủ 2 file "User vẽ tay" của T1 trước khi code.
+- [x] `pytest tools/tests/test_ui_kit.py` xanh; xóa 1 file manifest hoặc đổi kích thước 1 file thì test fail, trả lại thì xanh.
+- [x] `tools/build_ui_kit.py` không đọc pack Kenney; chạy 2 lần thì 11 file vẽ bằng code của T1 giống từng byte.
+- [x] Grep `Kenney` trong `ui/LICENSES.md` ra `0` dòng.
+- [x] Grep `panel-wood`, `panel-parchment.png`, `repeating-linear-gradient`, `pocket-frame` trong `frontend/src/styles.css` và `app/` ra `0` dòng. Grep `bg-(wood|cell-open|cell-locked|bark|plum)` trong `app/**/*.html` không còn trên khối panel / khung nào; chỗ còn lại (thanh chỉ số, vòng Cooldown) liệt kê trong báo cáo.
+- [x] Dải giữa màn Battle dùng `frame-well.png`, cao `52px`, và vùng bên trong cao `36px` (`getBoundingClientRect`).
+- [x] Bố cục F-01 → F-08 không đổi: lưới Shop vẫn `576×448` với ô `64px`, các khối giữ vị trí, `document.documentElement.scrollWidth <= clientWidth` ở `1280×720` và `1440×900`.
+- [x] Ở `1440×900`, phần ngoài khung `1280×720` hiện `page-bg-tile`.
+- [x] Playwright F-01 → F-08 xanh, `0` console/page error (không có `404` ảnh).
+- [x] Ảnh chụp Shop, Battle, Combat Log, Victory hoặc Game Over ở `1280×720` và `1440×900` đính kèm báo cáo.
+- [x] Fast Check exit 0; `(cd tools && .venv/bin/python -m pytest)` xanh.
 - [ ] User duyệt ảnh chụp trước khi bắt đầu T2.
 
 ## [ ] T2: Bộ nút bấm, Font tiếng Việt & Thẻ Shop

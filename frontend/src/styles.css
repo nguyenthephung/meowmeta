@@ -106,12 +106,12 @@
 }
 @utility pixel-panel {
   border: 8px solid transparent;
-  border-image: url('/assets/ui/panel-wood.png') 4 fill / 8px stretch;
+  border-image: url('/assets/ui/frame-wood.png') 16 fill / 16px round;
   image-rendering: pixelated;
 }
 @utility panel-parchment {
   border: 10px solid transparent;
-  border-image: url('/assets/ui/panel-parchment.png') 5 fill / 10px stretch;
+  border-image: url('/assets/ui/frame-parchment.png') 16 fill / 16px round;
   image-rendering: pixelated;
   color: var(--color-plum);
 }
@@ -119,11 +119,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 32px;
+  height: 40px;
   border-style: solid;
   border-color: transparent;
-  border-width: 0 32px;
-  border-image: url('/assets/ui/ribbon-banner.png') 0 32 fill / 0 32px stretch;
+  border-width: 0 48px;
+  border-image: url('/assets/ui/ribbon-banner.png') 0 48 fill / 0 48px round;
   image-rendering: pixelated;
   color: var(--color-parchment);
   font-family: var(--font-display);
@@ -134,30 +134,19 @@
   background-size: 100% 100%;
   image-rendering: pixelated;
 }
+@property --well-border {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 2px;
+}
 @utility pixel-well {
-  border: 2px solid var(--color-plum);
-  border-radius: var(--radius-sm);
-  background-color: var(--color-cell-locked);
-  box-shadow: inset 0 2px 0 0 var(--color-wood);
-}
-@utility pocket-frame-sm {
-  border: 8px solid transparent;
-  border-image: url('/assets/ui/pocket-tile.png') 8 fill / 8px round;
-  image-rendering: pixelated;
-}
-@utility pocket-frame {
-  border: 16px solid transparent;
-  border-image: url('/assets/ui/pocket-tile.png') 8 fill / 16px round;
+  border: var(--well-border) solid transparent;
+  border-image: url('/assets/ui/frame-well.png') 8 fill / 8px round;
   image-rendering: pixelated;
 }
 @utility pixel-cell-locked {
-  background-color: var(--color-cell-locked);
-  background-image: repeating-linear-gradient(
-    -45deg,
-    transparent 0 6px,
-    color-mix(in srgb, var(--color-plum) 45%, transparent) 6px 8px
-  );
-  box-shadow: inset -1px -1px 0 0 var(--color-wood);
+  background-image: url('/assets/ui/cell-locked.png');
+  image-rendering: pixelated;
 }
 @utility damage-outline {
   text-shadow:
@@ -187,11 +176,7 @@ html,
 body {
   min-height: 100%;
   background-color: var(--color-wood);
-  background-image: repeating-linear-gradient(
-    to bottom,
-    transparent 0 62px,
-    color-mix(in srgb, var(--color-cell-locked) 70%, transparent) 62px 64px
-  );
+  background-image: url('/assets/ui/page-bg-tile.png');
   color: var(--color-parchment);
   font-family: var(--font-body);
 }

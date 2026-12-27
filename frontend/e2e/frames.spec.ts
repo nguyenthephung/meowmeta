@@ -1,0 +1,185 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+interface Frame {
+  readonly file: string;
+  readonly slice: string;
+  readonly width: string;
+  readonly repeat: string;
+}
+const WOOD: Frame = { file: 'frame-wood.png', slice: '16 fill', width: '16px', repeat: 'round' };
+const PARCHMENT: Frame = { ...WOOD, file: 'frame-parchment.png' };
+const WELL: Frame = { file: 'frame-well.png', slice: '8 fill', width: '8px', repeat: 'round' };
+const RIBBON: Frame = {
+  file: 'ribbon-banner.png',
+  slice: '0 48 fill',
+  width: '0 48px',
+  repeat: 'round',
+};
+const SCENE = { width: 1280, height: 720 } as const;
+const LARGE_VIEWPORT = { width: 1440, height: 900 } as const;
+const SHOP_LAYOUT_1280 = {
+  hud: [6, 11, 1268, 44],
+  balo: [6, 61, 600, 500],
+  grid: [16, 99, 580, 452],
+  storage: [731, 134, 424, 354],
+  dock: [6, 567, 1268, 142],
+} as const;
+function fileOf(cssUrl: string): string {
+  return /\/([^/"]+)"?\)$/.exec(cssUrl)?.[1] ?? cssUrl;
+}
+async function frameOf(locator: Locator): Promise<Frame> {
+  const style = await locator.evaluate((element) => {
+    const computed = getComputedStyle(element);
+    return {
+      source: computed.borderImageSource,
+      slice: computed.borderImageSlice,
+      width: computed.borderImageWidth,
+      repeat: computed.borderImageRepeat,
+    };
+  });
+  return {
+    file: fileOf(style.source),
+    slice: style.slice,
+    width: style.width,
+    repeat: style.repeat,
+  };
+}
+async function backgroundOf(locator: Locator): Promise<string> {
+  return locator.evaluate((element) => getComputedStyle(element).backgroundImage);
+}
+async function rectOf(locator: Locator): Promise<readonly number[]> {
+  const box = await locator.evaluate((element) => element.getBoundingClientRect().toJSON());
+  return [box.x, box.y, box.width, box.height];
+}
+async function naturalSize(page: Page, src: string): Promise<readonly number[]> {
+  return page.evaluate(async (src) => {
+    const image = new Image();
+    image.src = src;
+    await image.decode();
+    return [image.naturalWidth, image.naturalHeight];
+  }, src);
+}
+async function expectNoHorizontalScroll(page: Page): Promise<void> {
+  const [scrollWidth, clientWidth] = await page.evaluate(() => [
+    document.documentElement.scrollWidth,
+    document.documentElement.clientWidth,
+  ]);
+  expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+}
+async function expectSceneFrame(page: Page, scene: Locator, art: string): Promise<void> {
+  expect(fileOf(await backgroundOf(scene))).toBe(art);
+  expect(await naturalSize(page, `assets/ui/${art}`)).toEqual([SCENE.width, SCENE.height]);
+  const viewport = page.viewportSize();
+  if (viewport === null) throw new Error('the frame checks need a fixed viewport');
+  expect(await rectOf(scene)).toEqual([
+    (viewport.width - SCENE.width) / 2,
+    (viewport.height - SCENE.height) / 2,
+    SCENE.width,
+    SCENE.height,
+  ]);
+  await expectNoHorizontalScroll(page);
+}
+async function expectPageTileOutside(page: Page, scene: Locator): Promise<void> {
+  await page.setViewportSize(LARGE_VIEWPORT);
+  expect(
+    fileOf(await page.locator('body').evaluate((b) => getComputedStyle(b).backgroundImage)),
+  ).toBe('page-bg-tile.png');
+  const outsideIsBare = await scene.evaluate(
+    (frame) => !frame.contains(document.elementFromPoint(40, 40)),
+  );
+  expect(outsideIsBare).toBe(true);
+}
+function collectErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(`console: ${message.text()}`);
+  });
+  page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
+  page.on('response', (response) => {
+    if (response.request().resourceType() === 'image' && response.status() >= 400) {
+      errors.push(`image ${response.status()}: ${response.url()}`);
+    }
+  });
+  page.on('requestfailed', (request) => {
+    if (request.resourceType() === 'image') errors.push(`image failed: ${request.url()}`);
+  });
+  return errors;
+}
+async function startRun(page: Page): Promise<void> {
+  await page.goto('/');
+  await page.locator('button[data-class-code="CHAOS"]').click();
+  await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
+}
+test('the Shop draws its blocks with the drawn frames on shop-bg without moving them', async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await startRun(page);
+  const scene = page.getByTestId('shop-screen');
+  await expectSceneFrame(page, scene, 'shop-bg.png');
+  const hud = page.locator('header[aria-label="HUD"]');
+  const balo = page.locator('section[aria-label="Balo"]');
+  const grid = page.getByTestId('backpack-grid');
+  const storage = page.getByTestId('storage-box');
+  const dock = page.getByTestId('dock-row');
+  expect({
+    hud: await rectOf(hud),
+    balo: await rectOf(balo),
+    grid: await rectOf(grid),
+    storage: await rectOf(storage),
+    dock: await rectOf(dock),
+  }).toEqual(SHOP_LAYOUT_1280);
+  expect(await grid.evaluate((g) => [g.clientWidth, g.clientHeight])).toEqual([576, 448]);
+  expect((await rectOf(page.locator('[data-cell="0,0"]'))).slice(2)).toEqual([64, 64]);
+  for (const block of [
+    hud,
+    balo,
+    storage,
+    dock,
+    page.locator('li[aria-label="Ô trống"]').first(),
+  ]) {
+    expect(await frameOf(block)).toEqual(WOOD);
+  }
+  expect(await frameOf(page.getByTestId('slot-sprite').first().locator('..'))).toEqual(WOOD);
+  for (const well of [
+    grid,
+    page.getByTestId('hud-gold'),
+    page.getByTestId('slot-price').first(),
+    page.getByTestId('sell-zone'),
+    page.getByTestId('storage-count'),
+  ]) {
+    expect(await frameOf(well)).toEqual(WELL);
+  }
+  expect(await backgroundOf(page.locator('[data-open="false"]').first())).toMatch(
+    /^url\("[^"]*\/assets\/ui\/cell-locked\.png"\)$/,
+  );
+  await expectPageTileOutside(page, scene);
+  await expectSceneFrame(page, scene, 'shop-bg.png');
+  expect(errors).toEqual([]);
+});
+test('the Battle and Combat Log sit on arena-bg with a well middle strip', async ({ page }) => {
+  const errors = collectErrors(page);
+  await startRun(page);
+  await page.getByTestId('fight-button').click();
+  const arena = page.getByTestId('arena-screen');
+  await expectSceneFrame(page, arena, 'arena-bg.png');
+  const strip = page.getByTestId('arena-strip');
+  expect(await frameOf(strip)).toEqual(WELL);
+  expect((await rectOf(strip))[3]).toBe(52);
+  expect(await strip.evaluate((s) => s.clientHeight)).toBe(36);
+  for (const panel of await page.getByTestId('hero-panel').all()) {
+    expect(await frameOf(panel)).toEqual(PARCHMENT);
+    const ribbon = panel.locator('.ribbon-banner');
+    expect(await frameOf(ribbon)).toEqual(RIBBON);
+    expect((await rectOf(ribbon))[3]).toBe(40);
+  }
+  await expectPageTileOutside(page, arena);
+  await expectSceneFrame(page, arena, 'arena-bg.png');
+  await page.getByTestId('skip-button').click();
+  const log = page.getByTestId('combat-log');
+  await expect(log).toBeVisible();
+  expect(await frameOf(log)).toEqual(PARCHMENT);
+  expect(await arena.evaluate((frame, log) => frame.contains(log), await log.elementHandle())).toBe(
+    true,
+  );
+  expect(errors).toEqual([]);
+});

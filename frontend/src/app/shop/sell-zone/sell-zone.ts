@@ -8,10 +8,10 @@ const TONE: Readonly<Record<SellPreview['kind'], string>> = {
   IDLE: 'text-tan',
 };
 const FRAME: Readonly<Record<SellPreview['kind'], string>> = {
-  REFUND: 'border-ember bg-ember/15',
-  NOT_SELLABLE: 'border-danger',
-  NOT_OWNED: 'border-blush',
-  IDLE: 'border-copper pixel-cell-locked',
+  REFUND: 'outline-ember',
+  NOT_SELLABLE: 'outline-danger',
+  NOT_OWNED: 'outline-blush',
+  IDLE: 'outline-copper',
 };
 
 function labelOf(preview: SellPreview): string {

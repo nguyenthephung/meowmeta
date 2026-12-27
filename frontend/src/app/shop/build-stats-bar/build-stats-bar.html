@@ -23,7 +23,7 @@
     data-testid="stamina-bar"
   >
     <div
-      class="h-full bg-[repeating-linear-gradient(90deg,transparent_0_6px,var(--color-cell-locked)_6px_8px)]"
+      class="h-full"
       [class.bg-stamina]="!overBudget()"
       [class.bg-danger]="overBudget()"
       [style.width.%]="usePercent()"

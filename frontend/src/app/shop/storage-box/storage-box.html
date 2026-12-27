@@ -13,7 +13,7 @@
   <ul class="grid grid-cols-4 gap-1">
     @for (entry of entries(); track entry.id) {
       <li
-        class="pocket-frame relative flex cursor-grab touch-none items-center justify-center"
+        class="pixel-panel relative flex cursor-grab touch-none items-center justify-center"
         [class]="entry.border"
         [style.width.px]="frame.width"
         [style.height.px]="frame.height"
@@ -24,7 +24,7 @@
         (pointerdown)="onPointerDown(entry.id, $event)"
       >
         <span
-          class="pointer-events-none absolute -inset-[14px] border-2"
+          class="pointer-events-none absolute -inset-[6px] border-2"
           [class]="entry.border"
         ></span>
         <img
@@ -38,7 +38,7 @@
     }
     @for (slot of emptySlots(); track slot) {
       <li
-        class="pocket-frame opacity-45"
+        class="pixel-panel opacity-45"
         [style.width.px]="frame.width"
         [style.height.px]="frame.height"
         aria-label="Ô trống"

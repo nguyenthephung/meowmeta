@@ -56,6 +56,11 @@ test('plays one run from the class screen to its end screen and starts a new run
     if (message.type() === 'error') errors.push(`console: ${message.text()}`);
   });
   page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
+  page.on('response', (response) => {
+    if (response.request().resourceType() === 'image' && response.status() >= 400) {
+      errors.push(`image ${response.status()}: ${response.url()}`);
+    }
+  });
   await page.goto('/');
   const created = page.waitForResponse(
     (response) =>

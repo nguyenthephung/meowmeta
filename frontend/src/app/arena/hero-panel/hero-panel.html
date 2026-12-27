@@ -1,10 +1,10 @@
 <section
-  class="panel-parchment flex flex-col gap-1.5 px-1 pb-0.5"
+  class="panel-parchment flex flex-col gap-1 px-1 pb-1"
   [attr.aria-label]="name()"
   data-testid="hero-panel"
   [attr.data-side]="side()"
 >
-  <h2 class="ribbon-banner gap-1.5 text-base">
+  <h2 class="ribbon-banner w-[416px] gap-1.5 self-center text-base">
     <img class="pixelated" src="assets/ui/icon-crossed-swords.png" alt="" width="32" height="32" />
     <span class="truncate" data-testid="hero-name">{{ name() }}</span>
   </h2>
