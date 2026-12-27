@@ -48,6 +48,7 @@ STEEL: Hex = "8b9bb4"
 SILVER: Hex = "c0cbdc"
 WHITE: Hex = "ffffff"
 RUST: Hex = "be4a2f"
+TERRACOTTA: Hex = "d77643"
 ORANGE: Hex = "f77622"
 GRAPE: Hex = "68386c"
 MAGENTA: Hex = "b55088"
@@ -67,11 +68,11 @@ class PocketTint:
 
 
 POCKET_TINTS: Mapping[str, PocketTint] = {
-    "pocket-tile": PocketTint(bevel=COPPER, stitch=SAND),
-    "pocket-tile-CHAOS": PocketTint(bevel=RED, stitch="f77622"),
-    "pocket-tile-RICH": PocketTint(bevel=EMBER, stitch=BUTTER),
-    "pocket-tile-EMO": PocketTint(bevel="b55088", stitch=BLUSH),
-    "pocket-tile-TECH": PocketTint(bevel="0099db", stitch="2ce8f5"),
+    "pocket-tile": PocketTint(bevel=COPPER, stitch=RUST),
+    "pocket-tile-CHAOS": PocketTint(bevel=RED, stitch=CRIMSON),
+    "pocket-tile-RICH": PocketTint(bevel=EMBER, stitch=TERRACOTTA),
+    "pocket-tile-EMO": PocketTint(bevel=MAGENTA, stitch=GRAPE),
+    "pocket-tile-TECH": PocketTint(bevel=AZURE, stitch=NAVY),
 }
 POCKET_PX = 64
 
@@ -358,7 +359,7 @@ def pocket_tile(tint: PocketTint) -> Image.Image:
             case 5:
                 return BARK
             case 6 | 7:
-                return tint.stitch if (along - 6) % 6 < 4 else PLUM
+                return tint.stitch if (along - 6) % 6 < 4 else BARK
             case 8:
                 return PLUM if lit else BARK
             case _:
@@ -391,24 +392,18 @@ def page_bg_tile() -> Image.Image:
 
 
 def cell_locked() -> Image.Image:
-    strap_shades = (OUTLINE, IRON_LIGHT, IRON, IRON, IRON, IRON, IRON_DARK, OUTLINE)
-
     def colour_at(x: int, y: int) -> Hex:
-        rising, falling = (x + y + 4) % 64, (x - y + 4) % 64
-        if 2 <= rising <= 5 and 2 <= falling <= 5:
-            return SILVER if rising + falling <= 7 else STEEL
-        if falling < 8:
-            return strap_shades[falling]
-        if rising < 8:
-            return strap_shades[rising]
-        s = x % 16
-        if s == 0:
+        plank, s = x // 16, x % 16
+        joint = (plank * 37 + 11) % 64
+        if s == 0 or y == joint:
             return OUTLINE
-        if s == 1:
-            return BARK if noise(0, y, 91) > 90 else PLUM
-        for line, phase in ((5, 0), (10, 7)):
-            if s == line + wave(y, 64, phase + x // 16) and noise(x // 16, y, 93 + line) > 60:
+        if s in (3, 12) and (y - joint) % 64 in (2, 62):
+            return OUTLINE
+        for line, phase in ((5, plank), (10, plank + 7)):
+            if s == line + wave(y, 64, phase) and noise(plank, y, 93 + line) > 60:
                 return OUTLINE
+        if noise(x, y, 97) < 6:
+            return OUTLINE
         return PLUM
 
     return paint((64, 64), colour_at)
@@ -688,6 +683,18 @@ def badge_sale() -> Image.Image:
     return paint(BADGE_SIZE, badge_pixel)
 
 
+def pixel_art(size: int, art: tuple[str, ...], legend: Mapping[str, Hex], origin: tuple[int, int]) -> Image.Image:
+    left, top = origin
+
+    def colour_at(x: int, y: int) -> Hex | None:
+        ax, ay = x - left, y - top
+        if 0 <= ay < len(art) and 0 <= ax < len(art[ay]) and art[ay][ax] != ".":
+            return legend[art[ay][ax]]
+        return None
+
+    return paint((size, size), colour_at)
+
+
 def outlined_icon(size: int, art: tuple[str, ...], legend: Mapping[str, Hex]) -> Image.Image:
     left, top = (size - len(art[0])) // 2, (size - len(art)) // 2
 
@@ -823,6 +830,65 @@ CRAFT_LEGEND: Mapping[str, Hex] = {
 
 FX_LEGEND: Mapping[str, Hex] = {"W": WHITE, "Y": BUTTER, "O": EMBER, "E": ORANGE, "R": RUST}
 
+CURSOR_PX = 32
+ARROW = (
+    "K...........",
+    "KK..........",
+    "KWK.........",
+    "KWSK........",
+    "KWPSK.......",
+    "KWPPSK......",
+    "KWPPPSK.....",
+    "KWPPPPSK....",
+    "KWPPPPPSK...",
+    "KWPPPPPPSK..",
+    "KWPPPPPPPSK.",
+    "KWPPPSSKKKKK",
+    "KWPSKPSK....",
+    "KWSKKPSK....",
+    "KWK..KPSK...",
+    "KK...KPSK...",
+    "K.....KPSK..",
+    "......KPSK..",
+    ".......KK...",
+)
+GRABBING_PAW = (
+    ".......KK...KK.......",
+    "......KWFK.KWFK......",
+    "..KKKKWFFSKWFFSKKKK..",
+    ".KWFFKFFFSKFFFSKFFSK.",
+    "KWPBFKFPBSKFPBSKFPBSK",
+    "KFBBFKFBBSKFBBSKFBBSK",
+    "KFFFFKFFFSKFFFSKFFFSK",
+    "KFFFFTFFFSTFFFSTFFFSK",
+    "KWFFFFFFFFFFFFFFFFFSK",
+    "KWFFFFFFPPBBBFFFFFFSK",
+    "KWFFFFFPBBBBBBFFFFFSK",
+    "KWFFFFPBBBBBBBBFFFFSK",
+    "KFFFFFBBBBBBBBBFFFFSK",
+    "KFFFFFBBBBBBBBBFFFSSK",
+    "KFFFFFFBBBFBBBFFFFFSK",
+    ".KFFFFFFFFFFFFFFFFSK.",
+    "..KSSSSSSSSSSSSSSSK..",
+    "...KKKKKKKKKKKKKKK...",
+)
+GRAB_ORIGIN = ((CURSOR_PX - len(GRABBING_PAW[0])) // 2, (CURSOR_PX - len(GRABBING_PAW)) // 2)
+GRAB_PAD_CENTRE = (10, 11)
+CURSOR_HOTSPOTS: Mapping[str, tuple[int, int]] = {
+    "cursor-default": (0, 0),
+    "cursor-grab": (GRAB_ORIGIN[0] + GRAB_PAD_CENTRE[0], GRAB_ORIGIN[1] + GRAB_PAD_CENTRE[1]),
+}
+ARROW_LEGEND: Mapping[str, Hex] = {"K": OUTLINE, "W": WHITE, "P": PARCHMENT, "S": SAND}
+PAW_LEGEND: Mapping[str, Hex] = {
+    "K": OUTLINE,
+    "W": WHITE,
+    "F": PARCHMENT,
+    "S": SAND,
+    "T": TAN,
+    "B": BLUSH,
+    "P": PEACH,
+}
+
 DRAWN: Mapping[str, Callable[[], Image.Image]] = {
     "page-bg-tile": page_bg_tile,
     "frame-wood": frame_wood,
@@ -846,6 +912,8 @@ DRAWN: Mapping[str, Callable[[], Image.Image]] = {
     "icon-craft": lambda: outlined_icon(32, HAMMER_AND_ANVIL, CRAFT_LEGEND),
     "fx-projectile": lambda: outlined_icon(16, PROJECTILE, FX_LEGEND),
     "fx-impact": lambda: outlined_icon(32, IMPACT_SPARK, FX_LEGEND),
+    "cursor-default": lambda: pixel_art(CURSOR_PX, ARROW, ARROW_LEGEND, (0, 0)),
+    "cursor-grab": lambda: pixel_art(CURSOR_PX, GRABBING_PAW, PAW_LEGEND, GRAB_ORIGIN),
 }
 
 

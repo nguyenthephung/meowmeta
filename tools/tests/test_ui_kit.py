@@ -105,7 +105,11 @@ T3B_MANIFEST: tuple[Asset, ...] = (
     Asset(FX_SPRITES[0], (16, 16), Fill.TRANSPARENT, None, Source.CODE),
     Asset(FX_SPRITES[1], (32, 32), Fill.TRANSPARENT, None, Source.CODE),
 )
-MANIFEST = (*T1_MANIFEST, *T2_MANIFEST, *T3B_MANIFEST)
+CURSORS = ("cursor-default.png", "cursor-grab.png")
+POLISH_MANIFEST: tuple[Asset, ...] = tuple(
+    Asset(path, (32, 32), Fill.TRANSPARENT, None, Source.CODE) for path in CURSORS
+)
+MANIFEST = (*T1_MANIFEST, *T2_MANIFEST, *T3B_MANIFEST, *POLISH_MANIFEST)
 CODE_DRAWN = tuple(asset for asset in MANIFEST if asset.source is Source.CODE)
 
 BRIGHTNESS_RAMPS: tuple[tuple[str, ...], ...] = (
@@ -404,7 +408,7 @@ def test_card_border_is_its_rarity_token(rarity: str) -> None:
     assert outer_ring.most_common(1)[0][0] == token
 
 
-@pytest.mark.parametrize("path", (*OUTLINED_ICONS, *FX_SPRITES))
+@pytest.mark.parametrize("path", (*OUTLINED_ICONS, *FX_SPRITES, *CURSORS))
 def test_icon_has_a_1px_dark_outline(path: str) -> None:
     image = load(named(path))
     width, height = image.size
@@ -422,3 +426,49 @@ def test_icon_has_a_1px_dark_outline(path: str) -> None:
     assert sum(image.getpixel(p)[:3] == OUTLINE for p in inner_ring) * 2 < len(inner_ring), "outline thicker than 1px"
     inside = {image.getpixel(p)[:3] for p in filled if p not in rim} - {OUTLINE}
     assert len(inside) >= 3, "icon is flat-filled"
+
+
+TAVERN_DARK_BROWNS: frozenset[Rgb] = frozenset(rgb(code) for code in ("181425", "3e2731", "733e39"))
+ONE_DARK_RAMP_STEP_LUMA = 32_000
+STITCH_MAX_LUMA_DELTA = 64_000
+
+
+def test_locked_cell_is_low_contrast_dark_wood() -> None:
+    colours = {pixel[:3] for pixel in load(named("cell-locked.png")).getdata()}
+    assert colours <= TAVERN_DARK_BROWNS, f"not tavern dark browns: {sorted(colours - TAVERN_DARK_BROWNS)}"
+    assert len(colours) >= 2, "flat fill, no wood grain"
+    lumas = [luminance(colour) for colour in colours]
+    assert max(lumas) - min(lumas) <= ONE_DARK_RAMP_STEP_LUMA
+
+
+def stitch_band(image: Image.Image) -> list[Pixel]:
+    along, near, far = range(16, 48), (6, 7), (56, 57)
+    bands = [row(image, y, along) for y in (*near, *far)] + [column(image, x, along) for x in (*near, *far)]
+    return [pixel for band in bands for pixel in band]
+
+
+@pytest.mark.parametrize("name", build_ui_kit.POCKET_TINTS)
+def test_pocket_stitching_stays_close_to_the_leather(name: str) -> None:
+    image = load(named(f"{name}.png"))
+    leather = luminance(face_colour(image, 16))
+    worst = max(abs(luminance(pixel[:3]) - leather) for pixel in stitch_band(image))
+    assert worst <= STITCH_MAX_LUMA_DELTA, f"stitch band luma {worst} from leather {leather}"
+
+
+def test_cursor_hotspots() -> None:
+    assert build_ui_kit.CURSOR_HOTSPOTS == {"cursor-default": (0, 0), "cursor-grab": (15, 18)}
+
+
+def test_default_cursor_hotspot_is_the_arrow_tip() -> None:
+    image = load(named("cursor-default.png"))
+    tip = min((y, x) for y in range(image.height) for x in range(image.width) if image.getpixel((x, y))[3] == 255)
+    assert (tip[1], tip[0]) == build_ui_kit.CURSOR_HOTSPOTS["cursor-default"]
+
+
+def test_grab_cursor_hotspot_is_inside_the_middle_of_the_paw() -> None:
+    image = load(named("cursor-grab.png"))
+    x, y = build_ui_kit.CURSOR_HOTSPOTS["cursor-grab"]
+    assert image.getpixel((x, y))[3] == 255
+    left, top, right, bottom = image.getchannel("A").getbbox()
+    assert left + (right - left) // 3 <= x < right - (right - left) // 3
+    assert top + (bottom - top) // 3 <= y < bottom - (bottom - top) // 3
