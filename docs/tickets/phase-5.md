@@ -250,12 +250,12 @@ Tiêu chí pass:
   2. `feat(frontend): show the round income breakdown and free rolls in the HUD`
 
 Tiêu chí pass:
-- [ ] Test game-server: bảng thu nhập Round 1–18 khi `0g`; lãi `14g → +2`, `15g → +3`, `40g → +3`, `RICH` `40g → +5`; chuỗi `W W → +1`, `W×4 → +2`, `L×3 → +1` và `freeRolls = 1`; luật Hòa đúng chữ GDD.
-- [ ] Roll khi `freeRolls > 0` trừ `0g` và giảm `freeRolls`; lần sau trừ `2g`; mỗi lần vẫn dùng `subSeed(1, round, k)`.
-- [ ] `PIGGY_BANK` không bao giờ `onSale: true` trên `10 000` lần roll có seed.
-- [ ] Ghép đối thủ: 3 ghost cùng Round Cúp `{0, 3, 5}`, Run `4` Cúp → chỉ chọn trong `{3, 5}`; không ghost trong khoảng → mọi ghost cùng Round; không ghost → BOT; 20 trận BOT liên tiếp không có 2 trận liền nhau cùng mẫu.
-- [ ] Flyway `V4` chạy trên Testcontainers từ state `V3` có dữ liệu.
-- [ ] `./scripts/verify.sh < /dev/null` exit 0 (gồm kiểm `app/api/generated/` khớp `gen:api`).
+- [x] Test game-server: bảng thu nhập Round 1–18 khi `0g`; lãi `14g → +2`, `15g → +3`, `40g → +3`, `RICH` `40g → +5`; chuỗi `W W → +1`, `W×4 → +2`, `L×3 → +1` và `freeRolls = 1`; luật Hòa đúng chữ GDD.
+- [x] Roll khi `freeRolls > 0` trừ `0g` và giảm `freeRolls`; lần sau trừ `2g`; mỗi lần vẫn dùng `subSeed(1, round, k)`.
+- [x] `PIGGY_BANK` không bao giờ `onSale: true` trên `10 000` lần roll có seed.
+- [x] Ghép đối thủ: 3 ghost cùng Round Cúp `{0, 3, 5}`, Run `4` Cúp → chỉ chọn trong `{3, 5}`; không ghost trong khoảng → mọi ghost cùng Round; không ghost → BOT; 20 trận BOT liên tiếp không có 2 trận liền nhau cùng mẫu.
+- [x] Flyway `V4` chạy trên Testcontainers từ state `V3` có dữ liệu.
+- [x] `./scripts/verify.sh < /dev/null` exit 0 (gồm kiểm `app/api/generated/` khớp `gen:api`).
 - [ ] Playwright F-01 (`7` vàng Round 1; `RICH` `8` vì Vali), F-05, F-08 xanh, `0` console/page error; `income-breakdown` khớp `economy.lastIncome` của `GET /api/runs/{runId}` sau 1 trận.
 
 ## [ ] T1: Trọn 46 món gốc + 8 Túi, Effect DSL đầy đủ
