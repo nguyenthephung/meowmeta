@@ -154,7 +154,7 @@ Tiêu chí pass:
 - [x] Playwright F-01 → F-08 xanh, `0` console/page error (không có `404` ảnh).
 - [x] Ảnh chụp Shop, Battle, Combat Log, Victory hoặc Game Over ở `1280×720` và `1440×900` đính kèm báo cáo.
 - [x] Fast Check exit 0; `(cd tools && .venv/bin/python -m pytest)` xanh.
-- [ ] User duyệt ảnh chụp trước khi bắt đầu T2.
+- [x] User duyệt ảnh chụp trước khi bắt đầu T2.
 
 ## [x] T2: Bộ nút bấm, Font tiếng Việt & Thẻ Shop
 - **Subagent:** `engine-dev` (`tools/`), `ui-dev`, `architect` (GDD)
@@ -194,7 +194,7 @@ Tiêu chí pass:
 - [x] Playwright: bấm `recipe-book-button` mở bảng liệt kê đúng các công thức của `catalog/recipes.json` (cùng số lượng và mã), `0` ảnh lỗi (mọi `img` có `naturalWidth > 0`); `Esc` đóng bảng, click ra ngoài đóng bảng; mở và đóng bảng ở Shop không đổi `RunState`; ở Battle không mở được.
 - [x] Playwright F-01 → F-08 xanh, `0` console/page error; ảnh chụp Shop và Battle ở `1280×720` và `1440×900`.
 - [x] Fast Check exit 0; `(cd tools && .venv/bin/python -m pytest)` xanh.
-- [ ] User duyệt ảnh chụp trước khi bắt đầu T3.
+- [x] User duyệt ảnh chụp trước khi bắt đầu T3.
 
 ## [x] T3: 4 Nhân vật Class toàn thân
 - **Subagent:** `ui-dev`, `engine-dev` (`tools/`), `architect` (GDD)
@@ -218,7 +218,7 @@ Tiêu chí pass:
 - [x] `pytest tools/tests/test_sprites.py` xanh; xóa 1 ảnh hoặc đổi kích thước 1 ảnh thì fail.
 - [x] Playwright F-01 → F-08 xanh, `0` console/page error; ảnh chụp Battle giữa replay đính kèm.
 - [x] Fast Check exit 0; `(cd tools && .venv/bin/python -m pytest)` xanh.
-- [ ] User duyệt ảnh chụp trước khi bắt đầu T3b.
+- [x] User duyệt ảnh chụp trước khi bắt đầu T3b.
 
 ## [x] T3b: Game Feel & Micro-Interactions
 - **Subagent:** `ui-dev`, `engine-dev` (`tools/`), `architect` (GDD)
@@ -303,7 +303,7 @@ Tiêu chí pass:
 - [x] `npm run e2e` xanh 3 lần liên tiếp.
 - [x] Fast Check exit 0; `(cd tools && .venv/bin/python -m pytest)` xanh.
 - [x] Ảnh chụp hoặc đoạn quay ngắn của từng nhóm a–d ở `1280×720` đính kèm báo cáo.
-- [ ] User duyệt trước khi bắt đầu T4.
+- [x] User duyệt trước khi bắt đầu T4.
 
 ## [ ] T4: Kiểm chứng Playwright & QA
 - **Subagent:** `ui-dev` (ảnh chụp, sửa finding), `qa-slop-hunter` (gate, chỉ báo cáo)
@@ -336,9 +336,9 @@ Tiêu chí pass:
 - [x] Màn tối chuyển cảnh khoảng `250ms` giữa Shop và Battle, không chặn input hay state; bỏ qua khi `prefers-reduced-motion: reduce`.
 
 ## Cổng hoàn tất Phase 4.5
-- [ ] `./scripts/verify.sh --full < /dev/null` exit 0 trên `feat/phase-4.5-polish`.
+- [x] `./scripts/verify.sh --full < /dev/null` exit 0 trên `feat/phase-4.5-polish`.
 - [ ] `qa-slop-hunter` chạy lại F-01 → F-08 trên `feat/phase-4.5-polish`: `0` console/page error, READY TO MERGE.
-- [ ] User duyệt bộ ảnh chụp của T4.
-- [ ] User đánh dấu Phase 4.5 hoàn tất trong `docs/ROADMAP.md`.
+- [x] User duyệt bộ ảnh chụp của T4.
+- [x] User đánh dấu Phase 4.5 hoàn tất trong `docs/ROADMAP.md`.
 
 Ngoài scope Phase 4.5: mọi thay đổi gameplay, luật trận, `docs/API_CONTRACT.yaml`, `catalog/schema/` và dữ liệu `catalog/`; D1–D5, A1–A3, N1–N3; món mới, Subclass Round 8, Victory choice / Survival, SFX Web Audio và pitch tăng dần khi event nối chuỗi, hiệu ứng hạt Canvas / WebGL, Share Replay Link (Phase 5); Kafka, Grafana, deploy (Phase 6).
