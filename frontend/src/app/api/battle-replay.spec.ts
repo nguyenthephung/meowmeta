@@ -28,7 +28,7 @@ describe('parseBattleReplay', () => {
     const replay = goldenReplay('chaos-vs-rich');
     expect(replay.opponent).toEqual({ kind: 'GHOST', classCode: 'RICH', displayName: 'MèoGhost' });
     expect([replay.outcome, replay.trophyDelta, replay.heartsRemaining]).toEqual(['WIN', 1, 5]);
-    expect(replay.ended.leftFinal).toEqual({ hp: 25, block: 0, milliStamina: 3810 });
+    expect(replay.ended.leftFinal).toEqual({ hp: 24, block: 0, milliStamina: 4014 });
   });
 
   it('rejects a replay that does not open with BattleStarted', () => {

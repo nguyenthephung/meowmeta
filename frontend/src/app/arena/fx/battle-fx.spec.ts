@@ -27,7 +27,7 @@ describe('battleFx', () => {
       expect.objectContaining({ kind: 'HIT', target: 'RIGHT', ticksSinceAttack: 1, amount: 6 }),
     ]);
     expect(chaosVsRich.hitsAt(asTick(37)).map((pop) => pop.kind === 'HIT' && pop.amount)).toEqual([
-      5, 6,
+      3, 10, 6,
     ]);
     expect(chaosVsRich.hitsAt(asTick(24)).map((pop) => pop.ticksSinceAttack)).toEqual([6, 7]);
     expect(chaosVsRich.hitsAt(asTick(25)).map((pop) => pop.ticksSinceAttack)).toEqual([7]);
@@ -64,20 +64,21 @@ describe('battleFx', () => {
     });
   });
   it('bounces and flashes the border of an item without DAMAGE that gives a status, on its event tick', () => {
-    expect(
-      chaosVsRich.itemsAt('RIGHT', asTick(34)).get(instanceId('richitem1')),
-    ).not.toHaveProperty('flashAge');
-    expect(chaosVsRich.itemsAt('RIGHT', asTick(35)).get(instanceId('richitem1'))).toMatchObject({
+    const emoVsTech = fxOf(goldenReplay('emo-vs-tech'));
+    expect(emoVsTech.itemsAt('LEFT', asTick(27)).get(instanceId('emoitem1'))).not.toHaveProperty(
+      'flashAge',
+    );
+    expect(emoVsTech.itemsAt('LEFT', asTick(28)).get(instanceId('emoitem1'))).toMatchObject({
       bounceAge: 0,
       flashAge: 0,
     });
-    expect(chaosVsRich.itemsAt('RIGHT', asTick(36)).get(instanceId('richitem1'))).toMatchObject({
+    expect(emoVsTech.itemsAt('LEFT', asTick(29)).get(instanceId('emoitem1'))).toMatchObject({
       bounceAge: 1,
       flashAge: 1,
     });
-    expect(
-      chaosVsRich.itemsAt('RIGHT', asTick(37)).get(instanceId('richitem1')),
-    ).not.toHaveProperty('flashAge');
+    expect(emoVsTech.itemsAt('LEFT', asTick(30)).get(instanceId('emoitem1'))).not.toHaveProperty(
+      'flashAge',
+    );
   });
   it('flies a RANGED shot for ticks 0 to 3 after its ItemTriggered', () => {
     expect(chaosVsRich.projectilesAt(asTick(17))).toEqual([]);
@@ -122,7 +123,7 @@ describe('battleFx', () => {
             itemInstanceId: 'chaositem1',
             milliStamina: 200,
           },
-          { ...hit, tick: 4, side: 'RIGHT', isCrit: true, blockAbsorbed: 2, hpLost: 9 },
+          { ...hit, tick: 4, side: 'RIGHT', isCrit: true, blockAbsorbed: 2, hpLost: 21 },
           { ...hit, tick: 4, side: 'LEFT', blockAbsorbed: 0, hpLost: 2, vampirismHealed: 1 },
           {
             type: 'ItemTriggered',
@@ -161,7 +162,7 @@ describe('battleFx', () => {
         undefined,
       ]);
       expect(fx.hitsAt(asTick(4))).toEqual([
-        expect.objectContaining({ kind: 'HIT', target: 'LEFT', amount: 11, isCrit: true }),
+        expect.objectContaining({ kind: 'HIT', target: 'LEFT', amount: 23, isCrit: true }),
         expect.objectContaining({ kind: 'HIT', target: 'RIGHT', amount: 2, hpLost: 2 }),
         expect.objectContaining({ kind: 'HEAL', target: 'LEFT', amount: 1 }),
       ]);

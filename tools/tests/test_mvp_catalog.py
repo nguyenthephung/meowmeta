@@ -265,16 +265,43 @@ def test_t1_on_cooldown_effects_without_star_tag_require_cooldown() -> None:
     assert [item["code"] for item in items if fires_on_own_cooldown(item) and "cooldownMs" not in item] == []
 
 
-def test_t1_beluga_gains_luck_and_block_on_3500ms_cooldown() -> None:
+def test_q2_beluga_is_a_cat_weapon_that_strikes_melee_then_gains_luck_and_block_on_3500ms_cooldown() -> None:
     beluga = by_code("items")["BELUGA"]
-
+    assert beluga["tags"] == ["CAT", "WEAPON"]
     assert beluga["cooldownMs"] == 3500
+    assert "staminaCostMilli" not in beluga
     assert trigger_types(beluga) == {"SHOP_END", "ON_COOLDOWN"}
-    assert actions_under(beluga, "ON_COOLDOWN") == [
+    strike, *gains = actions_under(beluga, "ON_COOLDOWN")
+    assert (strike["type"], strike["delivery"]) == ("DAMAGE", "MELEE")
+    assert 1 <= strike["min"] <= strike["max"]
+    assert gains == [
         {"type": "GAIN_STATUS", "status": "LUCK", "stacks": 2},
         {"type": "GAIN_STATUS", "status": "BLOCK", "stacks": 3},
     ]
     assert actions_under(beluga, "SHOP_END") == [{"type": "GOLD", "amount": 1}]
+
+
+def test_q2_rich_starts_with_beluga_and_clover_and_the_suitcase_pays_from_two_items() -> None:
+    assert by_code("classes")["RICH"]["starterItems"] == ["BELUGA", "FOUR_LEAF_CLOVER"]
+    suitcase = by_code("bags")["RICH_CASH_SUITCASE"]
+    shop_start = [effect for effect in suitcase["effects"] if effect["trigger"]["type"] == "SHOP_START"]
+    assert [effect["conditions"] for effect in shop_start] == [[{"type": "BAG_ITEM_COUNT_AT_LEAST", "count": 2}]]
+
+
+def test_q4_medical_mask_is_in_every_class_pool() -> None:
+    assert by_code("items")["MEDICAL_MASK"]["classPool"] == "ALL"
+
+
+def test_gdd5_5_four_leaf_clover_raises_the_on_sale_chance_on_every_shop_roll() -> None:
+    clover = by_code("items")["FOUR_LEAF_CLOVER"]
+    assert (clover["tags"], clover["classPool"], "cooldownMs" in clover, "starSlots" in clover) == (
+        ["ACCESSORY"],
+        "RICH",
+        False,
+        False,
+    )
+    assert actions_under(clover, "SHOP_ROLL") == [{"type": "ON_SALE_CHANCE_BONUS", "permille": 100}]
+    assert actions_under(clover, "BATTLE_START") == [{"type": "GAIN_STATUS", "status": "LUCK", "stacks": 2}]
 
 
 def test_t1_bongo_cat_star_buffs_are_passive_without_cooldown() -> None:

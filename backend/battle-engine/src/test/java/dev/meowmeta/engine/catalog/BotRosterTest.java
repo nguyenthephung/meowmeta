@@ -5,6 +5,10 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import dev.meowmeta.engine.grid.Cell;
 import dev.meowmeta.engine.grid.Rotation;
 import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -37,14 +41,49 @@ class BotRosterTest {
         assertThat(roster.templates()).hasSize(12);
         BotTemplate chaosLate = roster.templates().get(2);
         assertThat(chaosLate.code()).isEqualTo(new BotTemplate.Code("CHAOS_LATE"));
-        assertThat(chaosLate.items()).filteredOn(item -> item.item().code().value().equals("FEATHER_DUSTER"))
+        assertThat(chaosLate.items()).filteredOn(item -> item.item().code().value().equals("SPIKED_HELMET"))
                 .singleElement()
                 .satisfies(item -> {
-                    assertThat(item.anchor()).isEqualTo(new Cell(2, 0));
+                    assertThat(item.anchor()).isEqualTo(new Cell(4, 0));
                     assertThat(item.rotation()).isEqualTo(Rotation.R90);
                 });
     }
 
+    @ParameterizedTest
+    @EnumSource(BotTier.class)
+    void balanceNotes4_realRosterHasExactlyOneTemplatePerClassAtEachTier(BotTier tier) {
+        for (ClassCode classCode : ClassCode.values()) {
+            assertThat(roster.templates(classCode, tier)).as("%s %s", classCode, tier).hasSize(1);
+        }
+    }
+    @ParameterizedTest
+    @EnumSource(BotTier.class)
+    void balanceNotes4_sameTierTemplatesShareTheItemCountTheRarityMixAndTheBagsApartFromTheClassBag(BotTier tier) {
+        List<BotTemplate> templates = roster.templates().stream().filter(template -> template.tier() == tier).toList();
+        assertThat(templates).extracting(BotRosterTest::rarityMix).containsOnly(rarityMix(templates.getFirst()));
+        assertThat(templates).extracting(BotRosterTest::bagsWithTheClassBagAsWildcard)
+                .containsOnly(bagsWithTheClassBagAsWildcard(templates.getFirst()));
+    }
+    @Test
+    void balanceNotes4_eachClassCarriesMoreItemsFromEarlyToMidToLate() {
+        for (ClassCode classCode : ClassCode.values()) {
+            List<Integer> itemCounts = Arrays.stream(BotTier.values())
+                    .map(tier -> roster.templates(classCode, tier).getFirst().items().size())
+                    .toList();
+            assertThat(itemCounts).as("%s item counts EARLY, MID, LATE", classCode).isSorted().doesNotHaveDuplicates();
+        }
+    }
+    private static Map<Rarity, Long> rarityMix(BotTemplate template) {
+        return template.items().stream().collect(Collectors.groupingBy(item -> item.item().rarity(), TreeMap::new, Collectors.counting()));
+    }
+    private static List<String> bagsWithTheClassBagAsWildcard(BotTemplate template) {
+        ItemCode classBag = catalog.classes().stream().filter(heroClass -> heroClass.code() == template.classCode())
+                .findFirst().orElseThrow().starterBag();
+        return template.bags().stream()
+                .map(bag -> (bag.bag().code().equals(classBag) ? "CLASS_BAG" : bag.bag().code().value()) + "@" + bag.anchor())
+                .sorted()
+                .toList();
+    }
     @ParameterizedTest
     @CsvSource({"1, EARLY", "4, EARLY", "5, MID", "10, MID", "11, LATE", "18, LATE"})
     void botSchema_tierCoversItsRoundBand(int round, BotTier expected) {

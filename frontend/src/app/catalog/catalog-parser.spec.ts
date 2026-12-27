@@ -97,7 +97,7 @@ describe('parseCatalog', () => {
     }
     expect(damageDelivery(catalogItem('POP_CAT'))).toBe('RANGED');
     expect(damageDelivery(catalogItem('HONEYCOMB_SANDAL'))).toBe('MELEE');
-    expect(damageDelivery(catalogItem('BELUGA'))).toBeUndefined();
+    expect(damageDelivery(catalogItem('BANANA_CAT'))).toBeUndefined();
   });
   it('rejects an item whose DAMAGE actions disagree on delivery', () => {
     const effects = [

@@ -61,4 +61,77 @@
 Không chỉnh số bằng cảm tính (vì tăng HP có thể làm `TECH` stack `Empower` đè bẹp `CHAOS`). Viết 1 CLI / test harness nhỏ trong `backend/battle-engine` chạy **vài nghìn trận mô phỏng** mỗi lần đổi thông số với KPI mục tiêu:
 - Thời lượng trận trung bình: **15 – 25 giây**
 - Tỉ lệ Hòa (`DRAW`): **< 5%**
-- Tỉ lệ thắng giữa các cặp Class (Round 1, Round 5, Round 10): **40% – 60%**
+- Thế "oẳn tù tì" giữa các Class (Round 1, Round 5, Round 10): mỗi Class thắng (tỉ lệ thắng `> 50%`, gộp cả 2 phía ngồi) **ít nhất 1 và nhiều nhất 2** trong 3 Class còn lại.
+
+**Đổi KPI cặp Class (user duyệt ở T0a):** KPI cũ "mọi cặp `40% – 60%`" bị bỏ. Simulator đấu mẫu Bot cố định (`catalog/bots.json`, 1 mẫu mỗi Class mỗi bậc), nên `SeededRng` chỉ đổi Crit, Hụt và `CHANCE`; hai mẫu cố định cho kết quả gần như tất định (đa số cặp `0–5%` hoặc `95–100%`). Muốn mọi cặp `40–60%` thì phải làm các mẫu gần giống nhau, mất bản sắc Class. KPI mới đòi không Class nào thắng cả 3 hay thua cả 3, tức mỗi Class có cửa thắng và có khắc tinh. `BalanceKpiTest` assert đúng 3 KPI trên và ghi `build/reports/balance/kpi.md`.
+
+---
+
+## 4. Kết quả T0a
+
+### 4.1. Mẫu Bot (`catalog/bots.json`)
+- Đúng 1 mẫu mỗi Class ở mỗi bậc `EARLY` (Round 1–4), `MID` (5–10), `LATE` (11–18).
+- Các mẫu cùng bậc có cùng số món, cùng cơ cấu độ hiếm và cùng bộ Túi (chỉ khác Túi Class): `EARLY` 4 `COMMON`; `MID` 5 `COMMON` + 1 `RARE` + 1 `EPIC`; `LATE` 6 `COMMON` + 2 `RARE` + 2 `EPIC`.
+- Số món của mỗi Class tăng dần `EARLY` → `MID` → `LATE` (4 → 7 → 10).
+
+### 4.2. Chẩn đoán (`TECH_MID` đấu `RICH_MID`, Round 5, mẫu vòng lặp 8, trung bình mỗi trận trên 20 seed)
+| Nguồn | `TECH` | `RICH` |
+|:--|:-:|:-:|
+| Sát thương đòn đánh (HP địch mất) | `180` (El Gato `104`, Chổi Lông Gà `76`) | `112` (El Gato `46`, Beluga `35`, Dép Tổ Ong `31`) |
+| Hồi máu `VAMPIRISM` | `104` (El Gato `47`, Chổi Lông Gà `57`) | `20` |
+| Hồi máu Cá Khô | `7` | `4` |
+| `BURN` (Đá Ruby Cháy) gây lên địch | `9` | `6` |
+| Huh Cat lên `RICH` | `13 Blind`, `13 Cold`, `6` lần `CLEANSE` | — |
+| `EMPOWER` từ Cá Khô / `HASTE` từ Chổi Lông Gà | `4` / `6` stack | `3` / — |
+| Hụt Stamina | `0` | `0` |
+
+- **Nguyên nhân:** `CLEANSE` của Huh Cat (xóa hết stack của 1 Buff ngẫu nhiên của địch) xóa `VAMPIRISM` mà El Gato của mọi mẫu `MID` dựa vào; `TECH` thì giữ trọn `VAMPIRISM` của chính nó và rải lên Chổi Lông Gà, món đánh nhanh nhất. Kết quả `104` so với `20` HP hút máu mỗi trận. Đối chứng: `RICH_MID` đấu `EMO_MID` (không có `CLEANSE`) hút `148` HP. `EMPOWER` của Cá Khô và `HASTE` của Chổi Lông Gà chỉ là phần nhỏ.
+- Phụ: `CHAOS_MID` mang 3 món tốn Stamina (Pop Cat, Dép Tổ Ong, El Gato ≈ `1.5`/s so với hồi `1.0`/s), nên Hụt Stamina `22–31` lần mỗi trận. `CHAOS` vẫn thắng nhờ `BURN`, nên không chỉnh.
+- `RICH_EARLY` thua mọi Class vì không có món hồi máu và Beluga `7–10` dmg không đủ bù.
+
+### 4.3. Số đã chốt
+| Thứ | Trước (vòng lặp 8) | Chốt |
+|:--|:-:|:-:|
+| `heroHp.base` / `heroHp.perRound` (`catalog/rules.json`) | `90` / `20` | `90` / `11` (Round 1 = `90`, Round 5 = `134`, Round 10 = `189`, Round 18 = `277`) |
+| `fatigue.startTick` | `200` | `180` (`18.0s`) |
+| Beluga `DAMAGE` (GDD 5.2) | `7–10` | `10–13` |
+| `TECH_MID` | El Gato `(5,2)`, Mũ Bảo Hiểm `(2,0)` | Mũ Bảo Hiểm Gai Nhọn `(4,2)` (`EPIC`), Trà Sữa Full Topping `(2,0)` |
+| `TECH_LATE` | El Gato `(5,2)` | Chổi Lông Gà Điện Quang `(5,2)` (`EPIC`) |
+| `RICH_EARLY` / `RICH_MID` / `RICH_LATE` | Khiên Nắp Nồi `(2,2)` | Trà Sữa Full Topping `(2,2)` |
+| `CHAOS_LATE` | Mũ Bảo Hiểm Gai Nhọn `(4,0)` góc `0` | góc `90` (ô chiếm giống hệt; giữ cho file thật có món xoay) |
+
+Đã có từ trước trong T0a, giữ nguyên: Banana Cat áp `1 Poison` (trước `2`), Cá Khô Cooldown `5.0s` (trước `3.5s`).
+
+### 4.4. KPI cuối (`kpi.md`, 200 seed mỗi cặp Class có thứ tự, 2 400 trận mỗi Round)
+| Round | Max HP | Thời lượng TB (tick) | `DRAW` |
+|:-:|:-:|:-:|:-:|
+| 1 | 90 | 190 | 3.2% |
+| 5 | 134 | 206 | 2.8% |
+| 10 | 189 | 243 | 2.7% |
+
+Tỉ lệ thắng của Class ở hàng trước Class ở cột (gộp cả 2 phía ngồi):
+
+| Round | Class | CHAOS | RICH | EMO | TECH | Thắng |
+|:-:|:--|:-:|:-:|:-:|:-:|:--|
+| 1 | CHAOS | — | 87.0% | 100.0% | 20.0% | RICH, EMO |
+| 1 | RICH | 13.0% | — | 99.0% | 16.0% | EMO |
+| 1 | EMO | 0.0% | 0.2% | — | 97.5% | TECH |
+| 1 | TECH | 74.7% | 72.7% | 0.5% | — | CHAOS, RICH |
+| 5 | CHAOS | — | 96.5% | 78.2% | 38.7% | RICH, EMO |
+| 5 | RICH | 3.2% | — | 91.0% | 0.2% | EMO |
+| 5 | EMO | 19.0% | 6.2% | — | 88.2% | TECH |
+| 5 | TECH | 56.2% | 99.5% | 5.5% | — | CHAOS, RICH |
+| 10 | CHAOS | — | 99.2% | 73.0% | 24.0% | RICH, EMO |
+| 10 | RICH | 0.7% | — | 91.2% | 0.0% | EMO |
+| 10 | EMO | 25.0% | 4.5% | — | 90.0% | TECH |
+| 10 | TECH | 71.5% | 100.0% | 4.5% | — | CHAOS, RICH |
+
+Cả 3 Round cùng một vòng: `CHAOS` > `RICH` > `EMO` > `TECH` > `CHAOS`, thêm `CHAOS` > `EMO` và `TECH` > `RICH`. Cặp sát nhất là `TECH` đấu `CHAOS` ở Round 5 (`56.2%`).
+
+### 4.5. Kiểm chứng
+- **HP cũ làm KPI đỏ:** đặt tạm `heroHp` `25` / `5` thì `BalanceKpiTest` đỏ với 7 lỗi: thời lượng TB Round 1 / 5 / 10 = `73` / `98` / `137` tick, `DRAW` Round 5 = `7.1%`, Round 1 `RICH` thắng cả 3 còn `TECH` không thắng ai. Trả lại `90` / `11` thì xanh.
+- **4 golden replay sinh lại** (Max HP `25` → `90`, Fatigue `180`, Beluga có đòn, Cá Khô `5.0s`):
+  - `chaos-vs-rich.json`: `CHAOS` vẫn thắng, trận dài `90` → `204` tick, `34` → `77` event.
+  - `rich-vs-emo.json`: `EMO` vẫn thắng, `120` → `230` tick; `EMO` còn `11` HP thay vì đầy `25`, vì Beluga giờ gây sát thương.
+  - `emo-vs-tech.json`: `TECH` vẫn thắng, `110` → `226` tick, `TECH` còn `15` HP.
+  - `tech-vs-chaos.json`: người thắng đổi từ `CHAOS` sang `TECH` (`56` → `200` tick, `TECH` còn `33` HP); trận dài hơn cho Huh Cat đủ thời gian rải `Cold` / `Blind`.

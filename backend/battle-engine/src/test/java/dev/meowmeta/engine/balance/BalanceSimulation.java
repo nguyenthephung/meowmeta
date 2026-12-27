@@ -12,6 +12,7 @@ import dev.meowmeta.engine.event.BattleEvent;
 import dev.meowmeta.engine.event.Hp;
 import dev.meowmeta.engine.rng.SeededRng;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -21,6 +22,7 @@ import java.util.List;
 final class BalanceSimulation {
     static final List<Integer> ROUNDS = List.of(1, 5, 10);
     static final int SEEDS_PER_PAIR = 200;
+    static final int HALF_PERMILLE = 500;
 
     record PairResult(ClassCode left, ClassCode right, int battles, int leftWins, int rightWins, int draws, long totalTicks) {
         int leftWinPermille() {
@@ -40,6 +42,26 @@ final class BalanceSimulation {
         }
         int drawPermille() {
             return Math.toIntExact(1_000L * pairs.stream().mapToInt(PairResult::draws).sum() / battles());
+        }
+        /** Win rate of {@code hero} against {@code rival} over both seat orders combined; draws count as non-wins. */
+        int winPermille(ClassCode hero, ClassCode rival) {
+            int wins = 0;
+            int battles = 0;
+            for (PairResult pair : pairs) {
+                if (pair.left() == hero && pair.right() == rival) {
+                    wins += pair.leftWins();
+                    battles += pair.battles();
+                } else if (pair.left() == rival && pair.right() == hero) {
+                    wins += pair.rightWins();
+                    battles += pair.battles();
+                }
+            }
+            return Math.toIntExact(1_000L * wins / battles);
+        }
+        List<ClassCode> beatenBy(ClassCode hero) {
+            return Arrays.stream(ClassCode.values())
+                    .filter(rival -> rival != hero && winPermille(hero, rival) > HALF_PERMILLE)
+                    .toList();
         }
     }
 

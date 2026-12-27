@@ -9,8 +9,9 @@
     ],
     "items": [
       { "itemCode": "POP_CAT", "anchor": { "x": 6, "y": 2 }, "rotation": 0 },
-      { "itemCode": "HONEYCOMB_SANDAL", "anchor": { "x": 7, "y": 2 }, "rotation": 0 },
-      { "itemCode": "BIRD_EYE_CHILI", "anchor": { "x": 5, "y": 2 }, "rotation": 0 }
+      { "itemCode": "BIRD_EYE_CHILI", "anchor": { "x": 7, "y": 2 }, "rotation": 0 },
+      { "itemCode": "DRIED_FISH", "anchor": { "x": 7, "y": 3 }, "rotation": 0 },
+      { "itemCode": "HONEYCOMB_SANDAL", "anchor": { "x": 4, "y": 2 }, "rotation": 0 }
     ]
   },
   {
@@ -24,12 +25,12 @@
     ],
     "items": [
       { "itemCode": "POP_CAT", "anchor": { "x": 6, "y": 2 }, "rotation": 0 },
-      { "itemCode": "HONEYCOMB_SANDAL", "anchor": { "x": 7, "y": 2 }, "rotation": 0 },
-      { "itemCode": "BIRD_EYE_CHILI", "anchor": { "x": 5, "y": 2 }, "rotation": 0 },
-      { "itemCode": "DRIED_FISH", "anchor": { "x": 5, "y": 3 }, "rotation": 0 },
-      { "itemCode": "PIXEL_PIG_SPEAR", "anchor": { "x": 2, "y": 2 }, "rotation": 0 },
-      { "itemCode": "RUBY_GEM", "anchor": { "x": 3, "y": 2 }, "rotation": 0 },
-      { "itemCode": "BONGO_CAT", "anchor": { "x": 2, "y": 1 }, "rotation": 0 }
+      { "itemCode": "BIRD_EYE_CHILI", "anchor": { "x": 7, "y": 2 }, "rotation": 0 },
+      { "itemCode": "DRIED_FISH", "anchor": { "x": 7, "y": 3 }, "rotation": 0 },
+      { "itemCode": "HONEYCOMB_SANDAL", "anchor": { "x": 4, "y": 2 }, "rotation": 0 },
+      { "itemCode": "EL_GATO", "anchor": { "x": 5, "y": 2 }, "rotation": 0 },
+      { "itemCode": "RUBY_GEM", "anchor": { "x": 5, "y": 4 }, "rotation": 0 },
+      { "itemCode": "DRIED_FISH", "anchor": { "x": 2, "y": 4 }, "rotation": 0 }
     ]
   },
   {
@@ -44,18 +45,16 @@
       { "bagCode": "BELT_POUCH", "anchor": { "x": 8, "y": 2 }, "rotation": 0 }
     ],
     "items": [
-      { "itemCode": "POP_CAT_FLAMETHROWER", "anchor": { "x": 6, "y": 2 }, "rotation": 0 },
-      { "itemCode": "SACRED_FLAME_SANDAL", "anchor": { "x": 7, "y": 2 }, "rotation": 0 },
-      { "itemCode": "BIRD_EYE_CHILI", "anchor": { "x": 5, "y": 2 }, "rotation": 0 },
-      { "itemCode": "DRIED_FISH", "anchor": { "x": 5, "y": 3 }, "rotation": 0 },
-      { "itemCode": "PIXEL_PIG_SPEAR", "anchor": { "x": 2, "y": 2 }, "rotation": 0 },
-      { "itemCode": "RUBY_GEM", "anchor": { "x": 3, "y": 2 }, "rotation": 0 },
-      { "itemCode": "MOTORBIKE_HELMET", "anchor": { "x": 3, "y": 3 }, "rotation": 0 },
-      { "itemCode": "BONGO_CAT", "anchor": { "x": 2, "y": 1 }, "rotation": 0 },
-      { "itemCode": "FEATHER_DUSTER", "anchor": { "x": 2, "y": 0 }, "rotation": 90 },
-      { "itemCode": "EL_GATO", "anchor": { "x": 4, "y": 0 }, "rotation": 0 },
-      { "itemCode": "HONEYCOMB_SANDAL", "anchor": { "x": 5, "y": 0 }, "rotation": 0 },
-      { "itemCode": "BUBBLE_MILK_TEA", "anchor": { "x": 8, "y": 2 }, "rotation": 0 }
+      { "itemCode": "POP_CAT", "anchor": { "x": 6, "y": 2 }, "rotation": 0 },
+      { "itemCode": "BIRD_EYE_CHILI", "anchor": { "x": 7, "y": 2 }, "rotation": 0 },
+      { "itemCode": "DRIED_FISH", "anchor": { "x": 7, "y": 3 }, "rotation": 0 },
+      { "itemCode": "HONEYCOMB_SANDAL", "anchor": { "x": 4, "y": 2 }, "rotation": 0 },
+      { "itemCode": "EL_GATO", "anchor": { "x": 5, "y": 2 }, "rotation": 0 },
+      { "itemCode": "RUBY_GEM", "anchor": { "x": 5, "y": 4 }, "rotation": 0 },
+      { "itemCode": "DRIED_FISH", "anchor": { "x": 2, "y": 4 }, "rotation": 0 },
+      { "itemCode": "SPIKED_HELMET", "anchor": { "x": 4, "y": 0 }, "rotation": 90 },
+      { "itemCode": "BUBBLE_MILK_TEA", "anchor": { "x": 8, "y": 2 }, "rotation": 0 },
+      { "itemCode": "CARDBOARD_ARMOR", "anchor": { "x": 2, "y": 0 }, "rotation": 0 }
     ]
   },
   {
@@ -69,7 +68,8 @@
     "items": [
       { "itemCode": "BELUGA", "anchor": { "x": 6, "y": 2 }, "rotation": 0 },
       { "itemCode": "FOUR_LEAF_CLOVER", "anchor": { "x": 7, "y": 2 }, "rotation": 0 },
-      { "itemCode": "HONEYCOMB_SANDAL", "anchor": { "x": 2, "y": 2 }, "rotation": 0 }
+      { "itemCode": "HONEYCOMB_SANDAL", "anchor": { "x": 4, "y": 2 }, "rotation": 0 },
+      { "itemCode": "BUBBLE_MILK_TEA", "anchor": { "x": 2, "y": 2 }, "rotation": 0 }
     ]
   },
   {
@@ -84,12 +84,11 @@
     "items": [
       { "itemCode": "BELUGA", "anchor": { "x": 6, "y": 2 }, "rotation": 0 },
       { "itemCode": "FOUR_LEAF_CLOVER", "anchor": { "x": 7, "y": 2 }, "rotation": 0 },
-      { "itemCode": "PIGGY_BANK", "anchor": { "x": 6, "y": 3 }, "rotation": 0 },
-      { "itemCode": "MOTORBIKE_HELMET", "anchor": { "x": 2, "y": 2 }, "rotation": 0 },
-      { "itemCode": "EL_GATO", "anchor": { "x": 4, "y": 2 }, "rotation": 0 },
-      { "itemCode": "HONEYCOMB_SANDAL", "anchor": { "x": 5, "y": 2 }, "rotation": 0 },
-      { "itemCode": "DRIED_FISH", "anchor": { "x": 2, "y": 4 }, "rotation": 0 },
-      { "itemCode": "CARDBOARD_ARMOR", "anchor": { "x": 2, "y": 0 }, "rotation": 0 }
+      { "itemCode": "HONEYCOMB_SANDAL", "anchor": { "x": 4, "y": 2 }, "rotation": 0 },
+      { "itemCode": "BUBBLE_MILK_TEA", "anchor": { "x": 2, "y": 2 }, "rotation": 0 },
+      { "itemCode": "EL_GATO", "anchor": { "x": 5, "y": 2 }, "rotation": 0 },
+      { "itemCode": "RUBY_GEM", "anchor": { "x": 5, "y": 4 }, "rotation": 0 },
+      { "itemCode": "DRIED_FISH", "anchor": { "x": 2, "y": 4 }, "rotation": 0 }
     ]
   },
   {
@@ -104,19 +103,16 @@
       { "bagCode": "BELT_POUCH", "anchor": { "x": 8, "y": 2 }, "rotation": 0 }
     ],
     "items": [
-      { "itemCode": "TYCOON_BELUGA", "anchor": { "x": 6, "y": 2 }, "rotation": 0 },
-      { "itemCode": "FOUR_LEAF_CLOVER", "anchor": { "x": 6, "y": 3 }, "rotation": 0 },
-      { "itemCode": "BELUGA", "anchor": { "x": 7, "y": 3 }, "rotation": 0 },
-      { "itemCode": "SPIKED_HELMET", "anchor": { "x": 2, "y": 2 }, "rotation": 0 },
-      { "itemCode": "EL_GATO", "anchor": { "x": 4, "y": 2 }, "rotation": 0 },
-      { "itemCode": "SACRED_FLAME_SANDAL", "anchor": { "x": 5, "y": 2 }, "rotation": 0 },
-      { "itemCode": "RUBY_GEM", "anchor": { "x": 4, "y": 4 }, "rotation": 0 },
-      { "itemCode": "EMERALD_GEM", "anchor": { "x": 5, "y": 4 }, "rotation": 0 },
+      { "itemCode": "BELUGA", "anchor": { "x": 6, "y": 2 }, "rotation": 0 },
+      { "itemCode": "FOUR_LEAF_CLOVER", "anchor": { "x": 7, "y": 2 }, "rotation": 0 },
+      { "itemCode": "HONEYCOMB_SANDAL", "anchor": { "x": 4, "y": 2 }, "rotation": 0 },
+      { "itemCode": "BUBBLE_MILK_TEA", "anchor": { "x": 2, "y": 2 }, "rotation": 0 },
+      { "itemCode": "EL_GATO", "anchor": { "x": 5, "y": 2 }, "rotation": 0 },
+      { "itemCode": "RUBY_GEM", "anchor": { "x": 5, "y": 4 }, "rotation": 0 },
       { "itemCode": "DRIED_FISH", "anchor": { "x": 2, "y": 4 }, "rotation": 0 },
-      { "itemCode": "POT_LID_SHIELD", "anchor": { "x": 2, "y": 0 }, "rotation": 0 },
-      { "itemCode": "HONEYCOMB_SANDAL", "anchor": { "x": 4, "y": 0 }, "rotation": 0 },
-      { "itemCode": "FEATHER_DUSTER", "anchor": { "x": 5, "y": 0 }, "rotation": 0 },
-      { "itemCode": "BUBBLE_MILK_TEA", "anchor": { "x": 8, "y": 2 }, "rotation": 0 }
+      { "itemCode": "SPIKED_HELMET", "anchor": { "x": 4, "y": 0 }, "rotation": 0 },
+      { "itemCode": "BUBBLE_MILK_TEA", "anchor": { "x": 8, "y": 2 }, "rotation": 0 },
+      { "itemCode": "CARDBOARD_ARMOR", "anchor": { "x": 2, "y": 0 }, "rotation": 0 }
     ]
   },
   {
@@ -130,7 +126,8 @@
     "items": [
       { "itemCode": "BANANA_CAT", "anchor": { "x": 6, "y": 2 }, "rotation": 0 },
       { "itemCode": "MEDICAL_MASK", "anchor": { "x": 7, "y": 2 }, "rotation": 0 },
-      { "itemCode": "HONEYCOMB_SANDAL", "anchor": { "x": 2, "y": 2 }, "rotation": 0 }
+      { "itemCode": "DRIED_FISH", "anchor": { "x": 7, "y": 3 }, "rotation": 0 },
+      { "itemCode": "HONEYCOMB_SANDAL", "anchor": { "x": 4, "y": 2 }, "rotation": 0 }
     ]
   },
   {
@@ -146,11 +143,10 @@
       { "itemCode": "BANANA_CAT", "anchor": { "x": 6, "y": 2 }, "rotation": 0 },
       { "itemCode": "MEDICAL_MASK", "anchor": { "x": 7, "y": 2 }, "rotation": 0 },
       { "itemCode": "DRIED_FISH", "anchor": { "x": 7, "y": 3 }, "rotation": 0 },
-      { "itemCode": "HONEYCOMB_SANDAL", "anchor": { "x": 2, "y": 2 }, "rotation": 0 },
-      { "itemCode": "EMERALD_GEM", "anchor": { "x": 3, "y": 2 }, "rotation": 0 },
-      { "itemCode": "EL_GATO", "anchor": { "x": 4, "y": 2 }, "rotation": 0 },
-      { "itemCode": "BUBBLE_MILK_TEA", "anchor": { "x": 5, "y": 2 }, "rotation": 0 },
-      { "itemCode": "POT_LID_SHIELD", "anchor": { "x": 2, "y": 0 }, "rotation": 0 }
+      { "itemCode": "HONEYCOMB_SANDAL", "anchor": { "x": 4, "y": 2 }, "rotation": 0 },
+      { "itemCode": "EL_GATO", "anchor": { "x": 5, "y": 2 }, "rotation": 0 },
+      { "itemCode": "EMERALD_GEM", "anchor": { "x": 5, "y": 4 }, "rotation": 0 },
+      { "itemCode": "POT_LID_SHIELD", "anchor": { "x": 2, "y": 2 }, "rotation": 0 }
     ]
   },
   {
@@ -165,18 +161,16 @@
       { "bagCode": "BELT_POUCH", "anchor": { "x": 8, "y": 2 }, "rotation": 0 }
     ],
     "items": [
-      { "itemCode": "VENOM_KING_BANANA_CAT", "anchor": { "x": 6, "y": 2 }, "rotation": 0 },
+      { "itemCode": "BANANA_CAT", "anchor": { "x": 6, "y": 2 }, "rotation": 0 },
       { "itemCode": "MEDICAL_MASK", "anchor": { "x": 7, "y": 2 }, "rotation": 0 },
       { "itemCode": "DRIED_FISH", "anchor": { "x": 7, "y": 3 }, "rotation": 0 },
-      { "itemCode": "SACRED_FLAME_SANDAL", "anchor": { "x": 2, "y": 2 }, "rotation": 0 },
-      { "itemCode": "EMERALD_GEM", "anchor": { "x": 3, "y": 2 }, "rotation": 0 },
-      { "itemCode": "HONEYCOMB_SANDAL", "anchor": { "x": 3, "y": 3 }, "rotation": 0 },
-      { "itemCode": "EL_GATO", "anchor": { "x": 4, "y": 2 }, "rotation": 0 },
-      { "itemCode": "EMERALD_GEM", "anchor": { "x": 4, "y": 4 }, "rotation": 0 },
-      { "itemCode": "BUBBLE_MILK_TEA", "anchor": { "x": 5, "y": 2 }, "rotation": 0 },
-      { "itemCode": "CARDBOARD_ARMOR", "anchor": { "x": 2, "y": 0 }, "rotation": 0 },
-      { "itemCode": "SPIKED_HELMET", "anchor": { "x": 4, "y": 0 }, "rotation": 0 },
-      { "itemCode": "FEATHER_DUSTER", "anchor": { "x": 8, "y": 2 }, "rotation": 0 }
+      { "itemCode": "HONEYCOMB_SANDAL", "anchor": { "x": 4, "y": 2 }, "rotation": 0 },
+      { "itemCode": "EL_GATO", "anchor": { "x": 5, "y": 2 }, "rotation": 0 },
+      { "itemCode": "EMERALD_GEM", "anchor": { "x": 5, "y": 4 }, "rotation": 0 },
+      { "itemCode": "POT_LID_SHIELD", "anchor": { "x": 2, "y": 2 }, "rotation": 0 },
+      { "itemCode": "SPIKED_HELMET", "anchor": { "x": 2, "y": 0 }, "rotation": 0 },
+      { "itemCode": "BUBBLE_MILK_TEA", "anchor": { "x": 8, "y": 2 }, "rotation": 0 },
+      { "itemCode": "CARDBOARD_ARMOR", "anchor": { "x": 4, "y": 0 }, "rotation": 0 }
     ]
   },
   {
@@ -191,7 +185,7 @@
       { "itemCode": "FEATHER_DUSTER", "anchor": { "x": 6, "y": 2 }, "rotation": 0 },
       { "itemCode": "HUH_CAT", "anchor": { "x": 7, "y": 2 }, "rotation": 0 },
       { "itemCode": "DRIED_FISH", "anchor": { "x": 7, "y": 3 }, "rotation": 0 },
-      { "itemCode": "HONEYCOMB_SANDAL", "anchor": { "x": 2, "y": 2 }, "rotation": 0 }
+      { "itemCode": "POT_LID_SHIELD", "anchor": { "x": 2, "y": 2 }, "rotation": 0 }
     ]
   },
   {
@@ -207,11 +201,10 @@
       { "itemCode": "FEATHER_DUSTER", "anchor": { "x": 6, "y": 2 }, "rotation": 0 },
       { "itemCode": "HUH_CAT", "anchor": { "x": 7, "y": 2 }, "rotation": 0 },
       { "itemCode": "DRIED_FISH", "anchor": { "x": 7, "y": 3 }, "rotation": 0 },
-      { "itemCode": "POWER_BANK", "anchor": { "x": 2, "y": 2 }, "rotation": 0 },
-      { "itemCode": "HONEYCOMB_SANDAL", "anchor": { "x": 3, "y": 2 }, "rotation": 0 },
-      { "itemCode": "EL_GATO", "anchor": { "x": 4, "y": 2 }, "rotation": 0 },
-      { "itemCode": "BUBBLE_MILK_TEA", "anchor": { "x": 5, "y": 2 }, "rotation": 0 },
-      { "itemCode": "CARDBOARD_ARMOR", "anchor": { "x": 2, "y": 0 }, "rotation": 0 }
+      { "itemCode": "POT_LID_SHIELD", "anchor": { "x": 2, "y": 2 }, "rotation": 0 },
+      { "itemCode": "SPIKED_HELMET", "anchor": { "x": 4, "y": 2 }, "rotation": 0 },
+      { "itemCode": "RUBY_GEM", "anchor": { "x": 5, "y": 4 }, "rotation": 0 },
+      { "itemCode": "BUBBLE_MILK_TEA", "anchor": { "x": 2, "y": 0 }, "rotation": 0 }
     ]
   },
   {
@@ -226,18 +219,16 @@
       { "bagCode": "BELT_POUCH", "anchor": { "x": 8, "y": 2 }, "rotation": 0 }
     ],
     "items": [
-      { "itemCode": "ELECTRIC_FEATHER_DUSTER", "anchor": { "x": 6, "y": 2 }, "rotation": 0 },
+      { "itemCode": "FEATHER_DUSTER", "anchor": { "x": 6, "y": 2 }, "rotation": 0 },
       { "itemCode": "HUH_CAT", "anchor": { "x": 7, "y": 2 }, "rotation": 0 },
       { "itemCode": "DRIED_FISH", "anchor": { "x": 7, "y": 3 }, "rotation": 0 },
-      { "itemCode": "POWER_BANK", "anchor": { "x": 2, "y": 2 }, "rotation": 0 },
-      { "itemCode": "SACRED_FLAME_SANDAL", "anchor": { "x": 3, "y": 2 }, "rotation": 0 },
-      { "itemCode": "EL_GATO", "anchor": { "x": 4, "y": 2 }, "rotation": 0 },
-      { "itemCode": "RUBY_GEM", "anchor": { "x": 4, "y": 4 }, "rotation": 0 },
-      { "itemCode": "BUBBLE_MILK_TEA", "anchor": { "x": 5, "y": 2 }, "rotation": 0 },
-      { "itemCode": "SPIKED_HELMET", "anchor": { "x": 2, "y": 0 }, "rotation": 0 },
-      { "itemCode": "FEATHER_DUSTER", "anchor": { "x": 4, "y": 0 }, "rotation": 0 },
-      { "itemCode": "HONEYCOMB_SANDAL", "anchor": { "x": 5, "y": 0 }, "rotation": 0 },
-      { "itemCode": "POWER_BANK", "anchor": { "x": 8, "y": 2 }, "rotation": 0 }
+      { "itemCode": "POT_LID_SHIELD", "anchor": { "x": 2, "y": 2 }, "rotation": 0 },
+      { "itemCode": "ELECTRIC_FEATHER_DUSTER", "anchor": { "x": 5, "y": 2 }, "rotation": 0 },
+      { "itemCode": "RUBY_GEM", "anchor": { "x": 5, "y": 4 }, "rotation": 0 },
+      { "itemCode": "MOTORBIKE_HELMET", "anchor": { "x": 2, "y": 0 }, "rotation": 0 },
+      { "itemCode": "SPIKED_HELMET", "anchor": { "x": 4, "y": 0 }, "rotation": 0 },
+      { "itemCode": "BUBBLE_MILK_TEA", "anchor": { "x": 8, "y": 2 }, "rotation": 0 },
+      { "itemCode": "EMERALD_GEM", "anchor": { "x": 4, "y": 2 }, "rotation": 0 }
     ]
   }
 ]

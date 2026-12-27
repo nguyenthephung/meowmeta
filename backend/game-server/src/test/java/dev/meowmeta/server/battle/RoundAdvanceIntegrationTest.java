@@ -26,7 +26,7 @@ class RoundAdvanceIntegrationTest extends BattleIntegrationTest {
         assertThat(after.get("gold").asInt()).isEqualTo(5 + ROUND_2_GOLD);
     }
     @Test
-    void t4_gdd2_5_aRichRunAddsBelugaShopEndAndPiggyBankShopStartGoldButNothingFromItsStorageBox() {
+    void t4_gdd2_5_aRichRunAddsBelugaShopEndAndPiggyBankAndCashSuitcaseShopStartGoldButNothingFromItsStorageBox() {
         String runId = createRun("RICH");
         rows(runId).gold(5)
                 .gridItem("piggy001", "PIGGY_BANK", 4, 4, 0)
@@ -36,7 +36,9 @@ class RoundAdvanceIntegrationTest extends BattleIntegrationTest {
         fightOk(runId);
         int belugaShopEnd = 1;
         int piggyBankShopStart = 1;
-        assertThat(run(runId).get("gold").asInt()).isEqualTo(5 + belugaShopEnd + ROUND_2_GOLD + piggyBankShopStart);
+        int cashSuitcaseWithBelugaAndCloverShopStart = 1;
+        assertThat(run(runId).get("gold").asInt())
+                .isEqualTo(5 + belugaShopEnd + ROUND_2_GOLD + piggyBankShopStart + cashSuitcaseWithBelugaAndCloverShopStart);
     }
     @Test
     void t4_gdd2_5_shopEndRunsBeforeTheAutoCraftAndShopStartRunsOnTheCraftedBackpack() {

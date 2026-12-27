@@ -89,7 +89,7 @@ class EffectDslTest {
                 BattleFixtures.loadout(HUGE_HP, placed("chili001", "BIRD_EYE_CHILI", 0, 0), placed("fish0001", "DRIED_FISH", 1, 0)),
                 empty(HUGE_HP));
         assertThat(firstTriggerTick("chili001", events)).isEqualTo(28);
-        assertThat(firstTriggerTick("fish0001", events)).isEqualTo(32);
+        assertThat(firstTriggerTick("fish0001", events)).isEqualTo(46);
     }
 
     @Test

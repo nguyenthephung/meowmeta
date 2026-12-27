@@ -228,12 +228,12 @@ Tổng: T4 `28` file, T4b `2`, T5 `3`, T3 `1`, T6 `2`. File cũ bị thay (`ui/b
   2. `fix(catalog): rebalance hero HP, fatigue and the RICH starter from simulator KPIs`
 
 Tiêu chí pass:
-- [ ] `./gradlew :battle-engine:test --tests '*BalanceKpiTest'` xanh; `kpi.md` cho thời lượng trung bình `150–250` tick, `DRAW < 5%`, mọi cặp Class thắng `40–60%` ở Round 1, 5 và 10.
-- [ ] Đặt tạm `heroHp.base = 25`, `perRound = 5` thì `BalanceKpiTest` đỏ; trả lại thì xanh (ghi kết quả vào báo cáo).
-- [ ] Grep công thức HP cứng (`25 +`, `* 5` gần `maxHp`) và `180` của Fatigue trong `engine/` và `server/` ra `0` dòng.
-- [ ] Test game-server: Run `RICH` mới có `Beluga` `(6,2)` mang action `DAMAGE` và `FOUR_LEAF_CLOVER` `(7,2)`; Vali tặng `+1g` ở `SHOP_START` Round 1; `Cỏ 4 Lá` trong lưới làm tỉ lệ On Sale đo trên `10 000` lần roll có seed tăng đúng như GDD 2.5 mới.
-- [ ] 6 property `jqwik` xanh; 4 golden đã sinh lại, diff có giải thích.
-- [ ] `./scripts/verify.sh < /dev/null` exit 0.
+- [x] `./gradlew :battle-engine:test --tests '*BalanceKpiTest'` xanh; `kpi.md` cho thời lượng trung bình `150–250` tick, `DRAW < 5%`, và ở Round 1, 5, 10 mỗi Class thắng (`> 50%`, gộp 2 phía ngồi) ít nhất 1, nhiều nhất 2 trong 3 Class còn lại (KPI "oẳn tù tì" thay cho "mọi cặp `40–60%`", user duyệt, BALANCE_NOTES 3).
+- [x] Đặt tạm `heroHp.base = 25`, `perRound = 5` thì `BalanceKpiTest` đỏ; trả lại thì xanh (ghi kết quả vào báo cáo).
+- [x] Grep công thức HP cứng (`25 +`, `* 5` gần `maxHp`) và `180` của Fatigue trong `engine/` và `server/` ra `0` dòng.
+- [x] Test game-server: Run `RICH` mới có `Beluga` `(6,2)` mang action `DAMAGE` và `FOUR_LEAF_CLOVER` `(7,2)`; Vali tặng `+1g` ở `SHOP_START` Round 1; `Cỏ 4 Lá` trong lưới làm tỉ lệ On Sale đo trên `10 000` lần roll có seed tăng đúng như GDD 2.5 mới.
+- [x] 6 property `jqwik` xanh; 4 golden đã sinh lại, diff có giải thích.
+- [x] `./scripts/verify.sh < /dev/null` exit 0.
 - [ ] Playwright F-01 (anchor và vàng `RICH` mới) và F-06 (HP đầu trận = `maxHp` mới), `0` console/page error.
 
 ## [ ] T0b: Kinh tế Lãi / Chuỗi, Bot theo bậc, ghép theo Cúp, vá Heo Đất

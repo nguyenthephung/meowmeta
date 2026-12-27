@@ -32,12 +32,12 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 class ClassStarterGoldenTest {
-    private static final Hp ROUND_ONE_MAX_HP = new Hp(25);
+    private static final Hp ROUND_ONE_MAX_HP = MVP.rules().heroHp().maxHp(1);
     private static final Cell STARTER_BACKPACK_ANCHOR = new Cell(2, 2);
     private static final Cell CLASS_BAG_ANCHOR = new Cell(6, 2);
     private static final Map<ClassCode, List<Cell>> STARTER_ITEM_ANCHORS = Map.of(
             ClassCode.CHAOS, List.of(new Cell(6, 2), new Cell(7, 2)),
-            ClassCode.RICH, List.of(new Cell(2, 2), new Cell(6, 2)),
+            ClassCode.RICH, List.of(new Cell(6, 2), new Cell(7, 2)),
             ClassCode.EMO, List.of(new Cell(6, 2), new Cell(7, 2)),
             ClassCode.TECH, List.of(new Cell(6, 2), new Cell(7, 2), new Cell(2, 2)));
 

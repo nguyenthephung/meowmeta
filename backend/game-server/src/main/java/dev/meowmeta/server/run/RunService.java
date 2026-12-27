@@ -29,16 +29,20 @@ public class RunService {
         this.runs = runs;
         this.mapper = mapper;
     }
-    /** STATECHART 1 {@code ClassSelect -> Shop}: Round 1 with the GDD 2.1 starter layout and the GDD 2.5 opening shop. */
+    /**
+     * STATECHART 1 {@code ClassSelect -> Shop}: Round 1 with the GDD 2.1 starter layout, its GDD 2.5 {@code SHOP_START} gold
+     * and the GDD 2.5 opening shop.
+     */
     public RunState create(ClassCode classCode) {
-        Run run = Run.start(RunId.random(), new RunSeed(seeds.nextLong()), classCode);
+        Run fresh = Run.start(RunId.random(), new RunSeed(seeds.nextLong()), classCode);
         StarterLayout.Starter starter = StarterLayout.of(catalog, catalog.heroClass(classCode), OwnedPiece::newInstanceId);
+        Loadout starterGrid = Loadout.of(classCode, fresh.round().heroMaxHp(catalog.catalog().rules().heroHp()), starter.bags(), starter.items());
+        Run run = fresh.withGold(fresh.gold() + ShopGoldEffects.shopStart(starterGrid));
         List<OwnedPiece> inventory = new ArrayList<>();
         starter.bags().forEach(bag -> inventory.add(new OwnedPiece(bag.id(), OwnedPiece.Kind.BAG, bag.bag().code(),
                 new OwnedPiece.Location.Grid(bag.anchor(), bag.rotation()))));
         starter.items().forEach(item -> inventory.add(new OwnedPiece(item.id(), OwnedPiece.Kind.ITEM, item.code(),
                 new OwnedPiece.Location.Grid(item.anchor(), item.rotation()))));
-        Loadout starterGrid = Loadout.of(classCode, run.round().heroMaxHp(catalog.catalog().rules().heroHp()), starter.bags(), starter.items());
         List<ShopOffer> offers = shop.open(classCode, run.round(), run.seed(), ShopGoldEffects.onSaleBonus(starterGrid));
         List<ShopSlot> slots = IntStream.range(0, offers.size()).mapToObj(index -> ShopSlot.offering(index, offers.get(index))).toList();
         runs.insert(new RunSnapshot(run, inventory, slots, Set.of()));

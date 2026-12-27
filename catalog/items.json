@@ -101,7 +101,7 @@
   {
     "code": "BELUGA",
     "name": { "vi": "Beluga", "en": "Beluga" },
-    "tags": ["CAT"],
+    "tags": ["CAT", "WEAPON"],
     "rarity": "COMMON",
     "classPool": "RICH",
     "price": 5,
@@ -116,6 +116,7 @@
       {
         "trigger": { "type": "ON_COOLDOWN" },
         "actions": [
+          { "type": "DAMAGE", "min": 10, "max": 13, "delivery": "MELEE" },
           { "type": "GAIN_STATUS", "status": "LUCK", "stacks": 2 },
           { "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 3 }
         ]
@@ -225,7 +226,7 @@
         "trigger": { "type": "ON_COOLDOWN" },
         "actions": [
           { "type": "HEAL", "amount": 3 },
-          { "type": "APPLY_STATUS", "status": "POISON", "stacks": 2 }
+          { "type": "APPLY_STATUS", "status": "POISON", "stacks": 1 }
         ]
       }
     ]
@@ -311,7 +312,7 @@
     "name": { "vi": "Khẩu Trang Y Tế", "en": "Medical Mask" },
     "tags": ["ARMOR"],
     "rarity": "COMMON",
-    "classPool": "EMO",
+    "classPool": "ALL",
     "price": 3,
     "shopEligible": true,
     "cells": [{ "dx": 0, "dy": 0 }],
@@ -356,7 +357,7 @@
     "price": 3,
     "shopEligible": true,
     "cells": [{ "dx": 0, "dy": 0 }],
-    "cooldownMs": 3500,
+    "cooldownMs": 5000,
     "effects": [
       {
         "trigger": { "type": "ON_COOLDOWN" },

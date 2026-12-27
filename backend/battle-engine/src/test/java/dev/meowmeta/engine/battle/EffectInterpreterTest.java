@@ -33,11 +33,10 @@ class EffectInterpreterTest {
     @Test
     void gdd63_bagItemCountAtLeastCountsItemsWhoseAnchorLiesOnTheBag() {
         var suitcase = bagAt("suitcas1", "RICH_CASH_SUITCASE", 0, 0);
-        SideRuntime three = side(loadout(List.of(suitcase),
-                placed("fish0001", "DRIED_FISH", 0, 0), placed("chili001", "BIRD_EYE_CHILI", 1, 0), placed("beluga01", "BELUGA", 0, 1)));
         SideRuntime two = side(loadout(List.of(suitcase), placed("fish0001", "DRIED_FISH", 0, 0), placed("chili001", "BIRD_EYE_CHILI", 1, 0)));
-        assertThat(shopStartConditions(three, new Source.OfBag(suitcase))).containsExactly(true);
-        assertThat(shopStartConditions(two, new Source.OfBag(suitcase))).containsExactly(false);
+        SideRuntime one = side(loadout(List.of(suitcase), placed("fish0001", "DRIED_FISH", 0, 0)));
+        assertThat(shopStartConditions(two, new Source.OfBag(suitcase))).containsExactly(true);
+        assertThat(shopStartConditions(one, new Source.OfBag(suitcase))).containsExactly(false);
     }
 
     @Test

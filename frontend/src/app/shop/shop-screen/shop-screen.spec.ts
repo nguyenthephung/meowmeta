@@ -310,8 +310,8 @@ describe('ShopScreen', () => {
       expect(root.querySelector('[data-testid="arena-screen"]')?.getAttribute('data-state')).toBe(
         'PLAYING',
       );
-      expect(hero(root, 'LEFT', 'hero-hp')).toBe('25/25');
-      expect(hero(root, 'RIGHT', 'hero-hp')).toBe('25/25');
+      expect(hero(root, 'LEFT', 'hero-hp')).toBe('90/90');
+      expect(hero(root, 'RIGHT', 'hero-hp')).toBe('90/90');
       expect(hero(root, 'LEFT', 'hero-stamina')).toBe('5.0');
       expect(hero(root, 'RIGHT', 'hero-kind')).toBe('BOT');
       expect(hero(root, 'RIGHT', 'hero-class')).toBe('EMO');
@@ -331,10 +331,10 @@ describe('ShopScreen', () => {
       expect(button('speed-1x')?.getAttribute('aria-pressed')).toBe('false');
       button('skip-button')?.click();
       await settle();
-      expect(hero(root, 'LEFT', 'hero-hp')).toBe('0/25');
-      expect(hero(root, 'LEFT', 'hero-block')).toBe('27');
-      expect(hero(root, 'RIGHT', 'hero-hp')).toBe('25/25');
-      expect(hero(root, 'RIGHT', 'hero-block')).toBe('4');
+      expect(hero(root, 'LEFT', 'hero-hp')).toBe('0/90');
+      expect(hero(root, 'LEFT', 'hero-block')).toBe('24');
+      expect(hero(root, 'RIGHT', 'hero-hp')).toBe('11/90');
+      expect(hero(root, 'RIGHT', 'hero-block')).toBe('0');
       expect(text(root, 'battle-result')).toBe('Thua');
     });
     const click = (root: HTMLElement, testId: string) =>
@@ -363,9 +363,9 @@ describe('ShopScreen', () => {
       click(root, 'skip-button');
       await settle();
       expect(logRows(root)).toEqual([
-        'LEFT BELUGA 0 9 0',
-        'LEFT MOTORBIKE_HELMET 0 12 0',
-        'RIGHT BANANA_CAT 0 0 0',
+        'LEFT BELUGA 89 18 0',
+        'LEFT FOUR_LEAF_CLOVER 0 0 0',
+        'RIGHT BANANA_CAT 0 0 21',
         'RIGHT MEDICAL_MASK 0 4 0',
       ]);
       expect(text(root, 'battle-result')).toBe('Thua');

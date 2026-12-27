@@ -8,16 +8,17 @@ import tools.jackson.databind.JsonNode;
 
 class ShopSellIntegrationTest extends GameServerIntegrationTest {
     private static final String SELL = "shop/sell";
+    private static final int RICH_ROUND_1_GOLD = 11 + 1;
 
     @Test
     void t3_gdd2_5_sellingAFiveGoldGridItemRefundsTwoGold() {
         String runId = createRun("RICH");
-        String helmet = instanceOf(run(runId), "MOTORBIKE_HELMET");
+        String beluga = instanceOf(run(runId), "BELUGA");
 
-        JsonNode sold = mutateOk(runId, SELL, sell(helmet));
+        JsonNode sold = mutateOk(runId, SELL, sell(beluga));
 
-        assertThat(sold.get("gold").asInt()).isEqualTo(11 + 5 * 500 / 1_000);
-        assertThat(codes(sold.get("backpack").get("items"))).containsExactly("BELUGA");
+        assertThat(sold.get("gold").asInt()).isEqualTo(RICH_ROUND_1_GOLD + 5 * 500 / 1_000);
+        assertThat(codes(sold.get("backpack").get("items"))).containsExactly("FOUR_LEAF_CLOVER");
     }
 
     @Test
@@ -27,7 +28,7 @@ class ShopSellIntegrationTest extends GameServerIntegrationTest {
 
         JsonNode sold = mutateOk(runId, SELL, sell(rows(runId).id("piggy001")));
 
-        assertThat(sold.get("gold").asInt()).isEqualTo(11 + 4);
+        assertThat(sold.get("gold").asInt()).isEqualTo(RICH_ROUND_1_GOLD + 4);
         assertThat(sold.get("backpack").get("storage").isEmpty()).isTrue();
     }
 

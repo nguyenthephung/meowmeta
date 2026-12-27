@@ -19,13 +19,13 @@
   - **Hết Round 18 mà chưa đủ 10 Cúp:** Lượt chơi chuẩn (`status IN_PROGRESS`) xong Round 18 mà còn Tim và dưới 10 Cúp (chỉ xảy ra khi có trận Hòa) → **Game Over** (`status GAME_OVER`, `phase ENDED`), không có Round 19. Đạt 10 Cúp ngay ở Round 18 vẫn là **Victory**.
   - **Kết thúc Survival (N2):** Survival kết thúc khi xong Round 18 hoặc khi mất hết Tim. Cả hai trường hợp giữ nguyên trạng thái **Victory** đã đạt ở 10 Cúp (không chuyển thành Game Over).
 - **Chỉ số Hero theo Round:**
-  - **Max HP Hero:** `25 + (Round - 1) × 5` (Round 1 = `25 HP`, Round 10 = `70 HP`, Round 18 = `110 HP`).
+  - **Max HP Hero:** `heroHp.base + (Round - 1) × heroHp.perRound`, hai số lấy từ `catalog/rules.json` (`catalog/schema/rules.schema.json`). Áp cho mọi Hero: người chơi, ghost và BOT. Số khởi điểm theo `docs/BALANCE_NOTES.md` 2.1 là `base = 35`, `perRound = 12` (Round 1 = `35 HP`, Round 10 = `143 HP`, Round 18 = `239 HP`); số chốt sau Balance Simulator ghi ở `docs/BALANCE_NOTES.md` mục "Kết quả T0a".
   - **Thể lực (Stamina):** Tối đa `5.0`, đầu trận luôn đầy `5.0` (`5000` milli-stamina), tốc độ hồi cơ bản `1.0 / giây` (tăng thêm bởi `HASTE`, Nước uống và Phụ kiện). Nếu Vũ khí/Mèo hết Stamina khi hồi chiêu xong → đòn đánh bị **Hụt Stamina (Out of Stamina)** và mất `0.5s` hồi lại trước khi thử lại.
 
 ### 1.2. Cấu trúc 1 Round (2 Pha)
 1. **Shop Phase (Mua sắm, Xếp Balo 2D & Ghép Công Thức):**
    - Nhận Vàng đầu Round: `10 + min(Round, 6)` Vàng (`11g` ở Round 1 → tối đa `16g` từ Round 6+, **Vàng dư được cộng dồn** sang Round sau giống Backpack Battles, kích thích chiến thuật tích tiền của hệ Tư Bản!).
-   - Shop có **5 ô hiển thị** (kèm tỉ lệ xuất hiện **Giảm giá 50% — On Sale** ở 10% mỗi ô).
+   - Shop có **5 ô hiển thị** (kèm tỉ lệ xuất hiện **Giảm giá 50% — On Sale** ở 10% mỗi ô, cộng thêm bonus `SHOP_ROLL` như `Cỏ 4 Lá`, mục 2.5).
    - Thao tác: Mua đồ kéo thẳng vào **Balo 2D** hoặc **Storage Box (Hộp chứa tạm)**, Xoay 90° (`R` / chuột phải), Roll Shop (`2g`), Khóa ô (**Reserve**, `0g`), Bán đồ (hoàn **50% giá gốc**, làm tròn xuống; Túi mở rộng cũng bán được nếu đang trống).
    - **Chọn Subclass (Round 5):** Đầu Round 5 (`subclassPickRound` trong `catalog/rules.json`), Shop tặng miễn phí lựa chọn **1 trong 3 Thánh Vật Chuyển Chức (Subclass Relic)** độc quyền theo Class của bạn.
 2. **Battle Phase (Chiến đấu Real-Time Deterministic Tick):**
@@ -61,7 +61,7 @@
   | Class | Đồ khởi đầu và anchor |
   | :--- | :--- |
   | `CHAOS` | Pop Cat `(6,2)`, Dép Tổ Ong `(7,2)` |
-  | `RICH` | Mũ Bảo Hiểm `(6,2)` (lấp đầy Vali Tiền Mặt), Beluga `(2,2)` (trong `STARTER_BACKPACK`) |
+  | `RICH` | Beluga `(6,2)`, Cỏ 4 Lá `(7,2)` (cả hai trong Vali Tiền Mặt, nên Vali tặng `+1g` ngay ở `SHOP_START` Round 1, mục 5.1) |
   | `EMO` | Banana Cat `(6,2)`, Khẩu Trang Y Tế `(7,2)` |
   | `TECH` | Chổi Lông Gà `(6,2)`, Huh Cat `(7,2)`, Cá Khô `(7,3)` |
 
@@ -106,14 +106,15 @@
 - **Seed Shop:** Lần mở Shop đầu Round dùng `SeededRng(subSeed(1, round, 0))` (mục 1.3); lần Roll trả tiền thứ `k` trong Round dùng `SeededRng(subSeed(1, round, k))`. Các ô được roll lại xử lý theo `slotIndex` tăng dần, mỗi ô rút 3 lần theo thứ tự:
   1. Độ hiếm: `draw mod W`, với `W` = tổng trọng số các bucket còn món, duyệt bucket theo thứ tự `Rarity`.
   2. Món: `draw mod m` trên `m` món của bucket đó theo thứ tự catalog (`items.json` rồi `bags.json`).
-  3. On Sale khi `draw mod 1000 < 100` (10% mỗi ô, mục 1.2).
+  3. On Sale khi `draw mod 1000 < min(1000, 100 + onSaleBonus)` (10% mỗi ô khi `onSaleBonus = 0`, mục 1.2).
+- **Tăng tỉ lệ On Sale (`SHOP_ROLL`):** Mỗi lần Shop roll (lần mở Shop đầu Round và mỗi lần Roll trả tiền), `onSaleBonus` = tổng `permille` của mọi action `ON_SALE_CHANCE_BONUS` trong effect `SHOP_ROLL` có condition đạt, của các món và Túi đang nằm trong lưới lúc roll. Bonus cộng tuyến tính theo điểm phần trăm, chặn ở `1000`, và áp như nhau cho mọi ô được roll lại trong lần đó; ô Reserve không được roll lại nên giữ nguyên `onSale`. Mỗi ô vẫn rút đúng 3 lần như trên, nên thứ tự rút và kết quả độ hiếm / món không đổi; chỉ ngưỡng On Sale đổi. Ví dụ: `1` `Cỏ 4 Lá` (`permille 100`) đưa ngưỡng lên `200` (`20%` mỗi ô); `2` cái lên `300`.
 - **Giá On Sale:** `floor(price × 500 / 1000)`. `ShopOffer.price` là giá phải trả.
 - **Bán:** hoàn `floor(price × sellRefundPermille / 1000)` trên giá gốc `price` trong catalog (mục 2.3), mặc định `sellRefundPermille = 500`; Túi không khai báo trường này nên hoàn theo mặc định. Mua lúc On Sale không đổi tiền hoàn.
 - **Ô đã mua:** để trống tới lần Roll hoặc Round sau. Mua ô đang Reserve thì bỏ Reserve của ô đó.
 - **Reserve:** ô Reserve giữ nguyên món qua Roll và qua Round. Reserve ô trống trả `422 SHOP_SLOT_EMPTY` và giữ nguyên state. Vì vậy không ô nào vừa Reserve vừa trống.
 - **`SHOP_START`:** chạy mỗi lần mở Shop của một Round, sau khi cộng Vàng Round (mục 1.2).
 - **`SHOP_END`:** chạy lúc FIGHT, trước khi chụp ghost snapshot (mục 1.3).
-- `SHOP_START`, `SHOP_END` và action `GOLD` chỉ chạy cho món và Túi trong lưới (Storage Box không tạo vàng, mục 2.1). Condition xét như mục 6.3.
+- `SHOP_START`, `SHOP_END`, `SHOP_ROLL` và action `GOLD`, `ON_SALE_CHANCE_BONUS` chỉ chạy cho món và Túi trong lưới (Storage Box không tạo vàng, mục 2.1). Condition xét như mục 6.3.
 
 ---
 
@@ -130,8 +131,8 @@ Mỗi Run bắt đầu bằng việc chọn **1 trong 4 Class**. Class quyết �
   3. **Xăng Pha Nhớt (Nitro Chaos):** Giảm `25%` tiêu hao Stamina cho Vũ khí ở ô `★`; mỗi `4.0s` kích hoạt quá tải `+40%` tốc độ trong `3s` cho 1 món ngẫu nhiên.
 
 ### 3.2. Tư Bản (`RICH`) — *Khiên (Block), Vàng, May mắn (Luck) & Phản đòn (Thorns)*
-- **Túi khởi đầu:** **Vali Tiền Mặt (`2×2`)** — Đầu mỗi Shop Phase tặng `+1 Vàng` nếu chứa từ 3 món trở lên; đầu trận tặng `6 Block`.
-- **Đồ khởi đầu:** `Beluga` (`1×1`) + `Mũ Bảo Hiểm` (`2×2`).
+- **Túi khởi đầu:** **Vali Tiền Mặt (`2×2`)** — Đầu mỗi Shop Phase tặng `+1 Vàng` nếu chứa từ 2 món trở lên; đầu trận tặng `6 Block`.
+- **Đồ khởi đầu:** `Beluga` (`1×1`) + `Cỏ 4 Lá` (`1×1`), thứ tự `starterItems` là `BELUGA`, `FOUR_LEAF_CLOVER`. Cả hai nằm trong Vali (mục 2.1), nên Run `RICH` mới có `+1g` từ Vali ở `SHOP_START` Round 1.
 - **3 Subclasses (Round 5):**
   1. **Cá Mập Phố Wall (Shark Tycoon):** Đầu trận nhận `Block = 1.5 × Vàng đang giữ` (tối đa `45 Block`); mỗi `4.0s` nhận `2 Luck`.
   2. **Ông Trùm Bảo Kê (Godfather):** Mỗi khi nhận đủ `10 Block`, tự nhận `2 Thorns` và bắn `4` sát thương vào địch.
@@ -143,7 +144,7 @@ Mỗi Run bắt đầu bằng việc chọn **1 trong 4 Class**. Class quyết �
 - **3 Subclasses (Round 5):**
   1. **Chúa Tể Ưu Tư (Abyssal Cry):** Độc (`Poison`) trên địch gây sát thương nhanh hơn `25%` (`1.5s/lần` thay vì `2.0s`); khi địch đạt `15+ Poison`, tự động áp `3 Blind`.
   2. **Ma Cà Rồng Khuya (Night Owl):** Đầu trận nhận `4 Vampirism`; mỗi `3 Vampirism` bạn đang có tăng `+1` sát thương cho mọi đòn đánh Vũ khí/Mèo.
-  3. **Bất Tử Trầm Luân (Fatigue Monarch):** Khi vào giai đoạn **Fatigue (`18.0s`)**, bạn chịu ít hơn `50%` sát thương Fatigue, đồng thời nhận ngay `6 Regen` và `18 Block`.
+  3. **Bất Tử Trầm Luân (Fatigue Monarch):** Khi vào giai đoạn **Fatigue (tick `fatigue.startTick`, mục 6.1 Bước 5)**, bạn chịu ít hơn `50%` sát thương Fatigue, đồng thời nhận ngay `6 Regen` và `18 Block`.
 
 ### 3.4. Chế Đạo (`TECH`) — *Cường hóa (Empower), Lạnh (Cold), Combo Ô Sao (`★`) & Đồ Ăn/Thức Uống*
 - **Túi khởi đầu:** **Balo Cáp Sạc (`2×2`)** — Đầu trận nhận `2 Empower`; các món trong túi nhận hiệu ứng từ ô `★` mạnh hơn `+30%`.
@@ -198,7 +199,7 @@ Tất cả các phép tính sử dụng **số nguyên cố định (fixed-point
 | 3 | **Túi Đai Lưng** | `1×2` | `3g` | `COMMON` | `ALL` | Mở thêm 2 ô, `+0.5 Stamina` mỗi 5 giây. |
 | 4 | **Túi Tăng Tốc** | `1×2` | `5g` | `RARE` | `ALL` | Món bên trong tăng `+10%` tốc độ kích hoạt. |
 | 5 | **Túi Bô Độ** | `2×2` | `6g` | `RARE` | `CHAOS` | Món bên trong tăng `+10%` tốc độ; đầu trận tặng `1 Haste`. |
-| 6 | **Vali Tiền Mặt** | `2×2` | `6g` | `RARE` | `RICH` | Đầu Shop tặng `+1g` (nếu chứa ≥ 3 món); đầu trận tặng `6 Block`. |
+| 6 | **Vali Tiền Mặt** | `2×2` | `6g` | `RARE` | `RICH` | Đầu Shop tặng `+1g` (nếu chứa ≥ 2 món, `BAG_ITEM_COUNT_AT_LEAST 2`); đầu trận tặng `6 Block`. |
 | 7 | **Túi Đựng Nước Mắt** | `2×2` | `6g` | `RARE` | `EMO` | Mỗi `4.0s` áp `1 Poison` và hồi `2 HP`. |
 | 8 | **Balo Cáp Sạc** | `2×2` | `6g` | `RARE` | `TECH` | Đầu trận tặng `2 Empower`; ô `★` trong túi mạnh thêm `+30%`. |
 
@@ -207,9 +208,9 @@ Tất cả các phép tính sử dụng **số nguyên cố định (fixed-point
 | # | Tên Mèo / Vũ Khí | Shape | Giá | Rarity | Class | CD / Sta | Hiệu ứng & Ô Sao (`★`) |
 | :-: | :--- | :---: | :-: | :---: | :---: | :---: | :--- |
 | 9 | **Pop Cat** | `1×2` | `4g` | `COMMON` | `CHAOS` | `2.0s / 0.8` | Bắn `3–5` dmg (tầm xa). Mỗi Đồ ăn ở `★` tăng `+10%` tốc độ. |
-| 10 | **Banana Cat** | `1×2` | `4g` | `COMMON` | `EMO` | `2.8s / 0.0` | Khóc lụt sàn: hồi `3 HP`, áp `2 Poison` lên địch. |
+| 10 | **Banana Cat** | `1×2` | `4g` | `COMMON` | `EMO` | `2.8s / 0.0` | Khóc lụt sàn: hồi `3 HP`, áp `1 Poison` lên địch. |
 | 11 | **Huh Cat** | `1×1` | `4g` | `COMMON` | `TECH` | `3.2s / 0.0` | "Hả?" áp `2 Blind` + `2 Cold` lên địch; xóa `1` Buff địch. |
-| 12 | **Beluga** | `1×1` | `5g` | `COMMON` | `RICH` | `3.5s / 0.0` | Cuối Shop tặng `+1g`; mỗi lần kích hoạt (`3.5s`) nhận `2 Luck` và `3 Block`. |
+| 12 | **Beluga** | `1×1` | `5g` | `COMMON` | `RICH` | `3.5s / 0.0` | Mèo gây sát thương nên mang tag `CAT` + `WEAPON` (A1). Mỗi lần kích hoạt (`3.5s`): đánh cận chiến `10–13` dmg (`MELEE`), rồi nhận `2 Luck` và `3 Block` (`ON_COOLDOWN`, chạy cả khi đòn trượt); cuối Shop tặng `+1g`. Số sát thương do Balance Simulator chốt (`docs/BALANCE_NOTES.md` "Kết quả T0a"). |
 | 13 | **Dép Tổ Ong** | `1×2` | `4g` | `COMMON` | `ALL` | `1.9s / 0.9` | Đánh cận chiến `4–6` dmg. Có `20%` tỉ lệ gây thêm `1 Blind`. |
 | 14 | **Chổi Lông Gà** | `1×2` | `4g` | `COMMON` | `ALL` | `1.6s / 0.7` | Quất `3–4` dmg tốc độ cao; nhận `1 Haste` mỗi 2 lần đánh. |
 | 15 | **Bongo Cat** | `2×1` | `6g` | `RARE` | `CHAOS` | `—` | Gõ bàn (nội tại, tính ở Tick `0`): cộng `+1` sát thương và `+10%` tốc độ cho món ở ô `★` (nhận Vũ khí/Mèo). |
@@ -232,7 +233,7 @@ Tất cả các phép tính sử dụng **số nguyên cố định (fixed-point
 
 | # | Tên Món Ăn | Shape | Giá | Rarity | Class | CD | Hiệu ứng |
 | :-: | :--- | :---: | :-: | :---: | :---: | :-: | :--- |
-| 27 | **Cá Khô** | `1×1` | `3g` | `COMMON` | `ALL` | `3.5s` | Tặng `1 Empower` và hồi `2 HP`. |
+| 27 | **Cá Khô** | `1×1` | `3g` | `COMMON` | `ALL` | `5.0s` | Tặng `1 Empower` và hồi `2 HP`. |
 | 28 | **Trà Sữa Full Topping** | `1×2` | `5g` | `COMMON` | `ALL` | `4.0s` | Hồi `4 HP`, tặng `1 Regen` và `+0.6 Stamina`. |
 | 29 | **Ớt Chỉ Thiên** | `1×1` | `4g` | `COMMON` | `CHAOS` | `3.0s` | Áp `2 Burn` lên địch và tặng `1 Haste` cho bản thân. |
 | 30 | **Mì Tôm Hảo Hảo** | `1×1` | `3g` | `COMMON` | `EMO` | `3.2s` | Hồi `3 HP`; nếu đang có `POISON` trên địch thì áp thêm `1 Poison`. |
@@ -248,7 +249,7 @@ Tất cả các phép tính sử dụng **số nguyên cố định (fixed-point
 | # | Tên Giáp / Khiên | Shape | Giá | Rarity | Class | Cơ chế |
 | :-: | :--- | :---: | :-: | :---: | :---: | :--- |
 | 37 | **Mũ Bảo Hiểm** | `2×2` | `5g` | `COMMON` | `ALL` | Đầu trận nhận `12 Block`; giảm `20%` sát thương Bạo kích địch. |
-| 38 | **Khẩu Trang Y Tế** | `1×1` | `3g` | `COMMON` | `EMO` | Đầu trận nhận `4 Block`; chặn `2` stack `POISON` hoặc `BLIND` đầu tiên. |
+| 38 | **Khẩu Trang Y Tế** | `1×1` | `3g` | `COMMON` | `ALL` | Đầu trận nhận `4 Block`; chặn `2` stack `POISON` hoặc `BLIND` đầu tiên. |
 | 39 | **Khiên Nắp Nồi** | `2×2` | `6g` | `COMMON` | `ALL` | Khi bị đánh: `35%` tỉ lệ chặn `5` dmg và trừ `0.4 Stamina` của địch. |
 | 40 | **Áo Giáp Bìa Carton** | `2×2` | `6g` | `RARE` | `ALL` | Đầu trận nhận `16 Block`; khi hết Block lần đầu, nhận `3 Thorns`. |
 | 41 | **Kính Râm Ngầu Lòi** | `2×1` | `6g` | `RARE` | `RICH` | Kháng `50%` hiệu ứng `BLIND`; đầu trận nhận `3 Luck`. |
@@ -267,7 +268,7 @@ Tất cả các phép tính sử dụng **số nguyên cố định (fixed-point
 | 46 | **Chuột Gaming RGB** | `1×1` | `5g` | `RARE` | `TECH` | Tăng `+15%` tỉ lệ Crit và `+10%` tốc độ cho món ở ô `★`. |
 | 47 | **Pin Dự Phòng 20000mAh** | `1×2` | `6g` | `RARE` | `TECH` | Mỗi `3.0s` sạc `+0.8 Stamina` và cộng `+1` sát thương cho món ở ô `★`. |
 | 48 | **Heo Đất Tiết Kiệm** | `2×1` | `4g` | `COMMON` | `RICH` | Đầu mỗi Shop Phase tặng `+1g` (+1g nữa nếu ở ô `★` có 2 món). Bán lại hoàn `100%` giá. |
-| 49 | **Cỏ 4 Lá** | `1×1` | `4g` | `COMMON` | `RICH` | Đầu trận tặng `2 Luck`; tăng `+10%` tỉ lệ đồ On Sale trong Shop. |
+| 49 | **Cỏ 4 Lá** | `1×1` | `4g` | `COMMON` | `RICH` | Tag `ACCESSORY`, không có Cooldown, không có ô `★`. Đầu trận tặng `2 Luck`; khi nằm trong lưới, mỗi ô Shop được roll có thêm `+10` điểm phần trăm tỉ lệ On Sale (`SHOP_ROLL` → `ON_SALE_CHANCE_BONUS 100`: `10%` → `20%`, mục 2.5). Đồ khởi đầu của `RICH`. |
 | 50 | **Loa Kẹo Kéo** | `2×2` | `8g` | `EPIC` | `CHAOS` | Mỗi `3.5s` gây `3` dmg xuyên giáp và áp `2 Blind` lên địch. |
 | 51 | **Đá Ruby Cháy** | `1×1` | `5g` | `RARE` | `ALL` | Cạnh Vũ khí: đánh trúng áp `1 Burn`. Cạnh Giáp: mỗi `4s` hồi `3 HP`. |
 | 52 | **Đá Emerald Độc** | `1×1` | `5g` | `RARE` | `ALL` | Cạnh Vũ khí: đánh trúng áp `1 Poison`. Cạnh Giáp: giảm `20%` Poison nhận vào. |
@@ -332,8 +333,8 @@ Mọi phép tính dùng số nguyên (`int`/`long`), mọi ngẫu nhiên lấy t
      - `t % 15 == 0`: Xử lý `BURN` (gây dmg lên Block/HP, giảm `1` stack).
      - `t % 20 == 0` (hoặc `t % 15 == 0` nếu bên gây độc có Subclass *Abyssal Cry*): Xử lý `POISON` (xuyên Block, giữ nguyên stack).
      - `t % 20 == 0`: Xử lý `REGEN` (hồi HP, giảm bởi `BURN`, giữ nguyên stack).
-   - **Bước 5 — Fatigue (`t >= 180`, tức `18.0s`):**
-     - Cứ mỗi `10 ticks` (`1.0s`), cả 2 Hero chịu sát thương **Fatigue xuyên Block** tăng dần: `1, 2, 3, 4...` (`(t - 170) / 10`, giảm 50% nếu có Subclass *Fatigue Monarch*).
+   - **Bước 5 — Fatigue (`t >= fatigue.startTick`, số lấy từ `catalog/rules.json`; khởi điểm `180`, tức `18.0s`):**
+     - Ở mọi tick `t >= fatigue.startTick` có `(t - fatigue.startTick) mod 10 = 0` (cứ `10 ticks` = `1.0s`), cả 2 Hero chịu sát thương **Fatigue xuyên Block** tăng dần: `1, 2, 3, 4...` (`(t - fatigue.startTick) / 10 + 1`, giảm 50% nếu có Subclass *Fatigue Monarch*). Trigger `ON_FATIGUE_START` chạy ở tick `fatigue.startTick`.
    - **Bước 6 — Kiểm tra Kết thúc:**
      - Nếu 1 Hero về `0 HP` → kiểm tra hồi sinh (`Keyboard Cat` / `Gigachad Tối Thượng`). Nếu vẫn `0 HP` → kết thúc trận (`winner` = `LEFT` / `RIGHT` / `DRAW`).
 
@@ -391,7 +392,7 @@ Schema JSON chính thức của 14 event nằm trong `docs/API_CONTRACT.yaml`.
 **Ghi công theo món:** Kết quả của một action ghi cho món khai báo effect đó; effect Đá Quý cấp qua ô `★` ghi cho Đá Quý. `triggers` đếm số `ItemTriggered` của món. `damageDealt` cộng `hpLost` từ action `DAMAGE` của món. `blockGained` cộng Block mà action `GAIN_STATUS BLOCK` của món thực sự tạo ra. `hpHealed` cộng `HeroHealed.hpHealed` từ action `HEAL` của món và `vampirismHealed` từ các đòn của nó. Sát thương và hồi máu từ status tick (`BURN`, `POISON`, `REGEN`) và sát thương phản `THORNS` không ghi cho món nào. Túi không có mặt trong `combatStatsSummary`, nên kết quả từ effect của Túi không ghi cho ai.
 
 ### 6.3. Effect DSL trong trận (bộ MVP)
-Mục này chốt cách engine chạy các Trigger, Condition và Action mà 26 món và 7 Túi ở Phụ lục A dùng. `SHOP_START`, `SHOP_END` và `GOLD` không chạy trong trận; thời điểm chạy ở Shop Phase nằm ở mục 2.5.
+Mục này chốt cách engine chạy các Trigger, Condition và Action mà 26 món và 7 Túi ở Phụ lục A dùng. `SHOP_START`, `SHOP_END`, `SHOP_ROLL`, `GOLD` và `ON_SALE_CHANCE_BONUS` không chạy trong trận; thời điểm chạy ở Shop Phase nằm ở mục 2.5.
 
 **Nguồn và thứ tự quét:**
 - Nguồn effect là món và Túi đang nằm trong lưới. Mỗi bên quét nguồn theo `(y, x)` anchor; Túi đứng trước món khi trùng anchor. Thứ tự này dùng ở Tick `0`, Bước 3 và mọi chỗ nhiều nguồn cùng phản ứng.

@@ -50,12 +50,11 @@ class ShopGoldEffectsTest {
         assertThat(ShopGoldEffects.shopStart(loadout)).isEqualTo(1);
     }
     @Test
-    void gdd6_3_bagItemCountAtLeast_cashSuitcaseHoldingThreeItemsEarnsOneGoldAtShopStart() {
+    void gdd6_3_bagItemCountAtLeast_cashSuitcaseHoldingTwoItemsEarnsOneGoldAtShopStart() {
         PlacedBag suitcase = bag("bag00002", "RICH_CASH_SUITCASE", 0, 0);
         PlacedItem first = placed("fish0001", "DRIED_FISH", 0, 0);
-        PlacedItem second = placed("fish0002", "DRIED_FISH", 1, 0);
-        assertThat(ShopGoldEffects.shopStart(loadout(List.of(suitcase), first, second))).isZero();
-        assertThat(ShopGoldEffects.shopStart(loadout(List.of(suitcase), first, second, placed("fish0003", "DRIED_FISH", 0, 1))))
+        assertThat(ShopGoldEffects.shopStart(loadout(List.of(suitcase), first))).isZero();
+        assertThat(ShopGoldEffects.shopStart(loadout(List.of(suitcase), first, placed("fish0002", "DRIED_FISH", 1, 0))))
                 .isEqualTo(1);
     }
     @Test
@@ -63,13 +62,12 @@ class ShopGoldEffectsTest {
         List<PlacedBag> bags = List.of(STARTER_AT_ORIGIN, bag("bag00002", "RICH_CASH_SUITCASE", 4, 0));
         PlacedItem piggyAnchoredInTheStarterReachingIntoTheSuitcase = placed("piggy001", "PIGGY_BANK", 3, 1);
         PlacedItem first = placed("fish0001", "DRIED_FISH", 5, 0);
-        PlacedItem second = placed("fish0002", "DRIED_FISH", 5, 1);
-        assertThat(ShopGoldEffects.shopStart(loadout(bags, piggyAnchoredInTheStarterReachingIntoTheSuitcase, first, second)))
-                .as("piggy +1 only; the suitcase holds 2 items")
+        assertThat(ShopGoldEffects.shopStart(loadout(bags, piggyAnchoredInTheStarterReachingIntoTheSuitcase, first)))
+                .as("piggy +1 only; the suitcase holds 1 item")
                 .isEqualTo(1);
-        assertThat(ShopGoldEffects.shopStart(loadout(bags, piggyAnchoredInTheStarterReachingIntoTheSuitcase, first, second,
-                placed("fish0003", "DRIED_FISH", 4, 0))))
-                .as("piggy +1, suitcase +1 with 3 items")
+        assertThat(ShopGoldEffects.shopStart(loadout(bags, piggyAnchoredInTheStarterReachingIntoTheSuitcase, first,
+                placed("fish0002", "DRIED_FISH", 5, 1))))
+                .as("piggy +1, suitcase +1 with 2 items")
                 .isEqualTo(2);
     }
     @Test

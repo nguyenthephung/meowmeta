@@ -31,10 +31,10 @@ Setup: only `cd frontend && npm start` (no backend needed).
 
 ## F-01 Choose a class and enter Round 1 (Phase 3)
 1. On the class screen, pick each of the 4 classes in a fresh run.
-2. Expect HUD `5/5` hearts, `0/10` trophies, Round `1`, `11` gold.
+2. Expect HUD `5/5` hearts, `0/10` trophies, Round `1`, and `11` gold for `CHAOS`, `EMO` and `TECH`. `RICH` shows `12` gold: `11` plus `+1g` from `RICH_CASH_SUITCASE`, which holds 2 starter items at `SHOP_START` of Round 1 (GDD 2.5, 5.1).
 3. Expect `STARTER_BACKPACK` at `(2,2)`, the class bag at `(6,2)`, and the starter items at `0°` on these anchors `(x, y)` (GDD 2.1 starter layout rule):
    - `CHAOS`: `POP_CAT` `(6,2)`, `HONEYCOMB_SANDAL` `(7,2)`.
-   - `RICH`: `MOTORBIKE_HELMET` `(6,2)` filling the class bag, `BELUGA` `(2,2)` in `STARTER_BACKPACK`.
+   - `RICH`: `BELUGA` `(6,2)` and `FOUR_LEAF_CLOVER` `(7,2)`, both in the class bag `RICH_CASH_SUITCASE`.
    - `EMO`: `BANANA_CAT` `(6,2)`, `MEDICAL_MASK` `(7,2)`.
    - `TECH`: `FEATHER_DUSTER` `(6,2)`, `HUH_CAT` `(7,2)`, `DRIED_FISH` `(7,3)`.
 4. Expect every starter item drawn as its pixel sprite `assets/sprites/<CODE>.png` at `0°` with a hard pixel drop-shadow, no rarity border and no colour block with a name, both bags drawn as pocket tiles (`assets/ui/pocket-tile*.png`, the class variant for the class bag) with Bag Mode off (GDD 7.1.1), and no image request failing with `404`.

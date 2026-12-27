@@ -95,7 +95,7 @@ describe('cooldownTracks', () => {
 
   it('refuses a tick past the end of the replay', () => {
     const tracks = cooldownTracks(goldenReplay('chaos-vs-rich'), hasCooldown);
-    expect(() => tracks.ringPermilleAt('LEFT', instanceId('chaositem1'), asTick(91))).toThrow(
+    expect(() => tracks.ringPermilleAt('LEFT', instanceId('chaositem1'), asTick(205))).toThrow(
       RangeError,
     );
   });

@@ -311,12 +311,23 @@ class BattleSimulatorTest {
     }
 
     @Test
-    void gdd62_selfOnlyEffectsTargetTheOwnSideAndGainedBlockIsCreditedToTheItem() {
+    void gdd62_selfOnlyEffectsTargetTheOwnSide() {
+        PlacedItem fish = placed("fish0001", "DRIED_FISH", 0, 0);
+        List<BattleEvent> events = simulate(LEFT_FIRST_SEED, loadout(HUGE_HP, fish), empty(HUGE_HP));
+
+        assertThat(eventsOf(ItemTriggered.class, events)).isNotEmpty()
+                .allSatisfy(triggered -> assertThat(triggered.targetSide()).isEqualTo(Side.LEFT));
+    }
+
+    @Test
+    void gdd62_anItemThatHitsAndBuffsItselfTargetsTheEnemyAndItsGainedBlockIsCreditedToTheItem() {
         PlacedItem beluga = placed("beluga01", "BELUGA", 0, 0);
         List<BattleEvent> events = simulate(LEFT_FIRST_SEED, loadout(HUGE_HP, beluga), empty(HUGE_HP));
 
-        assertThat(atTick(35, events)).containsExactly(
-                new ItemTriggered(new Tick(35), Side.LEFT, beluga.id(), beluga.code(), Side.LEFT, 0, new MilliStamina(5_000)),
+        assertThat(atTick(35, events)).extracting(event -> event.getClass().getSimpleName())
+                .containsExactly("ItemTriggered", "AttackResolved", "StatusChanged", "StatusChanged");
+        assertThat(atTick(35, events)).contains(
+                new ItemTriggered(new Tick(35), Side.LEFT, beluga.id(), beluga.code(), Side.RIGHT, 0, new MilliStamina(5_000)),
                 new StatusChanged(new Tick(35), Side.LEFT, StatusType.LUCK, 2, 2, Optional.of(beluga.id())),
                 new StatusChanged(new Tick(35), Side.LEFT, StatusType.BLOCK, 3, 3, Optional.of(beluga.id())));
         ItemCombatStats stats = ((BattleEnded) events.getLast()).combatStatsSummary().left().getFirst();

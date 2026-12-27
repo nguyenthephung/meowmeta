@@ -417,7 +417,7 @@ describe('RunStore', () => {
       const battle = store.battle();
       expect(battle?.kind).toBe('REPLAY');
       if (battle?.kind !== 'REPLAY') return;
-      expect(battle.replay.ended.leftFinal.hp).toBe(25);
+      expect(battle.replay.ended.leftFinal.hp).toBe(24);
       expect(battle.before).toEqual(chaosRun());
       expect(battle.returning).toBe(false);
     });

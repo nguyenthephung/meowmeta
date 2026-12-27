@@ -129,8 +129,8 @@ describe('playback clock', () => {
 
   describe('playbackTimeline', () => {
     it('has no hitstop for a replay without crits', () => {
-      const timeline = playbackTimeline(goldenReplay('chaos-vs-rich'));
-      expect(timeline.lastTick).toBe(90);
+      const timeline = playbackTimeline(goldenReplay('emo-vs-tech'));
+      expect(timeline.lastTick).toBe(226);
       expect(timeline.hitstopMs.size).toBe(0);
     });
 

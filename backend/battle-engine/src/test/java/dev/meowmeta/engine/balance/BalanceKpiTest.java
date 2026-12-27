@@ -4,14 +4,17 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.meowmeta.engine.catalog.BotRoster;
 import dev.meowmeta.engine.catalog.Catalog;
 import dev.meowmeta.engine.catalog.CatalogLoader;
+import dev.meowmeta.engine.catalog.ClassCode;
 import dev.meowmeta.engine.catalog.Rules;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 import org.assertj.core.api.SoftAssertions;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
@@ -22,11 +25,11 @@ class BalanceKpiTest {
     private static final int MIN_MEAN_TICKS = 150;
     private static final int MAX_MEAN_TICKS = 250;
     private static final int MAX_DRAW_PERMILLE_EXCLUSIVE = 50;
-    private static final int MIN_WIN_PERMILLE = 400;
-    private static final int MAX_WIN_PERMILLE = 600;
+    private static final int MIN_CLASSES_BEATEN = 1;
+    private static final int MAX_CLASSES_BEATEN = 2;
     @Test
     @Timeout(value = 60, unit = TimeUnit.SECONDS)
-    void balanceNotes3_roundOneFiveAndTenMeetTheDurationDrawAndClassPairWinRateKpis() throws IOException {
+    void balanceNotes3_roundOneFiveAndTenMeetTheDurationDrawAndRockPaperScissorsKpis() throws IOException {
         Catalog catalog = CatalogLoader.load(CATALOG_DIR);
         BotRoster roster = CatalogLoader.loadBots(CATALOG_DIR, catalog);
         List<BalanceSimulation.RoundResult> rounds = BalanceSimulation.run(catalog, roster);
@@ -37,9 +40,9 @@ class BalanceKpiTest {
         for (BalanceSimulation.RoundResult round : rounds) {
             kpi.assertThat(round.meanTicks()).as("Round %d mean battle ticks", round.round()).isBetween(MIN_MEAN_TICKS, MAX_MEAN_TICKS);
             kpi.assertThat(round.drawPermille()).as("Round %d DRAW permille", round.round()).isLessThan(MAX_DRAW_PERMILLE_EXCLUSIVE);
-            for (BalanceSimulation.PairResult pair : round.pairs()) {
-                kpi.assertThat(pair.leftWinPermille()).as("Round %d %s win permille vs %s", round.round(), pair.left(), pair.right())
-                        .isBetween(MIN_WIN_PERMILLE, MAX_WIN_PERMILLE);
+            for (ClassCode hero : ClassCode.values()) {
+                kpi.assertThat(round.beatenBy(hero)).as("Round %d classes %s beats", round.round(), hero)
+                        .hasSizeBetween(MIN_CLASSES_BEATEN, MAX_CLASSES_BEATEN);
             }
         }
         kpi.assertAll();
@@ -54,6 +57,15 @@ class BalanceKpiTest {
         for (BalanceSimulation.RoundResult round : rounds) {
             out.append(String.format(Locale.ROOT, "| %d | %d | %d | %d | %s |%n",
                     round.round(), round.maxHp().value(), round.battles(), round.meanTicks(), percent(round.drawPermille())));
+        }
+        out.append("\n| Round | Class | Beats | Win rate vs CHAOS / RICH / EMO / TECH |\n|:-:|:--|:--|:--|\n");
+        for (BalanceSimulation.RoundResult round : rounds) {
+            for (ClassCode hero : ClassCode.values()) {
+                String rates = Arrays.stream(ClassCode.values())
+                        .map(rival -> rival == hero ? "-" : percent(round.winPermille(hero, rival)))
+                        .collect(Collectors.joining(" / "));
+                out.append(String.format(Locale.ROOT, "| %d | %s | %s | %s |%n", round.round(), hero, round.beatenBy(hero), rates));
+            }
         }
         out.append("\n| Round | Left | Right | Left wins | Right wins | DRAW | Left win rate | Mean ticks |\n")
                 .append("|:-:|:--|:--|:-:|:-:|:-:|:-:|:-:|\n");

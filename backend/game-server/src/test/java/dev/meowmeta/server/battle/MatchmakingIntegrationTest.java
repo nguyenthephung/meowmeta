@@ -11,7 +11,7 @@ class MatchmakingIntegrationTest extends BattleIntegrationTest {
             "CHAOS", "CHAOS_POTTY_BAG", "RICH", "RICH_CASH_SUITCASE", "EMO", "EMO_TEAR_POUCH", "TECH", "TECH_CHARGER_BACKPACK");
     private static final Map<String, List<String>> F01_STARTER_ITEMS = Map.of(
             "CHAOS", List.of("POP_CAT@6,2", "HONEYCOMB_SANDAL@7,2"),
-            "RICH", List.of("MOTORBIKE_HELMET@6,2", "BELUGA@2,2"),
+            "RICH", List.of("BELUGA@6,2", "FOUR_LEAF_CLOVER@7,2"),
             "EMO", List.of("BANANA_CAT@6,2", "MEDICAL_MASK@7,2"),
             "TECH", List.of("FEATHER_DUSTER@6,2", "HUH_CAT@7,2", "DRIED_FISH@7,3"));
     @ParameterizedTest

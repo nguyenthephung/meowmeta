@@ -49,7 +49,7 @@
     "effects": [
       {
         "trigger": { "type": "SHOP_START" },
-        "conditions": [{ "type": "BAG_ITEM_COUNT_AT_LEAST", "count": 3 }],
+        "conditions": [{ "type": "BAG_ITEM_COUNT_AT_LEAST", "count": 2 }],
         "actions": [{ "type": "GOLD", "amount": 1 }]
       },
       {

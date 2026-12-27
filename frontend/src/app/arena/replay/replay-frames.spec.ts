@@ -104,8 +104,8 @@ describe('replayFrames', () => {
 
     it('ends on the BattleEnded stamina of each side', () => {
       const frames = staminaReplay([]);
-      expect(frames.frame(asTick(10)).LEFT.milliStamina).toBe(3810);
-      expect(frames.frame(asTick(5)).LEFT.milliStamina).toBe(5000 - 595);
+      expect(frames.frame(asTick(10)).LEFT.milliStamina).toBe(4014);
+      expect(frames.frame(asTick(5)).LEFT.milliStamina).toBe(5000 - 493);
       expect(frames.frame(asTick(10)).RIGHT.milliStamina).toBe(5000);
     });
   });
