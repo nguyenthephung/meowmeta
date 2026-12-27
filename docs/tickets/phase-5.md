@@ -1,6 +1,6 @@
 # Phase 5 Tickets: Full 80 Items, 12 Subclasses & Game Feel
 
-Trạng thái: **chờ user duyệt bản cuối**. Q1–Q9 đã chốt (user đồng ý toàn bộ đề xuất). Bản này thêm thiết kế sạp Chợ Cóc chi tiết (Roll bằng dây giật bạt, lon tiền, bảng phấn Thu mua, lồng mèo có hồn, Dì Tư mách nước công thức) và tách T4 thành T4 + T4b. 11 file "User vẽ tay" chưa có trong repo.
+Trạng thái: **chờ user duyệt bản cuối**. Q1–Q10 đã chốt (user đồng ý toàn bộ đề xuất Q1–Q9 và đổi nguồn ảnh ở Q10). Bản này thêm thiết kế sạp Chợ Cóc chi tiết (Roll bằng dây giật bạt, lon tiền, bảng phấn Thu mua, lồng mèo có hồn, Dì Tư mách nước công thức) và tách T4 thành T4 + T4b. 11 ảnh của Asset Manifest A đổi nguồn từ "User vẽ tay" sang "Sinh bằng Gemini, user duyệt" (Q10); chưa ảnh nào có trong repo.
 
 Phạm vi theo `docs/ROADMAP.md` Phase 5: trọn 80 món (46 món gốc + 26 món ghép + 8 Túi), 26 công thức, 12 Subclass Relic chọn ở Round 5, Survival Mode, đủ sprite, màn Shop "Chợ Cóc Mèo Meme", lớp hiệu ứng 2.5D trên pixel art, Web Audio SFX (pitch tăng dần khi event nối chuỗi), Procedural Canvas VFX theo hệ, slow-mo đòn kết liễu, Share Replay Link. Thứ tự bắt buộc: T0a/T0b cân bằng theo `docs/BALANCE_NOTES.md` chạy trước mọi nội dung mới.
 
@@ -20,8 +20,8 @@ Viết tắt đường dẫn:
 | T1 | Trọn 46 món gốc + 8 Túi, Effect DSL đầy đủ | `architect` → `engine-dev` | Backend | T0b | T4, T4b hoặc T5 |
 | T2 | 26 công thức + 12 Subclass Relic (nội dung và cơ chế) | `architect` → `engine-dev` | Backend | T1 | T4, T4b hoặc T5 |
 | T3 | Luồng Run Phase 5: chọn Subclass, Victory choice, Survival, Share Replay Link | `architect` → `engine-dev` + `ui-dev` | Full-stack | T2, T5 | Không |
-| T4 | Sạp Chợ Cóc: chiếu, lồng, dây giật bạt Roll, lon tiền, bảng phấn Thu mua | `architect` → `engine-dev` (`tools/`) + `ui-dev` | Frontend | T0b, 2 ảnh nền "User vẽ tay" | T1 hoặc T2 |
-| T4b | Dì Tư Mèo sống động & lồng mèo có hồn | `architect` → `engine-dev` (`tools/`) + `ui-dev` | Frontend | T4, 9 ảnh Dì Tư "User vẽ tay" | T1 hoặc T2 |
+| T4 | Sạp Chợ Cóc: chiếu, lồng, dây giật bạt Roll, lon tiền, bảng phấn Thu mua | `architect` → `engine-dev` (`tools/`) + `ui-dev` | Frontend | T0b; user đăng nhập Gemini và duyệt 2 ảnh nền | T1 hoặc T2 |
+| T4b | Dì Tư Mèo sống động & lồng mèo có hồn | `architect` → `engine-dev` (`tools/`) + `ui-dev` | Frontend | T4; user duyệt 9 ảnh Dì Tư | T1 hoặc T2 |
 | T5 | Lớp 2.5D & Tactile UI, Tiến hóa Auto-Craft, Sổ Công Thức `???` | `architect` → `engine-dev` (`tools/`) + `ui-dev` | Frontend | T4b | T1 hoặc T2 |
 | T6 | Procedural Canvas VFX, Web Audio SFX nối chuỗi, đòn kết liễu slow-mo | `architect` → `engine-dev` + `ui-dev` | Frontend (+ 1 trường catalog) | T3 | Không |
 
@@ -48,7 +48,7 @@ Mọi ticket làm trên nhánh `feat/phase-5` tách từ `main`. Không dựng w
 | `backend/**` | `frontend/**` **trừ** `app/api/**` và `app/catalog/**` |
 | `catalog/**` (data và schema) | `ui/**` (gồm `ui/LICENSES.md`) |
 | `app/catalog/**` (parser và chữ tooltip cho biến thể DSL mới) | `frontend/e2e/**`, `frontend/eslint-rules/**` |
-| `tools/validate_catalog.py`, `tools/tests/test_validate_catalog.py`, `tools/tests/test_mvp_catalog.py` (đổi tên ở T1), `tools/tests/test_sprites.py` | `tools/build_ui_kit.py`, `tools/tests/test_ui_kit.py` |
+| `tools/validate_catalog.py`, `tools/tests/test_validate_catalog.py`, `tools/tests/test_mvp_catalog.py` (đổi tên ở T1), `tools/tests/test_sprites.py` | `tools/build_ui_kit.py`, `tools/tests/test_ui_kit.py`, `tools/pixelize.py`, `tools/tests/test_pixelize.py` |
 
 - `app/catalog/**` nằm trong `frontend/` nhưng thuộc lane Backend: schema DSL đổi thì parser phải đổi trong cùng ticket, nếu không thì HEAD gộp không parse được `GET /api/catalog`. Lane Frontend không đọc hay sửa thư mục này trong cửa sổ đó (T4b đọc `recipes.json` qua `CatalogStore` hiện có, không sửa parser).
 - `docs/**` chỉ `architect` sửa, và chỉ ở **bước hợp đồng** trước khi orchestrator giao việc song song: architect của cả 2 ticket chạy lần lượt, commit chung vào commit đầu của ticket tương ứng. Trong lúc 2 dev chạy, không ai sửa `docs/**`.
@@ -119,7 +119,7 @@ y 712  └───────────────────────�
 
 ## Quyết định đã chốt
 
-User đồng ý toàn bộ đề xuất Q1–Q9.
+User đồng ý toàn bộ đề xuất Q1–Q9, rồi chốt thêm Q10.
 
 - [x] **Q1 — Mốc chọn Subclass: Round 5.** Chữ trong `docs/ROADMAP.md`, `docs/GDD.md` (1.2, 2.4, 3, 7.1.1), `docs/STATECHART.md` (mục 1) và `docs/FEATURE_MAP.md` (F-09) đã đổi sang Round 5 trong commit `docs(phase-5)` này. Còn lại cho ticket: T2 sửa `description` của `catalog/schema/subclass.schema.json` ("Round 8 picks"); T3 thêm `subclassPickRound: 5` vào `catalog/rules.json` + schema và sửa `summary` của `POST /subclass` trong `docs/API_CONTRACT.yaml` (đi kèm `npm run gen:api`). Lịch sử Phase 2 trong ROADMAP giữ nguyên.
 - [x] **Q2 — `RICH` khởi đầu.** `Beluga` thêm đòn `2–3` dmg mỗi `3.5s`; đồ khởi đầu thứ 2 đổi từ `Mũ Bảo Hiểm` sang `Cỏ 4 Lá` (`1×1`); điều kiện Vali Tiền Mặt `≥ 2 món`. Luật xếp đồ GDD 2.1 đặt `Beluga` `(6,2)` và `Cỏ 4 Lá` `(7,2)` trong Vali, nên Vali tặng `+1g` ngay từ `SHOP_START` Round 1. `Cỏ 4 Lá` chưa có trong catalog MVP nên T0a nạp nó, gồm cả hiệu ứng `+10%` tỉ lệ On Sale ở Shop. Simulator T0a có thể chỉnh số sát thương của `Beluga`.
@@ -130,6 +130,7 @@ User đồng ý toàn bộ đề xuất Q1–Q9.
 - [x] **Q7 — Concept:** "Dì Tư Mèo", mèo mướp mập đội nón lá, áo bà ba tím, cầm quạt nan, ngồi ghế nhựa đỏ; đồ thường bày trên chiếu cói, lồng mèo đặt trên bạt sọc xanh–trắng–đỏ.
 - [x] **Q8 — E2E:** endpoint fixture `POST /api/test-fixtures/runs` chỉ có khi bật Spring profile `e2e`; test chứng minh bean vắng mặt ở profile mặc định (T3).
 - [x] **Q9 — Slow-mo và SFX:** 3 tick cuối của trận có người thắng phát `200ms` thời gian thực mỗi tick ở mọi tốc độ (tổng `600ms`); bỏ qua khi Skip hoặc `prefers-reduced-motion: reduce`. SFX bật mặc định, master `0.6`; `AudioContext` tạo và `resume()` ở `pointerdown` / `keydown` đầu tiên (luật autoplay của trình duyệt); nút Mute trên HUD nhớ trạng thái trong `localStorage` (`meowmeta.sfx`) (T6).
+- [x] **Q10 — Nguồn 11 ảnh của Asset Manifest A:** sinh bằng Google Gemini thay cho vẽ tay. Agent điều khiển Gemini qua Playwright MCP trong cửa sổ mà user tự đăng nhập (agent không nhập mật khẩu); ảnh gốc lưu `raw-assets/market/` (gitignored), chuẩn hóa bằng `tools/pixelize.py`, user duyệt từng file trước khi commit. GDD 7.2 đã ghi luật này. Quy trình ở Asset Manifest A.
 
 Chỗ hở mà architect tự đóng trong bước hợp đồng của ticket (không cần user): Hòa có cắt chuỗi Thắng / Thua không (T0b); lãi tính trên vàng lúc nào (T0b); Relic đặt ở đâu khi cả Balo và Storage Box đều đầy (T3); đạt 10 Cúp đúng Round 18 thì có Victory choice không (T3); `GET /api/battles/{battleId}/replay` hiện trả `runId`. Chia sẻ link mà lộ `runId` thì người nhận gửi được mutation vào Run đó, nên reply công khai phải bỏ `runId` (T3).
 
@@ -137,15 +138,22 @@ Chỗ hở mà architect tự đóng trong bước hợp đồng của ticket (k
 
 Luật chung cho mọi file mới (giống Phase 4.5): PNG RGBA; chỉ màu Endesga 32 (bảng `ENDESGA_32` trong `tools/pixelize.py`); không khử răng cưa, alpha chỉ `0` hoặc `255`, file "đục" alpha `255` ở mọi pixel; `1` pixel ảnh = `1` pixel màn, hiển thị `image-rendering: pixelated`, không scale; sprite và nhân vật có viền tối `1px`; cạnh 9-slice / 3-slice / tile nối liền mạch với chính nó (`border-image-repeat: round` hoặc `background-repeat`).
 
-### A. User vẽ tay (11 file)
+### A. Sinh bằng Gemini, user duyệt (11 file)
 
-Agent không vẽ, không sinh, không sửa, không xóa các file này. Bước đầu của ticket ở cột "Chặn" là kiểm đủ tên và kích thước; thiếu hoặc sai thì ticket dừng, liệt kê file cho user, không dùng ảnh tạm. `ui/LICENSES.md` ghi "vẽ riêng cho MeowMeta, thuộc quyền của user".
+Quy trình (Q10), chạy ở bước đầu của ticket ghi ở cột "Ticket":
+1. **Sinh:** orchestrator mở `gemini.google.com` bằng Playwright MCP. User tự đăng nhập Google trong cửa sổ đó; agent không nhập, không lưu mật khẩu hay cookie vào repo. Agent dán prompt (mục "Prompt" dưới đây), sinh `2–4` phương án mỗi file, tải về `raw-assets/market/<tên>-<n>.png`. `raw-assets/` đã gitignored nên ảnh gốc không bao giờ vào commit.
+2. **Chọn:** agent chụp lưới các phương án, user chọn 1 (hoặc yêu cầu sinh lại với prompt sửa).
+3. **Chuẩn hóa:** chạy `tools/pixelize.py` chế độ ảnh UI (T4 thêm chế độ này) từ file gốc đã chọn ra `ui/market/<tên>.png`: cắt / co bằng `BOX` về đúng khung (nền: phủ kín khung; nhân vật: vừa khung, canh chân ghế về `y = 188`), xóa nền bằng `rembg` cho file trong suốt, ép bảng Endesga 32, alpha về `0` / `255`, viền tối `1px` cho nhân vật (không cho ảnh nền). Cùng ảnh gốc và cùng tham số ra đúng từng byte.
+4. **Duyệt:** agent chụp ảnh đã chuẩn hóa ở `1:1` và đặt thử trong màn Shop, user duyệt. Chỉ file đã duyệt mới được commit. Lệnh `pixelize.py` đã dùng (file gốc, tham số) ghi vào báo cáo của ticket để làm lại được.
+5. **Ghi nguồn:** `ui/LICENSES.md` ghi "sinh bằng Google Gemini theo yêu cầu của user, chuẩn hóa bằng `tools/pixelize.py`, user duyệt".
 
-| File | Kích thước (W×H) | Nền | Nội dung và vùng yên | Chặn |
+Thiếu file đã duyệt nào thì ticket dừng ở bước đó, không dùng ảnh tạm. Agent không sửa tay pixel của file đã duyệt; muốn đổi thì sinh lại và duyệt lại.
+
+| File | Kích thước (W×H) | Nền | Nội dung và vùng yên | Ticket |
 |:--|:-:|:--|:--|:-:|
 | `ui/market/market-bg-far.png` | 1312×736 | Đục | Lớp xa của Chợ Cóc: dãy nhà ống, dây điện, trời chiều, sạp phía xa. Dư `16px` mỗi bên ngang và `8px` mỗi bên dọc cho parallax. Trong khung nhìn `1280×720` (tức từ `x 16`, `y 8` của ảnh): vùng lưới `x 16–592, y 56–504` tối và ít tương phản; dải dưới `y 512–712` là mặt đất (gạch / đất nện) để trải chiếu. | T4 |
-| `ui/market/market-bg-mid.png` | 1312×736 | Trong suốt | Lớp gần: khung sạp tre, mái bạt, thúng mủng hai mép. Không vẽ dây đèn (dây đèn vẽ bằng code để bật sáng theo bậc). Để trống vùng lưới, Storage Box và dải chiếu: chỉ trang trí ở mép trên `y < 56` và hai mép trái phải ngoài `x 16–1264`. | T4 |
-| `ui/market/shopkeeper-idle.png` | 192×192 | Trong suốt | Dì Tư ngồi ghế nhựa đỏ, quay về bên trái (phía chiếu), phe phẩy quạt nan. | T4b |
+| `ui/market/market-bg-mid.png` | 1312×736 | Trong suốt | Lớp gần: khung sạp tre, mái bạt, thúng mủng hai mép. Không có dây đèn (dây đèn vẽ bằng code để bật sáng theo bậc). Để trống vùng lưới, Storage Box và dải chiếu: chỉ có hình ở mép trên `y < 56` và hai mép trái phải ngoài `x 16–1264`. | T4 |
+| `ui/market/shopkeeper-idle.png` | 192×192 | Trong suốt | Dì Tư ngồi ghế nhựa đỏ, quay về bên trái (phía chiếu), phe phẩy quạt nan. Ảnh gốc của 8 mood còn lại. | T4b |
 | `ui/market/shopkeeper-happy.png` | 192×192 | Trong suốt | Cười híp mắt, giơ tiền: mua / bán thành công, Roll miễn phí. | T4b |
 | `ui/market/shopkeeper-wow.png` | 192×192 | Trong suốt | Mắt sáng, há miệng: mua hoặc lộ món `EPIC+`. | T4b |
 | `ui/market/shopkeeper-sweep.png` | 192×192 | Trong suốt | Vung tay giật tấm bạt: khi Roll. | T4b |
@@ -155,9 +163,14 @@ Agent không vẽ, không sinh, không sửa, không xóa các file này. Bướ
 | `ui/market/shopkeeper-sleepy.png` | 192×192 | Trong suốt | Ngủ gật, nón lá trễ xuống: `20s` không thao tác. | T4b |
 | `ui/market/shopkeeper-shrug.png` | 192×192 | Trong suốt | Nhún vai, xòe tay: bán món giá `≤ 2g` ("Đồ này dì mua cho vui thôi"). | T4b |
 
-Luật riêng cho 9 file `shopkeeper-*`: cùng khung `192×192`; ghế và thân giữ đúng cùng vị trí ở mọi mood (chân ghế chạm `y = 188`), chỉ mặt, tai, tay, quạt và vành nón đổi, để đổi mood không giật. Nhân vật chiếm khoảng `160×176`.
+Luật riêng cho 9 file `shopkeeper-*`: cùng khung `192×192`, nhân vật chiếm khoảng `160×176`; ghế và thân giữ cùng vị trí ở mọi mood, chỉ mặt, tai, tay, quạt và vành nón đổi, để đổi mood không giật. Để Gemini giữ đúng nhân vật, sinh `shopkeeper-idle` trước, user duyệt, rồi 8 mood còn lại sinh bằng cách tải ảnh idle lên và yêu cầu Gemini chỉ đổi biểu cảm và tay. Sau chuẩn hóa, test kiểm hàng có pixel đục thấp nhất là `y = 188` và tâm ngang của ghế lệch không quá `2px` so với ảnh idle.
 
-`ui/shop-bg.png` (user vẽ ở Phase 4.5) thôi được màn Shop dùng sau T4 nhưng vẫn ở lại repo tới khi user quyết định. Màn Battle không cần thêm ảnh tay: rung theo chiều sâu dùng `arena-bg.png` hiện có.
+**Prompt.** Mọi prompt bắt đầu bằng phần phong cách chung, rồi tới phần chủ đề của từng file:
+- Phong cách chung: `Pixel art, 16-bit retro game style, hard pixel edges, no anti-aliasing, no gradients, limited warm palette (Endesga 32 style), cozy Vietnamese street market at dusk, warm lantern light.`
+- `market-bg-far`: `Wide 16:9 background, eye-level view of a Vietnamese "chợ cóc" street market: narrow tube houses, tangled electric wires, distant stalls, orange dusk sky. Large calm dark area on the left half, flat dirt/brick ground strip across the bottom quarter. No people, no text.`
+- `market-bg-mid`: `Foreground layer on a plain solid magenta background: bamboo stall frame and a striped tarp awning along the top edge, woven baskets and crates only at the far left and far right edges. The whole center is empty magenta. No string lights, no people, no text.` (nền magenta để `rembg` / tách nền sạch)
+- `shopkeeper-idle`: `Full-body chubby tabby cat street vendor "Dì Tư", wearing a Vietnamese conical hat (nón lá) and a purple áo bà ba, sitting on a small red plastic stool, facing left, holding a bamboo hand fan, friendly expression. Plain solid magenta background, character centered, whole stool visible.`
+- 8 mood còn lại: tải `shopkeeper-idle` đã duyệt lên, prompt `Same character, same pose, same stool position and size, only change the face and arms: <mô tả mood ở bảng trên>. Plain solid magenta background.`
 
 ### B. `tools/build_ui_kit.py` vẽ bằng code (36 file)
 
@@ -311,10 +324,11 @@ Tiêu chí pass:
 
 ## [ ] T4: Sạp Chợ Cóc: chiếu, lồng, dây giật bạt Roll, lon tiền, bảng phấn Thu mua
 - **Subagent:** `architect` (GDD 7.1 "Shop Dock" → "Sạp Chợ Cóc", 7.1.1 UI kit và Game Feel Shop (Roll bằng dây, đích xu bay là lon tiền), 7.2; FEATURE_MAP F-02, F-05 đổi chữ "ô Bán" thành "thúng Thu mua", "nút Roll" thành "dây giật bạt"), rồi `engine-dev` (`tools/`), rồi `ui-dev`
-- **Bị chặn bởi:** T0b; 2 file nền ở Asset Manifest A
+- **Bị chặn bởi:** T0b; user có mặt để đăng nhập Gemini và duyệt 2 ảnh nền (Asset Manifest A)
 - **Song song:** T1 hoặc T2 (lane Frontend)
 - **Làm gì** (mục 1–6 của "Thiết kế sạp Chợ Cóc"; vị trí Dì Tư để trống tới T4b):
-  - Kiểm 2 file nền "User vẽ tay" (tên, kích thước). Thiếu thì dừng và liệt kê.
+  - `engine-dev`: thêm chế độ ảnh UI cho `tools/pixelize.py` (khung `W×H` tùy ý, phủ kín hoặc vừa khung, canh đáy theo `--baseline`, đục / trong suốt, viền `1px` bật / tắt) + `tools/tests/test_pixelize.py`. Chế độ sprite món hiện có không đổi đầu ra.
+  - Chạy quy trình Asset Manifest A cho `market-bg-far` và `market-bg-mid` (user đăng nhập Gemini, chọn và duyệt). Chưa có 2 file đã duyệt thì dừng ở đây.
   - `engine-dev`: vẽ 28 file T4 ở Asset Manifest B; thêm dòng manifest vào `test_ui_kit.py`. `ui-dev` nối CSS sau khi test xanh.
   - Hàm thuần `marketLayout(offers, round)` (`app/shop/market/market-layout.ts`): offer có tag `CAT` vào lồng, còn lại lên chiếu, mỗi vùng giữ thứ tự `slotIndex` từ trái sang phải; ô `128×128` hiển thị bằng `thumbnailCellPx` hiện có (`1×1`, `1×2`, `2×1`, `2×2` ở `1:1`; `1×3` ở `1:2`); lệch bày tay `±4px` theo `hash(round, slotIndex)`; bề rộng lồng co theo số mèo, lồng trống vẫn hiện 1 ô. Dưới mỗi món: khăn lót Rarity, thẻ giá carton, bảng `-50%`, nơ "Giữ hàng", bìa "ĐÃ BÁN" ở ô đã mua. Song lồng phía trước mèo `pointer-events: none`; hitbox món nằm trên mặt phẳng thao tác.
   - Dây giật bạt: hàm thuần `ropePull(dyPx)` trả `{ stretchPx, fires }` (kẹp `0–32`, ngưỡng `24`, click không kéo thì `fires`); component `roll-rope` giữ `data-testid="roll-button"` và luồng Roll hiện có; tấm bạt quét là lớp trang trí. Mở sạp đầu Round dùng cùng tấm bạt và bật `string-lights-on`.
@@ -322,13 +336,14 @@ Tiêu chí pass:
   - Giữ mọi `data-testid` hiện có (`shop-dock`, `shop-slot-*`, `slot-sale`, `sell-zone`, `roll-button`, Reserve, FIGHT) để F-02 → F-08 và `npm run e2e` không phải viết lại; thêm `market-mat`, `market-cage`, `money-tin`, `sell-chalkboard`, `roll-tarp`.
   - Helper Playwright `assertFlatAncestors(locator)` trong `frontend/e2e/support/` kiểm R1 cho lưới, Storage Box, thúng Thu mua, dây giật bạt, từng hitbox món và lớp món đang kéo.
   - Xóa `ui/badge-sale.png`, `ui/sell-zone*.png` (và `ui/card-<rarity>.png` nếu Tooltip không dùng) cùng dòng `LICENSES.md`.
-- **File dự kiến:** `ui/market/*`, `ui/LICENSES.md`, `tools/build_ui_kit.py`, `tools/tests/test_ui_kit.py`, `app/shop/market/{market-layout,rope-pull}.ts` + component `market-floor`, `market-cage`, `roll-rope`, `roll-tarp`, `money-tin`, `app/shop/shop-dock/*` (thay bằng `market-floor` hoặc xóa), `app/shop/sell-zone/*`, `app/shop/shop-screen/*`, `app/shop/storage-box/*`, `app/shop/fx/{coin-flight,roll-stagger}/*`, `app/shop/atmosphere/*`, `frontend/src/styles.css`, `frontend/e2e/support/flat-plane.ts`, `frontend/e2e/market.spec.ts` (mới), `docs/{GDD,FEATURE_MAP}.md`.
+- **File dự kiến:** `ui/market/*`, `ui/LICENSES.md`, `tools/pixelize.py`, `tools/tests/test_pixelize.py`, `tools/build_ui_kit.py`, `tools/tests/test_ui_kit.py`, `docs/GDD.md` (7.2 thêm chế độ ảnh UI), `app/shop/market/{market-layout,rope-pull}.ts` + component `market-floor`, `market-cage`, `roll-rope`, `roll-tarp`, `money-tin`, `app/shop/shop-dock/*` (thay bằng `market-floor` hoặc xóa), `app/shop/sell-zone/*`, `app/shop/shop-screen/*`, `app/shop/storage-box/*`, `app/shop/fx/{coin-flight,roll-stagger}/*`, `app/shop/atmosphere/*`, `frontend/src/styles.css`, `frontend/e2e/support/flat-plane.ts`, `frontend/e2e/market.spec.ts` (mới), `docs/{GDD,FEATURE_MAP}.md`.
 - **Commit:**
-  1. `feat(tools): draw the Cho Coc market mat, cage, rope, tarp, tin and signs`
+  1. `feat(tools): add a UI art mode to pixelize and draw the Cho Coc market kit` (gồm 2 ảnh nền đã duyệt)
   2. `feat(frontend): rebuild the shop as the Cho Coc market stall with a rope-pull roll`
 
 Tiêu chí pass:
-- [ ] Đủ 2 file nền "User vẽ tay" đúng kích thước trước khi code.
+- [ ] `pytest tools/tests/test_pixelize.py` xanh: chế độ ảnh UI ra đúng khung, chỉ Endesga 32, alpha `0`/`255`, cùng input ra cùng byte; các test chế độ sprite món hiện có giữ nguyên và vẫn xanh.
+- [ ] User đã duyệt `market-bg-far` và `market-bg-mid`; 2 file đúng `1312×736`, `test_ui_kit.py` có dòng manifest cho chúng; lệnh `pixelize.py` đã dùng có trong báo cáo.
 - [ ] `pytest tools/tests/test_ui_kit.py` xanh: 28 file T4 đúng kích thước, chỉ Endesga 32, alpha `0`/`255`, cắt lát đúng manifest, dựng lại giống từng byte, mỗi file có 1 dòng `LICENSES.md`.
 - [ ] Vitest `marketLayout`: duyệt mọi tổ hợp 5 offer với footprint {`1×1`, `1×2`, `2×1`, `2×2`, `1×3`} × {CAT, không CAT}: offer `CAT` luôn trong lồng, thứ tự theo `slotIndex`, không ô nào chồng nhau kể cả sau lệch `±4px`, mọi ô nằm trong dải `y 512–712` và `x 0–1280`; cùng `round` → cùng lệch.
 - [ ] Vitest `ropePull`: `dy = 0` (click) → `fires`; `dy = 23` → không; `dy = 24` → `fires`; `dy = 80` → `stretchPx = 32`.
@@ -343,23 +358,23 @@ Tiêu chí pass:
 
 ## [ ] T4b: Dì Tư Mèo sống động & lồng mèo có hồn
 - **Subagent:** `architect` (GDD 7.1.1: Dì Tư, bảng mood, lồng mèo; FEATURE_MAP thêm bước kiểm mood vào F-02, F-05), rồi `engine-dev` (`tools/`), rồi `ui-dev`
-- **Bị chặn bởi:** T4; 9 file `shopkeeper-*` ở Asset Manifest A
+- **Bị chặn bởi:** T4; user có mặt để duyệt 9 ảnh `shopkeeper-*` (Asset Manifest A)
 - **Song song:** T1 hoặc T2 (lane Frontend)
 - **Làm gì** (mục 7–9 của "Thiết kế sạp Chợ Cóc"):
-  - Kiểm 9 file `shopkeeper-*` (tên, kích thước). Thiếu thì dừng và liệt kê.
+  - Chạy quy trình Asset Manifest A cho 9 file `shopkeeper-*`: `shopkeeper-idle` trước, user duyệt, rồi 8 mood từ ảnh idle. Chưa đủ 9 file đã duyệt thì dừng ở đây.
   - `engine-dev`: vẽ `cage-door`, `fish-bowl` (Asset Manifest B) + dòng manifest.
   - Hàm thuần `shopkeeperReaction(event, context)` (`app/shop/market/shopkeeper.ts`) trả `{ mood, lineKey }` cho `SHOP_OPEN`, `BUY`, `BUY_RARE` (`EPIC+`), `ROLL`, `ROLL_FREE`, `ROLL_REFUSED`, `SELL`, `SELL_CHEAP` (`≤ 2g`), `RESERVE`, `NOT_ENOUGH_GOLD` (Snap-back vì `gold < price`), `BROKE` (vàng không đủ Roll và không đủ món rẻ nhất), `STREAK_WIN`, `STREAK_LOSS`, `INTEREST` (đọc `economy` của T0b), `RECIPE_HINT`, `IDLE` (`20s` không thao tác; timer ngoài `app/arena/` được phép). Event ưu tiên cao thay event thấp đang hiện.
   - Câu thoại tiếng Việt trong `shopkeeper-lines.ts`, mỗi `lineKey` vài câu, chọn tất định theo `(hash(runId), round, số thao tác) mod n`. Bong bóng thoại `aria-live="polite"`, tự ẩn sau khoảng `2.4s` bằng CSS animation. Dì Tư thở idle `steps()` như nhân vật Class.
   - Mách nước: hàm thuần `recipeHint(offerCode, ownedCodes, recipes)` trả nguyên liệu đang có ghép được với món trên sạp (theo thứ tự `recipes.json`), hoặc không có gì.
   - Lồng mèo: mèo nhún lệch pha theo `slotIndex`, hover nhích `2px` + bong bóng "meo?", kéo mèo ra thì cửa lồng bật mở, ngăn vừa bán hiện "Đã có chủ", lồng trống có bát cá khô và "Mèo đi vắng".
   - Thêm `data-testid` `shopkeeper` (`data-mood`), `shopkeeper-bubble`, `cage-empty`.
-- **File dự kiến:** `ui/market/{cage-door,fish-bowl}.png`, `ui/market/shopkeeper-*.png` (file của user), `ui/LICENSES.md`, `tools/build_ui_kit.py`, `tools/tests/test_ui_kit.py`, `app/shop/market/{shopkeeper,shopkeeper-lines,recipe-hint}.ts` + component `shopkeeper`, `market-cage`, `app/shop/shop-screen/*`, `app/shop/interaction/drop-feedback.ts`, `frontend/src/styles.css`, `frontend/e2e/market.spec.ts`, `docs/{GDD,FEATURE_MAP}.md`.
+- **File dự kiến:** `ui/market/{cage-door,fish-bowl}.png`, `ui/market/shopkeeper-*.png` (Gemini, user duyệt), `ui/LICENSES.md`, `tools/build_ui_kit.py`, `tools/tests/test_ui_kit.py`, `app/shop/market/{shopkeeper,shopkeeper-lines,recipe-hint}.ts` + component `shopkeeper`, `market-cage`, `app/shop/shop-screen/*`, `app/shop/interaction/drop-feedback.ts`, `frontend/src/styles.css`, `frontend/e2e/market.spec.ts`, `docs/{GDD,FEATURE_MAP}.md`.
 - **Commit:**
-  1. `feat(frontend): add Di Tu the reactive shopkeeper with recipe hints`
+  1. `feat(frontend): add Di Tu the reactive shopkeeper with recipe hints` (gồm 9 ảnh đã duyệt)
   2. `feat(frontend): bring the meme-cat cage to life`
 
 Tiêu chí pass:
-- [ ] Đủ 9 file `shopkeeper-*` đúng `192×192` trước khi code; `test_ui_kit.py` xanh cho 2 file T4b.
+- [ ] User đã duyệt đủ 9 file `shopkeeper-*`, mỗi file `192×192`; `test_ui_kit.py` xanh cho 9 file này và 2 file T4b vẽ bằng code, gồm kiểm chân ghế ở `y = 188` và tâm ghế lệch `≤ 2px` so với ảnh idle.
 - [ ] Vitest `shopkeeperReaction`: bảng 1 dòng mỗi event ra đúng `mood`; event ưu tiên cao thay event thấp; cùng input → cùng câu.
 - [ ] Vitest `recipeHint`: có `POP_CAT` trong Balo, offer `BIRD_EYE_CHILI` → gợi ý `POP_CAT`; món trong Storage Box cũng tính; offer không thuộc công thức nào → không gợi ý.
 - [ ] Playwright: mua → `data-mood="happy"` (`wow` nếu `EPIC+`), Roll → `sweep`, bán → `happy` (`shrug` nếu hoàn `≤ 2g`), kéo món khi thiếu vàng → `angry`, vàng không đủ Roll lẫn món rẻ nhất → `sad` kèm câu "hết tiền"; hover `BIRD_EYE_CHILI` trong Run `CHAOS` → `whisper` và bong bóng nhắc `Pop Cat`.

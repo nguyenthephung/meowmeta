@@ -500,6 +500,7 @@ Mục này chốt cách engine chạy các Trigger, Condition và Action mà 26 
 - Angular render bằng `image-rendering: pixelated;`.
 - UI kit (nền màn, khung, ribbon, ô Túi, ô khóa, nút, thẻ Shop, badge giảm giá, ô Bán, icon, con trỏ) không đi qua `pixelize.py`: `shop-bg.png` và `arena-bg.png` do user vẽ tay; khung, `ribbon-banner`, `page-bg-tile`, ô Túi, `cell-locked`, nút `btn-{fight,gold,wood,blue}-{idle,hover,pressed}` và `btn-disabled`, thẻ Shop `card-<rarity>`, `badge-sale`, ô Bán `sell-zone` / `sell-zone-active` và icon HUD `icon-gold`, `icon-heart`, `icon-trophy`, `icon-craft` và con trỏ `cursor-default`, `cursor-grab` vẽ bằng code trong `tools/build_ui_kit.py`; 13 file 7Soul1 (2 icon + 11 icon status) giữ CC0 (mục 7.1.1 "UI kit").
 - Ảnh nhân vật Class `frontend/public/assets/sprites/heroes/<CLASS>.png` (`160×240`) do user vẽ tay và không đi qua `pixelize.py`.
+- Ảnh Chợ Cóc (Phase 5): 2 lớp nền `ui/market/market-bg-{far,mid}.png` (`1312×736`) và 9 ảnh Người bán `ui/market/shopkeeper-<mood>.png` (`192×192`) sinh bằng Google Gemini theo yêu cầu của user. Ảnh gốc lưu `raw-assets/market/` (gitignored), chuẩn hóa bằng chế độ ảnh UI của `tools/pixelize.py` (đúng khung, Endesga 32, alpha `0`/`255`), user duyệt từng file trước khi commit.
 
 ### 7.3. Kiến trúc Backend, 4 Chốt chặn Lauren Tan & An toàn Tài khoản Kiro
 - **Cấu trúc Monorepo:**
