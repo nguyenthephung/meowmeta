@@ -45,7 +45,10 @@ Setup: only `cd frontend && npm start` (no backend needed).
    - Expect `fullscreen-button` as the rightmost Top bar button with `aria-pressed="false"`, and the computed `cursor` of `body` using `assets/ui/cursor-default.png` with hotspot `0 0`.
 
 ## F-02 Buy, place, rotate, auto-swap, snap-back (Phase 3)
-1. Drag a shop item over the grid; expect a green ghost on open cells and red over locked cells, with the held sprite drawn above the ghost and not tinted.
+Since Phase 5 T4 the shop is the Chợ Cóc stall (GDD 7.1 "Sạp Chợ Cóc"): `shop-dock` wraps the mat `market-mat` and the cage `market-cage`; every offer keeps `shop-slot-<slotIndex>`.
+1. Drag a shop item from `market-mat`, and a `CAT` offer from `market-cage`, over the grid; expect a green ghost on open cells and red over locked cells, with the held sprite drawn above the ghost and not tinted.
+   - Expect every offer whose item has tag `CAT` inside `market-cage` and every other offer inside `market-mat`, each area in `slotIndex` order left to right.
+   - Drop it on open cells; expect the purchase, coins flying from the HUD gold icon into `money-tin` (none under `prefers-reduced-motion: reduce`), and the HUD gold dropping by the price paid.
 2. Press `R` and right-click while holding; expect a 90° clockwise rotation each time and no context menu.
 3. Drop onto exactly one item; expect auto-swap (the old item is now held).
 4. Drop overlapping two items; expect snap-back to origin and gold unchanged.
@@ -66,11 +69,15 @@ Setup: only `cd frontend && npm start` (no backend needed).
 6. Add weapons until stamina use per second exceeds stamina regen per second; expect the stamina bar to turn red.
 
 ## F-05 Sell, roll, reserve (Phase 3)
-1. Sell an item; expect `floor(price × sellRefundPermille / 1000)` refunded, using the item's catalog `price` (not the On Sale price paid) and its `sellRefundPermille` (default `500`, GDD 2.5). A `5g` item at the default refunds half rounded down, `2g`; `PIGGY_BANK` (`1000`) refunds its full `4g`.
-2. Reserve a slot and roll with `shop.freeRolls` `0`; expect `-2` gold and the reserved slot unchanged.
+Since Phase 5 T4 (GDD 7.1 "Sạp Chợ Cóc"): the Sell zone is the thúng Thu mua (`sell-zone`) with the chalkboard `sell-chalkboard`, and Roll is the dây giật bạt (`roll-button`) with the sweeping tarp `roll-tarp`.
+1. Hold an item over the thúng Thu mua; expect `sell-chalkboard` showing "Dì trả {refund}g". Drop it there; expect `floor(price × sellRefundPermille / 1000)` refunded, equal to the chalkboard number, using the item's catalog `price` (not the On Sale price paid) and its `sellRefundPermille` (default `500`, GDD 2.5). A `5g` item at the default refunds half rounded down, `2g`; `PIGGY_BANK` (`1000`) refunds its full `4g`.
+   - Expect coins flying from `money-tin` to the HUD gold icon (none under `prefers-reduced-motion: reduce`).
+2. Reserve a slot and click the dây giật bạt with `shop.freeRolls` `0`; expect `-2` gold, `roll-tarp` sweeping over `market-mat` and `market-cage`, the reserved slot unchanged and shown above the tarp while it sweeps.
+   - Drag the rope down `30px` and release; expect a Roll (the roll `POST` in `browser_network_requests`, `-2` gold). Drag it down `10px` and release; expect the rope springing back and no request.
+   - With gold below `2` and `shop.freeRolls` `0`, pull the rope; expect no request and gold unchanged.
 3. Free roll (GDD 1.2, 2.5): in a fresh `CHAOS` run (its class bag deals no damage), move every grid item to the Storage Box, then FIGHT, Skip and close the Combat Log until 3 battles in a row end in `LOSS` (start a new run if one is not a `LOSS`).
-   - Expect in the Round 4 Shop `roll-button` with `data-free-rolls="1"` and the label "Miễn phí", and `income-breakdown` `data-streak="1"`.
-   - Roll; expect gold unchanged, `data-free-rolls="0"` and `shop.freeRolls` `0` in the reply. Roll again; expect `-2` gold.
+   - Expect in the Round 4 Shop `roll-button` with `data-free-rolls="1"` and the rope tag "Miễn phí", and `income-breakdown` `data-streak="1"`.
+   - Pull the dây giật bạt; expect gold unchanged, `data-free-rolls="0"` and `shop.freeRolls` `0` in the reply. Pull it again; expect `-2` gold.
 
 ## F-06 Fight and watch the replay (Phase 4)
 Rules: GDD 6.2 "State Hero trong Replay", GDD 7.1 Battle Phase, STATECHART section 5. "The reply" is the `201` body of `POST /api/runs/{runId}/battles`, read with `browser_network_requests`.
