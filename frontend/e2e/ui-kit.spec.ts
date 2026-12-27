@@ -209,7 +209,11 @@ test('the sell zone swaps to sell-zone-active while a held item is over it', asy
   await startRun(page);
   const sell = page.getByTestId('sell-zone');
   expect(await frameFile(sell)).toBe('sell-zone.png');
-  const card = page.locator('article[data-slot]').first();
+  const catalog: { bags: readonly { code: string }[] } = await (
+    await page.request.get('/api/catalog')
+  ).json();
+  const notBag = catalog.bags.map(({ code }) => `:not([data-item-code="${code}"])`).join('');
+  const card = page.locator(`article[data-slot]${notBag}`).first();
   const cardBox = await card.boundingBox();
   const sellBox = await sell.boundingBox();
   if (cardBox === null || sellBox === null) throw new Error('card and sell zone need a box');

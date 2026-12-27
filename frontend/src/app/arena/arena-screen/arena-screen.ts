@@ -13,7 +13,7 @@ import type { ClassCode, InstanceId, Side } from '../../api/contract';
 import { MAX_HEARTS, TROPHY_GOAL } from '../../api/contract-limits';
 import type { RunState } from '../../api/run-state';
 import type { GameCatalog } from '../../catalog/catalog-parser';
-import { spriteSrc, type Frame } from '../../shop/piece-style';
+import type { Frame } from '../../shop/piece-style';
 import { ArenaBackpack } from '../arena-backpack/arena-backpack';
 import { battleCellPx, openCellBox } from '../arena-backpack/arena-backpack-view';
 import { CombatLog } from '../combat-log/combat-log';
@@ -23,6 +23,7 @@ import { battleFx, type HitPop, type ItemFx } from '../fx/battle-fx';
 import { CritFlash } from '../fx/crit-flash/crit-flash';
 import { DamageNumbers } from '../fx/damage-numbers/damage-numbers';
 import { HeroPanel } from '../hero-panel/hero-panel';
+import { HeroSprite } from '../hero-sprite/hero-sprite';
 import { BattleReplayScheduler } from '../replay/battle-replay-scheduler';
 import { playbackTimeline, type Speed } from '../replay/playback-clock';
 import { replayFrames } from '../replay/replay-frames';
@@ -66,6 +67,7 @@ function settled(items: ReadonlyMap<InstanceId, ItemFx>): ReadonlyMap<InstanceId
     CritFlash,
     DamageNumbers,
     HeroPanel,
+    HeroSprite,
     SpeedControls,
   ],
   templateUrl: './arena-screen.html',
@@ -134,13 +136,11 @@ export class ArenaScreen implements OnInit {
         classCode: left,
         name: `Bạn · ${this.className(left)}`,
         kind: 'BẠN',
-        sprite: spriteSrc(left),
       },
       right: {
         classCode: right,
         name: `${opponent.displayName ?? OPPONENT_NAME[opponent.kind]} · ${this.className(right)}`,
         kind: opponent.kind,
-        sprite: spriteSrc(right),
       },
     };
   });

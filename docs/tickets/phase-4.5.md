@@ -194,7 +194,7 @@ Tiêu chí pass:
 - [x] Fast Check exit 0; `(cd tools && .venv/bin/python -m pytest)` xanh.
 - [ ] User duyệt ảnh chụp trước khi bắt đầu T3.
 
-## [ ] T3: 4 Nhân vật Class toàn thân
+## [x] T3: 4 Nhân vật Class toàn thân
 - **Subagent:** `ui-dev`, `engine-dev` (`tools/`), `architect` (GDD)
 - **Bị chặn bởi:** T2; user duyệt ảnh chụp T2; 4 file "User vẽ tay" `sprites/heroes/{CHAOS,RICH,EMO,TECH}.png` có mặt
 - **Làm gì:**
@@ -210,12 +210,12 @@ Tiêu chí pass:
   - `feat(frontend): show breathing class heroes on the battle screen`
 
 Tiêu chí pass:
-- [ ] Đủ 4 file T3 trước khi code.
-- [ ] ESLint `meow/no-arena-timers` và `meow/no-arena-effect` xanh, không có `eslint-disable`.
-- [ ] Playwright: ở `1280×720` và `1440×900`, 2 nhân vật và 2 Hero panel nằm trọn trong viewport, không chồng nhau (`getBoundingClientRect`); nhân vật phải lật ngang; `getComputedStyle` của nhân vật có `animation-duration` bằng chu kỳ đã chốt và `animation-timing-function` dạng `steps(…)`, giữ nguyên ở `1x`, `2x`, `4x`.
-- [ ] `pytest tools/tests/test_sprites.py` xanh; xóa 1 ảnh hoặc đổi kích thước 1 ảnh thì fail.
-- [ ] Playwright F-01 → F-08 xanh, `0` console/page error; ảnh chụp Battle giữa replay đính kèm.
-- [ ] Fast Check exit 0; `(cd tools && .venv/bin/python -m pytest)` xanh.
+- [x] Đủ 4 file T3 trước khi code.
+- [x] ESLint `meow/no-arena-timers` và `meow/no-arena-effect` xanh, không có `eslint-disable`.
+- [x] Playwright: ở `1280×720` và `1440×900`, 2 nhân vật và 2 Hero panel nằm trọn trong viewport, không chồng nhau (`getBoundingClientRect`); nhân vật phải lật ngang; `getComputedStyle` của nhân vật có `animation-duration` bằng chu kỳ đã chốt và `animation-timing-function` dạng `steps(…)`, giữ nguyên ở `1x`, `2x`, `4x`.
+- [x] `pytest tools/tests/test_sprites.py` xanh; xóa 1 ảnh hoặc đổi kích thước 1 ảnh thì fail.
+- [x] Playwright F-01 → F-08 xanh, `0` console/page error; ảnh chụp Battle giữa replay đính kèm.
+- [x] Fast Check exit 0; `(cd tools && .venv/bin/python -m pytest)` xanh.
 - [ ] User duyệt ảnh chụp trước khi bắt đầu T3b.
 
 ## [ ] T3b: Game Feel & Micro-Interactions
