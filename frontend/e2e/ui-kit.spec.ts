@@ -229,7 +229,7 @@ test('the sell zone swaps to sell-zone-active while a held item is over it', asy
   await page.mouse.up();
   await expect(sell).toHaveAttribute('data-sell', 'IDLE');
   expect(await frameFile(sell)).toBe('sell-zone.png');
-  await expect(page.getByTestId('hud-gold')).toHaveAttribute('aria-label', 'Vàng 11');
+  await expect(page.getByTestId('hud-gold')).toHaveAttribute('aria-label', 'Vàng 7');
   expect(errors).toEqual([]);
 });
 test('Shop buttons draw idle, hover and pressed images, and toggles switch set when on', async ({

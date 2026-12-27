@@ -7,6 +7,7 @@ export const MAX_TROPHIES = 18;
 export const TROPHY_GOAL = 10;
 export const MAX_ROUND = 18;
 export const MAX_GOLD = 999;
+export const MAX_FREE_ROLLS = 1;
 export const SUBCLASS_OFFER_SIZE = 3;
 
 export const MAX_CELL_DX = 8;

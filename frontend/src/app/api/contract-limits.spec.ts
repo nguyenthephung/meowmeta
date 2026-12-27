@@ -105,8 +105,13 @@ const SCHEMA_BOUNDS: Readonly<Record<Exclude<LimitName, 'TROPHY_GOAL'>, () => re
       contract('BattleReplay.properties.heartsRemaining', 'maximum'),
     ],
     MAX_TROPHIES: () => [contract('RunState.properties.trophies', 'maximum')],
-    MAX_ROUND: () => [contract('Round', 'maximum')],
+    MAX_ROUND: () => [
+      contract('Round', 'maximum'),
+      contract('RunEconomy.properties.winStreak', 'maximum'),
+      contract('RunEconomy.properties.lossStreak', 'maximum'),
+    ],
     MAX_GOLD: () => [contract('Gold', 'maximum')],
+    MAX_FREE_ROLLS: () => [contract('ShopState.properties.freeRolls', 'maximum')],
     SUBCLASS_OFFER_SIZE: () => [
       contract('RunState.properties.subclassOffer', 'minItems'),
       contract('RunState.properties.subclassOffer', 'maxItems'),

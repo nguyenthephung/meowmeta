@@ -1,5 +1,5 @@
 import { ContractViolation } from './json-reader';
-import { parseRunState } from './run-state';
+import { parseRunState, rollPrice } from './run-state';
 
 function chaosRoundOne() {
   return {
@@ -9,6 +9,7 @@ function chaosRoundOne() {
     hearts: 5,
     trophies: 0,
     gold: 11,
+    economy: { winStreak: 0, lossStreak: 3, lastIncome: { base: 10, interest: 2, streak: 1 } },
     status: 'IN_PROGRESS',
     phase: 'SHOP',
     backpack: {
@@ -71,6 +72,7 @@ function chaosRoundOne() {
         },
       ],
       rollCost: 2,
+      freeRolls: 1,
     },
     buildStats: { dpsMilli: 2000, staminaUseMilliPerSec: 500, staminaRegenMilliPerSec: 1000 },
   };
@@ -153,7 +155,29 @@ describe('parseRunState', () => {
     expectViolationAt(json, '$.backpack.storage');
   });
 
+  it('rejects a missing economy', () => {
+    const json: Partial<ReturnType<typeof chaosRoundOne>> = chaosRoundOne();
+    delete json.economy;
+    expectViolationAt(json, '$.economy');
+  });
+  it('rejects a negative streak income', () => {
+    const json = chaosRoundOne();
+    json.economy.lastIncome.streak = -1;
+    expectViolationAt(json, '$.economy.lastIncome.streak');
+  });
+  it('rejects more than 1 free roll', () => {
+    const json = chaosRoundOne();
+    json.shop.freeRolls = 2;
+    expectViolationAt(json, '$.shop.freeRolls');
+  });
   it('rejects a non-integer gold amount', () => {
     expectViolationAt({ ...chaosRoundOne(), gold: 11.5 }, '$.gold');
+  });
+});
+describe('rollPrice', () => {
+  it('is 0 while a free roll is left, otherwise rollCost', () => {
+    const shop = parseRunState(chaosRoundOne()).shop;
+    expect(rollPrice(shop)).toBe(0);
+    expect(rollPrice({ ...shop, freeRolls: 0 })).toBe(2);
   });
 });

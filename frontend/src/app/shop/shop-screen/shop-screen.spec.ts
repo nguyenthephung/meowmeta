@@ -25,6 +25,7 @@ const richRoundOne = {
   hearts: 5,
   trophies: 0,
   gold: 11,
+  economy: { winStreak: 0, lossStreak: 0, lastIncome: { base: 7, interest: 0, streak: 0 } },
   status: 'IN_PROGRESS',
   phase: 'SHOP',
   backpack: {
@@ -83,6 +84,7 @@ const richRoundOne = {
       },
     ],
     rollCost: 2,
+    freeRolls: 0,
   },
   buildStats: { dpsMilli: 0, staminaUseMilliPerSec: 0, staminaRegenMilliPerSec: 1000 },
 };
@@ -256,6 +258,47 @@ describe('ShopScreen', () => {
     expect(text(root, 'shop-dock')).toContain('-50% SALE');
   });
 
+  it('shows the Round income of economy.lastIncome in the HUD', async () => {
+    const root = await openRun({
+      ...richRoundOne,
+      economy: { winStreak: 4, lossStreak: 0, lastIncome: { base: 11, interest: 3, streak: 2 } },
+    });
+    const income = root.querySelector('[data-testid="income-breakdown"]');
+    expect(income?.getAttribute('data-base')).toBe('11');
+    expect(income?.getAttribute('data-interest')).toBe('3');
+    expect(income?.getAttribute('data-streak')).toBe('2');
+    expect([...(income?.children ?? [])].map((part) => part.textContent.trim())).toEqual([
+      '+11g',
+      '+3g lãi',
+      '+2g chuỗi',
+    ]);
+  });
+  describe('the Roll button', () => {
+    const rollButton = (root: HTMLElement) =>
+      root.querySelector<HTMLButtonElement>('[data-testid="roll-button"]');
+    const withShop = (gold: number, freeRolls: number) => ({
+      ...richRoundOne,
+      gold,
+      shop: { ...richRoundOne.shop, freeRolls },
+    });
+    it('costs rollCost with no free roll', async () => {
+      const root = await openRun(withShop(2, 0));
+      expect(rollButton(root)?.getAttribute('data-free-rolls')).toBe('0');
+      expect(text(root, 'roll-cost')).toBe('2g');
+      expect(root.querySelector('[data-testid="roll-free"]')).toBeNull();
+      expect(rollButton(root)?.disabled).toBe(false);
+    });
+    it('is disabled below rollCost with no free roll', async () => {
+      expect(rollButton(await openRun(withShop(1, 0)))?.disabled).toBe(true);
+    });
+    it('costs 0g and stays enabled at 0 gold while a free roll is left', async () => {
+      const root = await openRun(withShop(0, 1));
+      expect(rollButton(root)?.getAttribute('data-free-rolls')).toBe('1');
+      expect(text(root, 'roll-cost')).toBe('0g');
+      expect(text(root, 'roll-free')).toBe('Miễn phí');
+      expect(rollButton(root)?.disabled).toBe(false);
+    });
+  });
   describe('FIGHT and the replay (STATECHART 5)', () => {
     const BATTLES_URL = `${RUN_URL}/battles`;
     const created = { status: 201, statusText: 'Created' };

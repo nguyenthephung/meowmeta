@@ -49,6 +49,20 @@
       [style.--gold]="run().gold"
     ></span>
   </span>
+  @let income = run().economy.lastIncome;
+  <span
+    class="pixel-well flex h-7 items-center gap-1 px-2 text-base whitespace-nowrap text-tan"
+    data-testid="income-breakdown"
+    [attr.data-base]="income.base"
+    [attr.data-interest]="income.interest"
+    [attr.data-streak]="income.streak"
+    [attr.title]="incomeLabel()"
+    [attr.aria-label]="incomeLabel()"
+  >
+    <span class="text-ember">+{{ income.base }}g</span>
+    <span>+{{ income.interest }}g lãi</span>
+    <span>+{{ income.streak }}g chuỗi</span>
+  </span>
   <ng-content />
   <button
     type="button"

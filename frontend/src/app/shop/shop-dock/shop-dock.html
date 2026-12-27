@@ -74,13 +74,21 @@
   }
   <button
     type="button"
-    class="btn-pixel btn-ember w-20 flex-col gap-1"
+    class="btn-pixel btn-ember relative w-20 flex-col gap-1"
     [disabled]="!canRoll()"
     data-testid="roll-button"
+    [attr.data-free-rolls]="shop().freeRolls"
     (click)="roll.emit()"
   >
+    @if (shop().freeRolls > 0) {
+      <span
+        class="badge-sale absolute -top-3 right-0 text-xs whitespace-nowrap"
+        data-testid="roll-free"
+        >Miễn phí</span
+      >
+    }
     <span class="text-3xl">Roll</span>
-    <span class="text-xl">{{ shop().rollCost }}g</span>
+    <span class="text-xl" data-testid="roll-cost">{{ rollPrice() }}g</span>
   </button>
   @if (tooltip(); as tooltip) {
     <mm-item-tooltip [view]="tooltip.view" [anchor]="tooltip.anchor" />

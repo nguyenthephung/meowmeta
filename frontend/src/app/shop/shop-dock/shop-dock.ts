@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import type { ShopSlotIndex } from '../../api/run-command';
-import type { ShopState } from '../../api/run-state';
+import { rollPrice, type ShopState } from '../../api/run-state';
 import type { GameCatalog } from '../../catalog/catalog-parser';
 import { REDUCED_MOTION } from '../../motion/reduced-motion';
 import { cardHoverTransform, cardTilt } from '../interaction/feel';
@@ -94,7 +94,8 @@ export class ShopDock {
     };
   });
   protected readonly frame = SHOP_SLOT_FRAME;
-  protected readonly canRoll = computed(() => this.gold() >= this.shop().rollCost);
+  protected readonly rollPrice = computed(() => rollPrice(this.shop()));
+  protected readonly canRoll = computed(() => this.gold() >= this.rollPrice());
 
   protected onPointerDown(slotIndex: ShopSlotIndex, event: PointerEvent): void {
     if (event.button === PRIMARY_BUTTON) this.grab.emit({ slotIndex, event });

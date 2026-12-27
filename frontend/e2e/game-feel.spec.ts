@@ -12,6 +12,7 @@ const CRAFTED_FLAME = 'e2efeelflame';
 const BATTLES_PATH = /\/api\/runs\/[0-9a-f-]{36}\/battles$/;
 const CRAFT_BUDGET_MS = 800;
 const SMALLEST_PRICE_WITH_IN_BETWEEN_GOLD = 2;
+const CHAOS_ROUND_ONE_GOLD = 7;
 
 interface Point {
   readonly x: number;
@@ -494,14 +495,18 @@ test.describe('with motion', () => {
   }) => {
     const errors = collectErrors(page);
     await startRun(page);
-    const card = await cheapestCard(page, 11, SMALLEST_PRICE_WITH_IN_BETWEEN_GOLD);
+    const card = await cheapestCard(
+      page,
+      CHAOS_ROUND_ONE_GOLD,
+      SMALLEST_PRICE_WITH_IN_BETWEEN_GOLD,
+    );
     const price = Number((await card.getByTestId('slot-price').innerText()).replace(/\D/g, ''));
     const icon = await centreOf(page.getByTestId('hud-gold-icon'));
     const target = await centreOf(card);
     await resetLog(page);
     await captureGoldCount(page);
     const gold = await goldOf(await buyIntoStorage(page, card));
-    expect(gold).toBe(11 - price);
+    expect(gold).toBe(CHAOS_ROUND_ONE_GOLD - price);
     expect((await shownGold(page)).value).toBe(gold);
     await page.waitForTimeout(120);
     await snap(page, 'a-buy-coins');
@@ -512,7 +517,7 @@ test.describe('with motion', () => {
     expectNear(start, icon);
     expectNear(end, target);
     expectGoldBump(log);
-    await expectGoldCountsTo(page, 11, gold);
+    await expectGoldCountsTo(page, CHAOS_ROUND_ONE_GOLD, gold);
     expect(await shownGold(page)).toEqual({ value: gold, shown: gold });
     expect(errors).toEqual([]);
   });
@@ -907,7 +912,7 @@ test.describe('with prefers-reduced-motion: reduce', () => {
       true,
     );
     await resetLog(page);
-    const card = await cheapestCard(page, 11);
+    const card = await cheapestCard(page, CHAOS_ROUND_ONE_GOLD);
     const gold = await goldOf(await buyIntoStorage(page, card));
     expect(await shownGold(page)).toEqual({ value: gold, shown: gold });
     const from = await cellCentre(page, POP_CAT_ANCHOR);

@@ -31,6 +31,8 @@ interface Offer {
 
 export interface RunDocumentPatch {
   readonly gold?: number;
+  readonly freeRolls?: number;
+  readonly economy?: object;
   readonly bags?: readonly PieceAt[];
   readonly items?: readonly PieceAt[];
   readonly storage?: readonly Stored[];
@@ -66,6 +68,11 @@ export function chaosRunDocument(patch: RunDocumentPatch = {}): object {
     hearts: 5,
     trophies: 0,
     gold: patch.gold ?? 11,
+    economy: patch.economy ?? {
+      winStreak: 0,
+      lossStreak: 0,
+      lastIncome: { base: 7, interest: 0, streak: 0 },
+    },
     status: 'IN_PROGRESS',
     phase: 'SHOP',
     backpack: {
@@ -100,6 +107,7 @@ export function chaosRunDocument(patch: RunDocumentPatch = {}): object {
             },
       ),
       rollCost: 2,
+      freeRolls: patch.freeRolls ?? 0,
     },
     buildStats: patch.buildStats ?? {
       dpsMilli: 4105,

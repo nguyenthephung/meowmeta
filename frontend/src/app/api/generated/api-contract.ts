@@ -101,7 +101,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Re-roll every unreserved shop slot for 2 gold. */
+        /**
+         * Re-roll every unreserved shop slot, free while shop.freeRolls > 0, otherwise for shop.rollCost gold.
+         * @description While shop.freeRolls > 0 a roll costs 0 gold and decrements freeRolls; at freeRolls 0 it costs rollCost (2) and returns 422 NOT_ENOUGH_GOLD when gold < rollCost. The k-th roll of the Round (k from 1, free and paid rolls counted together) uses subSeed(1, round, k) (GDD 1.2, 2.5).
+         */
         post: operations["rollShop"];
         delete?: never;
         options?: never;
@@ -428,6 +431,7 @@ export interface components {
             hearts: number;
             trophies: number;
             gold: components["schemas"]["Gold"];
+            economy: components["schemas"]["RunEconomy"];
             status: components["schemas"]["RunStatus"];
             phase: components["schemas"]["RunPhase"];
             /** @description Present only while phase is SUBCLASS_SELECT. */
@@ -435,6 +439,21 @@ export interface components {
             backpack: components["schemas"]["Backpack"];
             shop: components["schemas"]["ShopState"];
             buildStats: components["schemas"]["BuildStats"];
+        };
+        /** @description GDD 1.2 streaks and round income. A WIN adds 1 to winStreak and sets lossStreak to 0, a LOSS does the reverse, a DRAW sets both to 0, so at most one is non-zero. */
+        RunEconomy: {
+            winStreak: number;
+            lossStreak: number;
+            lastIncome: components["schemas"]["RoundIncome"];
+        };
+        /** @description Gold credited when the run entered its current Round, before SHOP_START. Round 1 is base 7, interest 0, streak 0. SHOP_START gold (for example RICH_CASH_SUITCASE) is not part of it. */
+        RoundIncome: {
+            /** @description 6 + min(round, 5) (catalog/rules.json economy.roundGold). */
+            base: components["schemas"]["Gold"];
+            /** @description min(floor(G / 5), 3), cap 5 for RICH, where G is the gold held once the previous Round's battle result was applied (economy.interest). */
+            interest: components["schemas"]["Gold"];
+            /** @description 1 for a win or loss streak of 2-3, 2 for 4 or more, else 0 (economy.streakGold). */
+            streak: components["schemas"]["Gold"];
         };
         /** @description GDD 7.1 Live Build Stats Bar. Computed by battle-engine from the grid layout only (stars, bags, food combo), ignoring statuses, crit and accuracy. The client only displays these values and shows the stamina bar red when staminaUseMilliPerSec > staminaRegenMilliPerSec. */
         BuildStats: {
@@ -486,7 +505,10 @@ export interface components {
         ShopSlotIndex: number;
         ShopState: {
             slots: components["schemas"]["ShopSlot"][];
+            /** @description Gold a roll costs when freeRolls is 0. */
             rollCost: components["schemas"]["Gold"];
+            /** @description Free rolls left this Round. Set to 1 on entering a Round when economy.lossStreak >= 3, otherwise 0; never carried over (GDD 1.2). */
+            freeRolls: number;
         };
         ShopSlot: {
             slotIndex: components["schemas"]["ShopSlotIndex"];
@@ -1120,6 +1142,11 @@ export interface components {
             /** @description false for crafted results and relics, which never roll in the shop. */
             shopEligible: boolean;
             /**
+             * @description false: every shop offer of this item has onSale false. The slot still makes its On Sale draw, so the SeededRng order is unchanged (GDD 2.5). Default true.
+             * @default true
+             */
+            onSaleEligible?: boolean;
+            /**
              * @description Share of price refunded on sale, rounded down. Default 500 (50%).
              * @default 500
              */
@@ -1179,6 +1206,28 @@ export interface components {
          * @description Parser invariants: one entry per ClassCode; starterBag references a bag with sellable false; starterItems reference existing items.
          */
         "class.schema": components["schemas"]["HeroClass"][];
+        /** @description Base income of Round r: base + min(r, roundCap). */
+        RoundGold: {
+            base: components["schemas"]["Gold"];
+            roundCap: number;
+        };
+        /** @description Interest = min(floor(G / goldPerStep), cap), where G is the gold the run holds once the previous Round's battle result is applied (after SHOP_END gold, before this Round's base and SHOP_START gold), and cap is classCap[classCode] when present, otherwise cap. */
+        Interest: {
+            goldPerStep: components["schemas"]["Amount"];
+            cap: components["schemas"]["Gold"];
+            classCap?: {
+                [key: string]: components["schemas"]["Gold"];
+            };
+        };
+        /** @description Streak income from the current winStreak or lossStreak (at most one is non-zero): gold of the last tier whose minStreak <= streak, 0 below the first tier. Parser invariant: minStreak strictly increasing. */
+        StreakGold: {
+            minStreak: number;
+            gold: components["schemas"]["Gold"];
+        }[];
+        /** @description On entering a new Round, shop.freeRolls is set to 1 when lossStreak >= minLossStreak, otherwise 0. Unused free rolls never carry over. */
+        FreeRoll: {
+            minLossStreak: number;
+        };
         /** @description A3: each FOOD item gains speedBonusPermille once per distinct other FOOD itemCode orthogonally adjacent to it. Copies of one itemCode count once; the item's own itemCode never counts. */
         FoodCombo: {
             speedBonusPermille: components["schemas"]["Permille"];
@@ -1192,14 +1241,22 @@ export interface components {
         Fatigue: {
             startTick: number;
         };
+        /** @description GDD 1.2 round income and free rolls. Income = base + interest + streak, credited once when the run enters a new Round (round += 1), before SHOP_START. Round 1 gets base only. */
+        Economy: {
+            roundGold: components["schemas"]["RoundGold"];
+            interest: components["schemas"]["Interest"];
+            streakGold: components["schemas"]["StreakGold"];
+            freeRoll: components["schemas"]["FreeRoll"];
+        };
         /**
          * catalog/rules.json
-         * @description Global rules that are not owned by one item, bag or class: layout rules that are not star slots, the hero HP curve and the Fatigue start.
+         * @description Global rules that are not owned by one item, bag or class: layout rules that are not star slots, the hero HP curve, the Fatigue start and the round economy.
          */
         "rules.schema": {
             foodCombo: components["schemas"]["FoodCombo"];
             heroHp: components["schemas"]["HeroHp"];
             fatigue: components["schemas"]["Fatigue"];
+            economy: components["schemas"]["Economy"];
             $defs: {
                 /** @description A3: each FOOD item gains speedBonusPermille once per distinct other FOOD itemCode orthogonally adjacent to it. Copies of one itemCode count once; the item's own itemCode never counts. */
                 FoodCombo: {
@@ -1213,6 +1270,35 @@ export interface components {
                 /** @description GDD 6.1 step 5: from tick startTick, every 10 ticks both heroes take Fatigue damage through Block equal to (t - startTick) / 10 + 1 (1, 2, 3...). ON_FATIGUE_START fires at tick startTick. */
                 Fatigue: {
                     startTick: number;
+                };
+                /** @description GDD 1.2 round income and free rolls. Income = base + interest + streak, credited once when the run enters a new Round (round += 1), before SHOP_START. Round 1 gets base only. */
+                Economy: {
+                    roundGold: components["schemas"]["RoundGold"];
+                    interest: components["schemas"]["Interest"];
+                    streakGold: components["schemas"]["StreakGold"];
+                    freeRoll: components["schemas"]["FreeRoll"];
+                };
+                /** @description Base income of Round r: base + min(r, roundCap). */
+                RoundGold: {
+                    base: components["schemas"]["Gold"];
+                    roundCap: number;
+                };
+                /** @description Interest = min(floor(G / goldPerStep), cap), where G is the gold the run holds once the previous Round's battle result is applied (after SHOP_END gold, before this Round's base and SHOP_START gold), and cap is classCap[classCode] when present, otherwise cap. */
+                Interest: {
+                    goldPerStep: components["schemas"]["Amount"];
+                    cap: components["schemas"]["Gold"];
+                    classCap?: {
+                        [key: string]: components["schemas"]["Gold"];
+                    };
+                };
+                /** @description Streak income from the current winStreak or lossStreak (at most one is non-zero): gold of the last tier whose minStreak <= streak, 0 below the first tier. Parser invariant: minStreak strictly increasing. */
+                StreakGold: {
+                    minStreak: number;
+                    gold: components["schemas"]["Gold"];
+                }[];
+                /** @description On entering a new Round, shop.freeRolls is set to 1 when lossStreak >= minLossStreak, otherwise 0. Unused free rolls never carry over. */
+                FreeRoll: {
+                    minLossStreak: number;
                 };
             };
         };

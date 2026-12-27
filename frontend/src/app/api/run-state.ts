@@ -20,6 +20,7 @@ import {
   MAX_GOLD,
   MAX_HEARTS,
   MAX_ROUND,
+  MAX_FREE_ROLLS,
   MAX_TROPHIES,
   SHOP_SLOTS,
   STORAGE_CAPACITY,
@@ -37,6 +38,8 @@ export type ShopState = RunState['shop'];
 export type ShopSlot = ShopState['slots'][number];
 export type ShopOffer = NonNullable<ShopSlot['offer']>;
 export type BuildStats = RunState['buildStats'];
+export type RunEconomy = RunState['economy'];
+export type RoundIncome = RunEconomy['lastIncome'];
 
 const NON_NEGATIVE = { min: 0 };
 const GOLD = { min: 0, max: MAX_GOLD };
@@ -116,6 +119,30 @@ function shopSlot(json: JsonReader): ShopSlot {
   return offer === undefined ? { slotIndex, reserved } : { slotIndex, reserved, offer };
 }
 
+function roundIncome(json: JsonReader): RoundIncome {
+  return {
+    base: json.field('base').int(GOLD),
+    interest: json.field('interest').int(GOLD),
+    streak: json.field('streak').int(GOLD),
+  };
+}
+function economy(json: JsonReader): RunEconomy {
+  return {
+    winStreak: json.field('winStreak').int({ min: 0, max: MAX_ROUND }),
+    lossStreak: json.field('lossStreak').int({ min: 0, max: MAX_ROUND }),
+    lastIncome: roundIncome(json.field('lastIncome')),
+  };
+}
+function shopState(json: JsonReader): ShopState {
+  return {
+    slots: json.field('slots').array(shopSlot, { min: SHOP_SLOTS, max: SHOP_SLOTS }),
+    rollCost: json.field('rollCost').int(GOLD),
+    freeRolls: json.field('freeRolls').int({ min: 0, max: MAX_FREE_ROLLS }),
+  };
+}
+export function rollPrice(shop: ShopState): number {
+  return shop.freeRolls > 0 ? 0 : shop.rollCost;
+}
 function buildStats(json: JsonReader): BuildStats {
   return {
     dpsMilli: json.field('dpsMilli').int(NON_NEGATIVE),
@@ -138,17 +165,12 @@ export function parseRunState(value: unknown): RunState {
     hearts: json.field('hearts').int({ min: 0, max: MAX_HEARTS }),
     trophies: json.field('trophies').int({ min: 0, max: MAX_TROPHIES }),
     gold: json.field('gold').int(GOLD),
+    economy: economy(json.field('economy')),
     status: json.field('status').oneOf(RUN_STATUSES),
     phase: json.field('phase').oneOf(RUN_PHASES),
     ...(subclassOffer === undefined ? {} : { subclassOffer }),
     backpack: backpack(json.field('backpack')),
-    shop: {
-      slots: json
-        .field('shop')
-        .field('slots')
-        .array(shopSlot, { min: SHOP_SLOTS, max: SHOP_SLOTS }),
-      rollCost: json.field('shop').field('rollCost').int(GOLD),
-    },
+    shop: shopState(json.field('shop')),
     buildStats: buildStats(json.field('buildStats')),
   };
 }

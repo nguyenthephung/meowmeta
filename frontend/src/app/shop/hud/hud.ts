@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  computed,
   DOCUMENT,
   inject,
   input,
@@ -33,6 +34,10 @@ export class Hud {
   protected readonly fullscreenLabel = FULLSCREEN_LABEL;
   protected readonly maxHearts = MAX_HEARTS;
   protected readonly trophyGoal = TROPHY_GOAL;
+  protected readonly incomeLabel = computed(() => {
+    const { base, interest, streak } = this.run().economy.lastIncome;
+    return `Thu nhập Round: ${base}g cơ bản, ${interest}g lãi, ${streak}g chuỗi`;
+  });
 
   protected syncFullscreen(): void {
     this.fullscreen.set(this.document.fullscreenElement !== null);

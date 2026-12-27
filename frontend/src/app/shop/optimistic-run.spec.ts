@@ -201,6 +201,11 @@ describe('applyOptimistic', () => {
     ).toBe(true);
   });
 
+  it('ROLL spends a free roll instead of gold, even at 0 gold', () => {
+    const rolled = apply({ kind: 'ROLL' }, { gold: 0, freeRolls: 1 });
+    expect(rolled.gold).toBe(0);
+    expect(rolled.shop.freeRolls).toBe(0);
+  });
   it('SET_LOCK locks a line, which turns it blue', () => {
     const run = apply(
       {
