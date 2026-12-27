@@ -156,7 +156,7 @@ function startSnapshots(): void {
     const stage = document.querySelector('[data-testid="arena-stage"]');
     const items: Snapshot['items'] = {};
     for (const item of document.querySelectorAll<HTMLElement>('[data-testid="arena-item"]')) {
-      const border = item.querySelector<HTMLElement>('[data-testid="item-border"]');
+      const border = item.querySelector<HTMLElement>('[data-testid="item-flash"]');
       items[item.dataset['instanceId'] ?? '?'] = {
         lunge: Number(item.dataset['lungePx']),
         translate: getComputedStyle(item).translate,
@@ -405,6 +405,9 @@ test.describe('Battle game feel with motion', () => {
       expect(impacts.every(({ pointer }) => pointer === 'none')).toBe(true);
     }
 
+    for (const { items } of snapshots) {
+      for (const item of Object.values(items)) expect(item.border).toBe(item.flash ? BUTTER : '');
+    }
     for (const { items } of at(snapshots, STATUS_TICK - 1))
       expect(items['richitem1'].flash).toBe(false);
     for (const { items } of at(snapshots, STATUS_TICK)) {

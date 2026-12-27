@@ -59,4 +59,20 @@
     Công thức
   </button>
   <a class="btn-pixel btn-ember h-8 px-3 text-lg" routerLink="/">Run mới</a>
+  <button
+    type="button"
+    class="btn-pixel h-8 w-8"
+    [attr.aria-pressed]="fullscreen()"
+    [attr.aria-label]="fullscreen() ? fullscreenLabel.on : fullscreenLabel.off"
+    [attr.title]="fullscreenRefusal() ?? (fullscreen() ? fullscreenLabel.on : fullscreenLabel.off)"
+    [attr.data-refused]="fullscreenRefusal() !== undefined"
+    data-testid="fullscreen-button"
+    (click)="toggleFullscreen()"
+  >
+    <span
+      class="glyph-fullscreen"
+      [class.glyph-fullscreen-exit]="fullscreen()"
+      aria-hidden="true"
+    ></span>
+  </button>
 </header>

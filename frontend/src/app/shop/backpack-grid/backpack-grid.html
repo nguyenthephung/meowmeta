@@ -1,7 +1,7 @@
 <section
   #grid
-  class="pixel-well relative box-content block touch-none select-none"
-  [class.cursor-grabbing]="holding()"
+  class="pixel-well-hollow relative box-content block touch-none select-none"
+  [class.cursor-pixel-grab]="holding()"
   [style.width.px]="widthPx"
   [style.height.px]="heightPx"
   aria-label="Balo 7×9"
@@ -16,6 +16,7 @@
     @for (cell of view().cells; track $index) {
       <div
         [class.pixel-cell-locked]="!cell.open"
+        [class.lattice-faint]="!cell.open && !lattice()"
         [attr.data-cell]="cell.x + ',' + cell.y"
         [attr.data-open]="cell.open"
       ></div>
@@ -71,7 +72,7 @@
         [style.transform-origin]="pivotOf(item.box)"
       >
         <img
-          class="pixelated pointer-events-none absolute max-w-none"
+          class="pixelated placed-shadow pointer-events-none absolute max-w-none"
           [src]="item.sprite.src"
           alt=""
           [width]="item.sprite.width"
@@ -84,16 +85,11 @@
         @for (cell of item.cells; track $index) {
           <div
             class="absolute"
-            [class]="rarityBorder[item.rarity]"
-            [class.cursor-grab]="!holding() && !bagMode()"
-            [style.left.px]="cell.x * cellPx + (cell.edges.left ? gap : 0)"
-            [style.top.px]="cell.y * cellPx + (cell.edges.top ? gap : 0)"
-            [style.width.px]="cellPx - (cell.edges.left ? gap : 0) - (cell.edges.right ? gap : 0)"
-            [style.height.px]="cellPx - (cell.edges.top ? gap : 0) - (cell.edges.bottom ? gap : 0)"
-            [class.border-t-2]="cell.edges.top"
-            [class.border-r-2]="cell.edges.right"
-            [class.border-b-2]="cell.edges.bottom"
-            [class.border-l-2]="cell.edges.left"
+            [class.cursor-pixel-grab]="!holding() && !bagMode()"
+            [style.left.px]="cell.x * cellPx"
+            [style.top.px]="cell.y * cellPx"
+            [style.width.px]="cellPx"
+            [style.height.px]="cellPx"
           ></div>
         }
       </div>

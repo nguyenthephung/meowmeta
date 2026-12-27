@@ -10,7 +10,7 @@ import {
   PRIMARY_BUTTON,
   type ClientPoint,
 } from '../interaction/pointer-drag';
-import { CELL_PX, RARITY_BORDER } from '../piece-style';
+import { CELL_PX } from '../piece-style';
 import { pieceDef } from '../board';
 import { RecipeLines } from '../recipe-lines/recipe-lines';
 import { ItemTooltip } from '../tooltip/item-tooltip';
@@ -41,6 +41,7 @@ export class BackpackGrid {
   readonly ghost = input<Ghost>();
   readonly holding = input(false);
   readonly bagMode = input(false);
+  readonly lattice = input(false);
 
   readonly grab = output<GridGrab>();
   readonly toggleLock = output<LinkView>();
@@ -75,10 +76,8 @@ export class BackpackGrid {
     };
   });
   protected readonly cellPx = CELL_PX;
-  protected readonly gap = 2;
   protected readonly widthPx = GRID_COLUMNS * CELL_PX;
   protected readonly heightPx = GRID_ROWS * CELL_PX;
-  protected readonly rarityBorder = RARITY_BORDER;
 
   protected pivotOf(box: Box): string {
     return `${(box.x + box.width / 2) * CELL_PX}px ${(box.y + box.height / 2) * CELL_PX}px`;

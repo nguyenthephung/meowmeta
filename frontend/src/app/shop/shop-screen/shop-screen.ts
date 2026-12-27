@@ -7,16 +7,19 @@ import {
   computed,
   inject,
   input,
+  linkedSignal,
   signal,
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { isRunId, type RunId } from '../../api/contract';
 import { ArenaScreen } from '../../arena/arena-screen/arena-screen';
+import { REDUCED_MOTION } from '../../motion/reduced-motion';
 import type { RunCommand } from '../../api/run-command';
 import { GameOverSummary } from '../../run-end/game-over-summary/game-over-summary';
 import { runEnding } from '../../run-end/run-end-view';
 import { VictoryModal } from '../../run-end/victory-modal/victory-modal';
+import { ShopAtmosphere } from '../atmosphere/shop-atmosphere';
 import type { LinkView } from '../backpack-grid/backpack-view';
 import { BackpackGrid, type GridGrab } from '../backpack-grid/backpack-grid';
 import { BuildStatsBar } from '../build-stats-bar/build-stats-bar';
@@ -85,6 +88,7 @@ function isHolding(state: DragState): boolean {
     VictoryModal,
     GameOverSummary,
     RecipeBook,
+    ShopAtmosphere,
   ],
   templateUrl: './shop-screen.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -116,6 +120,8 @@ export class ShopScreen {
 
   protected readonly cellPx = CELL_PX;
   protected readonly holding = computed(() => isHolding(this.drag()));
+  protected readonly holdingBag = computed(() => this.drag().kind === 'HOLDING_BAG');
+  protected readonly reducedMotion = inject(REDUCED_MOTION);
   protected readonly canFight = computed(() => this.store.canFight() && !this.holding());
   protected readonly arena = computed(() => {
     const battle = this.store.battle();
@@ -128,6 +134,15 @@ export class ShopScreen {
       notice: failure === undefined ? undefined : failureText(failure),
     };
   });
+
+  private readonly sceneKind = computed(() => (this.arena() === undefined ? 'SHOP' : 'BATTLE'));
+  private readonly sceneSwitches = linkedSignal<'SHOP' | 'BATTLE', number>({
+    source: this.sceneKind,
+    computation: (_, previous) => (previous === undefined ? 0 : previous.value + 1),
+  });
+  protected readonly curtainPlaying = linkedSignal(
+    () => this.sceneSwitches() > 0 && !this.reducedMotion(),
+  );
 
   protected readonly screen = computed(() => {
     const run = this.store.state();

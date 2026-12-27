@@ -44,7 +44,7 @@
       [attr.data-out-of-stamina]="entry.outOfStamina"
     >
       <img
-        class="pixelated absolute max-w-none"
+        class="pixelated placed-shadow absolute max-w-none"
         [src]="item.sprite.src"
         alt=""
         [width]="item.sprite.width"
@@ -52,6 +52,7 @@
         [style.left.px]="item.sprite.left"
         [style.top.px]="item.sprite.top"
         [style.transform]="item.sprite.transform"
+        data-testid="arena-item-sprite"
       />
       @for (cell of item.cells; track $index) {
         @if (entry.shades[$index]; as shade) {
@@ -66,20 +67,22 @@
             data-testid="cooldown-shade"
           ></div>
         }
-        <div
-          class="absolute"
-          [class]="rarityBorder[item.rarity]"
-          [style.border-color]="entry.flashing ? 'var(--color-butter)' : null"
-          data-testid="item-border"
-          [style.left.px]="cell.x * cellPx() + (cell.edges.left ? gap : 0)"
-          [style.top.px]="cell.y * cellPx() + (cell.edges.top ? gap : 0)"
-          [style.width.px]="cellPx() - (cell.edges.left ? gap : 0) - (cell.edges.right ? gap : 0)"
-          [style.height.px]="cellPx() - (cell.edges.top ? gap : 0) - (cell.edges.bottom ? gap : 0)"
-          [class.border-t-2]="cell.edges.top"
-          [class.border-r-2]="cell.edges.right"
-          [class.border-b-2]="cell.edges.bottom"
-          [class.border-l-2]="cell.edges.left"
-        ></div>
+        @if (entry.flashing) {
+          <div
+            class="absolute border-butter"
+            data-testid="item-flash"
+            [style.left.px]="cell.x * cellPx() + (cell.edges.left ? gap : 0)"
+            [style.top.px]="cell.y * cellPx() + (cell.edges.top ? gap : 0)"
+            [style.width.px]="cellPx() - (cell.edges.left ? gap : 0) - (cell.edges.right ? gap : 0)"
+            [style.height.px]="
+              cellPx() - (cell.edges.top ? gap : 0) - (cell.edges.bottom ? gap : 0)
+            "
+            [class.border-t-2]="cell.edges.top"
+            [class.border-r-2]="cell.edges.right"
+            [class.border-b-2]="cell.edges.bottom"
+            [class.border-l-2]="cell.edges.left"
+          ></div>
+        }
       }
       @if (entry.outOfStamina) {
         <span

@@ -6,7 +6,7 @@
       [class]="slot.offer === undefined ? 'pixel-well' : 'shop-card'"
       [style.--card-frame]="slot.offer?.card ?? null"
       [attr.aria-label]="slot.offer?.name ?? null"
-      [class.cursor-grab]="slot.offer !== undefined"
+      [class.cursor-pixel-grab]="slot.offer !== undefined"
       [class.touch-none]="slot.offer !== undefined"
       [class.opacity-40]="slot.held"
       [attr.data-slot]="slot.slotIndex"

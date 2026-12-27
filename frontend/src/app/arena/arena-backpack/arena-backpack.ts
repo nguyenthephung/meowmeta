@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, computed, input } from '@angular/co
 import type { GridSnapshot } from '../../api/battle-replay';
 import type { InstanceId, Side } from '../../api/contract';
 import type { GameCatalog } from '../../catalog/catalog-parser';
-import { RARITY_BORDER } from '../../shop/piece-style';
 import type { ItemFx } from '../fx/battle-fx';
 import { lungeTowardOpponentPx } from '../replay/fx-curves';
 import {
@@ -59,6 +58,5 @@ export class ArenaBackpack {
       };
     });
   });
-  protected readonly rarityBorder = RARITY_BORDER;
   protected readonly gap = 2;
 }

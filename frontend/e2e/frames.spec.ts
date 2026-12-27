@@ -8,6 +8,9 @@ interface Frame {
 const WOOD: Frame = { file: 'frame-wood.png', slice: '16 fill', width: '16px', repeat: 'round' };
 const PARCHMENT: Frame = { ...WOOD, file: 'frame-parchment.png' };
 const WELL: Frame = { file: 'frame-well.png', slice: '8 fill', width: '8px', repeat: 'round' };
+const HOLLOW_WOOD: Frame = { ...WOOD, slice: '16' };
+const HOLLOW_WELL: Frame = { ...WELL, slice: '8' };
+const TRANSPARENT = 'rgba(0, 0, 0, 0)';
 const RIBBON: Frame = {
   file: 'ribbon-banner.png',
   slice: '0 48 fill',
@@ -109,7 +112,7 @@ async function startRun(page: Page): Promise<void> {
   await page.locator('button[data-class-code="CHAOS"]').click();
   await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
 }
-test('the Shop draws its blocks with the drawn frames on shop-bg without moving them', async ({
+test('the Shop draws its blocks with the drawn frames on shop-bg and leaves the Balo grid unfilled', async ({
   page,
 }) => {
   const errors = collectErrors(page);
@@ -130,17 +133,22 @@ test('the Shop draws its blocks with the drawn frames on shop-bg without moving 
   }).toEqual(SHOP_LAYOUT_1280);
   expect(await grid.evaluate((g) => [g.clientWidth, g.clientHeight])).toEqual([576, 448]);
   expect((await rectOf(page.locator('[data-cell="0,0"]'))).slice(2)).toEqual([64, 64]);
-  for (const block of [
-    hud,
-    balo,
-    storage,
-    dock,
-    page.locator('li[aria-label="Ô trống"]').first(),
-  ]) {
+  for (const block of [hud, storage, dock, page.locator('li[aria-label="Ô trống"]').first()]) {
     expect(await frameOf(block)).toEqual(WOOD);
   }
+  expect(await frameOf(balo)).toEqual(HOLLOW_WOOD);
+  expect(await frameOf(grid)).toEqual(HOLLOW_WELL);
+  for (const underGrid of [balo, grid, grid.locator('[data-layer="L1"]')]) {
+    expect(await underGrid.evaluate((e) => getComputedStyle(e).backgroundColor)).toBe(TRANSPARENT);
+    expect(await backgroundOf(underGrid)).toBe('none');
+  }
+  const pockets = page.getByTestId('pocket-tile');
+  expect(await pockets.count()).toBeGreaterThan(0);
+  for (const pocket of await pockets.all()) {
+    expect(await pocket.evaluate((e) => getComputedStyle(e).opacity)).toBe('1');
+    expect(fileOf(await backgroundOf(pocket))).toMatch(/^pocket-tile(-[A-Z]+)?\.png$/);
+  }
   for (const well of [
-    grid,
     page.getByTestId('hud-gold'),
     page.getByTestId('slot-price').first(),
     page.getByTestId('storage-count'),

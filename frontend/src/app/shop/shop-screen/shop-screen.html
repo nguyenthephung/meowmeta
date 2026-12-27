@@ -19,10 +19,13 @@
 } @else {
   <div class="flex min-h-screen items-center justify-center">
     <main
-      class="relative flex h-[720px] w-[1280px] shrink-0 flex-col justify-center gap-1.5 bg-[url('/assets/ui/shop-bg.png')] bg-top-left bg-no-repeat p-1.5"
-      [class.cursor-grabbing]="holding()"
+      class="relative isolate flex h-[720px] w-[1280px] shrink-0 flex-col justify-center gap-1.5 bg-[url('/assets/ui/shop-bg.png')] bg-top-left bg-no-repeat p-1.5"
+      [class.cursor-pixel-grab]="holding()"
       data-testid="shop-screen"
     >
+      @if (!reducedMotion()) {
+        <mm-shop-atmosphere />
+      }
       @if (screen(); as screen) {
         <mm-hud
           [run]="screen.run"
@@ -32,7 +35,7 @@
           <mm-build-stats-bar [stats]="screen.run.buildStats" />
         </mm-hud>
         <div class="flex items-stretch gap-1.5">
-          <section class="pixel-panel flex flex-col gap-1 p-0.5" aria-label="Balo">
+          <section class="pixel-panel-hollow flex flex-col gap-1 p-0.5" aria-label="Balo">
             <div class="flex h-6 items-center gap-3">
               <button
                 type="button"
@@ -59,6 +62,7 @@
               [ghost]="screen.scene.ghost"
               [holding]="holding()"
               [bagMode]="screen.scene.bagMode"
+              [lattice]="screen.scene.bagMode || holdingBag()"
               (grab)="grabFromGrid($event)"
               (toggleLock)="toggleLock($event)"
             />
@@ -171,5 +175,16 @@
         <p class="m-auto font-display text-parchment/70">Đang tải Run…</p>
       }
     </main>
+  </div>
+}
+@if (curtainPlaying()) {
+  <div
+    class="scene-curtain"
+    aria-hidden="true"
+    data-ambient="curtain"
+    (animationend)="curtainPlaying.set(false)"
+  >
+    <div></div>
+    <div></div>
   </div>
 }

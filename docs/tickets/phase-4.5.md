@@ -39,7 +39,7 @@ Phụ thuộc: T1 → T2 → T3 → T3b → T4 nối tiếp. T1–T3b cùng sử
 ## Asset Manifest
 Cột "Nguồn":
 - **User vẽ tay**: 6 file do user vẽ, thuộc quyền của user, phải có mặt trước khi ticket ở cột "Ticket" bắt đầu. `ui/LICENSES.md` ghi "vẽ riêng cho MeowMeta, thuộc quyền của user".
-- **`tools/build_ui_kit.py` vẽ bằng code**: 39 file. Trong ticket ở cột "Ticket", `engine-dev` viết code vẽ trong `tools/build_ui_kit.py` và mở rộng `tools/tests/test_ui_kit.py`, rồi `ui-dev` nối CSS. `ui/LICENSES.md` ghi "vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta".
+- **`tools/build_ui_kit.py` vẽ bằng code**: 41 file. Trong ticket ở cột "Ticket", `engine-dev` viết code vẽ trong `tools/build_ui_kit.py` và mở rộng `tools/tests/test_ui_kit.py`, rồi `ui-dev` nối CSS. `ui/LICENSES.md` ghi "vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta".
 - **Giữ CC0 hiện có**: 13 file tùy chọn giữ nguyên. `tools/build_ui_kit.py` vẫn dựng chúng từ pack 7Soul1 như hiện nay; `ui/LICENSES.md` giữ dòng 7Soul1 và bảng icon picks.
 
 Luật chung cho file "User vẽ tay" và "`tools/build_ui_kit.py` vẽ bằng code" (file "Giữ CC0 hiện có" giữ nguyên như hiện nay):
@@ -111,8 +111,10 @@ Luật chung cho file "User vẽ tay" và "`tools/build_ui_kit.py` vẽ bằng c
 | `sprites/heroes/TECH.png` | 160×240 | 2:3 | Trong suốt | Như trên | Nhân vật Class `TECH` | User vẽ tay | T3 |
 | `ui/fx-projectile.png` | 16×16 | 1:1 | Trong suốt | Một ảnh: 1 viên đạn / tia pixel, viền tối `1px` | Đạn bay của món có `DAMAGE` `delivery: RANGED` ở màn Battle | `tools/build_ui_kit.py` vẽ bằng code | T3b |
 | `ui/fx-impact.png` | 32×32 | 1:1 | Trong suốt | Một khung: tia lửa va chạm hình sao | Chỗ trúng đòn trên Hero panel; va chạm khi Auto-Craft | `tools/build_ui_kit.py` vẽ bằng code | T3b |
+| `ui/cursor-default.png` | 32×32 | 1:1 | Trong suốt | Một ảnh; hotspot `0 0` | Con trỏ chuột mặc định toàn app | `tools/build_ui_kit.py` vẽ bằng code | Polish |
+| `ui/cursor-grab.png` | 32×32 | 1:1 | Trong suốt | Một ảnh; hotspot `15 18` | Con trỏ chuột khi cầm / kéo món hoặc Túi | `tools/build_ui_kit.py` vẽ bằng code | Polish |
 
-Tổng: `45` file bắt buộc = `6` "User vẽ tay" (T1 `2`, T3 `4`) + `39` "`tools/build_ui_kit.py` vẽ bằng code" (T1 `11`, T2 `26`, T3b `2`), và `13` file tùy chọn "Giữ CC0 hiện có" (2 icon + 11 icon status). Không cần file font: font lấy từ @fontsource ở T2.
+Tổng: `47` file bắt buộc = `6` "User vẽ tay" (T1 `2`, T3 `4`) + `41` "`tools/build_ui_kit.py` vẽ bằng code" (T1 `11`, T2 `26`, T3b `2`, Polish `2`), và `13` file tùy chọn "Giữ CC0 hiện có" (2 icon + 11 icon status). Không cần file font: font lấy từ @fontsource ở T2.
 
 ## [x] T1: Nền vẽ tay & Khung chất liệu
 - **Subagent:** `engine-dev` (`tools/`), `ui-dev` (CSS, template), `architect` (GDD)
@@ -318,6 +320,20 @@ Tiêu chí pass:
 - [x] Playwright F-01 → F-08 xanh, `0` console/page error; `npm run e2e` xanh.
 - [x] `./scripts/verify.sh --full < /dev/null` exit 0.
 - [ ] Báo cáo `qa-slop-hunter`: `0` finding chưa xử lý từ `comment-sicko` và unslop, kết luận READY TO MERGE.
+
+## [x] Polish: Native Game Feel & Backpack Polish
+Đợt chỉnh hình cuối do user yêu cầu, không đổi gameplay. GDD 7.1, 7.1.1, 7.2 ghi lại các mục dưới.
+
+Tiêu chí pass:
+- [x] Món đặt trong lưới Balo (Shop và Battle) không có khung Rarity; sprite có bóng đổ pixel cứng trên da Túi. Thẻ Shop và Tooltip giữ khung Rarity.
+- [x] `ui/cell-locked.png` là gỗ tối tương phản thấp (Endesga `181425` / `3e2731`), hiển thị trong mờ để `shop-bg` lộ qua.
+- [x] Đường lưới chỉ hiện rõ khi Bag Mode bật hoặc khi đang kéo Túi; đường chỉ của `pocket-tile` có tương phản thấp hơn.
+- [x] HUD `DPS ước tính`, `Stamina dùng/s`, `Stamina hồi/s` hiện tối đa 1 chữ số thập phân.
+- [x] Toàn app `user-select: none`, `-webkit-user-drag: none`; không có thanh cuộn ở `1280×720` và `1440×900`.
+- [x] Con trỏ pixel `ui/cursor-default.png` (`32×32`, hotspot `0 0`) và `ui/cursor-grab.png` (`32×32`, hotspot `15 18`) vẽ bằng `tools/build_ui_kit.py`.
+- [x] Nút toàn màn hình ở đầu phải Top bar HUD, `data-testid="fullscreen-button"`, có `aria-pressed`.
+- [x] Lớp không khí Shop (`pointer-events: none`): vignette bậc, đèn nhấp nháy nhẹ, tối đa `8` hạt bụi vàng bằng DOM / CSS (không Canvas); tắt khi `prefers-reduced-motion: reduce`.
+- [x] Màn tối chuyển cảnh khoảng `250ms` giữa Shop và Battle, không chặn input hay state; bỏ qua khi `prefers-reduced-motion: reduce`.
 
 ## Cổng hoàn tất Phase 4.5
 - [ ] `./scripts/verify.sh --full < /dev/null` exit 0 trên `feat/phase-4.5-polish`.
