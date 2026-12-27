@@ -252,10 +252,65 @@ describe('ShopScreen', () => {
     expect(root.querySelectorAll('[data-layer="L1"] [data-open="true"]')).toHaveLength(16);
   });
 
-  it('shows the 5 shop slots with the sale badge', async () => {
+  it('shows the 5 shop slots with the -50% sign and the struck list price on the sale offer', async () => {
     const root = await openRun(richRoundOne);
     expect(root.querySelectorAll('[data-testid="shop-dock"] [data-slot]')).toHaveLength(5);
-    expect(text(root, 'shop-dock')).toContain('-50% SALE');
+    const sale = slotOf(root, 1);
+    expect(sale.getAttribute('data-testid')).toBe('shop-slot-1');
+    expect(text(sale, 'slot-sale')).toBe('-50%');
+    expect(text(sale, 'slot-price')).toBe('2g');
+    expect(sale.querySelector('s[data-testid="slot-list-price"]')).not.toBeNull();
+    expect(root.querySelectorAll('[data-testid="slot-sale"]')).toHaveLength(1);
+  });
+  it('puts the CAT offer in the cage and the rest on the mat, each in slotIndex order', async () => {
+    const root = await openRun(richRoundOne);
+    const slots = (area: string) =>
+      [...root.querySelectorAll(`[data-testid="${area}"] [data-slot]`)].map((slot) =>
+        slot.getAttribute('data-slot'),
+      );
+    expect(slots('market-mat')).toEqual(['0', '1', '2', '3']);
+    expect(slots('market-cage')).toEqual(['4']);
+    expect(
+      [...root.querySelectorAll('[data-testid="slot-cloth"]')].map((cloth) =>
+        cloth.getAttribute('src'),
+      ),
+    ).toEqual([
+      'assets/ui/market/cloth-common.png',
+      'assets/ui/market/cloth-rare.png',
+      'assets/ui/market/cloth-common.png',
+      'assets/ui/market/cloth-common.png',
+      'assets/ui/market/cloth-common.png',
+    ]);
+  });
+  it('keeps the cage with no cat and covers a bought slot with the sold-out sign', async () => {
+    const soldOut = {
+      ...richRoundOne,
+      shop: {
+        ...richRoundOne.shop,
+        slots: richRoundOne.shop.slots.map((slot) =>
+          slot.slotIndex === 4 ? { slotIndex: 4, reserved: false } : slot,
+        ),
+      },
+    };
+    const root = await openRun(soldOut);
+    expect(root.querySelector('[data-testid="market-cage"]')).not.toBeNull();
+    expect(text(slotOf(root, 4), 'slot-sold')).toBe('ĐÃ BÁN');
+    expect(slotOf(root, 4).querySelector('[data-testid="reserve-button"]')).toBeNull();
+  });
+  it('marks the reserved offer with the Giữ hàng bow above the roll tarp', async () => {
+    const reserved = {
+      ...richRoundOne,
+      shop: {
+        ...richRoundOne.shop,
+        slots: richRoundOne.shop.slots.map((slot) =>
+          slot.slotIndex === 2 ? { ...slot, reserved: true } : slot,
+        ),
+      },
+    };
+    const root = await openRun(reserved);
+    expect(text(slotOf(root, 2), 'slot-reserved')).toBe('Giữ hàng');
+    expect(slotOf(root, 2).classList).toContain('z-20');
+    expect(root.querySelector('[data-testid="roll-tarp"]')?.classList).toContain('z-10');
   });
 
   it('shows the Round income of economy.lastIncome in the HUD', async () => {
@@ -286,17 +341,48 @@ describe('ShopScreen', () => {
       expect(rollButton(root)?.getAttribute('data-free-rolls')).toBe('0');
       expect(text(root, 'roll-cost')).toBe('2g');
       expect(root.querySelector('[data-testid="roll-free"]')).toBeNull();
-      expect(rollButton(root)?.disabled).toBe(false);
+      expect(rollButton(root)?.getAttribute('aria-disabled')).toBe('false');
     });
-    it('is disabled below rollCost with no free roll', async () => {
-      expect(rollButton(await openRun(withShop(1, 0)))?.disabled).toBe(true);
+    it('greys the rope below rollCost with no free roll and sends nothing when pulled', async () => {
+      const root = await openRun(withShop(1, 0));
+      expect(rollButton(root)?.getAttribute('aria-disabled')).toBe('true');
+      rollButton(root)?.click();
+      await settle();
+      TestBed.inject(HttpTestingController).expectNone({
+        method: 'POST',
+        url: `${RUN_URL}/shop/roll`,
+      });
+    });
+    function pullRope(root: HTMLElement, dy: number): void {
+      const rope = rollButton(root);
+      if (rope === null) throw new Error('no roll rope');
+      rope.dispatchEvent(
+        new PointerEvent('pointerdown', { bubbles: true, button: 0, clientY: 600 }),
+      );
+      document.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientY: 600 + dy }));
+      document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientY: 600 + dy }));
+    }
+    it('rolls when the rope is pulled 30px down and released', async () => {
+      const root = await openRun(withShop(7, 0));
+      pullRope(root, 30);
+      (await nextMutation('shop/roll')).flush(richRoundOne);
+      await settle();
+    });
+    it('springs back without a request when the rope is pulled only 10px', async () => {
+      const root = await openRun(withShop(7, 0));
+      pullRope(root, 10);
+      await settle();
+      TestBed.inject(HttpTestingController).expectNone({
+        method: 'POST',
+        url: `${RUN_URL}/shop/roll`,
+      });
     });
     it('costs 0g and stays enabled at 0 gold while a free roll is left', async () => {
       const root = await openRun(withShop(0, 1));
       expect(rollButton(root)?.getAttribute('data-free-rolls')).toBe('1');
       expect(text(root, 'roll-cost')).toBe('0g');
       expect(text(root, 'roll-free')).toBe('Miễn phí');
-      expect(rollButton(root)?.disabled).toBe(false);
+      expect(rollButton(root)?.getAttribute('aria-disabled')).toBe('false');
     });
   });
   describe('FIGHT and the replay (STATECHART 5)', () => {

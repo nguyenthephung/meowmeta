@@ -2,7 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 const VIETNAMESE_SAMPLE = 'Tổ Lái Trầm Cảm Chế Đạo Tư Bản Ớt Chỉ Thiên';
-const SHOP_CARD = { width: 144, height: 112 } as const;
+const STALL_SLOT = { width: 128, height: 160 } as const;
 const RUN_PATH = /\/api\/runs\/[0-9a-f-]{36}$/;
 const SOURCE_ROOT = join(__dirname, '..', 'src');
 const RETIRED_GLYPHS = ['●', '♥', '🏆'] as const;
@@ -160,18 +160,27 @@ test('VT323 loads with its Vietnamese subset and dresses FIGHT!', async ({ page 
   ).toMatch(/^"?Be Vietnam Pro"?,/);
   expect(errors).toEqual([]);
 });
-test('every Shop card is a 144×112 rarity card and the HUD counters use icons', async ({
+test('every stall slot is 128×160 on its rarity cloth and the HUD counters use icons', async ({
   page,
 }) => {
   const errors = collectErrors(page);
   await startRun(page);
-  const cards = page.getByTestId('shop-dock').locator('article[data-slot]');
-  await expect(cards).not.toHaveCount(0);
-  for (const card of await cards.all()) {
-    const [, , width, height] = await rectOf(card);
-    expect({ width, height }).toEqual(SHOP_CARD);
-    const rarity = (await card.getByTestId('slot-rarity').innerText()).trim().toLowerCase();
-    expect(await frameFile(card)).toBe(`card-${rarity}.png`);
+  const slots = page.getByTestId('shop-dock').locator('article[data-item-code]');
+  await expect(slots).not.toHaveCount(0);
+  for (const slot of await slots.all()) {
+    const [, , width, height] = await rectOf(slot);
+    expect({ width, height }).toEqual(STALL_SLOT);
+    const cloth = slot.getByTestId('slot-cloth');
+    const rarity = (await cloth.getAttribute('data-rarity'))?.toLowerCase();
+    await expect(cloth).toHaveAttribute('src', `assets/ui/market/cloth-${rarity}.png`);
+    expect(await cloth.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(128);
+    expect(
+      fileOf(
+        await slot
+          .locator('.price-tag')
+          .evaluate((element) => getComputedStyle(element).borderImageSource),
+      ),
+    ).toBe('price-tag.png');
   }
   await expectHudIcon(page.getByTestId('hud-gold'), 'icon-gold.png', /^Vàng \d+$/);
   await expectHudIcon(page.getByTestId('hud-hearts'), 'icon-heart.png', /^Tim \d+\/\d+$/);
@@ -179,7 +188,7 @@ test('every Shop card is a 144×112 rarity card and the HUD counters use icons',
   await snap(page.getByTestId('dock-row'), 'shop-dock');
   expect(errors).toEqual([]);
 });
-test('a sale offer carries the badge-sale image with live -50% SALE text', async ({ page }) => {
+test('a sale offer carries the carton -50% sign and strikes its list price', async ({ page }) => {
   const errors = collectErrors(page);
   await startRun(page);
   await page.route(RUN_PATH, async (route) => {
@@ -192,43 +201,48 @@ test('a sale offer carries the badge-sale image with live -50% SALE text', async
     return route.fulfill({ response, json: run });
   });
   await page.reload();
-  const card = page.locator('article[data-slot="0"]');
-  const badge = page.getByTestId('slot-sale');
-  await expect(badge).toHaveCount(1);
-  await expect(card.getByTestId('slot-sale')).toHaveCount(1);
-  await expect(badge).toHaveText('-50% SALE');
-  expect(fileOf(await badge.evaluate((element) => getComputedStyle(element).backgroundImage))).toBe(
-    'badge-sale.png',
+  const slot = page.getByTestId('shop-slot-0');
+  const sign = page.getByTestId('slot-sale');
+  await expect(sign).toHaveCount(1);
+  await expect(slot.getByTestId('slot-sale')).toHaveCount(1);
+  await expect(sign).toHaveText('-50%');
+  expect(fileOf(await sign.evaluate((element) => getComputedStyle(element).backgroundImage))).toBe(
+    'sale-sign.png',
   );
-  expect((await rectOf(badge)).slice(2)).toEqual([56, 16]);
-  await snap(card, 'shop-card-sale');
+  expect((await rectOf(sign)).slice(2)).toEqual([48, 28]);
+  await expect(slot.locator('s[data-testid="slot-list-price"]')).toHaveCount(1);
+  await snap(slot, 'stall-slot-sale');
   expect(errors).toEqual([]);
 });
-test('the sell zone swaps to sell-zone-active while a held item is over it', async ({ page }) => {
+test('the sell basket swaps to sell-basket-active while a held item is over it', async ({
+  page,
+}) => {
   const errors = collectErrors(page);
   await startRun(page);
   const sell = page.getByTestId('sell-zone');
-  expect(await frameFile(sell)).toBe('sell-zone.png');
+  const basket = async () =>
+    fileOf(await sell.evaluate((element) => getComputedStyle(element).backgroundImage));
+  expect(await basket()).toBe('sell-basket.png');
   const catalog: { bags: readonly { code: string }[] } = await (
     await page.request.get('/api/catalog')
   ).json();
   const notBag = catalog.bags.map(({ code }) => `:not([data-item-code="${code}"])`).join('');
-  const card = page.locator(`article[data-slot]${notBag}`).first();
-  const cardBox = await card.boundingBox();
+  const slot = page.locator(`article[data-slot]${notBag}[data-item-code]`).first();
+  const slotBox = await slot.boundingBox();
   const sellBox = await sell.boundingBox();
-  if (cardBox === null || sellBox === null) throw new Error('card and sell zone need a box');
-  await page.mouse.move(cardBox.x + cardBox.width / 2, cardBox.y + 30);
+  if (slotBox === null || sellBox === null) throw new Error('slot and sell basket need a box');
+  await page.mouse.move(slotBox.x + slotBox.width / 2, slotBox.y + 60);
   await page.mouse.down();
   await page.mouse.move(sellBox.x + sellBox.width / 2, sellBox.y + sellBox.height / 2, {
     steps: 8,
   });
   await expect(sell).toHaveAttribute('data-sell', 'NOT_OWNED');
-  expect(await frameFile(sell)).toBe('sell-zone-active.png');
-  await snap(sell, 'sell-zone-active');
-  await page.mouse.move(cardBox.x + cardBox.width / 2, cardBox.y + 30, { steps: 8 });
+  expect(await basket()).toBe('sell-basket-active.png');
+  await snap(sell, 'sell-basket-active');
+  await page.mouse.move(slotBox.x + slotBox.width / 2, slotBox.y + 60, { steps: 8 });
   await page.mouse.up();
   await expect(sell).toHaveAttribute('data-sell', 'IDLE');
-  expect(await frameFile(sell)).toBe('sell-zone.png');
+  expect(await basket()).toBe('sell-basket.png');
   await expect(page.getByTestId('hud-gold')).toHaveAttribute('aria-label', 'Vàng 7');
   expect(errors).toEqual([]);
 });
@@ -238,16 +252,6 @@ test('Shop buttons draw idle, hover and pressed images, and toggles switch set w
   const errors = collectErrors(page);
   await startRun(page);
   await expectButtonStates(page, page.getByTestId('fight-button'), 'fight', 'fight');
-  const roll = page.getByTestId('roll-button');
-  await expectButtonStates(page, roll, 'gold', 'roll');
-  const rollLabel = roll.getByText('Roll');
-  const labelIdle = await rectOf(rollLabel);
-  await roll.hover();
-  await page.mouse.down();
-  const labelPressed = await rectOf(rollLabel);
-  expect(labelPressed[1] - labelIdle[1]).toBe(2);
-  await page.mouse.move(0, 0);
-  await page.mouse.up();
   const reserve = page.getByTestId('reserve-button').first();
   await expectButtonStates(page, reserve, 'wood', 'reserve-off');
   await reserve.click();

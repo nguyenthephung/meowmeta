@@ -1,14 +1,22 @@
+<p
+  class="chalkboard flex h-16 w-28 items-center justify-center font-display text-lg leading-none text-parchment"
+  aria-live="polite"
+  data-testid="sell-chalkboard"
+  [attr.data-refund]="refund() ?? null"
+>
+  @if (refund() !== undefined) {
+    Dì trả {{ refund() }}g
+  }
+</p>
 <section
-  class="sell-zone flex w-36 flex-col items-center justify-center gap-1 px-1 text-center font-display text-parchment select-none"
-  [class.sell-zone-active]="active()"
+  class="sell-basket flex h-24 w-44 flex-col items-center justify-center gap-0.5 px-3 pt-3 text-center font-display text-parchment select-none"
+  [class.sell-basket-active]="active()"
   aria-label="Bán đồ"
   data-testid="sell-zone"
   data-drop-zone="SELL"
   [attr.data-sell]="preview().kind"
 >
-  <span class="flex items-center gap-1 text-2xl"
-    ><img class="pixelated" src="assets/ui/icon-gold.png" alt="" width="16" height="16" /> Bán</span
-  >
+  <span class="text-xl leading-none text-plum">THU MUA</span>
   <span class="font-body text-xs leading-tight" [class]="tone()" data-testid="sell-label">
     {{ label() }}
   </span>

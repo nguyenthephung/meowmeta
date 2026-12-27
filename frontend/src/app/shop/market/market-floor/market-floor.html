@@ -1,0 +1,129 @@
+<section
+  class="absolute top-0 select-none"
+  aria-label="Sạp Chợ Cóc"
+  data-testid="shop-dock"
+  [style.left.px]="stall().left"
+  [style.width.px]="stall().width"
+  [style.height.px]="stall().height"
+>
+  <div
+    class="market-mat absolute"
+    role="group"
+    aria-label="Chiếu cói"
+    data-testid="market-mat"
+    [style.left.px]="mat().left"
+    [style.top.px]="mat().top"
+    [style.width.px]="mat().width"
+    [style.height.px]="mat().height"
+  >
+    @for (slot of matSlots(); track slot.slotIndex) {
+      <ng-container *ngTemplateOutlet="stallSlot; context: { $implicit: slot }" />
+    }
+  </div>
+  <mm-market-cage [rect]="cage()">
+    @for (slot of cageSlots(); track slot.slotIndex) {
+      <ng-container *ngTemplateOutlet="stallSlot; context: { $implicit: slot }" />
+    }
+  </mm-market-cage>
+  @if (tooltip(); as tooltip) {
+    <mm-item-tooltip [view]="tooltip.view" [anchor]="tooltip.anchor" />
+  }
+</section>
+<mm-roll-tarp [rect]="tarp()" [sweeps]="sweeps()" />
+<ng-template #stallSlot let-slot>
+  <article
+    #card
+    class="absolute h-[160px] w-[128px] font-display text-parchment"
+    [class.z-20]="slot.reserved"
+    [class.cursor-pixel-grab]="slot.offer !== undefined"
+    [class.touch-none]="slot.offer !== undefined"
+    [class.opacity-40]="slot.held"
+    [style.left.px]="slot.left"
+    [style.top.px]="slot.top"
+    [attr.aria-label]="slot.offer?.name ?? 'Đã bán'"
+    [attr.data-testid]="'shop-slot-' + slot.slotIndex"
+    [attr.data-slot]="slot.slotIndex"
+    [attr.data-item-code]="slot.offer?.code ?? null"
+    [attr.data-reserved]="slot.reserved"
+    (pointerdown)="onPointerDown(slot, $event)"
+    (pointerenter)="onHover(slot.slotIndex, card, $event)"
+    (pointermove)="onTilt(slot.slotIndex, card, $event)"
+    (pointerleave)="onLeave()"
+  >
+    <div
+      class="skin card-lift pointer-events-none absolute inset-0"
+      [style.transform]="slot.lift"
+      aria-hidden="true"
+    >
+      @if (slot.offer; as offer) {
+        <img
+          class="pixelated absolute top-[112px] left-0 max-w-none"
+          [src]="offer.cloth"
+          alt=""
+          width="128"
+          height="24"
+          data-testid="slot-cloth"
+          [attr.data-rarity]="offer.rarity"
+        />
+        <span class="absolute top-0 left-0 flex h-[128px] w-[128px] items-end justify-center">
+          <img
+            class="pixelated max-w-none"
+            [src]="offer.sprite.src"
+            alt=""
+            [width]="offer.sprite.width"
+            [height]="offer.sprite.height"
+            data-testid="slot-sprite"
+          />
+        </span>
+        @if (offer.listPrice !== undefined) {
+          <span
+            class="sale-sign absolute top-0 right-0 flex h-7 w-12 items-center justify-center text-lg"
+            data-testid="slot-sale"
+            >-50%</span
+          >
+        }
+        @if (slot.reserved) {
+          <span
+            class="absolute top-0 left-0 flex items-center gap-0.5 text-sm text-blush"
+            data-testid="slot-reserved"
+            ><img
+              class="pixelated"
+              src="assets/ui/market/reserve-string.png"
+              alt=""
+              width="24"
+              height="24"
+            />Giữ hàng</span
+          >
+        }
+      } @else {
+        <span
+          class="sold-out-sign absolute top-11 left-4 flex h-10 w-24 items-center justify-center text-xl text-plum"
+          data-testid="slot-sold"
+          >ĐÃ BÁN</span
+        >
+      }
+    </div>
+    @if (slot.offer; as offer) {
+      <span class="absolute top-[136px] left-0 flex h-6 w-[128px] items-center justify-between">
+        <span class="price-tag flex h-5 items-center gap-1 px-1 text-base leading-none text-plum">
+          @if (offer.listPrice !== undefined) {
+            <s class="text-bark" data-testid="slot-list-price">{{ offer.listPrice }}g</s>
+          }
+          <strong class="font-normal" data-testid="slot-price">{{ offer.price }}g</strong>
+        </span>
+        <button
+          type="button"
+          class="btn-pixel h-6 px-1 text-sm"
+          [class.btn-blue]="slot.reserved"
+          [attr.aria-pressed]="slot.reserved"
+          [attr.aria-label]="(slot.reserved ? 'Bỏ Reserve ô ' : 'Reserve ô ') + slot.slotIndex"
+          data-testid="reserve-button"
+          (pointerdown)="$event.stopPropagation()"
+          (click)="reserve.emit({ slotIndex: slot.slotIndex, reserved: !slot.reserved })"
+        >
+          {{ slot.reserved ? 'Reserved' : 'Reserve' }}
+        </button>
+      </span>
+    }
+  </article>
+</ng-template>

@@ -18,14 +18,14 @@ export const RARITY_BADGE: Readonly<Record<Rarity, string>> = {
   GODLY: 'bg-rarity-godly',
   UNIQUE: 'bg-rarity-unique',
 };
-export type RarityCardFrame = `url('/assets/ui/card-${Lowercase<Rarity>}.png')`;
-export const RARITY_CARD: Readonly<Record<Rarity, RarityCardFrame>> = {
-  COMMON: "url('/assets/ui/card-common.png')",
-  RARE: "url('/assets/ui/card-rare.png')",
-  EPIC: "url('/assets/ui/card-epic.png')",
-  LEGENDARY: "url('/assets/ui/card-legendary.png')",
-  GODLY: "url('/assets/ui/card-godly.png')",
-  UNIQUE: "url('/assets/ui/card-unique.png')",
+export type RarityClothSrc = `assets/ui/market/cloth-${Lowercase<Rarity>}.png`;
+export const RARITY_CLOTH: Readonly<Record<Rarity, RarityClothSrc>> = {
+  COMMON: 'assets/ui/market/cloth-common.png',
+  RARE: 'assets/ui/market/cloth-rare.png',
+  EPIC: 'assets/ui/market/cloth-epic.png',
+  LEGENDARY: 'assets/ui/market/cloth-legendary.png',
+  GODLY: 'assets/ui/market/cloth-godly.png',
+  UNIQUE: 'assets/ui/market/cloth-unique.png',
 };
 export const CELL_PX = 64;
 const THUMBNAIL_CELL_PX = [CELL_PX, CELL_PX / 2, CELL_PX / 4] as const;
@@ -96,7 +96,7 @@ export interface Frame {
   readonly width: number;
   readonly height: number;
 }
-export const SHOP_SLOT_FRAME: Frame = { width: 2 * CELL_PX, height: CELL_PX };
+export const MARKET_SLOT_FRAME: Frame = { width: 2 * CELL_PX, height: 2 * CELL_PX };
 export const STORAGE_SLOT_FRAME: Frame = { width: 96, height: 96 };
 export function thumbnailCellPx(cells: Shape, frame: Frame): number {
   const { columns, rows } = footprint(cells);

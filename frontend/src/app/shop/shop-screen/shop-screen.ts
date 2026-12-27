@@ -50,8 +50,11 @@ import {
 import { isRotateKey } from '../interaction/rotation-keys';
 import { CELL_PX, RARITY_BORDER, spriteBox } from '../piece-style';
 import { RunStore, type StateCommit } from '../run-store';
+import { MarketFloor, type SlotGrab, type SlotReserve } from '../market/market-floor/market-floor';
+import { STALL_HEIGHT, STALL_TOP } from '../market/market-layout';
+import { MoneyTin } from '../market/money-tin/money-tin';
+import { RollRope } from '../market/roll-rope/roll-rope';
 import { SellZone } from '../sell-zone/sell-zone';
-import { ShopDock, type SlotGrab, type SlotReserve } from '../shop-dock/shop-dock';
 import { RecipeBook } from '../recipe-book/recipe-book';
 import { HALTED_TEXT, dragNoticeText, failureText, type DragNotice } from '../shop-notice';
 import { StorageBox, type StoredGrab } from '../storage-box/storage-box';
@@ -81,7 +84,9 @@ function isHolding(state: DragState): boolean {
     BuildStatsBar,
     BackpackGrid,
     StorageBox,
-    ShopDock,
+    MarketFloor,
+    RollRope,
+    MoneyTin,
     SellZone,
     RouterLink,
     ArenaScreen,
@@ -117,6 +122,8 @@ export class ShopScreen {
   private readonly heldTilt = viewChild<ElementRef<HTMLElement>>('heldTilt');
   private readonly heldTurn = viewChild<ElementRef<HTMLElement>>('heldTurn');
   protected readonly recipeBookOpen = signal(false);
+  protected readonly rolls = signal(0);
+  protected readonly stall = { top: STALL_TOP, height: STALL_HEIGHT } as const;
 
   protected readonly cellPx = CELL_PX;
   protected readonly holding = computed(() => isHolding(this.drag()));
@@ -334,12 +341,13 @@ export class ShopScreen {
     const gained = confirmed.after.gold - confirmed.before.gold;
     switch (command.kind) {
       case 'BUY':
-        this.fx.bought(command.body.slotIndex, -gained);
+        this.fx.bought(-gained);
         return;
       case 'SELL':
         this.fx.sold(gained);
         return;
       case 'ROLL':
+        this.rolls.update((rolls) => rolls + 1);
         this.fx.rolled(
           before.run.shop.slots
             .filter(({ reserved }) => !reserved)

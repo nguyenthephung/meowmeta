@@ -22,7 +22,7 @@ import {
   gridPixelOnScreen,
   type CraftBurst,
 } from './craft-burst/craft-burst';
-import { ROLL_IN, ROLL_OUT, rollDelays } from './roll-stagger/roll-stagger';
+import { ROLL_IN, rollDelays } from './roll-stagger/roll-stagger';
 
 export const FX_NODE_LIMIT = 24;
 const COIN_SRC = 'assets/ui/icon-gold.png';
@@ -32,7 +32,7 @@ const BACKPACK_GRID = '[data-testid="backpack-grid"]';
 const FX_LAYER = '[data-testid="fx-layer"]';
 const GOLD_ICON = '[data-testid="hud-gold-icon"]';
 const GOLD_COUNT = '[data-testid="hud-gold-count"]';
-const SELL_ZONE = '[data-testid="sell-zone"]';
+const MONEY_TIN = '[data-testid="money-tin"]';
 const SHOP_DOCK = '[data-testid="shop-dock"]';
 
 function shopCard(slotIndex: ShopSlotIndex): string {
@@ -58,31 +58,21 @@ function wholePixels({ x, y }: ScreenPoint): ScreenPoint {
   return { x: Math.round(x), y: Math.round(y) };
 }
 
-function stripIdentity(root: Element): void {
-  for (const element of [root, ...root.querySelectorAll('*')]) {
-    for (const { name } of [...element.attributes]) {
-      if (name === 'id' || name.startsWith('data-') || name.startsWith('aria-')) {
-        element.removeAttribute(name);
-      }
-    }
-  }
-}
-
 export class ShopFx {
   private readonly document = inject(DOCUMENT);
   private readonly reduced = inject(REDUCED_MOTION);
   private readonly injector = inject(Injector);
   private settling: Animation | undefined;
 
-  bought(slotIndex: ShopSlotIndex, price: number): void {
+  bought(price: number): void {
     if (this.reduced()) return;
-    this.coins(this.find(GOLD_ICON), this.find(shopCard(slotIndex)), price);
+    this.coins(this.find(GOLD_ICON), this.find(MONEY_TIN), price);
     this.bumpGold();
   }
 
   sold(refund: number): void {
     if (this.reduced()) return;
-    this.coins(this.find(SELL_ZONE), this.find(GOLD_ICON), refund);
+    this.coins(this.find(MONEY_TIN), this.find(GOLD_ICON), refund);
     this.bumpGold();
   }
 
@@ -130,48 +120,21 @@ export class ShopFx {
   }
   rolled(slots: readonly ShopSlotIndex[]): void {
     if (this.reduced()) return;
-    const delays = rollDelays(slots.length);
-    const layer = this.find(FX_LAYER);
-    slots.forEach((slotIndex, order) => {
-      if (layer.childElementCount >= FX_NODE_LIMIT) return;
-      const card = this.find(shopCard(slotIndex));
-      const { left, top, width, height } = card.getBoundingClientRect();
-      const ghost = card.cloneNode(true);
-      if (!(ghost instanceof HTMLElement)) throw new Error('a Shop card clones to an HTMLElement');
-      stripIdentity(ghost);
-      ghost.inert = true;
-      ghost.setAttribute('aria-hidden', 'true');
-      ghost.dataset['fx'] = 'roll-out';
-      Object.assign(ghost.style, {
-        position: 'absolute',
-        left: `${Math.round(left)}px`,
-        top: `${Math.round(top)}px`,
-        width: `${width}px`,
-        height: `${height}px`,
-        margin: '0',
-        transform: 'none',
-        pointerEvents: 'none',
-      });
-      layer.append(ghost);
-      this.playOnce(ghost, [...ROLL_OUT.keyframes], {
-        duration: ROLL_OUT.durationMs,
-        delay: delays[order],
-        easing: ROLL_OUT.easing,
-        fill: 'backwards',
-      });
-    });
-    this.afterRender(() =>
-      slots.forEach((slotIndex, order) =>
-        this.find(shopCard(slotIndex)).animate([...ROLL_IN.keyframes], {
+    this.afterRender(() => {
+      const skins = slots
+        .map((slotIndex) => this.find(`${shopCard(slotIndex)} > .skin`))
+        .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
+      const delays = rollDelays(skins.length);
+      skins.forEach((skin, order) =>
+        skin.animate([...ROLL_IN.keyframes], {
           duration: ROLL_IN.durationMs,
           delay: delays[order],
           easing: ROLL_IN.easing,
           fill: 'backwards',
         }),
-      ),
-    );
+      );
+    });
   }
-
   dropped(feedback: DropFeedback): void {
     if (this.reduced()) return;
     this.afterRender(() => {

@@ -156,7 +156,7 @@ test('the HUD fullscreen button toggles fullscreen and mirrors it in aria-presse
   expect(errors).toEqual([]);
 });
 
-test('placed items drop the rarity border for a hard shadow while Shop cards keep theirs', async ({
+test('placed items drop the rarity border for a hard shadow while stall items keep their rarity cloth', async ({
   page,
 }) => {
   const errors = collectErrors(page);
@@ -180,9 +180,10 @@ test('placed items drop the rarity border for a hard shadow while Shop cards kee
     expect(await styleOf(sprite, 'filter')).toBe(PLACED_SHADOW);
     expect(await styleOf(sprite, 'image-rendering')).toBe('pixelated');
   }
-  for (const card of await page.locator('article[data-item-code]').all()) {
-    expect(await styleOf(card, 'border-image-source')).toMatch(
-      /\/assets\/ui\/card-(common|rare|epic|legendary|godly|unique)\.png/,
+  for (const slot of await page.locator('article[data-item-code]').all()) {
+    await expect(slot.getByTestId('slot-cloth')).toHaveAttribute(
+      'src',
+      /^assets\/ui\/market\/cloth-(common|rare|epic|legendary|godly|unique)\.png$/,
     );
   }
   expect(errors).toEqual([]);

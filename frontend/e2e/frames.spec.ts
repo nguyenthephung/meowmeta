@@ -20,12 +20,13 @@ const RIBBON: Frame = {
 const SCENE = { width: 1280, height: 720 } as const;
 const LARGE_VIEWPORT = { width: 1440, height: 900 } as const;
 const SHOP_LAYOUT_1280 = {
-  hud: [6, 11, 1268, 44],
-  balo: [6, 61, 600, 500],
-  grid: [16, 99, 580, 452],
-  storage: [731, 134, 424, 354],
-  dock: [6, 567, 1268, 142],
+  hud: [6, 0, 1268, 44],
+  balo: [6, 46, 600, 468],
+  grid: [16, 54, 580, 452],
+  storage: [612, 48, 424, 354],
+  dock: [0, 514, 1280, 200],
 } as const;
+const MARKET_BG = { width: 1312, height: 736 } as const;
 function fileOf(cssUrl: string): string {
   return /\/([^/"]+)"?\)$/.exec(cssUrl)?.[1] ?? cssUrl;
 }
@@ -112,13 +113,34 @@ async function startRun(page: Page): Promise<void> {
   await page.locator('button[data-class-code="CHAOS"]').click();
   await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
 }
-test('the Shop draws its blocks with the drawn frames on shop-bg and leaves the Balo grid unfilled', async ({
+async function expectMarketScene(page: Page, scene: Locator): Promise<void> {
+  for (const layer of ['market-bg-far', 'market-bg-mid']) {
+    const art = scene.locator(`[data-layer="${layer}"]`);
+    expect(fileOf(await backgroundOf(art))).toBe(`${layer}.png`);
+    expect(await naturalSize(page, `assets/ui/market/${layer}.png`)).toEqual([
+      MARKET_BG.width,
+      MARKET_BG.height,
+    ]);
+    const [left, top] = await rectOf(scene);
+    expect(await rectOf(art)).toEqual([left - 16, top - 8, MARKET_BG.width, MARKET_BG.height]);
+  }
+  const viewport = page.viewportSize();
+  if (viewport === null) throw new Error('the frame checks need a fixed viewport');
+  expect(await rectOf(scene)).toEqual([
+    (viewport.width - SCENE.width) / 2,
+    (viewport.height - SCENE.height) / 2,
+    SCENE.width,
+    SCENE.height,
+  ]);
+  await expectNoHorizontalScroll(page);
+}
+test('the Shop draws its blocks with the drawn frames on the market backdrop and leaves the Balo grid unfilled', async ({
   page,
 }) => {
   const errors = collectErrors(page);
   await startRun(page);
   const scene = page.getByTestId('shop-screen');
-  await expectSceneFrame(page, scene, 'shop-bg.png');
+  await expectMarketScene(page, scene);
   const hud = page.locator('header[aria-label="HUD"]');
   const balo = page.locator('section[aria-label="Balo"]');
   const grid = page.getByTestId('backpack-grid');
@@ -133,7 +155,7 @@ test('the Shop draws its blocks with the drawn frames on shop-bg and leaves the 
   }).toEqual(SHOP_LAYOUT_1280);
   expect(await grid.evaluate((g) => [g.clientWidth, g.clientHeight])).toEqual([576, 448]);
   expect((await rectOf(page.locator('[data-cell="0,0"]'))).slice(2)).toEqual([64, 64]);
-  for (const block of [hud, storage, dock, page.locator('li[aria-label="Ô trống"]').first()]) {
+  for (const block of [hud, storage, page.locator('li[aria-label="Ô trống"]').first()]) {
     expect(await frameOf(block)).toEqual(WOOD);
   }
   expect(await frameOf(balo)).toEqual(HOLLOW_WOOD);
@@ -148,18 +170,14 @@ test('the Shop draws its blocks with the drawn frames on shop-bg and leaves the 
     expect(await pocket.evaluate((e) => getComputedStyle(e).opacity)).toBe('1');
     expect(fileOf(await backgroundOf(pocket))).toMatch(/^pocket-tile(-[A-Z]+)?\.png$/);
   }
-  for (const well of [
-    page.getByTestId('hud-gold'),
-    page.getByTestId('slot-price').first(),
-    page.getByTestId('storage-count'),
-  ]) {
+  for (const well of [page.getByTestId('hud-gold'), page.getByTestId('storage-count')]) {
     expect(await frameOf(well)).toEqual(WELL);
   }
   expect(await backgroundOf(page.locator('[data-open="false"]').first())).toMatch(
     /^url\("[^"]*\/assets\/ui\/cell-locked\.png"\)$/,
   );
   await expectPageTileOutside(page, scene);
-  await expectSceneFrame(page, scene, 'shop-bg.png');
+  await expectMarketScene(page, scene);
   expect(errors).toEqual([]);
 });
 test('the Battle and Combat Log sit on arena-bg with a well middle strip', async ({ page }) => {

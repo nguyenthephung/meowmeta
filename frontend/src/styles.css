@@ -155,18 +155,54 @@
   font-synthesis-weight: none;
   text-shadow: 1px 1px 0 var(--color-plum);
 }
-@utility shop-card {
-  border: 6px solid transparent;
-  border-image: var(--card-frame, url('/assets/ui/card-common.png')) 16 fill / 16px round;
+@utility market-bg-far {
+  top: -8px;
+  left: -16px;
+  width: 1312px;
+  height: 736px;
+  background: url('/assets/ui/market/market-bg-far.png') no-repeat;
   image-rendering: pixelated;
 }
-@utility badge-sale {
+@utility market-bg-mid {
+  top: -8px;
+  left: -16px;
+  width: 1312px;
+  height: 736px;
+  background: url('/assets/ui/market/market-bg-mid.png') no-repeat;
+  image-rendering: pixelated;
+}
+@utility string-lights {
+  width: 1280px;
+  height: 24px;
+  background: url('/assets/ui/market/string-lights-off.png') repeat-x;
+  image-rendering: pixelated;
+}
+@utility string-lights-on {
+  background: url('/assets/ui/market/string-lights-on.png') repeat-x;
+  image-rendering: pixelated;
+  animation: string-lights-on 480ms steps(8, end) both;
+}
+@utility market-mat {
+  border: 16px solid transparent;
+  border-image: url('/assets/ui/market/mat-frame.png') 16 / 16px round;
+  background: url('/assets/ui/market/mat-tile.png') repeat;
+  image-rendering: pixelated;
+}
+@utility market-cage {
+  border: 16px solid transparent;
+  border-image: url('/assets/ui/market/cage-frame.png') 16 / 16px round;
+  background: url('/assets/ui/market/tarp-tile.png') repeat;
+  image-rendering: pixelated;
+}
+@utility cage-sign {
+  top: -24px;
+  left: calc(50% - 64px);
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 56px;
-  height: 16px;
-  background: url('/assets/ui/badge-sale.png') no-repeat;
+  width: 128px;
+  height: 24px;
+  background: url('/assets/ui/market/cage-sign.png') no-repeat;
   image-rendering: pixelated;
   color: var(--color-parchment);
   text-shadow: 1px 1px 0 var(--color-plum);
@@ -174,13 +210,94 @@
   font-synthesis-weight: none;
   line-height: 1;
 }
-@utility sell-zone {
-  border: 8px solid transparent;
-  border-image: var(--sell-frame, url('/assets/ui/sell-zone.png')) 16 fill / 16px round;
+@utility cage-bars {
+  top: 0;
+  right: 0;
+  left: 0;
+  height: 128px;
+  background: url('/assets/ui/market/cage-bars.png') repeat-x;
   image-rendering: pixelated;
 }
-@utility sell-zone-active {
-  --sell-frame: url('/assets/ui/sell-zone-active.png');
+@utility tarp-sheet {
+  position: absolute;
+  inset: 0;
+  background: url('/assets/ui/market/tarp-tile.png') repeat;
+  image-rendering: pixelated;
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -24px;
+    width: 24px;
+    background: url('/assets/ui/market/tarp-hem.png') repeat-y;
+    image-rendering: pixelated;
+  }
+}
+@utility tarp-open {
+  animation: tarp-open 160ms steps(8, end) both;
+}
+@utility tarp-sweep {
+  animation: tarp-sweep 300ms steps(8, end) both;
+}
+@utility price-tag {
+  border-style: solid;
+  border-color: transparent;
+  border-width: 0 12px;
+  border-image: url('/assets/ui/market/price-tag.png') 0 12 fill / 0 12px round;
+  image-rendering: pixelated;
+}
+@utility sale-sign {
+  background: url('/assets/ui/market/sale-sign.png') no-repeat;
+  image-rendering: pixelated;
+  color: var(--color-crimson);
+  font-family: var(--font-display);
+  font-synthesis-weight: none;
+  line-height: 1;
+}
+@utility sold-out-sign {
+  background: url('/assets/ui/market/sold-out-sign.png') no-repeat;
+  image-rendering: pixelated;
+  font-family: var(--font-display);
+  font-synthesis-weight: none;
+  line-height: 1;
+}
+@utility sell-basket {
+  background: var(--basket, url('/assets/ui/market/sell-basket.png')) no-repeat;
+  image-rendering: pixelated;
+}
+@utility sell-basket-active {
+  --basket: url('/assets/ui/market/sell-basket-active.png');
+}
+@utility chalkboard {
+  border: 16px solid transparent;
+  border-image: url('/assets/ui/market/chalkboard.png') 16 fill / 16px round;
+  image-rendering: pixelated;
+}
+@utility roll-rope {
+  border: 0;
+  background: none;
+  color: var(--color-wood);
+  cursor: pointer;
+  &:focus-visible {
+    outline: 2px solid var(--color-butter);
+    outline-offset: 3px;
+  }
+}
+@utility roll-rope-broke {
+  color: var(--color-tan);
+  cursor: not-allowed;
+}
+@utility roll-cord {
+  background: url('/assets/ui/market/roll-rope.png') repeat-y;
+  image-rendering: pixelated;
+}
+@utility roll-tag {
+  border-style: solid;
+  border-color: transparent;
+  border-width: 0 12px;
+  border-image: url('/assets/ui/market/roll-tag.png') 0 12 fill / 0 12px round;
+  image-rendering: pixelated;
 }
 @utility pocket-tile {
   background-size: 100% 100%;
@@ -424,6 +541,31 @@
     opacity: 0;
   }
 }
+@keyframes string-lights-on {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes tarp-open {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(calc(var(--tarp-w) + 24px));
+  }
+}
+@keyframes tarp-sweep {
+  0%,
+  100% {
+    transform: translateX(calc(var(--tarp-w) + 24px));
+  }
+  46.667% {
+    transform: translateX(0);
+  }
+}
 @keyframes curtain-top {
   0%,
   100% {
@@ -449,12 +591,14 @@
   }
   .link-draw,
   .ambient-lamp,
-  .ambient-mote {
+  .ambient-mote,
+  .string-lights-on {
     animation: none;
   }
   .ambient-lamp,
   .ambient-mote,
-  .scene-curtain {
+  .scene-curtain,
+  .tarp-sheet {
     display: none;
   }
 }

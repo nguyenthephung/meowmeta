@@ -1,0 +1,20 @@
+<div
+  class="pointer-events-none absolute z-10 overflow-hidden"
+  aria-hidden="true"
+  data-testid="roll-tarp"
+  [attr.data-state]="play()?.kind ?? 'IDLE'"
+  [style.left.px]="rect().left"
+  [style.top.px]="rect().top"
+  [style.width.px]="rect().width"
+  [style.height.px]="rect().height"
+  [style.--tarp-w]="rect().width + 'px'"
+>
+  @for (sheet of plays(); track sheet.id) {
+    <div
+      class="tarp-sheet"
+      [class.tarp-open]="sheet.kind === 'OPEN'"
+      [class.tarp-sweep]="sheet.kind === 'SWEEP'"
+      (animationend)="play.set(undefined)"
+    ></div>
+  }
+</div>

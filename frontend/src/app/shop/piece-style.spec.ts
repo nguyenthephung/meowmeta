@@ -3,7 +3,7 @@ import { placeShape, type Rotation, type Shape } from '../grid-geometry/polyomin
 import {
   CELL_PX,
   pieceThumbnail,
-  SHOP_SLOT_FRAME,
+  MARKET_SLOT_FRAME,
   spriteBox,
   STORAGE_SLOT_FRAME,
   thumbnailCellPx,
@@ -46,9 +46,9 @@ describe('piece sprites', () => {
   it('uses 64px grid cells', () => {
     expect(CELL_PX).toBe(64);
   });
-  it('maps all 27 items and 7 bags of the catalog to assets/sprites/<CODE>.png', () => {
-    expect(realCatalog.items.size).toBe(27);
-    expect(realCatalog.bags.size).toBe(7);
+  it('maps all 52 items and 9 bags of the catalog to assets/sprites/<CODE>.png', () => {
+    expect(realCatalog.items.size).toBe(52);
+    expect(realCatalog.bags.size).toBe(9);
     for (const piece of pieces) {
       const thumbnail = pieceThumbnail(realCatalog, piece.code, STORAGE_SLOT_FRAME);
       expect(thumbnail.sprite.src).toBe(`assets/sprites/${piece.code}.png`);
@@ -98,16 +98,16 @@ describe('piece sprites', () => {
     }
   });
   it('shrinks thumbnails only by whole factors, and only when 1:1 does not fit', () => {
-    expect(thumbnailCellPx(shapeOf('BELUGA'), SHOP_SLOT_FRAME)).toBe(64);
-    expect(thumbnailCellPx(shapeOf('PIGGY_BANK'), SHOP_SLOT_FRAME)).toBe(64);
-    expect(thumbnailCellPx(shapeOf('POP_CAT'), SHOP_SLOT_FRAME)).toBe(32);
-    expect(thumbnailCellPx(shapeOf('PIXEL_PIG_SPEAR'), SHOP_SLOT_FRAME)).toBe(16);
+    expect(thumbnailCellPx(shapeOf('BELUGA'), MARKET_SLOT_FRAME)).toBe(64);
+    expect(thumbnailCellPx(shapeOf('PIGGY_BANK'), MARKET_SLOT_FRAME)).toBe(64);
+    expect(thumbnailCellPx(shapeOf('POP_CAT'), MARKET_SLOT_FRAME)).toBe(64);
+    expect(thumbnailCellPx(shapeOf('PIXEL_PIG_SPEAR'), MARKET_SLOT_FRAME)).toBe(32);
     expect(thumbnailCellPx(shapeOf('BELUGA'), STORAGE_SLOT_FRAME)).toBe(64);
     expect(thumbnailCellPx(shapeOf('MOTORBIKE_HELMET'), STORAGE_SLOT_FRAME)).toBe(32);
     expect(thumbnailCellPx(shapeOf('PIXEL_PIG_SPEAR'), STORAGE_SLOT_FRAME)).toBe(32);
     expect(thumbnailCellPx(shapeOf('STARTER_BACKPACK'), STORAGE_SLOT_FRAME)).toBe(16);
     for (const piece of pieces) {
-      for (const frame of [SHOP_SLOT_FRAME, STORAGE_SLOT_FRAME]) {
+      for (const frame of [MARKET_SLOT_FRAME, STORAGE_SLOT_FRAME]) {
         expect(CELL_PX % thumbnailCellPx(piece.cells, frame)).toBe(0);
       }
     }

@@ -1,0 +1,586 @@
+import {
+  expect,
+  test,
+  type Locator,
+  type Page,
+  type Request,
+  type Response,
+} from '@playwright/test';
+import type { ClassCode, GridPoint } from '../src/app/api/contract';
+import { parseRunState, type RunState } from '../src/app/api/run-state';
+import {
+  parseCatalog,
+  sellRefund,
+  type CatalogPiece,
+  type GameCatalog,
+} from '../src/app/catalog/catalog-parser';
+import { assertFlatAncestors } from './support/flat-plane';
+const VIEWPORTS = [
+  { width: 1280, height: 720 },
+  { width: 1440, height: 900 },
+] as const;
+const RUN_PATH = /^\/api\/runs\/[0-9a-f-]{36}$/;
+const ROLL_PATH = /\/shop\/roll$/;
+const ROLL_COST = 2;
+const CORD_PX = 80;
+const QUIET_MS = 500;
+const POP_CAT_ANCHOR: GridPoint = { x: 6, y: 2 };
+const STALL_PARTS = [
+  'shop-dock',
+  'market-mat',
+  'market-cage',
+  'roll-button',
+  'roll-tarp',
+  'sell-zone',
+  'sell-chalkboard',
+  'money-tin',
+  'fight-button',
+] as const;
+const MAX_RUNS_FOR_AN_OFFER = 12;
+interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+type Area = 'market-mat' | 'market-cage';
+declare global {
+  interface Window {
+    coinPaths: { first: string; last: string }[];
+  }
+}
+function collectErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(`console: ${message.text()}`);
+  });
+  page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
+  page.on('response', (response) => {
+    if (response.request().resourceType() === 'image' && response.status() >= 400) {
+      errors.push(`image ${response.status()}: ${response.url()}`);
+    }
+  });
+  page.on('requestfailed', (request) => {
+    if (request.resourceType() === 'image') errors.push(`image failed: ${request.url()}`);
+  });
+  return errors;
+}
+function posted(page: Page, path: RegExp): Promise<Response> {
+  return page.waitForResponse(
+    (response) =>
+      response.request().method() === 'POST' && path.test(new URL(response.url()).pathname),
+  );
+}
+async function runOf(response: Response): Promise<RunState> {
+  expect(response.status()).toBe(200);
+  return parseRunState(await response.json());
+}
+async function startRun(page: Page, classCode: ClassCode = 'CHAOS'): Promise<RunState> {
+  await page.goto('/');
+  const created = posted(page, /^\/api\/runs$/);
+  await page.locator(`button[data-class-code="${classCode}"]`).click();
+  const run = await runOf(await created);
+  await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
+  return run;
+}
+async function catalogOf(page: Page): Promise<GameCatalog> {
+  const response = await page.request.get('/api/catalog');
+  expect(response.status()).toBe(200);
+  return parseCatalog(await response.json());
+}
+function pieceOf(catalog: GameCatalog, code: string): CatalogPiece {
+  const piece = [...catalog.items.values(), ...catalog.bags.values()].find(
+    (candidate) => candidate.code === code,
+  );
+  if (piece === undefined) throw new Error(`GET /api/catalog lists no ${code}`);
+  return piece;
+}
+function isCat(piece: CatalogPiece): boolean {
+  return piece.kind === 'ITEM' && piece.tags.includes('CAT');
+}
+function rollRequests(page: Page): Request[] {
+  const seen: Request[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && ROLL_PATH.test(new URL(request.url()).pathname)) {
+      seen.push(request);
+    }
+  });
+  return seen;
+}
+async function centreOf(locator: Locator): Promise<Point> {
+  const box = await locator.boundingBox();
+  if (box === null) throw new Error(`${locator} has no box`);
+  return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
+}
+async function cellCentre(page: Page, cell: GridPoint): Promise<Point> {
+  return page.getByTestId('backpack-grid').evaluate((grid, { x, y }) => {
+    const rect = grid.getBoundingClientRect();
+    return {
+      x: rect.left + grid.clientLeft + x * 64 + 32,
+      y: rect.top + grid.clientTop + y * 64 + 32,
+    };
+  }, cell);
+}
+async function drag(page: Page, from: Point, to: Point): Promise<void> {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 8 });
+  await page.mouse.up();
+}
+async function pullRope(page: Page, dy: number, release = true): Promise<void> {
+  const rope = await centreOf(page.getByTestId('roll-button'));
+  await page.mouse.move(rope.x, rope.y);
+  await page.mouse.down();
+  await page.mouse.move(rope.x, rope.y + dy, { steps: 6 });
+  if (release) await page.mouse.up();
+}
+async function cordHeight(page: Page): Promise<number> {
+  return page
+    .getByTestId('roll-button')
+    .locator('.roll-cord')
+    .evaluate((cord) => cord.getBoundingClientRect().height);
+}
+async function expectGold(page: Page, gold: number): Promise<void> {
+  await expect(page.getByTestId('hud-gold')).toHaveAttribute('data-value', `${gold}`);
+}
+async function rewriteRun(page: Page, rewrite: (run: Record<string, unknown>) => void) {
+  await page.route(
+    (url) => RUN_PATH.test(url.pathname),
+    async (route) => {
+      if (route.request().method() !== 'GET') return route.fallback();
+      const response = await route.fetch();
+      const run = await response.json();
+      rewrite(run);
+      return route.fulfill({ response, json: run });
+    },
+  );
+  await page.reload();
+  await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
+}
+function stallCodes(run: RunState): (string | undefined)[] {
+  return run.shop.slots.map((slot) => slot.offer?.itemCode);
+}
+async function expectSlotsShow(page: Page, run: RunState): Promise<void> {
+  for (const { slotIndex, offer } of run.shop.slots) {
+    const slot = page.getByTestId(`shop-slot-${slotIndex}`);
+    if (offer === undefined) await expect(slot.getByTestId('slot-sold')).toHaveText('ĐÃ BÁN');
+    else await expect(slot).toHaveAttribute('data-item-code', offer.itemCode);
+  }
+}
+async function snap(page: Page, name: string): Promise<void> {
+  await page.screenshot({ path: test.info().outputPath(`${name}.png`) });
+}
+function installCoinProbe(): void {
+  window.coinPaths = [];
+  const animate = Element.prototype.animate;
+  Element.prototype.animate = function (keyframes, options) {
+    if (this instanceof HTMLElement && this.dataset['fx'] === 'coin' && Array.isArray(keyframes)) {
+      window.coinPaths.push({
+        first: String(keyframes[0]?.['transform']),
+        last: String(keyframes.at(-1)?.['transform']),
+      });
+    }
+    return animate.call(this, keyframes, options);
+  };
+}
+function translateOf(transform: string): Point {
+  const match = /translate\((-?\d+)px, (-?\d+)px\)/.exec(transform);
+  if (match === null) throw new Error(`a coin frame without a translate: ${transform}`);
+  return { x: Number(match[1]), y: Number(match[2]) };
+}
+function expectNear(actual: Point, expected: Point): void {
+  expect(Math.abs(actual.x - expected.x)).toBeLessThanOrEqual(2);
+  expect(Math.abs(actual.y - expected.y)).toBeLessThanOrEqual(2);
+}
+async function areaOfSlot(page: Page, slotIndex: number): Promise<Area | 'NONE'> {
+  for (const area of ['market-mat', 'market-cage'] as const) {
+    if ((await page.getByTestId(area).getByTestId(`shop-slot-${slotIndex}`).count()) === 1) {
+      return area;
+    }
+  }
+  return 'NONE';
+}
+async function expectInside(inner: Locator, outer: Locator): Promise<void> {
+  const [a, b] = [await inner.boundingBox(), await outer.boundingBox()];
+  if (a === null || b === null) throw new Error('both boxes must be on screen');
+  expect(a.x).toBeGreaterThanOrEqual(b.x);
+  expect(a.y).toBeGreaterThanOrEqual(b.y);
+  expect(a.x + a.width).toBeLessThanOrEqual(b.x + b.width);
+  expect(a.y + a.height).toBeLessThanOrEqual(b.y + b.height);
+}
+for (const viewport of VIEWPORTS) {
+  test(`at ${viewport.width}×${viewport.height} the stall fits the viewport and cats sit in the cage`, async ({
+    page,
+  }) => {
+    const errors = collectErrors(page);
+    await page.setViewportSize(viewport);
+    const run = await startRun(page);
+    const catalog = await catalogOf(page);
+    for (const testId of STALL_PARTS) {
+      const box = await page.getByTestId(testId).boundingBox();
+      if (box === null) throw new Error(`${testId} has no box`);
+      expect(box.x, testId).toBeGreaterThanOrEqual(0);
+      expect(box.y, testId).toBeGreaterThanOrEqual(0);
+      expect(box.x + box.width, testId).toBeLessThanOrEqual(viewport.width);
+      expect(box.y + box.height, testId).toBeLessThanOrEqual(viewport.height);
+    }
+    const [scrollWidth, clientWidth] = await page.evaluate(() => [
+      document.documentElement.scrollWidth,
+      document.documentElement.clientWidth,
+    ]);
+    expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+    const lefts: Record<Area, { slotIndex: number; left: number }[]> = {
+      'market-mat': [],
+      'market-cage': [],
+    };
+    for (const { slotIndex, offer } of run.shop.slots) {
+      if (offer === undefined) continue;
+      const area: Area = isCat(pieceOf(catalog, offer.itemCode)) ? 'market-cage' : 'market-mat';
+      const slot = page.getByTestId(`shop-slot-${slotIndex}`);
+      expect(await areaOfSlot(page, slotIndex), `slot ${slotIndex} ${offer.itemCode}`).toBe(area);
+      await expectInside(slot, page.getByTestId(area));
+      const box = await slot.boundingBox();
+      if (box === null) throw new Error(`slot ${slotIndex} has no box`);
+      expect(box.y).toBeGreaterThanOrEqual((viewport.height - 720) / 2 + 512);
+      expect(box.y + box.height).toBeLessThanOrEqual((viewport.height - 720) / 2 + 712);
+      lefts[area].push({ slotIndex, left: box.x });
+    }
+    for (const row of Object.values(lefts)) {
+      const byLeft = [...row].sort((a, b) => a.left - b.left).map(({ slotIndex }) => slotIndex);
+      expect(byLeft).toEqual(row.map(({ slotIndex }) => slotIndex));
+    }
+    await snap(page, `stall-${viewport.width}x${viewport.height}`);
+    expect(errors).toEqual([]);
+  });
+}
+test('the cage still shows when no offer is a cat, and fills with five cats', async ({ page }) => {
+  const errors = collectErrors(page);
+  await startRun(page);
+  const catalog = await catalogOf(page);
+  const items = [...catalog.items.values()];
+  const cats = items.filter((item) => item.tags.includes('CAT')).map(({ code }) => code);
+  const goods = items.filter((item) => !item.tags.includes('CAT')).map(({ code }) => code);
+  for (const [name, codes] of [
+    ['cage-empty', goods],
+    ['cage-full', cats],
+  ] as const) {
+    for (const viewport of VIEWPORTS) {
+      await page.setViewportSize(viewport);
+      await rewriteRun(page, (run) => {
+        const shop = run['shop'] as { slots: { offer?: { itemCode: string } }[] };
+        shop.slots.forEach((slot, index) => {
+          if (slot.offer !== undefined) slot.offer.itemCode = codes[index % codes.length];
+        });
+      });
+      const cage = page.getByTestId('market-cage');
+      await expect(cage).toBeVisible();
+      await expect(cage.locator('[data-slot]')).toHaveCount(name === 'cage-full' ? 5 : 0);
+      expect((await cage.boundingBox())?.width).toBeGreaterThanOrEqual(128);
+      await snap(page, `${name}-${viewport.width}x${viewport.height}`);
+      await page.unrouteAll();
+    }
+  }
+  expect(errors).toEqual([]);
+});
+test.describe('the rope rolls', () => {
+  test('a click costs 2g and rerolls every slot but the reserved one', async ({ page }) => {
+    const errors = collectErrors(page);
+    await startRun(page);
+    const reserved = posted(page, /\/shop\/reserve$/);
+    await page.getByTestId('shop-slot-0').getByTestId('reserve-button').click();
+    const before = await runOf(await reserved);
+    expect(before.shop.slots[0].reserved).toBe(true);
+    const rolled = posted(page, ROLL_PATH);
+    await page.getByTestId('roll-button').click();
+    const after = await runOf(await rolled);
+    expect(after.gold).toBe(before.gold - ROLL_COST);
+    expect(stallCodes(after)[0]).toBe(stallCodes(before)[0]);
+    expect(after.shop.slots[0].reserved).toBe(true);
+    await expectGold(page, after.gold);
+    await expectSlotsShow(page, after);
+    expect(errors).toEqual([]);
+  });
+  test('pulling 30px rolls on release, pulling 10px springs back without a request', async ({
+    page,
+  }) => {
+    const errors = collectErrors(page);
+    const run = await startRun(page);
+    const requests = rollRequests(page);
+    await pullRope(page, 10);
+    await page.waitForTimeout(QUIET_MS);
+    expect(requests).toHaveLength(0);
+    await expectGold(page, run.gold);
+    const rolled = posted(page, ROLL_PATH);
+    await pullRope(page, 30);
+    const after = await runOf(await rolled);
+    expect(after.gold).toBe(run.gold - ROLL_COST);
+    expect(requests).toHaveLength(1);
+    await expectSlotsShow(page, after);
+    expect(errors).toEqual([]);
+  });
+  test('below 2g with no free roll the rope is grey and sends nothing', async ({ page }) => {
+    const errors = collectErrors(page);
+    await startRun(page);
+    await rewriteRun(page, (run) => {
+      run['gold'] = 1;
+      (run['shop'] as { freeRolls: number }).freeRolls = 0;
+    });
+    const rope = page.getByTestId('roll-button');
+    await expect(rope).toHaveAttribute('aria-disabled', 'true');
+    await expect(rope).toHaveAttribute('data-free-rolls', '0');
+    const requests = rollRequests(page);
+    const centre = await centreOf(rope);
+    await page.mouse.click(centre.x, centre.y);
+    await pullRope(page, 30);
+    await rope.focus();
+    await page.keyboard.press('Enter');
+    await page.waitForTimeout(QUIET_MS);
+    expect(requests).toHaveLength(0);
+    await expectGold(page, 1);
+    expect(errors).toEqual([]);
+  });
+  test('Enter on the focused rope rolls too', async ({ page }) => {
+    const errors = collectErrors(page);
+    const run = await startRun(page);
+    await page.getByTestId('roll-button').focus();
+    const rolled = posted(page, ROLL_PATH);
+    await page.keyboard.press('Enter');
+    expect((await runOf(await rolled)).gold).toBe(run.gold - ROLL_COST);
+    expect(errors).toEqual([]);
+  });
+});
+test.describe('with motion', () => {
+  test.use({ reducedMotion: 'no-preference' });
+  test('the tarp opens the stall, sweeps on a roll under the reserved item, and the cord stretches to 32px', async ({
+    page,
+  }) => {
+    const errors = collectErrors(page);
+    await startRun(page);
+    const tarp = page.getByTestId('roll-tarp');
+    await expect(tarp).toHaveAttribute('data-state', 'IDLE');
+    expect(
+      await page
+        .locator('[data-ambient="string-lights"] .string-lights-on')
+        .evaluate((lights) => getComputedStyle(lights).backgroundImage),
+    ).toContain('string-lights-on.png');
+    const reserved = posted(page, /\/shop\/reserve$/);
+    await page.getByTestId('shop-slot-0').getByTestId('reserve-button').click();
+    await reserved;
+    await pullRope(page, 30, false);
+    expect(await cordHeight(page)).toBe(CORD_PX + 30);
+    const rope = await centreOf(page.getByTestId('roll-button'));
+    await page.mouse.move(rope.x, rope.y + 50, { steps: 4 });
+    expect(await cordHeight(page)).toBe(CORD_PX + 32);
+    const rolled = posted(page, ROLL_PATH);
+    await page.mouse.up();
+    await rolled;
+    await expect(tarp).toHaveAttribute('data-state', 'SWEEP');
+    expect(
+      await tarp
+        .locator('.tarp-sheet')
+        .evaluate((sheet) => sheet.getAnimations().map(({ playState }) => playState)),
+    ).toContain('running');
+    await snap(page, 'tarp-mid-sweep');
+    const slot = page.getByTestId('shop-slot-0');
+    await expect(slot).toBeVisible();
+    const [slotZ, tarpZ] = await Promise.all([
+      slot.evaluate((element) => Number(getComputedStyle(element).zIndex)),
+      tarp.evaluate((element) => Number(getComputedStyle(element).zIndex)),
+    ]);
+    expect(slotZ).toBeGreaterThan(tarpZ);
+    expect(await tarp.evaluate((element) => getComputedStyle(element).pointerEvents)).toBe('none');
+    const rolledSlot = page.locator('[data-reserved="false"][data-item-code]').first();
+    const grabbed = await centreOf(rolledSlot);
+    await page.mouse.move(grabbed.x, grabbed.y);
+    await page.mouse.down();
+    await expect(page.getByTestId('held-piece')).toBeVisible();
+    await page.mouse.move(grabbed.x, grabbed.y + 4);
+    await page.mouse.up();
+    await expect(tarp).toHaveAttribute('data-state', 'IDLE');
+    expect(errors).toEqual([]);
+  });
+  test('a buy flies coins from the HUD into the money tin and a sale flies them back out', async ({
+    page,
+  }) => {
+    const errors = collectErrors(page);
+    await page.addInitScript(installCoinProbe);
+    const run = await startRun(page);
+    const catalog = await catalogOf(page);
+    const tin = await centreOf(page.getByTestId('money-tin'));
+    const icon = await centreOf(page.getByTestId('hud-gold-icon'));
+    const offer = run.shop.slots.find(
+      (slot) =>
+        slot.offer !== undefined &&
+        slot.offer.price <= run.gold &&
+        pieceOf(catalog, slot.offer.itemCode).kind === 'ITEM',
+    );
+    if (offer === undefined) throw new Error('no item offer is affordable in Round 1');
+    const bought = posted(page, /\/shop\/buy$/);
+    await drag(
+      page,
+      await centreOf(page.getByTestId(`shop-slot-${offer.slotIndex}`)),
+      await centreOf(page.getByTestId('storage-box')),
+    );
+    expect((await bought).status()).toBe(200);
+    await expect.poll(() => page.evaluate(() => window.coinPaths.length)).toBeGreaterThan(0);
+    for (const { first, last } of await page.evaluate(() => window.coinPaths)) {
+      expectNear(translateOf(first), icon);
+      expectNear(translateOf(last), tin);
+    }
+    await page.evaluate(() => (window.coinPaths.length = 0));
+    const sold = posted(page, /\/shop\/sell$/);
+    await drag(
+      page,
+      await cellCentre(page, POP_CAT_ANCHOR),
+      await centreOf(page.getByTestId('sell-zone')),
+    );
+    expect((await sold).status()).toBe(200);
+    await expect.poll(() => page.evaluate(() => window.coinPaths.length)).toBeGreaterThan(0);
+    for (const { first, last } of await page.evaluate(() => window.coinPaths)) {
+      expectNear(translateOf(first), tin);
+      expectNear(translateOf(last), icon);
+    }
+    expect(errors).toEqual([]);
+  });
+});
+test('the chalkboard chalks the F-05 refund while a held item is over the basket', async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  const run = await startRun(page);
+  const catalog = await catalogOf(page);
+  const placed = run.backpack.items.find(
+    ({ anchor }) => anchor.x === POP_CAT_ANCHOR.x && anchor.y === POP_CAT_ANCHOR.y,
+  );
+  if (placed === undefined) throw new Error('CHAOS starts with no item at (6,2)');
+  const refund = sellRefund(pieceOf(catalog, placed.itemCode));
+  const board = page.getByTestId('sell-chalkboard');
+  await expect(board).toHaveText('');
+  const from = await cellCentre(page, POP_CAT_ANCHOR);
+  const basket = await centreOf(page.getByTestId('sell-zone'));
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(basket.x, basket.y, { steps: 8 });
+  await expect(board).toHaveText(`Dì trả ${refund}g`);
+  await expect(page.getByTestId('sell-zone')).toHaveAttribute('data-sell', 'REFUND');
+  const sold = posted(page, /\/shop\/sell$/);
+  await page.mouse.up();
+  const after = await runOf(await sold);
+  expect(after.gold).toBe(run.gold + refund);
+  await expect(board).toHaveText('');
+  expect(errors).toEqual([]);
+});
+test('every drag and drop target sits on a flat plane', async ({ page }) => {
+  const errors = collectErrors(page);
+  const run = await startRun(page);
+  for (const testId of ['backpack-grid', 'storage-box', 'sell-zone', 'roll-button']) {
+    await assertFlatAncestors(page.getByTestId(testId));
+  }
+  await assertFlatAncestors(page.locator('[data-testid^="shop-slot-"]'));
+  const offer = run.shop.slots.find((slot) => slot.offer !== undefined);
+  if (offer === undefined) throw new Error('the Round 1 stall is empty');
+  const from = await centreOf(page.getByTestId(`shop-slot-${offer.slotIndex}`));
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(from.x, from.y - 200, { steps: 4 });
+  await assertFlatAncestors(page.getByTestId('held-piece'));
+  await page.mouse.move(from.x, from.y, { steps: 4 });
+  await page.mouse.up();
+  expect(errors).toEqual([]);
+});
+async function starterCorners(page: Page, run: RunState): Promise<GridPoint[]> {
+  const catalog = await catalogOf(page);
+  const bag = run.backpack.bags.find(({ bagCode }) => bagCode === 'STARTER_BACKPACK');
+  if (bag === undefined) throw new Error('the run has no STARTER_BACKPACK');
+  const cells = pieceOf(catalog, bag.bagCode).cells;
+  const right = bag.anchor.x + Math.max(...cells.map(({ dx }) => dx));
+  const bottom = bag.anchor.y + Math.max(...cells.map(({ dy }) => dy));
+  return [
+    { x: bag.anchor.x, y: bag.anchor.y },
+    { x: right, y: bag.anchor.y },
+    { x: bag.anchor.x, y: bottom },
+    { x: right, y: bottom },
+  ];
+}
+async function singleCellOffer(page: Page, area: Area): Promise<RunState> {
+  for (let attempt = 0; attempt < MAX_RUNS_FOR_AN_OFFER; attempt++) {
+    const run = await startRun(page);
+    const catalog = await catalogOf(page);
+    const found = run.shop.slots.some(({ offer }) => {
+      if (offer === undefined || offer.price > run.gold) return false;
+      const piece = pieceOf(catalog, offer.itemCode);
+      return (
+        piece.kind === 'ITEM' &&
+        piece.cells.length === 1 &&
+        isCat(piece) === (area === 'market-cage')
+      );
+    });
+    if (found) return run;
+  }
+  throw new Error(`no fresh run offered an affordable 1×1 item in ${area}`);
+}
+for (const area of ['market-mat', 'market-cage'] as const) {
+  test(`a 1×1 item dragged from ${area} lands on each corner of STARTER_BACKPACK`, async ({
+    page,
+  }) => {
+    test.setTimeout(180_000);
+    const errors = collectErrors(page);
+    const probe = await singleCellOffer(page, area);
+    const corners = await starterCorners(page, probe);
+    let landed = 0;
+    for (const corner of corners) {
+      const run = landed === 0 ? probe : await singleCellOffer(page, area);
+      const catalog = await catalogOf(page);
+      const offer = run.shop.slots.find(({ offer: candidate }) => {
+        if (candidate === undefined || candidate.price > run.gold) return false;
+        const piece = pieceOf(catalog, candidate.itemCode);
+        return (
+          piece.kind === 'ITEM' &&
+          piece.cells.length === 1 &&
+          isCat(piece) === (area === 'market-cage')
+        );
+      });
+      if (offer?.offer === undefined) throw new Error('the probed offer left the stall');
+      const slot = page.getByTestId(area).getByTestId(`shop-slot-${offer.slotIndex}`);
+      await expect(slot).toHaveCount(1);
+      const bought = posted(page, /\/shop\/buy$/);
+      await drag(page, await centreOf(slot), await cellCentre(page, corner));
+      const response = await bought;
+      const destination = response.request().postDataJSON().destination;
+      expect(destination).toEqual({ type: 'GRID', anchor: corner, rotation: 0 });
+      const after = await runOf(response);
+      expect(
+        after.backpack.items.some(
+          ({ itemCode, anchor }) =>
+            itemCode === offer.offer?.itemCode && anchor.x === corner.x && anchor.y === corner.y,
+        ),
+      ).toBe(true);
+      landed++;
+    }
+    expect(landed).toBe(4);
+    expect(errors).toEqual([]);
+  });
+}
+test.describe('with prefers-reduced-motion: reduce', () => {
+  test('no tarp sweeps, the cord does not stretch, and nothing animates after 1s idle', async ({
+    page,
+  }) => {
+    const errors = collectErrors(page);
+    const run = await startRun(page);
+    expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(
+      true,
+    );
+    const tarp = page.getByTestId('roll-tarp');
+    await expect(tarp).toHaveAttribute('data-state', 'IDLE');
+    await expect(tarp.locator('.tarp-sheet')).toHaveCount(0);
+    await pullRope(page, 30, false);
+    expect(await cordHeight(page)).toBe(CORD_PX);
+    const rolled = posted(page, ROLL_PATH);
+    await page.mouse.up();
+    expect((await runOf(await rolled)).gold).toBe(run.gold - ROLL_COST);
+    await expect(tarp).toHaveAttribute('data-state', 'IDLE');
+    await expect(tarp.locator('.tarp-sheet')).toHaveCount(0);
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(1_000);
+    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    expect(errors).toEqual([]);
+  });
+});

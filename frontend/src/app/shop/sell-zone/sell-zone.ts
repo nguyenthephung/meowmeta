@@ -25,6 +25,7 @@ function labelOf(preview: SellPreview): string {
   selector: 'mm-sell-zone',
   templateUrl: './sell-zone.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'flex items-end gap-2' },
 })
 export class SellZone {
   readonly preview = input.required<SellPreview>();
@@ -32,4 +33,8 @@ export class SellZone {
   protected readonly label = computed(() => labelOf(this.preview()));
   protected readonly tone = computed(() => TONE[this.preview().kind]);
   protected readonly active = computed(() => this.preview().kind !== 'IDLE');
+  protected readonly refund = computed(() => {
+    const preview = this.preview();
+    return preview.kind === 'REFUND' ? preview.gold : undefined;
+  });
 }
