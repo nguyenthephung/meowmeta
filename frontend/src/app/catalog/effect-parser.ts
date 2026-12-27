@@ -191,13 +191,16 @@ function action(json: JsonReader): Action {
         permille: chance(json.field('permille')),
         ...perStarMatch(json),
       };
-    case 'DAMAGE_BONUS':
+    case 'DAMAGE_BONUS': {
+      const perGoldHeld = json.optional('perGoldHeld', amount);
       return {
         type,
         target: json.field('target').oneOf(MODIFIER_TARGETS),
         amount: amount(json.field('amount')),
         ...perStarMatch(json),
+        ...(perGoldHeld === undefined ? {} : { perGoldHeld }),
       };
+    }
     case 'STAR_EFFECT_AMPLIFY':
       return {
         type,

@@ -127,5 +127,34 @@
         "actions": [{ "type": "STAMINA", "milliStamina": 500 }]
       }
     ]
+  },
+  {
+    "code": "LONG_BACKPACK",
+    "name": { "vi": "Túi Dài Ba Lô", "en": "Long Backpack" },
+    "rarity": "COMMON",
+    "classPool": "ALL",
+    "price": 4,
+    "shopEligible": true,
+    "sellable": true,
+    "movable": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 0, "dy": 2 }],
+    "effects": []
+  },
+  {
+    "code": "HASTE_POUCH",
+    "name": { "vi": "Túi Tăng Tốc", "en": "Haste Pouch" },
+    "rarity": "RARE",
+    "classPool": "ALL",
+    "price": 5,
+    "shopEligible": true,
+    "sellable": true,
+    "movable": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 0, "dy": 1 }],
+    "effects": [
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "SPEED_MODIFIER", "target": "BAG_CONTENTS", "permille": 100 }]
+      }
+    ]
   }
 ]

@@ -21,31 +21,31 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 class CatalogLoaderTest {
     private static final String ECONOMY = "'economy':{'roundGold':{'base':6,'roundCap':5},'interest':{'goldPerStep':5,'cap':3,'classCap':{'RICH':5}},'streakGold':[{'minStreak':2,'gold':1},{'minStreak':4,'gold':2}],'freeRoll':{'minLossStreak':3}}";
-    private static Catalog mvp;
+    private static Catalog catalog;
 
     @BeforeAll
     static void loadMvpCatalog() {
-        mvp = CatalogLoader.load(CatalogFiles.CATALOG_DIR);
+        catalog = CatalogLoader.load(CatalogFiles.CATALOG_DIR);
     }
 
     @Test
-    void d4_realMvpCatalogLoadsTwentySevenItemsSevenBagsSixRecipesFourClasses() {
-        assertThat(mvp.items()).hasSize(27);
-        assertThat(mvp.bags()).hasSize(7);
-        assertThat(mvp.classes()).extracting(HeroClass::code)
+    void t1_realCatalogLoadsFiftyTwoItemsNineBagsSixRecipesFourClasses() {
+        assertThat(catalog.items()).hasSize(52);
+        assertThat(catalog.bags()).hasSize(9);
+        assertThat(catalog.classes()).extracting(HeroClass::code)
                 .containsExactly(ClassCode.CHAOS, ClassCode.RICH, ClassCode.EMO, ClassCode.TECH);
     }
 
     @Test
     void d2_recipesKeepCatalogArrayOrderAsTieBreak() {
-        assertThat(mvp.recipes()).extracting(recipe -> recipe.code().value()).containsExactly(
+        assertThat(catalog.recipes()).extracting(recipe -> recipe.code().value()).containsExactly(
                 "POP_CAT_FLAMETHROWER", "SACRED_FLAME_SANDAL", "TYCOON_BELUGA",
                 "SPIKED_HELMET", "VENOM_KING_BANANA_CAT", "ELECTRIC_FEATHER_DUSTER");
     }
 
     @Test
     void a3_realRulesDeclareFoodComboOfOneHundredPermille() {
-        assertThat(mvp.rules().foodCombo()).isEqualTo(new FoodComboRule(new Permille(100)));
+        assertThat(catalog.rules().foodCombo()).isEqualTo(new FoodComboRule(new Permille(100)));
     }
     @Test
     void gdd1_1_gdd6_1_rulesParseTheHeroHpCurveAndTheFatigueStartTick() {
@@ -56,7 +56,7 @@ class CatalogLoaderTest {
     }
     @Test
     void gdd1_2_realRulesDeclareTheT0bEconomy() {
-        assertThat(mvp.rules().economy()).isEqualTo(EconomyRuleTest.GDD);
+        assertThat(catalog.rules().economy()).isEqualTo(EconomyRuleTest.GDD);
     }
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
@@ -139,7 +139,7 @@ class CatalogLoaderTest {
 
     @Test
     void bagParsesSellableMovableAndBagContentsModifier() {
-        Bag charger = mvp.bags().stream().filter(bag -> bag.code().value().equals("TECH_CHARGER_BACKPACK")).findFirst().orElseThrow();
+        Bag charger = catalog.bags().stream().filter(bag -> bag.code().value().equals("TECH_CHARGER_BACKPACK")).findFirst().orElseThrow();
 
         assertThat(charger.sellable()).isFalse();
         assertThat(charger.shopEligible()).isFalse();
@@ -181,7 +181,7 @@ class CatalogLoaderTest {
     }
 
     private static Item item(String code) {
-        return mvp.items().stream().filter(item -> item.code().value().equals(code)).findFirst().orElseThrow();
+        return catalog.items().stream().filter(item -> item.code().value().equals(code)).findFirst().orElseThrow();
     }
 
     private static Stream<Path> jsonFiles(Path directory) {

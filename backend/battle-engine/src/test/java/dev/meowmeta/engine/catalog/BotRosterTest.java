@@ -41,7 +41,7 @@ class BotRosterTest {
         assertThat(roster.templates()).hasSize(12);
         BotTemplate chaosLate = roster.templates().get(2);
         assertThat(chaosLate.code()).isEqualTo(new BotTemplate.Code("CHAOS_LATE"));
-        assertThat(chaosLate.items()).filteredOn(item -> item.item().code().value().equals("SPIKED_HELMET"))
+        assertThat(chaosLate.items()).filteredOn(item -> item.item().code().value().equals("GRAB_JACKET"))
                 .singleElement()
                 .satisfies(item -> {
                     assertThat(item.anchor()).isEqualTo(new Cell(4, 0));

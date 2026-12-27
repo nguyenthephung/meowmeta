@@ -4,8 +4,8 @@ import { effectLines } from './effect-text';
 describe('effectLines', () => {
   it('formats one line per effect for every item and bag in the catalog', () => {
     const pieces = [...realCatalog.items.values(), ...realCatalog.bags.values()];
-    expect(realCatalog.items.size).toBe(27);
-    expect(realCatalog.bags.size).toBe(7);
+    expect(realCatalog.items.size).toBe(52);
+    expect(realCatalog.bags.size).toBe(9);
     for (const piece of pieces) {
       const lines = effectLines(piece.effects);
       expect(lines).toHaveLength(piece.effects.length);
@@ -13,6 +13,40 @@ describe('effectLines', () => {
     }
   });
 
+  it('gives every catalog item at least one effect line', () => {
+    for (const item of realCatalog.items.values())
+      expect(effectLines(item.effects).length).toBeGreaterThan(0);
+  });
+  it('snapshot: NYAN_CAT', () => {
+    expect(effectLines(catalogItem('NYAN_CAT').effects)).toEqual([
+      'Khi hồi chiêu xong: 5–5 sát thương tầm xa, nhận 2 HASTE, nhận 2 LUCK, nhận 2 REGEN',
+    ]);
+  });
+  it('snapshot: KEYBOARD_CAT', () => {
+    expect(effectLines(catalogItem('KEYBOARD_CAT').effects)).toEqual([
+      'Khi hồi chiêu xong: hồi 6 HP, nhận 2 EMPOWER, nhận 2 HASTE',
+      'Bị động: hồi sinh với 20% HP tối đa',
+    ]);
+  });
+  it('snapshot: HOLY_CONICAL_HAT', () => {
+    expect(effectLines(catalogItem('HOLY_CONICAL_HAT').effects)).toEqual([
+      'Đầu trận: nhận 20 BLOCK, nhận 1 Khiên Thần (chặn đòn ≥ 8)',
+      'Lần đầu HP dưới 50%: xóa 3 debuff của bản thân',
+    ]);
+  });
+  it('snapshot: MAFIA_CAT scales its damage bonus with the gold held', () => {
+    expect(effectLines(catalogItem('MAFIA_CAT').effects)).toEqual([
+      'Khi hồi chiêu xong: 7–10 sát thương tầm xa',
+      'Đầu trận: nhận 14 BLOCK',
+      'Bị động: +2 sát thương món này mỗi 10 vàng đang giữ',
+    ]);
+  });
+  it('snapshot: MECHANICAL_KEYBOARD', () => {
+    expect(effectLines(catalogItem('MECHANICAL_KEYBOARD').effects)).toEqual([
+      'Bị động: +2 sát thương món ở ô ★',
+      'Khi bị đánh trúng (mỗi lần thứ 4): 5–5 sát thương tầm xa, không trượt',
+    ]);
+  });
   it('snapshot: POP_CAT', () => {
     expect(effectLines(catalogItem('POP_CAT').effects)).toEqual([
       'Khi hồi chiêu xong: 3–5 sát thương tầm xa',

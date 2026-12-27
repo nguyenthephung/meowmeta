@@ -58,6 +58,16 @@ def test_decimal_cooldown_is_rejected(tmp_path: Path) -> None:
     assert any("is not of type 'integer'" in finding.message for finding in findings)
 
 
+@pytest.mark.parametrize(("per_star_match", "rejected"), [(True, True), (False, False)])
+def test_t1_damage_bonus_per_gold_held_excludes_per_star_match(tmp_path: Path, per_star_match: bool, rejected: bool) -> None:
+    items = json.loads((FIXTURES / "valid" / "items.json").read_text(encoding="utf-8"))
+    bonus = {"type": "DAMAGE_BONUS", "target": "THIS_ITEM", "amount": 2, "perGoldHeld": 10, "perStarMatch": per_star_match}
+    items[0]["effects"].append({"trigger": {"type": "PASSIVE"}, "actions": [bonus]})
+    (tmp_path / "items.json").write_text(json.dumps(items), encoding="utf-8")
+    _, findings = validate_catalog.validate([tmp_path])
+    assert bool(findings) is rejected
+
+
 def test_rules_declare_a3_food_combo_of_100_permille_plus_hero_hp_fatigue_and_economy() -> None:
     rules = validate_catalog.load_json(validate_catalog.CATALOG_DIR / "rules.json")
     assert rules["foodCombo"] == {"speedBonusPermille": 100}

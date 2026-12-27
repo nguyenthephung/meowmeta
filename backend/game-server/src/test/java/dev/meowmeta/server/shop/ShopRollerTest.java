@@ -12,6 +12,7 @@ import dev.meowmeta.server.catalog.GameCatalog;
 import dev.meowmeta.server.run.Round;
 import dev.meowmeta.server.run.RunSeed;
 import java.nio.file.Path;
+import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
@@ -108,13 +109,16 @@ class ShopRollerTest {
         assertThat(rolled).allSatisfy(slot -> assertThat(slot.offer().orElseThrow().onSale())
                 .isEqualTo(onSaleEligible(slot.offer().orElseThrow().itemCode())));
     }
-    @Test
-    void gdd2_5_emptyRarityBucketsAreDroppedAndTheRestKeepTheirWeights() {
-        Set<Rarity> seen = EnumSet.noneOf(Rarity.class);
+    @ParameterizedTest
+    @EnumSource(ClassCode.class)
+    void t1_gdd2_5_roundFiveShopsDrawLegendaryAtItsEightPercentOddsNowThatNoBucketIsEmpty(ClassCode classCode) {
+        Map<Rarity, Integer> drawn = new EnumMap<>(Rarity.class);
         for (long seed = 0; seed < SEEDS; seed++) {
-            ROLLER.open(ClassCode.CHAOS, new Round(5), new RunSeed(seed), NO_BONUS).forEach(offer -> seen.add(offer.rarity()));
+            ROLLER.open(classCode, new Round(5), new RunSeed(seed), NO_BONUS).forEach(offer -> drawn.merge(offer.rarity(), 1, Integer::sum));
         }
-        assertThat(seen).containsExactlyInAnyOrder(Rarity.COMMON, Rarity.RARE, Rarity.EPIC);
+        int offers = SEEDS * ShopRoller.SLOT_COUNT;
+        assertThat(drawn.keySet()).containsExactlyInAnyOrder(Rarity.COMMON, Rarity.RARE, Rarity.EPIC, Rarity.LEGENDARY);
+        assertThat(drawn.get(Rarity.LEGENDARY) * 1_000 / offers).as("LEGENDARY permille of %d offers", offers).isBetween(60, 100);
     }
     @Test
     void gdd1_3_theSameRunSeedAlwaysOpensTheSameShop() {

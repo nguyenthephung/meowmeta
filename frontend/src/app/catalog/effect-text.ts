@@ -99,6 +99,9 @@ function perStar(perStarMatch: boolean | undefined): string {
   return perStarMatch === true ? ' mỗi ô ★ khớp' : '';
 }
 
+function perGold(perGoldHeld: number | undefined): string {
+  return perGoldHeld === undefined ? '' : ` mỗi ${perGoldHeld} vàng đang giữ`;
+}
 function damageText(action: Extract<Action, { type: 'DAMAGE' }>): string {
   const parts = [`${action.min}–${action.max} sát thương ${DELIVERY[action.delivery]}`];
   if (action.ignoreBlockPermille !== undefined) {
@@ -130,7 +133,7 @@ function actionText(action: Action): string {
     case 'CRIT_BONUS':
       return `+${percent(action.permille)} chí mạng ${TARGET[action.target]}${perStar(action.perStarMatch)}`;
     case 'DAMAGE_BONUS':
-      return `+${action.amount} sát thương ${TARGET[action.target]}${perStar(action.perStarMatch)}`;
+      return `+${action.amount} sát thương ${TARGET[action.target]}${perStar(action.perStarMatch)}${perGold(action.perGoldHeld)}`;
     case 'STAR_EFFECT_AMPLIFY':
       return `+${percent(action.permille)} hiệu ứng ★ cho ${TARGET[action.target]}`;
     case 'REDUCE_INCOMING_DAMAGE':

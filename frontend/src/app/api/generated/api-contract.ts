@@ -877,7 +877,7 @@ export interface components {
             /** @default false */
             meleeOnly?: boolean;
         };
-        /** @description Fires once per battle the first time own HP drops below the threshold. */
+        /** @description Fires once per battle per effect, the first time the owning hero's HP satisfies hp x 1000 < maxHp x permille, checked right after each event that lowers that HP (AttackResolved, StatusTicked, FatigueTicked), after ON_BLOCK_DEPLETED_FIRST of the same event (GDD 6.3). */
         OnHpBelowTrigger: {
             /** @constant */
             type: "ON_HP_BELOW";
@@ -888,6 +888,7 @@ export interface components {
             /** @constant */
             type: "ON_BLOCK_DEPLETED_FIRST";
         };
+        /** @description Fires once, in step 5 of tick fatigue.startTick (catalog/rules.json), before that tick's FatigueTicked: the first side's sources, then the other side's. */
         OnFatigueStartTrigger: {
             /** @constant */
             type: "ON_FATIGUE_START";
@@ -940,7 +941,7 @@ export interface components {
             type: "STAR_TARGET_COUNT_AT_LEAST";
             count: components["schemas"]["Amount"];
         };
-        /** @description Parser invariant: min <= max. Damage is rolled with SeededRng in [min, max] and resolved by the GDD 6.3 hit chain. ignoreBlockPermille: only floor(Block x (1000 - ignoreBlockPermille) / 1000) of the defender's Block can absorb the hit; the ignored Block is kept. */
+        /** @description Parser invariant: min <= max. Damage is rolled with SeededRng in [min, max] and resolved by the GDD 6.3 hit chain. ignoreBlockPermille: only floor(Block x (1000 - ignoreBlockPermille) / 1000) of the defender's Block can absorb the hit; the ignored Block is kept. cannotMiss: the accuracy draw is still taken but the hit always lands. Outside ON_COOLDOWN (EVERY_MS, bags, ON_HIT_TAKEN counters...) there is no stamina check or cost and no ON_HIT; under ON_HIT_TAKEN the counter hit fires no ON_HIT_TAKEN of its own (GDD 6.3). */
         DamageAction: {
             /** @constant */
             type: "DAMAGE";
@@ -993,7 +994,7 @@ export interface components {
         ModifierTarget: "THIS_ITEM" | "STAR_TARGETS" | "BAG_CONTENTS";
         /** @description Fraction in thousandths: 100 = +10%, 1000 = 100%. */
         Permille: number;
-        /** @description Raises cooldown speed of target items that have cooldownMs: itemSpeedPermille = 1000 + every local SPEED_MODIFIER on the item (star, owning bag, Food Combo A3), summed linearly; cooldown speed = floor(itemSpeedPermille x heroSpeedPermille / 1000). No effect on stamina regen or EVERY_MS. perStarMatch multiplies by the number of matched star targets (2.2 dedup rule applies). Under PASSIVE it holds while placed; under any other trigger it lasts durationMs, or accumulates for the rest of the battle when durationMs is absent. */
+        /** @description Raises cooldown speed of target items that have cooldownMs: itemSpeedPermille = 1000 + every local SPEED_MODIFIER on the item (star, owning bag, Food Combo A3), summed linearly; cooldown speed = floor(itemSpeedPermille x heroSpeedPermille / 1000). No effect on stamina regen or EVERY_MS. perStarMatch multiplies by the number of matched star targets (2.2 dedup rule applies). Under PASSIVE it holds while placed; under any other trigger fired at tick t it applies in step 2 of ticks t+1 .. t + durationMs / 100, or accumulates for the rest of the battle when durationMs is absent. */
         SpeedModifierAction: {
             /** @constant */
             type: "SPEED_MODIFIER";
@@ -1003,6 +1004,7 @@ export interface components {
             perStarMatch?: boolean;
             durationMs?: components["schemas"]["Millis"];
         };
+        /** @description Adds permille to the crit chance of the target items: critPermille = min(1000, 30 x LUCK + critBonusPermille + every CRIT_BONUS on the item). perStarMatch multiplies by the source's star links. Under a non-PASSIVE trigger it accumulates for the rest of the battle. Emits no event. */
         CritBonusAction: {
             /** @constant */
             type: "CRIT_BONUS";
@@ -1011,7 +1013,7 @@ export interface components {
             /** @default false */
             perStarMatch?: boolean;
         };
-        /** @description Item-local flat bonus added to rawDamage of every DAMAGE action of the target items, before crit, whatever their tags. Unlike EMPOWER (hero-wide status, WEAPON/CAT only). Applied by a non-PASSIVE trigger it accumulates for the rest of the battle. Emits no event. */
+        /** @description Item-local flat bonus added to rawDamage of every DAMAGE action of the target items, before crit, whatever their tags. Unlike EMPOWER (hero-wide status, WEAPON/CAT only). Applied by a non-PASSIVE trigger it accumulates for the rest of the battle. Emits no event. perGoldHeld: the bonus is amount x floor(goldHeld / perGoldHeld), goldHeld being the owning side's Loadout gold (GDD 1.3); it excludes perStarMatch. */
         DamageBonusAction: {
             /** @constant */
             type: "DAMAGE_BONUS";
@@ -1019,6 +1021,7 @@ export interface components {
             amount: components["schemas"]["Amount"];
             /** @default false */
             perStarMatch?: boolean;
+            perGoldHeld?: components["schemas"]["Amount"];
         };
         /** @description Strengthens star-slot effects received by the target items (Balo Cap Sac +30%). Each amount, stacks, permille or milliStamina value a target receives from another item through a star (STAR_TARGETS actions, starTag effects) becomes floor(value x (1000 + total) / 1000), total = sum of every source's permille on the item. Not applied to perStarMatch on THIS_ITEM, Food Combo or bag modifiers. */
         StarEffectAmplifyAction: {
@@ -1059,14 +1062,14 @@ export interface components {
             type: "DESTROY_ENEMY_BLOCK";
             amount: components["schemas"]["Amount"];
         };
-        /** @description D5: adds DivineShield charges to the owning hero. Each charge fully blocks one hit of at least minDamage. */
+        /** @description D5: adds DivineShield charges to the owning hero; emits DivineShieldChanged. Each charge keeps its minDamage and fully blocks one hit with d >= minDamage at step 5 of the hit chain; a hit uses the earliest-granted charge that qualifies. */
         DivineShieldAction: {
             /** @constant */
             type: "DIVINE_SHIELD";
             charges: components["schemas"]["Amount"];
             minDamage: components["schemas"]["Amount"];
         };
-        /** @description D5: sets FrozenUntilTick on one enemy item; emits ItemFrozen. */
+        /** @description D5: sets FrozenUntilTick = max(current, t + durationMs / 100) on one enemy item with cooldownMs; emits ItemFrozen. MOST_EXPENSIVE_ENEMY_ITEM: highest catalog price, ties by anchor (y, x). RANDOM_ENEMY_ITEM: one SeededRng draw, index draw mod n in anchor (y, x) order. No candidate: nothing happens and nothing is drawn. */
         FreezeItemAction: {
             /** @constant */
             type: "FREEZE_ITEM";
@@ -1074,7 +1077,7 @@ export interface components {
             selector: "MOST_EXPENSIVE_ENEMY_ITEM" | "RANDOM_ENEMY_ITEM";
             durationMs: components["schemas"]["Millis"];
         };
-        /** @description D5: sets FrozenUntilTick on the enemy hero's stamina regen; emits StaminaFrozen. */
+        /** @description D5: sets FrozenUntilTick = max(current, t + durationMs / 100) on the enemy hero's step-1 stamina regen; STAMINA actions still add. Emits StaminaFrozen. */
         FreezeStaminaAction: {
             /** @constant */
             type: "FREEZE_STAMINA";
@@ -1092,6 +1095,7 @@ export interface components {
             kind: components["schemas"]["StatusKind"];
             count: components["schemas"]["Amount"] | "ALL";
         };
+        /** @description Repeats `stacks` times: list the enemy's BUFF statuses with stacks in StatusType order, one SeededRng draw picks index draw mod n, move 1 stack from the enemy to the owning hero (StatusChanged for each). Stops without drawing once the enemy has no buff. Not reduced or negated. */
         StealStatusAction: {
             /** @constant */
             type: "STEAL_STATUS";
@@ -1099,7 +1103,7 @@ export interface components {
             kind: "BUFF";
             stacks: components["schemas"]["Amount"];
         };
-        /** @description Re-runs the ON_COOLDOWN effects of `count` random star targets without stamina cost. */
+        /** @description Re-runs the full ON_COOLDOWN activation (ItemTriggered, own and star-granted ON_COOLDOWN / ON_HIT effects) of `count` distinct star targets that have cooldownMs, without stamina check or cost and without touching their cooldown progress. Each pick is one SeededRng draw, index draw mod n over the remaining candidates in anchor (y, x) order. A re-run activation skips its own RETRIGGER actions (GDD 6.3). */
         RetriggerAction: {
             /** @constant */
             type: "RETRIGGER";
@@ -1117,7 +1121,7 @@ export interface components {
             type: "ON_SALE_CHANCE_BONUS";
             permille: components["schemas"]["Chance"];
         };
-        /** @description Once per battle: when own HP is <= 0 at step 6, restore hpPermille of Max HP and emit HeroRevived. */
+        /** @description Only valid under PASSIVE. Once per battle per source: when the owning hero is at 0 HP in step 6, the first unused source in scan order sets HP to max(1, floor(maxHp x hpPermille / 1000)) and emits HeroRevived. */
         ReviveAction: {
             /** @constant */
             type: "REVIVE";

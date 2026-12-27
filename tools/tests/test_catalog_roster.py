@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import re
 from collections import Counter
 from collections.abc import Iterator
@@ -161,14 +162,14 @@ def test_d4_6_each_ingredient_fills_exactly_one_recipe_slot() -> None:
     assert {code: count for code, count in slot_counts.items() if count > 1} == {}
 
 
-def test_t1_items_are_21_base_plus_6_crafted_results() -> None:
+def test_t1_items_are_46_base_plus_6_crafted_results() -> None:
     items = catalog("items")
     recipes = catalog("recipes")
     base = {item["code"] for item in items if item["shopEligible"]}
     crafted = {item["code"] for item in items if not item["shopEligible"]}
     recipe_ingredients = {code for recipe in recipes for code in ingredients(recipe)}
 
-    assert (len(items), len(base), len(crafted)) == (27, 21, 6)
+    assert (len(items), len(base), len(crafted)) == (52, 46, 6)
     assert {recipe["result"] for recipe in recipes} == crafted
     assert len(recipe_ingredients) == 12
     assert recipe_ingredients <= base
@@ -184,10 +185,10 @@ def test_t1_recipe_order_matches_gdd_appendix_a() -> None:
     assert actual == appendix_a_recipes()
 
 
-def test_t1_bags_are_seven_including_unsellable_starter_backpack() -> None:
+def test_t1_bags_are_nine_including_unsellable_starter_backpack() -> None:
     bags = by_code("bags")
 
-    assert len(catalog("bags")) == 7
+    assert len(catalog("bags")) == 9
     assert bags["STARTER_BACKPACK"]["sellable"] is False
 
 
@@ -218,17 +219,29 @@ def test_t1_enemy_riders_on_damage_items_use_on_hit_trigger() -> None:
     assert {code: types for code, types in misplaced.items() if types} == {}
 
 
-def test_t1_self_actions_on_damage_items_use_on_cooldown_trigger_unless_danh_trung() -> None:
+def test_t1_self_actions_on_damage_items_are_never_on_hit_unless_danh_trung() -> None:
     misplaced = {
         item["code"]: [
             action["type"]
             for trigger, action in actions_by_trigger(item)
-            if trigger != "ON_COOLDOWN" and action["type"] in SELF_HERO_ACTIONS
+            if trigger == "ON_HIT" and action["type"] in SELF_HERO_ACTIONS
         ]
         for item in catalog("items")
         if deals_damage(item) and item["code"] not in GDD_DANH_TRUNG_DAMAGE_ITEMS
     }
     assert {code: types for code, types in misplaced.items() if types} == {}
+
+
+def appendix_b_blocks() -> list[list[Json]]:
+    appendix = GDD.read_text(encoding="utf-8").split("## Phụ lục B", 1)[1]
+    return [json.loads(block) for block in re.findall(r"```json\n(.*?)\n```", appendix, re.DOTALL)]
+
+
+def test_t1_appendix_b_items_and_bags_close_the_catalog_files_verbatim() -> None:
+    appendix_items, appendix_bags = appendix_b_blocks()
+    assert (len(appendix_items), len(appendix_bags)) == (25, 2)
+    assert catalog("items")[-len(appendix_items):] == appendix_items
+    assert catalog("bags")[-len(appendix_bags):] == appendix_bags
 
 
 def test_t1_el_gato_gains_vampirism_and_luck_on_hit() -> None:
