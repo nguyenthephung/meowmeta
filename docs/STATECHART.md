@@ -111,14 +111,14 @@ stateDiagram-v2
 ```mermaid
 stateDiagram-v2
     [*] --> Tick0
-    state "Tick 0: coin toss (SeededRng), star matrix, bag effects, BATTLE_START effects per side in (y,x)" as Tick0
+    state "Tick 0: coin toss (SeededRng), star matrix, bag effects, BATTLE_START then AFTER_BATTLE_START effects per side in (y,x)" as Tick0
     Tick0 --> Stamina
     state "t = 1..600" as Loop {
         state "1. Stamina regen (skip if StaminaFrozen)" as Stamina
         state "2. Cooldown progress (skip if ItemFrozen)" as Cooldown
         state "3. Trigger ready items: first side, then other; each side (y,x); max 1 per item per tick; progress -= cooldownMs" as Trigger
-        state "4. Status ticks in order BURN (t%15), POISON (t%20, Abyssal Cry t%15), REGEN (t%20); first side first" as Status
-        state "5. Fatigue (t >= fatigue.startTick from catalog/rules.json, every 10 ticks)" as Fatigue
+        state "4. Status ticks in order BURN (t%15), POISON (t%20, or ENEMY_STATUS_TICK_INTERVAL of the other side), REGEN (t%20); first side first" as Status
+        state "5. Fatigue (t >= fatigue.startTick from catalog/rules.json, every 10 ticks, less FATIGUE_DAMAGE_REDUCTION)" as Fatigue
         state "6. End check: revive, then HP == 0" as EndCheck
         Stamina --> Cooldown
         Cooldown --> Trigger
@@ -134,7 +134,8 @@ stateDiagram-v2
     Ended --> [*]
 ```
 
-- Inside step 3 an attack resolves: stamina check (`OutOfStamina` only, no `ItemTriggered`, no stamina spent, progress `-= 500`, retried once progress reaches `cooldownMs` again) → accuracy (`AttackResolved.isMissed`) → crit → DivineShield → Block → HP → Vampirism, Thorns, gem on-hit.
+- Inside step 3 an attack resolves: stamina check (`OutOfStamina` only, no `ItemTriggered`, no stamina spent, progress `-= 500`, retried once progress reaches `cooldownMs` again) → accuracy (`AttackResolved.isMissed`) → crit → DivineShield → Block → HP → Vampirism, Thorns → `ON_CRIT` on a crit → gem on-hit. `ON_OWN_ITEM_TRIGGERED` runs after the whole activation (GDD 6.3).
+- Subclass relics have no engine branch: Abyssal Cry and Fatigue Monarch behave through `ENEMY_STATUS_TICK_INTERVAL` and `FATIGUE_DAMAGE_REDUCTION` in their catalog data (GDD Phụ lục C).
 - HP floors at `0`. Death is only evaluated at step 6, so both heroes can reach `0` HP in the same tick (DRAW).
 
 ## 4. Post-battle crafting (D2)

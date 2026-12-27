@@ -1,0 +1,14 @@
+[
+  { "code": "DRIFT_KING", "classCode": "CHAOS", "name": { "vi": "Vua Bão Đêm", "en": "Drift King" }, "relic": "DRIFT_KING" },
+  { "code": "PYRO_CAT", "classCode": "CHAOS", "name": { "vi": "Pháo Thủ Đường Phố", "en": "Pyro Cat" }, "relic": "PYRO_CAT" },
+  { "code": "NITRO_CHAOS", "classCode": "CHAOS", "name": { "vi": "Xăng Pha Nhớt", "en": "Nitro Chaos" }, "relic": "NITRO_CHAOS" },
+  { "code": "SHARK_TYCOON", "classCode": "RICH", "name": { "vi": "Cá Mập Phố Wall", "en": "Shark Tycoon" }, "relic": "SHARK_TYCOON" },
+  { "code": "GODFATHER", "classCode": "RICH", "name": { "vi": "Ông Trùm Bảo Kê", "en": "Godfather" }, "relic": "GODFATHER" },
+  { "code": "GEM_MOGUL", "classCode": "RICH", "name": { "vi": "Tỉ Phú Kim Cương", "en": "Gem Mogul" }, "relic": "GEM_MOGUL" },
+  { "code": "ABYSSAL_CRY", "classCode": "EMO", "name": { "vi": "Chúa Tể Ưu Tư", "en": "Abyssal Cry" }, "relic": "ABYSSAL_CRY" },
+  { "code": "NIGHT_OWL", "classCode": "EMO", "name": { "vi": "Ma Cà Rồng Khuya", "en": "Night Owl" }, "relic": "NIGHT_OWL" },
+  { "code": "FATIGUE_MONARCH", "classCode": "EMO", "name": { "vi": "Bất Tử Trầm Luân", "en": "Fatigue Monarch" }, "relic": "FATIGUE_MONARCH" },
+  { "code": "OVERCLOCKER", "classCode": "TECH", "name": { "vi": "Kiến Trúc Sư Quá Xung", "en": "Overclocker" }, "relic": "OVERCLOCKER" },
+  { "code": "ZERO_DAY_CAT", "classCode": "TECH", "name": { "vi": "Hacker Mũ Mèo", "en": "Zero-Day Cat" }, "relic": "ZERO_DAY_CAT" },
+  { "code": "MECHA_FORGER", "classCode": "TECH", "name": { "vi": "Kỹ Sư Cơ Khí", "en": "Mecha Forger" }, "relic": "MECHA_FORGER" }
+]

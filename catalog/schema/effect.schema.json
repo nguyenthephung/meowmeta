@@ -39,6 +39,12 @@
         { "$ref": "#/$defs/OnHpBelowTrigger" },
         { "$ref": "#/$defs/OnBlockDepletedFirstTrigger" },
         { "$ref": "#/$defs/OnFatigueStartTrigger" },
+        { "$ref": "#/$defs/AfterBattleStartTrigger" },
+        { "$ref": "#/$defs/AtMsTrigger" },
+        { "$ref": "#/$defs/OnCritTrigger" },
+        { "$ref": "#/$defs/OnOwnItemTriggeredTrigger" },
+        { "$ref": "#/$defs/OnBlockGainedTrigger" },
+        { "$ref": "#/$defs/OnEnemyStatusAtLeastTrigger" },
         { "$ref": "#/$defs/ShopStartTrigger" },
         { "$ref": "#/$defs/ShopEndTrigger" },
         { "$ref": "#/$defs/ShopRollTrigger" }
@@ -114,6 +120,61 @@
       "type": "object",
       "properties": { "type": { "const": "ON_FATIGUE_START" } },
       "required": ["type"],
+      "additionalProperties": false
+    },
+    "AfterBattleStartTrigger": {
+      "description": "Tick 0 after every BATTLE_START of both sides: the first side's sources, then the other side's, in scan order (GDD 6.3).",
+      "type": "object",
+      "properties": { "type": { "const": "AFTER_BATTLE_START" } },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    "AtMsTrigger": {
+      "description": "Fires once, in step 3 of tick atMs / 100, in the EVERY_MS slot of its source (after the source's ON_COOLDOWN and EVERY_MS of that tick). Unaffected by item or hero speed.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "AT_MS" },
+        "atMs": { "$ref": "common.schema.json#/$defs/Millis" }
+      },
+      "required": ["type", "atMs"],
+      "additionalProperties": false
+    },
+    "OnCritTrigger": {
+      "description": "Fires after each AttackResolved with isCrit true whose attacker is the owning hero, whatever source dealt it, after that event's ON_BLOCK_DEPLETED_FIRST and ON_HP_BELOW. Parser invariant: no DAMAGE action under ON_CRIT.",
+      "type": "object",
+      "properties": { "type": { "const": "ON_CRIT" } },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    "OnOwnItemTriggeredTrigger": {
+      "description": "Fires once right after each completed ON_COOLDOWN activation (its ItemTriggered and every event of its effects, RETRIGGER re-runs included) of an owning-hero item in scope other than the source itself. STAR_TARGETS: the source's star links (2.2 dedup). OWN_ITEMS: every item of the owning hero in the grid. A nested RETRIGGER activation completes before the activation containing it. EVERY_NTH_TRIGGER counts these firings. Parser invariant: no RETRIGGER action under it.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "ON_OWN_ITEM_TRIGGERED" },
+        "scope": { "enum": ["STAR_TARGETS", "OWN_ITEMS"] }
+      },
+      "required": ["type", "scope"],
+      "additionalProperties": false
+    },
+    "OnBlockGainedTrigger": {
+      "description": "Tracks the Block the owning hero gained this battle: the sum of every StatusChanged(BLOCK) with delta > 0 on that hero. Right after each such event it fires floor(after / per) - floor(before / per) times in a row, each a separate activation. Parser invariant: no action that gains BLOCK (GAIN_STATUS BLOCK, STEAL_BLOCK) under it.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "ON_BLOCK_GAINED" },
+        "per": { "$ref": "common.schema.json#/$defs/Amount" }
+      },
+      "required": ["type", "per"],
+      "additionalProperties": false
+    },
+    "OnEnemyStatusAtLeastTrigger": {
+      "description": "Fires once per battle per effect, the first time the enemy hero holds at least `atLeast` stacks of `status`, checked right after each StatusChanged that raises that status on the enemy.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "ON_ENEMY_STATUS_AT_LEAST" },
+        "status": { "$ref": "common.schema.json#/$defs/StatusType" },
+        "atLeast": { "$ref": "common.schema.json#/$defs/Amount" }
+      },
+      "required": ["type", "status", "atLeast"],
       "additionalProperties": false
     },
     "ShopStartTrigger": {
@@ -208,9 +269,26 @@
       ]
     },
     "ModifierTarget": {
-      "description": "THIS_ITEM: the owning item. STAR_TARGETS: items matched by its star slots. BAG_CONTENTS: items whose anchor cell lies on the owning bag.",
+      "description": "THIS_ITEM: the owning item. STAR_TARGETS: items matched by its star slots. BAG_CONTENTS: items whose anchor cell lies on the owning bag. OWN_ITEMS: every item (not bag) of the owning hero in the grid, the source included. OWN_CRAFTED_ITEMS: the OWN_ITEMS whose code is the result of a recipe in catalog/recipes.json. RANDOM_OWN_ITEM: one SeededRng draw, index draw mod n over the OWN_ITEMS with cooldownMs in anchor (y, x) order, no draw when n = 0 (parser invariant: SPEED_MODIFIER under a non-PASSIVE trigger only). targetTags, when present, keeps only targets carrying at least one listed tag, before any draw.",
       "type": "string",
-      "enum": ["THIS_ITEM", "STAR_TARGETS", "BAG_CONTENTS"]
+      "enum": ["THIS_ITEM", "STAR_TARGETS", "BAG_CONTENTS", "OWN_ITEMS", "OWN_CRAFTED_ITEMS", "RANDOM_OWN_ITEM"]
+    },
+    "TargetTags": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": { "$ref": "common.schema.json#/$defs/Tag" }
+    },
+    "PerStatusStacks": {
+      "description": "Scales a value by floor(stacks of `status` on `hero` / stacks), read each time the value is used (each hit for damage), so it changes during the battle even under PASSIVE. Build stats read it as 0.",
+      "type": "object",
+      "properties": {
+        "hero": { "$ref": "#/$defs/Hero" },
+        "status": { "$ref": "common.schema.json#/$defs/StatusType" },
+        "stacks": { "$ref": "common.schema.json#/$defs/Amount" }
+      },
+      "required": ["hero", "status", "stacks"],
+      "additionalProperties": false
     },
     "Hero": {
       "type": "string",
@@ -243,7 +321,14 @@
         { "$ref": "#/$defs/RetriggerAction" },
         { "$ref": "#/$defs/GoldAction" },
         { "$ref": "#/$defs/OnSaleChanceBonusAction" },
-        { "$ref": "#/$defs/ReviveAction" }
+        { "$ref": "#/$defs/ReviveAction" },
+        { "$ref": "#/$defs/DamageAmplifyAction" },
+        { "$ref": "#/$defs/StatusGainAmplifyAction" },
+        { "$ref": "#/$defs/EffectAmplifyAction" },
+        { "$ref": "#/$defs/StaminaCostReductionAction" },
+        { "$ref": "#/$defs/FatigueDamageReductionAction" },
+        { "$ref": "#/$defs/EnemyStatusTickIntervalAction" },
+        { "$ref": "#/$defs/StealBlockAction" }
       ]
     },
     "DamageAction": {
@@ -261,14 +346,17 @@
       "additionalProperties": false
     },
     "GainStatusAction": {
-      "description": "Adds stacks to the owning hero; never reduced or negated. Emits StatusChanged.",
+      "description": "Adds stacks to the owning hero; never reduced or negated. Emits StatusChanged, nothing when 0. perGoldHeld: the gain is stacks x floor(goldHeld / perGoldHeld), goldHeld being the owning side's Loadout gold (GDD 1.3), then capped at maxStacks.",
       "type": "object",
       "properties": {
         "type": { "const": "GAIN_STATUS" },
         "status": { "$ref": "common.schema.json#/$defs/StatusType" },
-        "stacks": { "$ref": "common.schema.json#/$defs/Amount" }
+        "stacks": { "$ref": "common.schema.json#/$defs/Amount" },
+        "perGoldHeld": { "$ref": "common.schema.json#/$defs/Amount" },
+        "maxStacks": { "$ref": "common.schema.json#/$defs/Amount" }
       },
       "required": ["type", "status", "stacks"],
+      "dependentRequired": { "maxStacks": ["perGoldHeld"] },
       "additionalProperties": false
     },
     "ApplyStatusAction": {
@@ -318,6 +406,7 @@
       "properties": {
         "type": { "const": "SPEED_MODIFIER" },
         "target": { "$ref": "#/$defs/ModifierTarget" },
+        "targetTags": { "$ref": "#/$defs/TargetTags" },
         "permille": { "$ref": "common.schema.json#/$defs/Permille" },
         "perStarMatch": { "type": "boolean", "default": false },
         "durationMs": { "$ref": "common.schema.json#/$defs/Millis" }
@@ -338,18 +427,24 @@
       "additionalProperties": false
     },
     "DamageBonusAction": {
-      "description": "Item-local flat bonus added to rawDamage of every DAMAGE action of the target items, before crit, whatever their tags. Unlike EMPOWER (hero-wide status, WEAPON/CAT only). Applied by a non-PASSIVE trigger it accumulates for the rest of the battle. Emits no event. perGoldHeld: the bonus is amount x floor(goldHeld / perGoldHeld), goldHeld being the owning side's Loadout gold (GDD 1.3); it excludes perStarMatch.",
+      "description": "Item-local flat bonus added to rawDamage of every DAMAGE action of the target items, before crit, whatever their tags (targetTags narrows the targets). Unlike EMPOWER (hero-wide status, WEAPON/CAT only). Applied by a non-PASSIVE trigger it accumulates for the rest of the battle. Emits no event. perGoldHeld: the bonus is amount x floor(goldHeld / perGoldHeld), goldHeld being the owning side's Loadout gold (GDD 1.3). perStatusStacks: the bonus is amount x its factor at each hit. At most one of perStarMatch, perGoldHeld, perStatusStacks.",
       "type": "object",
       "properties": {
         "type": { "const": "DAMAGE_BONUS" },
         "target": { "$ref": "#/$defs/ModifierTarget" },
+        "targetTags": { "$ref": "#/$defs/TargetTags" },
         "amount": { "$ref": "common.schema.json#/$defs/Amount" },
         "perStarMatch": { "type": "boolean", "default": false },
-        "perGoldHeld": { "$ref": "common.schema.json#/$defs/Amount" }
+        "perGoldHeld": { "$ref": "common.schema.json#/$defs/Amount" },
+        "perStatusStacks": { "$ref": "#/$defs/PerStatusStacks" }
       },
       "required": ["type", "target", "amount"],
       "dependentSchemas": {
-        "perGoldHeld": { "properties": { "perStarMatch": { "const": false } } }
+        "perGoldHeld": { "properties": { "perStarMatch": { "const": false } } },
+        "perStatusStacks": {
+          "properties": { "perStarMatch": { "const": false } },
+          "not": { "required": ["perGoldHeld"] }
+        }
       },
       "additionalProperties": false
     },
@@ -438,7 +533,7 @@
       "additionalProperties": false
     },
     "FreezeItemAction": {
-      "description": "D5: sets FrozenUntilTick = max(current, t + durationMs / 100) on one enemy item with cooldownMs; emits ItemFrozen. MOST_EXPENSIVE_ENEMY_ITEM: highest catalog price, ties by anchor (y, x). RANDOM_ENEMY_ITEM: one SeededRng draw, index draw mod n in anchor (y, x) order. No candidate: nothing happens and nothing is drawn.",
+      "description": "D5: sets FrozenUntilTick = min(601, max(current, t + durationMs / 100)) on one enemy item with cooldownMs (601 = MAX_TICKS + 1: frozen for the rest of the battle); emits ItemFrozen. MOST_EXPENSIVE_ENEMY_ITEM: highest catalog price, ties by anchor (y, x). RANDOM_ENEMY_ITEM: one SeededRng draw, index draw mod n in anchor (y, x) order. No candidate: nothing happens and nothing is drawn.",
       "type": "object",
       "properties": {
         "type": { "const": "FREEZE_ITEM" },
@@ -449,7 +544,7 @@
       "additionalProperties": false
     },
     "FreezeStaminaAction": {
-      "description": "D5: sets FrozenUntilTick = max(current, t + durationMs / 100) on the enemy hero's step-1 stamina regen; STAMINA actions still add. Emits StaminaFrozen.",
+      "description": "D5: sets FrozenUntilTick = min(601, max(current, t + durationMs / 100)) on the enemy hero's step-1 stamina regen (601 = MAX_TICKS + 1); STAMINA actions still add. Emits StaminaFrozen.",
       "type": "object",
       "properties": {
         "type": { "const": "FREEZE_STAMINA" },
@@ -524,6 +619,89 @@
         "hpPermille": { "$ref": "common.schema.json#/$defs/Chance" }
       },
       "required": ["type", "hpPermille"],
+      "additionalProperties": false
+    },
+    "DamageAmplifyAction": {
+      "description": "Only valid under PASSIVE. Step 2 of the hit chain: rawDamage of every DAMAGE action of the target items becomes floor((rolled damage + DAMAGE_BONUS + EMPOWER) x (1000 + A) / 1000), A = sum over sources of permille, each multiplied by its perStatusStacks factor when present. Before crit. Emits no event.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "DAMAGE_AMPLIFY" },
+        "target": { "$ref": "#/$defs/ModifierTarget" },
+        "targetTags": { "$ref": "#/$defs/TargetTags" },
+        "permille": { "$ref": "common.schema.json#/$defs/Permille" },
+        "perStatusStacks": { "$ref": "#/$defs/PerStatusStacks" }
+      },
+      "required": ["type", "target", "permille"],
+      "additionalProperties": false
+    },
+    "StatusGainAmplifyAction": {
+      "description": "Only valid under PASSIVE. Every GAIN_STATUS of a listed status declared by a target item's own effects adds floor(stacks x (1000 + A) / 1000) instead, A = sum of sources for that item. Applied after perGoldHeld and maxStacks.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "STATUS_GAIN_AMPLIFY" },
+        "target": { "$ref": "#/$defs/ModifierTarget" },
+        "statuses": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "common.schema.json#/$defs/StatusType" }
+        },
+        "permille": { "$ref": "common.schema.json#/$defs/Permille" }
+      },
+      "required": ["type", "target", "statuses", "permille"],
+      "additionalProperties": false
+    },
+    "EffectAmplifyAction": {
+      "description": "Only valid under PASSIVE. Strengthens what the target items give: every min, max, amount, stacks, permille and milliStamina field of an action in a target item's own effects (starTag effects included) becomes floor(value x (1000 + A) / 1000), A = sum of sources for that item, before the receiver's STAR_EFFECT_AMPLIFY and before perStarMatch. Conditions, triggers, durationMs, count, charges, minDamage, hpPermille and ignoreBlockPermille are unchanged; existing clamps still apply. Battle only: GOLD and ON_SALE_CHANCE_BONUS are unaffected.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "EFFECT_AMPLIFY" },
+        "target": { "$ref": "#/$defs/ModifierTarget" },
+        "permille": { "$ref": "common.schema.json#/$defs/Permille" }
+      },
+      "required": ["type", "target", "permille"],
+      "additionalProperties": false
+    },
+    "StaminaCostReductionAction": {
+      "description": "Only valid under PASSIVE. The stamina cost a target item checks and pays on ON_COOLDOWN becomes floor(staminaCostMilli x (1000 - R) / 1000), R = sum of sources clamped to [0, 1000]. Build stats use the reduced cost.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "STAMINA_COST_REDUCTION" },
+        "target": { "$ref": "#/$defs/ModifierTarget" },
+        "permille": { "$ref": "common.schema.json#/$defs/Chance" }
+      },
+      "required": ["type", "target", "permille"],
+      "additionalProperties": false
+    },
+    "FatigueDamageReductionAction": {
+      "description": "Only valid under PASSIVE. Each Fatigue tick deals floor(base x (1000 - R) / 1000) to the owning hero, base = (t - fatigue.startTick) / 10 + 1, R = sum of sources clamped to [0, 1000] (GDD 6.1 step 5).",
+      "type": "object",
+      "properties": {
+        "type": { "const": "FATIGUE_DAMAGE_REDUCTION" },
+        "permille": { "$ref": "common.schema.json#/$defs/Chance" }
+      },
+      "required": ["type", "permille"],
+      "additionalProperties": false
+    },
+    "EnemyStatusTickIntervalAction": {
+      "description": "Only valid under PASSIVE. `status` on the enemy hero ticks on t mod (intervalMs / 100) = 0 instead of its GDD 4 period; with several sources the smallest intervalMs wins. Tick order stays BURN, POISON, REGEN (GDD 6.1 step 4).",
+      "type": "object",
+      "properties": {
+        "type": { "const": "ENEMY_STATUS_TICK_INTERVAL" },
+        "status": { "enum": ["POISON"] },
+        "intervalMs": { "$ref": "common.schema.json#/$defs/Millis" }
+      },
+      "required": ["type", "status", "intervalMs"],
+      "additionalProperties": false
+    },
+    "StealBlockAction": {
+      "description": "Moves n = floor(enemy Block x permille / 1000) Block from the enemy to the owning hero: StatusChanged(BLOCK, -n) for the enemy with sourceItemId, then StatusChanged(BLOCK, +n) for the owner; nothing when n = 0. Not part of blockAbsorbed; not reduced or negated.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "STEAL_BLOCK" },
+        "permille": { "$ref": "common.schema.json#/$defs/Chance" }
+      },
+      "required": ["type", "permille"],
       "additionalProperties": false
     }
   }

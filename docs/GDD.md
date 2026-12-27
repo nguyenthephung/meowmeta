@@ -135,13 +135,13 @@
 
 ## Phần 3: 4 Đại Sư Mèo (Classes) & 12 Chuyển Chức (Subclasses)
 
-Mỗi Run bắt đầu bằng việc chọn **1 trong 4 Class**. Class quyết định **Túi khởi đầu**, **2–3 món khởi đầu**, và **Pool đồ độc quyền** xuất hiện trong Shop. Đến **Round 5**, chọn **1 trong 3 Subclass Relic (`1×1`, `UNIQUE`, `0g`)** để định hình lối chơi từ giữa Run trở đi.
+Mỗi Run bắt đầu bằng việc chọn **1 trong 4 Class**. Class quyết định **Túi khởi đầu**, **2–3 món khởi đầu**, và **Pool đồ độc quyền** xuất hiện trong Shop. Đến **Round 5**, chọn **1 trong 3 Subclass Relic (`1×1`, `UNIQUE`, `0g`)** để định hình lối chơi từ giữa Run trở đi. Danh sách Subclass nằm ở `catalog/subclasses.json`; Relic là món trong `catalog/items.json`, DSL từng Relic ở Phụ lục C. Hiệu ứng Relic đến hoàn toàn từ data, engine không có nhánh theo mã Subclass.
 
 ### 3.1. Tổ Lái (`CHAOS`) — *Tốc đánh, Bạo kích, Cháy (Burn) & Nổ sát thương*
 - **Túi khởi đầu:** **Túi Bô Độ (`2×2`)** — Món đặt bên trong tăng `+10%` tốc độ kích hoạt.
 - **Đồ khởi đầu:** `Pop Cat` (`1×2`) + `Dép Tổ Ong` (`1×2`).
 - **3 Subclasses (Round 5):**
-  1. **Vua Bão Đêm (Drift King):** Mỗi `3.0s` nhận `2 Haste`; mỗi món ở ô `★` tăng `+15%` tốc độ kích hoạt và gây `2` sát thương khi kích hoạt.
+  1. **Vua Bão Đêm (Drift King):** Mỗi `3.0s` nhận `2 Haste`; mỗi món ở ô `★` tăng `+15%` tốc độ kích hoạt, và mỗi lần một món ở ô `★` kích hoạt theo Cooldown, Relic gây thêm `2` sát thương.
   2. **Pháo Thủ Đường Phố (Pyro Cat):** Mọi đòn Crit áp thêm `2 Burn`; mỗi `5 Burn` trên địch tăng `+10%` sát thương cho toàn bộ Vũ khí/Mèo.
   3. **Xăng Pha Nhớt (Nitro Chaos):** Giảm `25%` tiêu hao Stamina cho Vũ khí ở ô `★`; mỗi `4.0s` kích hoạt quá tải `+40%` tốc độ trong `3s` cho 1 món ngẫu nhiên.
 
@@ -149,15 +149,15 @@ Mỗi Run bắt đầu bằng việc chọn **1 trong 4 Class**. Class quyết �
 - **Túi khởi đầu:** **Vali Tiền Mặt (`2×2`)** — Đầu mỗi Shop Phase tặng `+1 Vàng` nếu chứa từ 2 món trở lên; đầu trận tặng `6 Block`.
 - **Đồ khởi đầu:** `Beluga` (`1×1`) + `Cỏ 4 Lá` (`1×1`), thứ tự `starterItems` là `BELUGA`, `FOUR_LEAF_CLOVER`. Cả hai nằm trong Vali (mục 2.1), nên Run `RICH` mới có `+1g` từ Vali ở `SHOP_START` Round 1.
 - **3 Subclasses (Round 5):**
-  1. **Cá Mập Phố Wall (Shark Tycoon):** Đầu trận nhận `Block = 1.5 × Vàng đang giữ` (tối đa `45 Block`); mỗi `4.0s` nhận `2 Luck`.
-  2. **Ông Trùm Bảo Kê (Godfather):** Mỗi khi nhận đủ `10 Block`, tự nhận `2 Thorns` và bắn `4` sát thương vào địch.
-  3. **Tỉ Phú Kim Cương (Gem Mogul):** Các Đá Quý & Phụ kiện ở ô `★` tăng `+100%` hiệu lực; đầu trận đánh cắp `30% Block` của địch về mình.
+  1. **Cá Mập Phố Wall (Shark Tycoon):** Đầu trận nhận `3 Block` cho mỗi `2g` đang giữ (`1.5 ×` Vàng, Vàng lẻ làm tròn xuống tới bậc `2g`; tối đa `45 Block`; BOT có `goldHeld = 0` nên nhận `0`, mục 1.3); mỗi `4.0s` nhận `2 Luck`.
+  2. **Ông Trùm Bảo Kê (Godfather):** Mỗi khi tổng Block nhận được trong trận vượt thêm 1 mốc `10` (`10, 20, 30...`), tự nhận `2 Thorns` và bắn `4` sát thương vào địch.
+  3. **Tỉ Phú Kim Cương (Gem Mogul):** Các Đá Quý & Phụ kiện ở ô `★` tăng `+100%` hiệu lực; đầu trận, sau mọi hiệu ứng `BATTLE_START` của cả 2 bên, đánh cắp `30% Block` của địch về mình.
 
 ### 3.3. Trầm Cảm (`EMO`) — *Độc (Poison), Hồi máu (Regen), Hút máu (Vampirism), Mù (Blind) & Fatigue*
 - **Túi khởi đầu:** **Túi Đựng Nước Mắt (`2×2`)** — Mỗi `4.0s` áp `1 Poison` lên địch và hồi `2 HP` cho bản thân.
 - **Đồ khởi đầu:** `Banana Cat` (`1×2`) + `Khẩu Trang Y Tế` (`1×1`).
 - **3 Subclasses (Round 5):**
-  1. **Chúa Tể Ưu Tư (Abyssal Cry):** Độc (`Poison`) trên địch gây sát thương nhanh hơn `25%` (`1.5s/lần` thay vì `2.0s`); khi địch đạt `15+ Poison`, tự động áp `3 Blind`.
+  1. **Chúa Tể Ưu Tư (Abyssal Cry):** Độc (`Poison`) trên địch gây sát thương nhanh hơn `25%` (`1.5s/lần` thay vì `2.0s`); lần đầu địch đạt `15+ Poison` trong trận, tự động áp `3 Blind`.
   2. **Ma Cà Rồng Khuya (Night Owl):** Đầu trận nhận `4 Vampirism`; mỗi `3 Vampirism` bạn đang có tăng `+1` sát thương cho mọi đòn đánh Vũ khí/Mèo.
   3. **Bất Tử Trầm Luân (Fatigue Monarch):** Khi vào giai đoạn **Fatigue (tick `fatigue.startTick`, mục 6.1 Bước 5)**, bạn chịu ít hơn `50%` sát thương Fatigue, đồng thời nhận ngay `6 Regen` và `18 Block`.
 
@@ -165,7 +165,7 @@ Mỗi Run bắt đầu bằng việc chọn **1 trong 4 Class**. Class quyết �
 - **Túi khởi đầu:** **Balo Cáp Sạc (`2×2`)** — Đầu trận nhận `2 Empower`; các món trong túi nhận hiệu ứng từ ô `★` mạnh hơn `+30%`.
 - **Đồ khởi đầu:** `Huh Cat` (`1×1`) + `Cá Khô` (`1×1`) + `Chổi Lông Gà` (`1×2`).
 - **3 Subclasses (Round 5):**
-  1. **Kiến Trúc Sư Quá Xung (Overclocker):** Toàn bộ Đồ ăn & Mèo kích hoạt nhanh hơn `+20%`; mỗi lần bất kỳ món nào kích hoạt, nạp `1` năng lượng — đủ `10` năng lượng bắn tia Laser `12` sát thương.
+  1. **Kiến Trúc Sư Quá Xung (Overclocker):** Toàn bộ Đồ ăn & Mèo kích hoạt nhanh hơn `+20%`; mỗi lần bất kỳ món nào của bạn kích hoạt theo Cooldown (kể cả lần kích hoạt lại của Dev Cat), nạp `1` năng lượng; mỗi `10` năng lượng bắn tia Laser `12` sát thương.
   2. **Hacker Mũ Mèo (Zero-Day Cat):** Đầu trận khóa (đóng băng Cooldown `3.5s`) món đắt tiền nhất của địch; mỗi `4.5s` đánh cắp `2` stack Buff ngẫu nhiên từ địch.
   3. **Kỹ Sư Cơ Khí (Mecha Forger):** Toàn bộ đồ chế tạo từ **Công thức (Crafted Items)** tăng `+35%` sát thương và `+35%` Block; đầu trận tạo `20 Block`.
 
@@ -346,18 +346,18 @@ Mọi phép tính dùng số nguyên (`int`/`long`), mọi ngẫu nhiên lấy t
      - **Hiệu ứng kèm đòn:** Hiệu ứng lên địch đi kèm đòn đánh là `ON_HIT`. Ví dụ: Dép Tổ Ong (`20%` gây `1 Blind`), Pop Cat Phun Lửa (`3 Burn`), Dép Tổ Ong Lửa Thiêng (`3 Burn`, đốt `2 Block`). Hiệu ứng kèm đòn chỉ chạy khi đòn trúng. Đòn trượt (`isMissed: true`) bỏ qua mọi effect `ON_HIT` của món đó. Hiệu ứng lên bản thân (nhận Block, Luck, hồi HP/Stamina, Haste "mỗi đòn") là `ON_COOLDOWN`. Hiệu ứng `ON_COOLDOWN` chạy mỗi lần món kích hoạt, dù đòn trúng hay trượt. Mô tả ghi rõ "đánh trúng" (ví dụ El Gato) vẫn là `ON_HIT`.
    - **Bước 4 — Status Ticks:**
      - `t % 15 == 0`: Xử lý `BURN` (gây dmg lên Block/HP, giảm `1` stack).
-     - `t % 20 == 0` (hoặc `t % 15 == 0` nếu bên gây độc có Subclass *Abyssal Cry*): Xử lý `POISON` (xuyên Block, giữ nguyên stack).
+     - `t % 20 == 0` (hoặc `t % (intervalMs / 100) == 0` khi bên kia có action `ENEMY_STATUS_TICK_INTERVAL` cho `POISON`, mục 6.3): Xử lý `POISON` (xuyên Block, giữ nguyên stack).
      - `t % 20 == 0`: Xử lý `REGEN` (hồi HP, giảm bởi `BURN`, giữ nguyên stack).
    - **Bước 5 — Fatigue (`t >= fatigue.startTick`, số lấy từ `catalog/rules.json`; khởi điểm `180`, tức `18.0s`):**
-     - Ở mọi tick `t >= fatigue.startTick` có `(t - fatigue.startTick) mod 10 = 0` (cứ `10 ticks` = `1.0s`), cả 2 Hero chịu sát thương **Fatigue xuyên Block** tăng dần: `1, 2, 3, 4...` (`(t - fatigue.startTick) / 10 + 1`, giảm 50% nếu có Subclass *Fatigue Monarch*). Trigger `ON_FATIGUE_START` chạy ở tick `fatigue.startTick`.
+     - Ở mọi tick `t >= fatigue.startTick` có `(t - fatigue.startTick) mod 10 = 0` (cứ `10 ticks` = `1.0s`), cả 2 Hero chịu sát thương **Fatigue xuyên Block** tăng dần: `1, 2, 3, 4...` (`base = (t - fatigue.startTick) / 10 + 1`; Hero có action `FATIGUE_DAMAGE_REDUCTION` chịu `floor(base × (1000 − R) / 1000)`, mục 6.3). Trigger `ON_FATIGUE_START` chạy ở tick `fatigue.startTick`.
    - **Bước 6 — Kiểm tra Kết thúc:**
-     - Nếu 1 Hero về `0 HP` → kiểm tra hồi sinh (`Keyboard Cat` / `Gigachad Tối Thượng`). Nếu vẫn `0 HP` → kết thúc trận (`winner` = `LEFT` / `RIGHT` / `DRAW`).
+     - Nếu 1 Hero về `0 HP` → kiểm tra hồi sinh (action `REVIVE`, ví dụ `Keyboard Cat` / `Gigachad Tối Thượng`). Nếu vẫn `0 HP` → kết thúc trận (`winner` = `LEFT` / `RIGHT` / `DRAW`).
 
 **Thứ tự xử lý trong 1 tick (D1, bắt buộc cho engine và Replay):**
 - **Bên đi trước:** Bên thắng tung xu ở Tick `0` luôn xử lý trước trong Bước 3 ở **mọi** tick; trong mỗi bên, các món quét theo `(y, x)` của anchor.
 - **Tối đa 1 lần/tick:** Với mỗi món, trigger `ON_COOLDOWN` (và `EVERY_MS`) kích hoạt tối đa **1 lần** mỗi tick, kể cả khi `HASTE` cao; `ON_HIT_TAKEN` chạy theo từng đòn nhận vào (có thể nhiều lần trong 1 tick). Phần dư được giữ: `progress -= cooldownMs` (không reset về `0`).
 - **Thứ tự event trong 1 lần kích hoạt:** `ItemTriggered` trước, sau đó event của từng action theo đúng thứ tự action khai báo trong catalog. Effect của chính món chạy trước; effect mà món khác cấp qua ô `★` chạy sau, theo `(y, x)` anchor của món nguồn, mỗi effect giữ thứ tự action trong catalog của món nguồn.
-- **Status:** Bên đi trước chạy đủ `BURN → POISON → REGEN` của mình (theo chu kỳ ở Bước 4), rồi mới tới bên kia. Áp cả khi nhiều status trùng tick (ví dụ `t = 60`, hoặc `BURN` và `POISON` cùng chu kỳ `15` với *Abyssal Cry*).
+- **Status:** Bên đi trước chạy đủ `BURN → POISON → REGEN` của mình (theo chu kỳ ở Bước 4), rồi mới tới bên kia. Áp cả khi nhiều status trùng tick (ví dụ `t = 60`, hoặc `BURN` và `POISON` cùng chu kỳ `15` khi bên kia có `ENEMY_STATUS_TICK_INTERVAL` `POISON` `1500`).
 - **Không hồi máu từ `0 HP`:** Hero đang ở `0 HP` (kể cả khi vừa về `0` trước đó trong cùng tick, do Bước 3 hoặc do `BURN`/`POISON` của chính nó) không được hồi từ nguồn nào: `REGEN` tới lượt thì bị bỏ qua (không phát `StatusTicked`), `VAMPIRISM` và action `HEAL` hồi `0`; lượng hồi ghi nhận là `0`. Chỉ hồi sinh ở Bước 6 được đưa Hero từ `0 HP` lên trên `0`.
 - **HP sàn ở `0`:** HP không bao giờ âm. `hpLost`, `damageDealt` và sát thương Fatigue chỉ tính phần HP thực sự bị trừ (phần vượt quá HP còn lại không được tính).
 - **Chỉ kiểm tra chết ở Bước 6:** HP có thể về `0` giữa tick mà trận vẫn chạy hết tick đó. Ở Bước 6: chỉ 1 bên `0 HP` → bên kia thắng; cả hai `0 HP` trong cùng tick → `DRAW`.
@@ -372,7 +372,7 @@ Mọi phép tính dùng số nguyên (`int`/`long`), mọi ngẫu nhiên lấy t
 
 ### 6.2. Hợp đồng `BattleEvent` (Java `sealed interface` → JSON → Angular)
 - `BattleStarted(tick = 0, seed, firstSide, leftHero, rightHero, leftGrid, rightGrid)` *(`firstSide` = bên thắng tung xu, D1)*
-- `ItemTriggered(tick, side, itemInstanceId, itemCode, targetSide, triggeredStarCount, milliStaminaAfter)` *(`targetSide` = bên địch nếu effect được kích hoạt có ít nhất 1 action nhắm địch (`DAMAGE`, `APPLY_STATUS`, `DESTROY_ENEMY_BLOCK`, `DRAIN_ENEMY_STAMINA`, `FREEZE_ITEM`, `FREEZE_STAMINA`, `STEAL_STATUS`, `CLEANSE` với `from: ENEMY`), ngược lại = `side`; món vừa nhắm địch vừa tự buff lấy bên địch. `triggeredStarCount` `0..8` = số liên kết Sao từ món kích hoạt: số món đích khác nhau nằm trên các ô `★` đang sáng của nó, món lớn chạm nhiều ô `★` chỉ tính 1 (mục 2.2); bằng số liên kết của món trong ma trận Ô Sao ở Tick `0` và số mà `STAR_TARGET_COUNT_AT_LEAST` đếm. `milliStaminaAfter` = Stamina của Hero `side` lúc phát event: với `ON_COOLDOWN` là sau khi trả Stamina (mục 6.3); trigger khác không tốn Stamina nên là Stamina đang có)*
+- `ItemTriggered(tick, side, itemInstanceId, itemCode, targetSide, triggeredStarCount, milliStaminaAfter)` *(`targetSide` = bên địch nếu effect được kích hoạt có ít nhất 1 action nhắm địch (`DAMAGE`, `APPLY_STATUS`, `DESTROY_ENEMY_BLOCK`, `DRAIN_ENEMY_STAMINA`, `FREEZE_ITEM`, `FREEZE_STAMINA`, `STEAL_STATUS`, `STEAL_BLOCK`, `CLEANSE` với `from: ENEMY`), ngược lại = `side`; món vừa nhắm địch vừa tự buff lấy bên địch. `triggeredStarCount` `0..8` = số liên kết Sao từ món kích hoạt: số món đích khác nhau nằm trên các ô `★` đang sáng của nó, món lớn chạm nhiều ô `★` chỉ tính 1 (mục 2.2); bằng số liên kết của món trong ma trận Ô Sao ở Tick `0` và số mà `STAR_TARGET_COUNT_AT_LEAST` đếm. `milliStaminaAfter` = Stamina của Hero `side` lúc phát event: với `ON_COOLDOWN` là sau khi trả Stamina (mục 6.3); trigger khác không tốn Stamina nên là Stamina đang có)*
 - `AttackResolved(tick, side, itemInstanceId, rawDamage, isCrit, isMissed, divineShieldBroken, blockAbsorbed, hpLost, vampirismHealed, thornsReflected, thornsBlockAbsorbed, thornsHpLost)` *(`side` = bên tấn công; `blockAbsorbed`, `hpLost` trừ ở bên bị đánh; `vampirismHealed`, `thornsBlockAbsorbed`, `thornsHpLost` tính ở bên tấn công)*
 - `OutOfStamina(tick, side, itemInstanceId, milliStamina)` *(`milliStamina` = Stamina của Hero lúc kiểm tra, luôn nhỏ hơn `staminaCostMilli` của món)*
 - `StatusChanged(tick, side, statusType, delta, newTotal, sourceItemId?)` *(phát khi `GAIN_STATUS`, `APPLY_STATUS`, khi `BURN` giảm `1` stack sau mỗi lần tick (ngay sau `StatusTicked` tương ứng), khi `CLEANSE` xóa stack và khi `DESTROY_ENEMY_BLOCK` trừ Block. Không phát khi `delta` bằng `0` (ví dụ `APPLY_STATUS` bị chặn hết). Không phát khi Block bị đòn hoặc `BURN` trừ; phần đó đã nằm trong `AttackResolved.blockAbsorbed` / `StatusTicked.blockAbsorbed`)*
@@ -407,9 +407,15 @@ Schema JSON chính thức của 14 event nằm trong `docs/API_CONTRACT.yaml`.
 **Ghi công theo món:** Kết quả của một action ghi cho món khai báo effect đó; effect Đá Quý cấp qua ô `★` ghi cho Đá Quý. `triggers` đếm số `ItemTriggered` của món. `damageDealt` cộng `hpLost` từ action `DAMAGE` của món. `blockGained` cộng Block mà action `GAIN_STATUS BLOCK` của món thực sự tạo ra. `hpHealed` cộng `HeroHealed.hpHealed` từ action `HEAL` của món và `vampirismHealed` từ các đòn của nó. Sát thương và hồi máu từ status tick (`BURN`, `POISON`, `REGEN`) và sát thương phản `THORNS` không ghi cho món nào. Túi không có mặt trong `combatStatsSummary`, nên kết quả từ effect của Túi không ghi cho ai.
 
 ### 6.3. Effect DSL trong trận (đủ bộ)
-Mục này chốt cách engine chạy mọi Trigger, Condition và Action của `catalog/schema/effect.schema.json`: bộ MVP ở Phụ lục A và 25 món gốc + 2 Túi Phase 5 ở Phụ lục B. `SHOP_START`, `SHOP_END`, `SHOP_ROLL`, `GOLD` và `ON_SALE_CHANCE_BONUS` không chạy trong trận; thời điểm chạy ở Shop Phase nằm ở mục 2.5.
+Mục này chốt cách engine chạy mọi Trigger, Condition và Action của `catalog/schema/effect.schema.json`: bộ MVP ở Phụ lục A, 25 món gốc + 2 Túi Phase 5 ở Phụ lục B, 20 món ghép và 12 Relic ở Phụ lục C. `SHOP_START`, `SHOP_END`, `SHOP_ROLL`, `GOLD` và `ON_SALE_CHANCE_BONUS` không chạy trong trận; thời điểm chạy ở Shop Phase nằm ở mục 2.5.
 
-**Action hợp lệ dưới `PASSIVE`:** `SPEED_MODIFIER`, `DAMAGE_BONUS`, `CRIT_BONUS`, `STAR_EFFECT_AMPLIFY`, `INCOMING_CRIT_REDUCTION`, `NEGATE_INCOMING_STATUS`, `REDUCE_INCOMING_STATUS`, `REVIVE`. Action khác dưới `PASSIVE`, `PASSIVE` có `conditions`, và `REVIVE` dưới trigger khác bị parser từ chối.
+**Action hợp lệ dưới `PASSIVE`:** `SPEED_MODIFIER`, `DAMAGE_BONUS`, `CRIT_BONUS`, `STAR_EFFECT_AMPLIFY`, `INCOMING_CRIT_REDUCTION`, `NEGATE_INCOMING_STATUS`, `REDUCE_INCOMING_STATUS`, `REVIVE`, `DAMAGE_AMPLIFY`, `STATUS_GAIN_AMPLIFY`, `EFFECT_AMPLIFY`, `STAMINA_COST_REDUCTION`, `FATIGUE_DAMAGE_REDUCTION`, `ENEMY_STATUS_TICK_INTERVAL`. Parser từ chối action khác dưới `PASSIVE` và `PASSIVE` có `conditions`. `REVIVE` và 6 action từ `DAMAGE_AMPLIFY` tới `ENEMY_STATUS_TICK_INTERVAL` chỉ hợp lệ dưới `PASSIVE`; dưới trigger khác parser từ chối.
+
+**Parser chặn vòng lặp:** `DAMAGE` dưới `ON_CRIT`, `RETRIGGER` dưới `ON_OWN_ITEM_TRIGGERED`, và action tạo Block (`GAIN_STATUS BLOCK`, `STEAL_BLOCK`) dưới `ON_BLOCK_GAINED` bị từ chối. `RANDOM_OWN_ITEM` chỉ hợp lệ cho `SPEED_MODIFIER` dưới trigger khác `PASSIVE`.
+
+**Mục tiêu (`target` của action sửa món):** `THIS_ITEM` (chính món), `STAR_TARGETS` (liên kết Sao), `BAG_CONTENTS` (món thuộc Túi), `OWN_ITEMS` (mọi món của Hero sở hữu trong lưới, gồm chính nguồn; không gồm Túi), `OWN_CRAFTED_ITEMS` (các `OWN_ITEMS` có mã là `result` của 1 công thức trong `catalog/recipes.json`; không có cờ riêng trên món), `RANDOM_OWN_ITEM` (rút 1 lần `SeededRng`, chỉ số `draw mod n` trên các `OWN_ITEMS` có `cooldownMs` theo `(y, x)` anchor; `n = 0` thì không rút, không làm gì). `targetTags` (nếu có) chỉ giữ món mang ít nhất 1 tag trong danh sách, lọc trước lần rút. Hiệu ứng nhắm `OWN_ITEMS` / `OWN_CRAFTED_ITEMS` / `RANDOM_OWN_ITEM` không đi qua ô `★`, nên `STAR_EFFECT_AMPLIFY` không áp.
+
+**Hệ số theo stack (`perStatusStacks`):** `DAMAGE_BONUS` và `DAMAGE_AMPLIFY` có thể mang `perStatusStacks { hero, status, stacks }`: giá trị nhân với `floor(stack của status trên hero / stacks)`, đọc lại ở bước 2 của mỗi đòn, nên đổi trong trận dù action nằm dưới `PASSIVE`. Mỗi action mang tối đa 1 trong `perStarMatch`, `perGoldHeld`, `perStatusStacks`.
 
 **Nguồn và thứ tự quét:**
 - Nguồn effect là món và Túi đang nằm trong lưới. Mỗi bên quét nguồn theo `(y, x)` anchor; Túi đứng trước món khi trùng anchor. Thứ tự này dùng ở Tick `0`, Bước 3 và mọi chỗ nhiều nguồn cùng phản ứng.
@@ -435,6 +441,12 @@ Mục này chốt cách engine chạy mọi Trigger, Condition và Action của 
 | `ON_BLOCK_DEPLETED_FIRST` | 1 lần/trận, lần đầu `BLOCK` của Hero từ `> 0` về `0` (bị đòn hấp thụ, `BURN`, `DESTROY_ENEMY_BLOCK`). Chạy ngay sau event gây ra: `AttackResolved`, `StatusChanged` giảm stack của `BURN`, hoặc `StatusChanged` của `DESTROY_ENEMY_BLOCK`. Sau 1 đòn, bên bị đánh chạy trước, rồi tới bên tấn công nếu `THORNS` làm cạn Block của nó. |
 | `ON_HP_BELOW` | 1 lần/trận cho mỗi effect, lần đầu HP của Hero sở hữu thỏa `hp × 1000 < maxHp × permille`. Xét ngay sau mỗi event làm giảm HP đó (`AttackResolved` gồm `thornsHpLost`, `StatusTicked`, `FatigueTicked`), sau `ON_BLOCK_DEPLETED_FIRST` của cùng event; bên bị đánh trước bên tấn công, với `FatigueTicked` thì bên đi trước trước. Hero ở `0 HP` vẫn chạy (`HEAL` hồi `0`, mục 6.1). |
 | `ON_FATIGUE_START` | 1 lần, ở Bước 5 của tick `fatigue.startTick`, trước `FatigueTicked` của tick đó: bên đi trước quét hết nguồn, rồi tới bên kia. |
+| `AFTER_BATTLE_START` | Tick `0`, sau mọi `BATTLE_START` của cả 2 bên: bên đi trước quét hết nguồn, rồi tới bên kia. Dùng khi hiệu ứng đầu trận cần đọc state mà `BATTLE_START` của địch đã tạo (ví dụ `STEAL_BLOCK` của Gem Mogul không phụ thuộc tung xu). |
+| `AT_MS` | 1 lần, ở Bước 3 của tick `atMs / 100`, cùng chỗ với `EVERY_MS` của nguồn (sau `ON_COOLDOWN` và `EVERY_MS` của nguồn trong tick đó). Không chịu tốc độ món hay Hero. |
+| `ON_CRIT` | Sau mỗi `AttackResolved` có `isCrit: true` mà bên tấn công là Hero sở hữu, từ bất kỳ nguồn nào (món, Túi, đòn phản, đòn ngoài `ON_COOLDOWN`), sau `ON_BLOCK_DEPLETED_FIRST` và `ON_HP_BELOW` của event đó. |
+| `ON_OWN_ITEM_TRIGGERED` | Ngay sau khi 1 lần kích hoạt `ON_COOLDOWN` (kể cả lần `RETRIGGER`) của món thuộc `scope` chạy xong, tức sau event cuối của các effect của lần kích hoạt đó. `scope` `STAR_TARGETS`: liên kết Sao của nguồn; `OWN_ITEMS`: mọi món của Hero sở hữu. Không tính chính nguồn, không tính `OutOfStamina`. Lần kích hoạt lồng (`RETRIGGER`) xong trước lần chứa nó. Nhiều nguồn cùng phản ứng theo thứ tự quét. `EVERY_NTH_TRIGGER` đếm số lần trigger này bắn cho nguồn (năng lượng Overclocker, D5). |
+| `ON_BLOCK_GAINED` | Hero sở hữu cộng dồn Block nhận được trong trận: tổng `delta` của mọi `StatusChanged(BLOCK)` có `delta > 0` trên Hero đó. Ngay sau mỗi event như vậy, bắn `floor(sau / per) − floor(trước / per)` lần liền nhau, mỗi lần là 1 lần kích hoạt riêng (`ItemTriggered` riêng). |
+| `ON_ENEMY_STATUS_AT_LEAST` | 1 lần/trận cho mỗi effect, lần đầu địch có `≥ atLeast` stack `status`; xét ngay sau mỗi `StatusChanged` làm tăng status đó trên địch. |
 
 **Chuỗi đòn `DAMAGE`:**
 1. Rút `accuracy → crit → damage` (mục 6.1). Trượt: phát `AttackResolved` với `isMissed: true` và dừng. `cannotMiss: true` vẫn rút đủ 3 lần nhưng luôn trúng. Ngưỡng Crit `critPermille = min(1000, 30 × LUCK + critBonusPermille của món + tổng CRIT_BONUS áp lên món)`.
@@ -444,23 +456,23 @@ Mục này chốt cách engine chạy mọi Trigger, Condition và Action của 
 5. `Divine Shield` (D5) xét trên `d`: Hero bị đánh dùng charge được cấp sớm nhất có `minDamage ≤ d` (nếu có), `d = 0`, phát `DivineShieldChanged(−1)` trước `AttackResolved` và ghi `divineShieldBroken: true`. Không charge nào đủ điều kiện thì `d` giữ nguyên.
 6. `usableBlock = floor(Block × (1000 − ignoreBlockPermille) / 1000)`, `blockAbsorbed = min(d, usableBlock)`, phần còn lại trừ HP (sàn `0`). Block bị bỏ qua giữ nguyên.
 7. `VAMPIRISM` rồi `THORNS` (mục 4).
-8. Thứ tự event: event `ON_HIT_TAKEN` → `DivineShieldChanged` (nếu có) → `AttackResolved` → `ON_BLOCK_DEPLETED_FIRST` → `ON_HP_BELOW` → effect tiếp theo của lần kích hoạt (gồm `ON_HIT`).
+8. Thứ tự event: event `ON_HIT_TAKEN` → `DivineShieldChanged` (nếu có) → `AttackResolved` → `ON_BLOCK_DEPLETED_FIRST` → `ON_HP_BELOW` → `ON_CRIT` (nếu Crit) → effect tiếp theo của lần kích hoạt (gồm `ON_HIT`).
 
-**`DAMAGE` ngoài `ON_COOLDOWN`** (`EVERY_MS`, `BATTLE_START`, `ON_HIT_TAKEN`, `ON_BLOCK_DEPLETED_FIRST`, `ON_HP_BELOW`, `ON_FATIGUE_START`, và mọi `DAMAGE` của Túi): không kiểm tra hay trả Stamina, vẫn chạy đủ chuỗi đòn trên (3 lần rút), không chạy effect `ON_HIT`. `EMPOWER`, `VAMPIRISM`, `THORNS` chỉ áp khi nguồn là món `WEAPON`/`CAT`; Túi không bao giờ. Kết quả của Túi không ghi cho món nào (mục 6.2).
+**`DAMAGE` ngoài `ON_COOLDOWN`** (`EVERY_MS`, `AT_MS`, `BATTLE_START`, `AFTER_BATTLE_START`, `ON_HIT_TAKEN`, `ON_BLOCK_DEPLETED_FIRST`, `ON_HP_BELOW`, `ON_FATIGUE_START`, `ON_OWN_ITEM_TRIGGERED`, `ON_BLOCK_GAINED`, `ON_ENEMY_STATUS_AT_LEAST`, và mọi `DAMAGE` của Túi): không kiểm tra hay trả Stamina, vẫn chạy đủ chuỗi đòn trên (3 lần rút), không chạy effect `ON_HIT`. `EMPOWER`, `VAMPIRISM`, `THORNS` chỉ áp khi nguồn là món `WEAPON`/`CAT`; Túi không bao giờ. Kết quả của Túi không ghi cho món nào (mục 6.2).
 - **Đòn phản:** `DAMAGE` dưới `ON_HIT_TAKEN` chạy ngay tại chỗ của effect đó ở bước 4 của đòn đang nhận, là 1 chuỗi đòn đầy đủ của bên bị đánh nhắm bên tấn công, nên `AttackResolved` của đòn phản phát trước `AttackResolved` của đòn đang nhận. Đòn phản không kích hoạt `ON_HIT_TAKEN` của bên nhận nó, nên không có phản của phản.
 
 | Action | Luật |
 | :--- | :--- |
 | `DAMAGE` | Chuỗi đòn ở trên. |
-| `GAIN_STATUS` | Cộng stack cho Hero mình, phát `StatusChanged`. Không bị giảm hay chặn. |
+| `GAIN_STATUS` | Cộng stack cho Hero mình, phát `StatusChanged`. Không bị giảm hay chặn. Có `perGoldHeld` thì lượng cộng `= stacks × floor(goldHeld / perGoldHeld)` (mục 1.3), rồi chặn ở `maxStacks` nếu có; sau đó mới áp `STATUS_GAIN_AMPLIFY`. Lượng `0` thì không phát event. |
 | `APPLY_STATUS` | Stack gửi sang địch thành `floor(stacks × (1000 − R) / 1000)`, với `R` = tổng `REDUCE_INCOMING_STATUS` của địch cho status đó, kẹp `[0, 1000]`. Phần còn lại trừ vào quỹ `NEGATE_INCOMING_STATUS` của địch theo thứ tự quét, rồi mới cộng. `StatusChanged` ghi phần thực cộng. |
 | `HEAL` | Hồi Hero mình: giảm bởi `BURN`, chặn ở Max HP, `0` khi Hero ở `0 HP`. Phát `HeroHealed`. |
 | `STAMINA` | Cộng Stamina Hero mình, trần `5000`, không nhân tốc độ. Phát `StaminaChanged` khi giá trị đổi. |
 | `DRAIN_ENEMY_STAMINA` | Trừ `min(milliStamina, Stamina địch)`. Phát `StaminaChanged` cho địch khi phần trừ `> 0`. |
 | `DESTROY_ENEMY_BLOCK` | Trừ `min(amount, Block địch)`, phát `StatusChanged(BLOCK, −phần trừ)` có `sourceItemId`. Không tính vào `blockAbsorbed`. |
 | `CLEANSE` | Lặp `count` lượt: liệt kê status thuộc `kind` đang có stack trên Hero `from` theo thứ tự `StatusType`, rút 1 lần `SeededRng` lấy chỉ số `draw mod n`, xóa hết stack của status đó (`StatusChanged`). Hết status thì dừng, không rút. `ALL` xóa tất cả theo thứ tự `StatusType`, không rút. `BUFF` = `HASTE, EMPOWER, REGEN, LUCK, VAMPIRISM, THORNS`; `DEBUFF` = `POISON, BURN, BLIND, COLD`; `BLOCK` không thuộc loại nào. |
-| `SPEED_MODIFIER` | `itemSpeedPermille = 1000 +` tổng permille của mọi `SPEED_MODIFIER` cục bộ áp lên món (ô `★`, Túi chứa món, Food Combo A3), cộng tuyến tính. `perStarMatch` nhân với số liên kết Sao của món nguồn. Chỉ tác dụng lên món có `cooldownMs`; không ảnh hưởng hồi Stamina và `EVERY_MS`. `PASSIVE` giữ cả trận. Trigger khác chạy ở tick `t`: có `durationMs` thì áp ở Bước 2 của các tick `t+1 .. t + durationMs/100`, không có thì cộng dồn từ tick `t+1` tới hết trận. Mỗi lần chạy là 1 khoản riêng. |
-| `DAMAGE_BONUS` | Cộng phẳng vào `rawDamage` của mọi action `DAMAGE` của món đích, không xét tag. `PASSIVE` có hiệu lực từ Tick `0`; trigger khác cộng dồn từ lúc chạy tới hết trận. Không phát event. `EMPOWER` khác ở chỗ là status toàn Hero và chỉ áp cho món `WEAPON`/`CAT`. Có `perGoldHeld` thì bonus `= amount × floor(goldHeld / perGoldHeld)`, `goldHeld` của bên sở hữu (mục 1.3); `perGoldHeld` không đi cùng `perStarMatch`. |
+| `SPEED_MODIFIER` | `itemSpeedPermille = 1000 +` tổng permille của mọi `SPEED_MODIFIER` cục bộ áp lên món (ô `★`, Túi chứa món, Food Combo A3, `OWN_ITEMS`, `RANDOM_OWN_ITEM`), cộng tuyến tính. `perStarMatch` nhân với số liên kết Sao của món nguồn. Chỉ tác dụng lên món có `cooldownMs`; không ảnh hưởng hồi Stamina và `EVERY_MS`. `PASSIVE` giữ cả trận. Trigger khác chạy ở tick `t`: có `durationMs` thì áp ở Bước 2 của các tick `t+1 .. t + durationMs/100`, không có thì cộng dồn từ tick `t+1` tới hết trận. Mỗi lần chạy là 1 khoản riêng. |
+| `DAMAGE_BONUS` | Cộng phẳng vào `rawDamage` của mọi action `DAMAGE` của món đích, không xét tag. `PASSIVE` có hiệu lực từ Tick `0`; trigger khác cộng dồn từ lúc chạy tới hết trận. Không phát event. `EMPOWER` khác ở chỗ là status toàn Hero và chỉ áp cho món `WEAPON`/`CAT`. Có `perGoldHeld` thì bonus `= amount × floor(goldHeld / perGoldHeld)`, `goldHeld` của bên sở hữu (mục 1.3). Có `perStatusStacks` thì bonus `= amount ×` hệ số của nó ở mỗi đòn. |
 | `CRIT_BONUS` | Cộng `permille` vào ngưỡng Crit của món đích (bước 1 của chuỗi đòn). `perStarMatch` như `SPEED_MODIFIER`. Trigger khác `PASSIVE` cộng dồn tới hết trận. Không phát event. |
 | `STAR_EFFECT_AMPLIFY` | Món đích nhân từng giá trị `amount` / `stacks` / `permille` / `milliStamina` nó nhận từ món khác qua ô `★` (action nhắm `STAR_TARGETS`, effect `starTag`) với `(1000 + A) / 1000`, làm tròn xuống từng giá trị; `A` = tổng permille các nguồn áp lên món. Không áp cho `perStarMatch` trên `THIS_ITEM`, Food Combo và hiệu ứng Túi. |
 | `INCOMING_CRIT_REDUCTION` | Bước 3 của chuỗi đòn. Không đổi tỉ lệ Crit. |
@@ -468,11 +480,18 @@ Mục này chốt cách engine chạy mọi Trigger, Condition và Action của 
 | `NEGATE_INCOMING_STATUS` | Mỗi nguồn có quỹ `stacks` cho cả trận, dùng chung cho các status liệt kê (xem `APPLY_STATUS`). |
 | `REDUCE_INCOMING_STATUS` | Xem `APPLY_STATUS`. `permille 1000` là miễn nhiễm status đó (ví dụ `GIGACHAD_CAT` với `BLIND`); status chỉ tới địch qua `APPLY_STATUS` nên không cần action miễn nhiễm riêng. |
 | `DIVINE_SHIELD` | Cộng `charges` cho Hero mình, mỗi charge giữ `minDamage` của action; phát `DivineShieldChanged(+charges)`. Cách charge chặn đòn ở bước 5 của chuỗi đòn. |
-| `FREEZE_ITEM` | Chọn 1 món có `cooldownMs` của địch: `MOST_EXPENSIVE_ENEMY_ITEM` lấy `price` catalog cao nhất, bằng nhau lấy `(y, x)` anchor nhỏ hơn; `RANDOM_ENEMY_ITEM` rút 1 lần, chỉ số `draw mod n` theo `(y, x)` anchor. Đặt `untilTick = max(hiện tại, t + durationMs/100)`, phát `ItemFrozen` với `untilTick` mới. Không có món nào thì không làm gì, không rút. |
-| `FREEZE_STAMINA` | Đặt `untilTick = max(hiện tại, t + durationMs/100)` cho hồi Stamina Bước 1 của địch, phát `StaminaFrozen`. Action `STAMINA` của địch vẫn cộng. |
+| `FREEZE_ITEM` | Chọn 1 món có `cooldownMs` của địch: `MOST_EXPENSIVE_ENEMY_ITEM` lấy `price` catalog cao nhất, bằng nhau lấy `(y, x)` anchor nhỏ hơn; `RANDOM_ENEMY_ITEM` rút 1 lần, chỉ số `draw mod n` theo `(y, x)` anchor. Đặt `untilTick = min(MAX_TICKS + 1, max(hiện tại, t + durationMs/100))` (`MAX_TICKS + 1 = 601`: đóng băng tới hết trận, khớp `maximum: 601` của `ItemFrozen.untilTick` trong `docs/API_CONTRACT.yaml`), phát `ItemFrozen` với `untilTick` mới. Không có món nào thì không làm gì, không rút. |
+| `FREEZE_STAMINA` | Đặt `untilTick = min(MAX_TICKS + 1, max(hiện tại, t + durationMs/100))` cho hồi Stamina Bước 1 của địch (cùng trần `601` với `StaminaFrozen.untilTick`), phát `StaminaFrozen`. Action `STAMINA` của địch vẫn cộng. |
 | `STEAL_STATUS` | Lặp `stacks` lượt: liệt kê status `BUFF` đang có stack trên địch theo thứ tự `StatusType`, rút 1 lần lấy chỉ số `draw mod n`, chuyển `1` stack từ địch sang Hero mình (`StatusChanged` cho địch `−1` rồi cho mình `+1`). Địch hết Buff thì dừng, không rút. Không bị `REDUCE_INCOMING_STATUS` / `NEGATE_INCOMING_STATUS`. |
 | `RETRIGGER` | Ứng viên là các món ở ô `★` của nguồn (liên kết Sao, khử trùng như mục 2.2) có `cooldownMs`, theo `(y, x)` anchor. Lặp `count` lượt: rút 1 lần, lấy ứng viên `draw mod n` rồi bỏ nó khỏi danh sách; hết ứng viên thì dừng, không rút. Mỗi món được chọn chạy ngay 1 lần kích hoạt `ON_COOLDOWN` đầy đủ (mục "Lần kích hoạt") nhưng không kiểm tra, không trả Stamina (`milliStaminaAfter` = Stamina đang có) và không đổi `progress` của nó. Lần kích hoạt đó đếm cho `EVERY_NTH_TRIGGER` và `triggers` như lần thường, và bỏ qua mọi action `RETRIGGER` của nó (không lặp vô hạn). Món bị đóng băng vẫn được chọn. |
 | `REVIVE` | Chỉ dưới `PASSIVE`. Ở Bước 6, mỗi bên theo thứ tự D1: Hero ở `0 HP` có nguồn `REVIVE` chưa dùng thì dùng nguồn đầu tiên theo thứ tự quét, đặt `HP = max(1, floor(maxHp × hpPermille / 1000))`, phát `HeroRevived`. Mỗi nguồn 1 lần/trận. Kết thúc trận xét sau khi cả hai bên đã xét hồi sinh. |
+| `DAMAGE_AMPLIFY` | Chỉ dưới `PASSIVE`. Bước 2 của chuỗi đòn: `rawDamage = floor((sát thương rút + DAMAGE_BONUS + EMPOWER) × (1000 + A) / 1000)` cho mọi action `DAMAGE` của món đích, `A` = tổng `permille` các nguồn, mỗi nguồn nhân hệ số `perStatusStacks` nếu có. Trước Crit. Không phát event. |
+| `STATUS_GAIN_AMPLIFY` | Chỉ dưới `PASSIVE`. Mỗi `GAIN_STATUS` của status trong `statuses` mà món đích tự khai báo cộng `floor(stacks × (1000 + A) / 1000)`. |
+| `EFFECT_AMPLIFY` | Chỉ dưới `PASSIVE`. Món đích **cho đi** mạnh hơn: mọi trường `min`, `max`, `amount`, `stacks`, `permille`, `milliStamina` của action trong effect do món đích khai báo (kể cả effect `starTag` nó cấp cho món khác) thành `floor(v × (1000 + A) / 1000)`, trước `STAR_EFFECT_AMPLIFY` của bên nhận và trước `perStarMatch`. Không đổi condition, trigger, `durationMs`, `count`, `charges`, `minDamage`, `hpPermille`, `ignoreBlockPermille`; các kẹp hiện có vẫn áp. Chỉ trong trận: `GOLD`, `ON_SALE_CHANCE_BONUS` không đổi. |
+| `STAMINA_COST_REDUCTION` | Chỉ dưới `PASSIVE`. Stamina món đích kiểm tra và trả khi `ON_COOLDOWN` thành `floor(staminaCostMilli × (1000 − R) / 1000)`, `R` = tổng nguồn kẹp `[0, 1000]`. `OutOfStamina` so với chi phí đã giảm. |
+| `FATIGUE_DAMAGE_REDUCTION` | Chỉ dưới `PASSIVE`. Sát thương Fatigue lên Hero sở hữu `= floor(base × (1000 − R) / 1000)` (mục 6.1 Bước 5), `R` = tổng nguồn kẹp `[0, 1000]`. `FatigueTicked` ghi phần HP thực mất. |
+| `ENEMY_STATUS_TICK_INTERVAL` | Chỉ dưới `PASSIVE`. `status` (`POISON`) trên địch tick ở `t mod (intervalMs / 100) = 0` thay cho chu kỳ mục 4; nhiều nguồn thì `intervalMs` nhỏ nhất thắng. Thứ tự `BURN → POISON → REGEN` giữ nguyên. |
+| `STEAL_BLOCK` | `n = floor(Block địch × permille / 1000)`; phát `StatusChanged(BLOCK, −n)` cho địch (có `sourceItemId`) rồi `StatusChanged(BLOCK, +n)` cho mình. `n = 0` thì không phát gì. Không tính vào `blockAbsorbed`, không bị giảm hay chặn. |
 
 | Condition | Luật |
 | :--- | :--- |
@@ -484,7 +503,7 @@ Mục này chốt cách engine chạy mọi Trigger, Condition và Action của 
 | `ENEMY_HAS_STATUS` | Đạt khi địch có `≥ atLeast` stack của `status` lúc xét. |
 | `ENEMY_DEBUFF_COUNT_AT_LEAST` | Đạt khi tổng stack các status `DEBUFF` (`POISON, BURN, BLIND, COLD`) trên địch `≥ count`. "≥ 5 Debuff" của `SMUDGE_CAT` đếm stack, vì chỉ có 4 loại `DEBUFF`. |
 
-**Thứ tự rút `SeededRng`:** Sau tung xu chỉ có các loại lần rút sau: 3 lần cho mỗi đòn `DAMAGE` được giải (đòn `ON_COOLDOWN` đã qua kiểm tra Stamina, đòn ngoài `ON_COOLDOWN`, đòn phản, đòn trong lần `RETRIGGER`), 1 lần cho mỗi `CHANCE` được xét, 1 lần cho mỗi lượt `CLEANSE` còn status để chọn, 1 lần cho mỗi lượt `RETRIGGER` còn ứng viên, 1 lần cho mỗi `FREEZE_ITEM` `RANDOM_ENEMY_ITEM` có ứng viên, và 1 lần cho mỗi lượt `STEAL_STATUS` địch còn Buff. Bộ MVP chỉ dùng 3 loại đầu, nên 4 trận golden không đổi. Thứ tự rút theo thứ tự xử lý ở trên. Ví dụ, `CHANCE` của `ON_HIT_TAKEN` rút sau 3 lần rút của đòn và trước `CHANCE` của `ON_HIT` bên tấn công.
+**Thứ tự rút `SeededRng`:** Sau tung xu chỉ có các loại lần rút sau: 3 lần cho mỗi đòn `DAMAGE` được giải (đòn `ON_COOLDOWN` đã qua kiểm tra Stamina, đòn ngoài `ON_COOLDOWN`, đòn phản, đòn trong lần `RETRIGGER`), 1 lần cho mỗi `CHANCE` được xét, 1 lần cho mỗi lượt `CLEANSE` còn status để chọn, 1 lần cho mỗi lượt `RETRIGGER` còn ứng viên, 1 lần cho mỗi `FREEZE_ITEM` `RANDOM_ENEMY_ITEM` có ứng viên, 1 lần cho mỗi lượt `STEAL_STATUS` địch còn Buff, và 1 lần cho mỗi action nhắm `RANDOM_OWN_ITEM` có ứng viên. Bộ MVP chỉ dùng 3 loại đầu, nên 4 trận golden không đổi. Thứ tự rút theo thứ tự xử lý ở trên. Ví dụ, `CHANCE` của `ON_HIT_TAKEN` rút sau 3 lần rút của đòn và trước `CHANCE` của `ON_HIT` bên tấn công.
 
 ---
 
@@ -500,7 +519,8 @@ Mục này chốt cách engine chạy mọi Trigger, Condition và Action của 
     - **Live Build Stats Bar:** Hiển thị `DPS ước tính`, `Stamina tiêu thụ / giây` và `Stamina hồi / giây` từ `RunState.buildStats`, mỗi số hiện tối đa 1 chữ số thập phân. `battle-engine` tính tĩnh từ layout trong lưới (ô Sao, Túi, Food Combo), bỏ qua status, Crit và độ chính xác; frontend chỉ hiển thị, không tính lại luật tốc độ.
       - Mỗi món có `cooldownMs`: `itemSpeedPermille` lấy từ các `SPEED_MODIFIER` `PASSIVE` đúng như Tick `0` (mục 6.3), tốc độ Hero `1000`. `progressPerTick = floor(100 × itemSpeedPermille / 1000)` (Bước 2, mục 6.1). Quy đổi lượng `q` mỗi lần kích hoạt sang mỗi giây: `rate(q) = floor(q × progressPerTick × 10 / cooldownMs)`.
       - `dpsMilli = Σ rate(d)` trên các món, với `d` = tổng `(min + max) × 500 + bonus × 1000` trên các action `DAMAGE` của effect `ON_COOLDOWN` không có condition, `bonus` = tổng `DAMAGE_BONUS` `PASSIVE` áp lên món, với `perGoldHeld` tính trên Vàng Run hiện tại.
-      - `staminaUseMilliPerSec = Σ rate(staminaCostMilli)` trên các món.
+      - `staminaUseMilliPerSec = Σ rate(staminaCostMilli)` trên các món, với chi phí đã giảm bởi `STAMINA_COST_REDUCTION` (mục 6.3).
+      - `d` nhân `(1000 + A) / 1000` (làm tròn xuống) với `A` = tổng `DAMAGE_AMPLIFY` áp lên món; khoản có `perStatusStacks` tính bằng `0`, như `DAMAGE_BONUS` có `perStatusStacks` (status bị bỏ qua).
       - `staminaRegenMilliPerSec = 1000 + Σ rate(milliStamina)` của action `STAMINA` trong effect `ON_COOLDOWN` không có condition `+ Σ floor(milliStamina × 1000 / intervalMs)` của action `STAMINA` trong effect `EVERY_MS` không có condition, trên mọi món và Túi trong lưới. `1000` là hồi cơ bản `100` milli-stamina mỗi tick (Bước 1).
       - Thanh Stamina chuyển đỏ khi `staminaUseMilliPerSec > staminaRegenMilliPerSec`.
       - Ví dụ: Pop Cat đứng một mình cho `dpsMilli = rate(4000) = floor(4000 × 100 × 10 / 2000) = 2000`; thêm 1 Đồ ăn ở ô `★` đưa `itemSpeedPermille` lên `1100` và `dpsMilli` lên `2200`.
@@ -537,16 +557,16 @@ Mục này chốt cách engine chạy mọi Trigger, Condition và Action của 
 
 ### 7.2. Quy chuẩn Đồ họa 0 đồng (`tools/pixelize.py`)
 - Ảnh gốc sinh từ AI lưu vào `raw-assets/` (gitignored), chạy `tools/pixelize.py` xuất ra `frontend/public/assets/sprites/`.
-- Tự động scale theo đúng kích thước ô lưới `64px/ô` (`1×1 → 64×64`, `1×2 → 64×128`, `2×1 → 128×64`, `2×2 → 128×128`, `1×3 → 64×192`, `4×3 → 256×192`) bằng **`BOX`** với premultiplied alpha (tránh ám viền từ pixel trong suốt), xóa nền `rembg`, ép bảng màu **Endesga 32**, viền đen `1px`.
+- Tự động scale theo đúng kích thước ô lưới `64px/ô` (`1×1 → 64×64`, `1×2 → 64×128`, `2×1 → 128×64`, `2×2 → 128×128`, `1×3 → 64×192`, `4×3 → 256×192`) bằng **`BOX`** với premultiplied alpha (tránh ám viền từ pixel trong suốt), xóa nền `rembg`, ép bảng màu **Endesga 32**, viền đen `#000000` `1px` (chế độ sprite món; chế độ ảnh UI dùng `#181425`, xem dưới).
 - Angular render bằng `image-rendering: pixelated;`.
-- UI kit (nền màn, khung, ribbon, ô Túi, ô khóa, nút, thẻ Shop, badge giảm giá, ô Bán, icon, con trỏ, và bộ sạp Chợ Cóc vẽ bằng code của mục 7.1.1) không đi qua `pixelize.py`: `shop-bg.png` và `arena-bg.png` do user vẽ tay; khung, `ribbon-banner`, `page-bg-tile`, ô Túi, `cell-locked`, nút `btn-{fight,gold,wood,blue}-{idle,hover,pressed}` và `btn-disabled`, thẻ Shop `card-<rarity>`, `badge-sale`, ô Bán `sell-zone` / `sell-zone-active` và icon HUD `icon-gold`, `icon-heart`, `icon-trophy`, `icon-craft` và con trỏ `cursor-default`, `cursor-grab` vẽ bằng code trong `tools/build_ui_kit.py`; 13 file 7Soul1 (2 icon + 11 icon status) giữ CC0 (mục 7.1.1 "UI kit").
+- UI kit (nền màn, khung, ribbon, ô Túi, ô khóa, nút, icon, con trỏ, và bộ sạp Chợ Cóc `ui/market/*` vẽ bằng code của mục 7.1.1, gồm `cloth-<rarity>`, `sale-sign`, `sell-basket` / `sell-basket-active`) không đi qua `pixelize.py`: `shop-bg.png` và `arena-bg.png` do user vẽ tay; khung, `ribbon-banner`, `page-bg-tile`, ô Túi, `cell-locked`, nút `btn-{fight,gold,wood,blue}-{idle,hover,pressed}` và `btn-disabled`, bộ sạp `ui/market/*` vẽ bằng code và icon HUD `icon-gold`, `icon-heart`, `icon-trophy`, `icon-craft` và con trỏ `cursor-default`, `cursor-grab` vẽ bằng code trong `tools/build_ui_kit.py`; 13 file 7Soul1 (2 icon + 11 icon status) giữ CC0 (mục 7.1.1 "UI kit").
 - Ảnh nhân vật Class `frontend/public/assets/sprites/heroes/<CLASS>.png` (`160×240`) do user vẽ tay và không đi qua `pixelize.py`.
 - Ảnh Chợ Cóc (Phase 5): 2 lớp nền `ui/market/market-bg-{far,mid}.png` (`1312×736`) và 9 ảnh Người bán `ui/market/shopkeeper-<mood>.png` (`192×192`) sinh bằng Google Gemini theo yêu cầu của user. Ảnh gốc lưu `raw-assets/market/` (gitignored), chuẩn hóa bằng chế độ ảnh UI của `tools/pixelize.py` (đúng khung, Endesga 32, alpha `0`/`255`), user duyệt từng file trước khi commit. Đây là các ảnh UI duy nhất đi qua `pixelize.py`.
 - **Chế độ ảnh UI của `tools/pixelize.py` (Phase 5 T4):** chạy khi có `--frame W×H` (pixel, khung tùy ý) và `--name <tên-file>` (chữ thường, gạch nối) thay cho `--code` / `--size`; ghi `<out>/<tên-file>.png` (`--out` mặc định `frontend/public/assets/ui/market/` ở chế độ này). Chế độ sprite món hiện có (`--code`, `--size`, `64px/ô`) giữ nguyên đầu ra từng byte.
   - `--fit cover`: co / giãn bằng `BOX` (premultiplied alpha) cho tới khi phủ kín khung, rồi cắt phần thừa đều 2 bên (ảnh nền). `--fit contain`: cắt theo nội dung đục như chế độ sprite, co cho vừa khung, canh giữa ngang (nhân vật).
   - `--baseline Y`: hàng pixel đục thấp nhất của ảnh ra nằm đúng ở `y = Y` (`188` cho `shopkeeper-*`); không có thì canh giữa dọc.
   - `--opaque`: không xóa nền, mọi pixel alpha `255` (`market-bg-far`). Mặc định là trong suốt: xóa nền bằng `rembg` (hoặc `--no-rembg` khi ảnh gốc đã trong suốt), alpha ép về `0` / `255` theo ngưỡng `128`.
-  - `--outline`: viền đen `1px` quanh vùng đục như chế độ sprite (bật cho nhân vật, tắt cho ảnh nền). Mặc định tắt.
+  - `--outline`: viền `1px` màu `#181425` (màu tối nhất của Endesga 32, `UI_OUTLINE_RGBA`) quanh vùng đục (bật cho nhân vật, tắt cho ảnh nền). Mặc định tắt. Chế độ sprite món giữ viền đen `#000000` (`OUTLINE_RGBA`); chế độ ảnh UI không dùng màu đó vì ảnh UI chỉ được chứa màu Endesga 32.
   - Luôn ép bảng màu Endesga 32; cùng ảnh gốc và cùng tham số ra cùng từng byte. Lệnh đã chạy (file gốc, tham số) ghi vào báo cáo ticket để làm lại được.
 
 ### 7.3. Kiến trúc Backend, 4 Chốt chặn Lauren Tan & An toàn Tài khoản Kiro
@@ -586,14 +606,15 @@ Mục này chốt cách engine chạy mọi Trigger, Condition và Action của 
 - **Sprite trên lưới `64px`:** Ô lưới `64px`. Sprite xuất ở `64px/ô` (mục 7.2) và hiển thị `1:1` ở màn Shop, không scale, với `image-rendering: pixelated` (màn Battle xem mục 7.1). Lưới `9×7` rộng `576×448px`. Mọi món trong `catalog/` (26 món, gồm 6 món ghép) và mọi Túi đều có sprite `<CODE>.png`; khối màu kèm tên của Phase 3 bị bỏ. Món vẽ bằng sprite, xoay theo `rotation` của món. Món đặt trong lưới Balo (Shop và Battle) không có khung Rarity; sprite có bóng đổ pixel cứng (blur `0`) trên da Túi.
 - **Túi theo Bag Mode:** Bag Mode tắt thì lưới không vẽ sprite Túi dưới món; mỗi ô mở của Túi là 1 `pocket-tile` phẳng (biến thể theo `classPool` của Túi) kèm viền Túi. Sprite Túi đầy đủ `<CODE>.png` chỉ vẽ khi Bag Mode bật, cho Túi đang cầm (L4), và ở ảnh thu nhỏ Shop / Storage Box. Đường chỉ của `pocket-tile` có tương phản thấp. Đường lưới `7×9` chỉ hiện rõ khi Bag Mode bật hoặc khi đang kéo Túi.
 - **Cảm giác app game:** Toàn app đặt `user-select: none` và `-webkit-user-drag: none`; không có thanh cuộn ở `1280×720` và `1440×900`. Con trỏ pixel `ui/cursor-default.png` (hotspot `0 0`) và `ui/cursor-grab.png` (hotspot `15 18`), cả hai `32×32`.
-- **UI kit:** Nền màn, khung, ribbon tên, ô Túi, ô khóa, nút, thẻ Shop, badge giảm giá, ô Bán, icon HUD, icon log-book và kiếm chéo, 11 icon status dùng ảnh chất liệu thật, không dùng khối CSS phẳng. File nằm trong `frontend/public/assets/ui/`, chỉ dùng màu Endesga 32, render `image-rendering: pixelated`, ghi nguồn và licence trong `frontend/public/assets/ui/LICENSES.md`.
+- **UI kit:** Nền màn, khung, ribbon tên, ô Túi, ô khóa, nút, bộ sạp Chợ Cóc (khăn lót, bảng `-50%`, thúng Thu mua...), icon HUD, icon log-book và kiếm chéo, 11 icon status dùng ảnh chất liệu thật, không dùng khối CSS phẳng. File nằm trong `frontend/public/assets/ui/`, chỉ dùng màu Endesga 32, render `image-rendering: pixelated`, ghi nguồn và licence trong `frontend/public/assets/ui/LICENSES.md`.
   - **User vẽ tay:** `shop-bg.png` (nền màn Shop tới Phase 4.5; từ Phase 5 T4 màn Shop dùng `market-bg-far` / `market-bg-mid`) và `arena-bg.png` (nền màn Battle, Combat Log, Auto-Craft, Victory, Game Over), `1280×720`, hiển thị `1:1` trong khung `1280×720` canh giữa. `tools/build_ui_kit.py` không ghi đè 2 file này.
-  - **Vẽ bằng code trong `tools/build_ui_kit.py`:** khung 9-slice qua CSS `border-image` `frame-wood.png`, `frame-parchment.png` (Hero panel, Combat Log, Tooltip, modal Victory / Game Over), `frame-well.png`; `ribbon-banner.png` (ribbon tên, 3-slice); nền lặp `page-bg-tile.png` cho phần viewport ngoài khung `1280×720`; `pocket-tile.png` (Túi có `classPool` `ALL`) và `pocket-tile-{CHAOS,RICH,EMO,TECH}.png` (Túi Class, viền và đường chỉ nhuộm màu Class); `cell-locked.png` (ô lưới bị khóa); nút 9-slice `btn-{fight,gold,wood,blue}-{idle,hover,pressed}.png` và `btn-disabled.png`; thẻ Shop theo Rarity `card-<rarity>.png`, hiển thị `144×112`; `badge-sale.png` (chữ `-50% SALE` là HTML); ô Bán `sell-zone.png` và `sell-zone-active.png` (khi món đang cầm đè lên); icon HUD `icon-gold.png`, `icon-heart.png`, `icon-trophy.png`, `icon-craft.png`; con trỏ `cursor-default.png` và `cursor-grab.png`.
+  - **Vẽ bằng code trong `tools/build_ui_kit.py`:** khung 9-slice qua CSS `border-image` `frame-wood.png`, `frame-parchment.png` (Hero panel, Combat Log, Tooltip, modal Victory / Game Over), `frame-well.png`; `ribbon-banner.png` (ribbon tên, 3-slice); nền lặp `page-bg-tile.png` cho phần viewport ngoài khung `1280×720`; `pocket-tile.png` (Túi có `classPool` `ALL`) và `pocket-tile-{CHAOS,RICH,EMO,TECH}.png` (Túi Class, viền và đường chỉ nhuộm màu Class); `cell-locked.png` (ô lưới bị khóa); nút 9-slice `btn-{fight,gold,wood,blue}-{idle,hover,pressed}.png` và `btn-disabled.png`; icon HUD `icon-gold.png`, `icon-heart.png`, `icon-trophy.png`, `icon-craft.png`; con trỏ `cursor-default.png` và `cursor-grab.png`.
   - **CC0:** 13 file từ pack 7Soul1 "496 pixel art icons" trên OpenGameArt, dựng bằng `tools/build_ui_kit.py` và đổi màu về Endesga 32: `icon-log-book.png`, `icon-crossed-swords.png` và `status/<StatusType>.png` `32×32` cho đủ 11 giá trị `StatusType`.
   - **Sạp Chợ Cóc (Phase 5 T4):** file nằm trong `ui/market/`, danh sách, kích thước và cắt lát theo `docs/tickets/phase-5.md` "Asset Manifest".
     - **Sinh bằng Google Gemini, user duyệt (mục 7.2):** `market-bg-far.png` (`1312×736`, đục, lớp xa, parallax) và `market-bg-mid.png` (`1312×736`, trong suốt, khung sạp tre và mái bạt). Hai lớp này thay `shop-bg.png` làm nền màn Shop; `arena-bg.png` giữ nguyên cho các màn còn lại.
     - **Vẽ bằng code trong `tools/build_ui_kit.py`:** `mat-tile`, `mat-frame` (chiếu cói), `tarp-tile`, `tarp-hem` (bạt sọc và tấm bạt quét), `cage-frame`, `cage-bars`, `cage-sign` (lồng tre), `price-tag`, `sale-sign` (thay `badge-sale.png`), `reserve-string`, `sold-out-sign`, `cloth-{common,rare,epic,legendary,godly,unique}`, `sell-basket` và `sell-basket-active` (thúng Thu mua, thay `sell-zone.png` / `sell-zone-active.png`), `chalkboard`, `money-tin`, `roll-rope`, `roll-tassel`, `roll-tag` (dây giật bạt), `string-lights-off` / `string-lights-on`, `bubble`, `bubble-tail`. Có chất liệu thật (sợi cói, đốt tre, lạt, thừng xoắn, vân carton, nhôm lon, bụi phấn), không tô phẳng; chữ trên bảng và thẻ là HTML `VT323`.
-    - File bị thay (`badge-sale.png`, `sell-zone.png`, `sell-zone-active.png`, và `card-<rarity>.png` nếu Tooltip không còn dùng) bị xóa cùng dòng `LICENSES.md` trong ticket làm chúng hết chỗ dùng.
+    - Phase 5 T4 đã xóa `card-<rarity>.png`, `badge-sale.png`, `sell-zone.png`, `sell-zone-active.png` cùng dòng `LICENSES.md`: khăn lót `cloth-<rarity>` thay thẻ Shop, `sale-sign` thay `badge-sale`, `sell-basket` / `sell-basket-active` thay ô Bán.
+    - **Phase 5 T4b:** `cage-door.png` (cửa lồng) và `fish-bowl.png` (bát cá khô ở lồng trống) vẽ bằng code; 9 ảnh `shopkeeper-<mood>.png` sinh bằng Gemini (mục 7.2, "Dì Tư Mèo" dưới đây).
   - `tools/tests/test_ui_kit.py` kiểm mọi pixel thuộc Endesga 32, mọi `StatusType` có icon `32×32`, mọi asset có 1 dòng trong `LICENSES.md`; từ Phase 5 kiểm thêm kích thước, đục / trong suốt và cắt lát của từng file `ui/market/` theo manifest.
 - **Game Feel & Micro-interaction (chỉ hình ảnh; không đổi luật game, D1–D5, A1–A3, N1–N3):**
   - **Lớp FX:** Hiệu ứng làm bằng DOM, CSS và Web Animations API (không Canvas, không WebGL), nằm trong lớp FX có `pointer-events: none`. Không hiệu ứng nào chặn input, state, HTTP hay bước test; không code nào chờ animation xong. Chỉ animate `transform`, `opacity` và `filter` không blur, độ lệch pixel nguyên, màu Endesga 32, giữ `image-rendering: pixelated`; tối đa `24` node FX sống cùng lúc. Micro-interaction Shop ngoài `app/arena/` dùng CSS transition / keyframes hoặc `element.animate()` gọi từ event handler; FX màn Battle theo mục 7.1 "Game Feel Battle". `ui/fx-projectile.png` và `ui/fx-impact.png` vẽ bằng code trong `tools/build_ui_kit.py`.
@@ -605,13 +626,42 @@ Mục này chốt cách engine chạy mọi Trigger, Condition và Action của 
   - **Không khí Shop:** Lớp phủ `pointer-events: none` gồm vignette bậc, đèn nhấp nháy nhẹ và tối đa `8` hạt bụi vàng, làm bằng DOM / CSS (không Canvas).
   - **Chuyển cảnh:** Màn tối khoảng `250ms` khi chuyển Shop ↔ Battle, không chặn input hay state.
   - **`prefers-reduced-motion: reduce`:** Không xu bay, nghiêng, rung, lunge, đẩy lùi, so le hay squash; không bạt quét và dây không giãn (Roll vẫn chạy); tắt lớp Không khí Shop và bỏ Chuyển cảnh; state đổi hiện ngay. Highlight tĩnh (`★` sáng, viền chớp) giữ nguyên.
+- **Dì Tư Mèo (Phase 5 T4b, chỉ hình ảnh và chữ; không đổi luật Shop mục 2.5):** mèo mướp mập đội nón lá, áo bà ba tím, cầm quạt nan, ngồi ghế nhựa đỏ cạnh lon tiền, quay về phía chiếu. Phần tử `data-testid="shopkeeper"` mang `data-mood` ∈ `idle`, `happy`, `wow`, `sweep`, `whisper`, `sad`, `angry`, `sleepy`, `shrug`, mỗi mood là ảnh `ui/market/shopkeeper-<mood>.png` `192×192` hiển thị `1:1`. Dì Tư và bong bóng thoại là lớp trang trí, `pointer-events: none`, không code nào chờ chúng (R1, R2 của `docs/tickets/phase-5.md`). Dì Tư thở idle bằng CSS `steps()` chu kỳ khoảng `1200ms` theo pixel nguyên, như nhân vật Class.
+  - **Phản ứng:** hàm thuần `shopkeeperReaction(event, context)` trả `{ mood, lineKey }`, `lineKey` trùng tên event. Event phát ngay lúc client áp state (kể cả áp lạc quan), không chờ reply hay animation.
+
+    | Event | Khi nào | Mood | Ưu tiên |
+    | :-- | :-- | :-- | :-: |
+    | `NOT_ENOUGH_GOLD` | Món kéo từ sạp Snap-back vì `gold < ShopOffer.price` (`docs/STATECHART.md` mục 2), không gửi request. Câu có "Ê, chưa trả tiền nha!" | `angry` | 1 |
+    | `ROLL_REFUSED` | Giật dây khi `freeRolls = 0` và `gold < rollCost`, không gửi request | `angry` | 1 |
+    | `BROKE` | Xét ngay sau `BUY`, `BUY_RARE`, `ROLL`, `ROLL_FREE` và lời chào mở sạp: `freeRolls = 0`, `gold < rollCost`, và `gold` nhỏ hơn giá mọi ô còn món (hoặc không còn ô nào có món). Câu có "Hết tiền rồi hả con?" | `sad` | 2 |
+    | `BUY_RARE` | Mua món Rarity `EPIC`, `LEGENDARY`, `GODLY` hoặc `UNIQUE` | `wow` | 3 |
+    | `BUY` | Mua món hoặc Túi Rarity `COMMON` / `RARE` | `happy` | 4 |
+    | `ROLL` | Roll khi `freeRolls = 0` | `sweep` | 4 |
+    | `ROLL_FREE` | Roll khi `freeRolls > 0` | `happy` | 4 |
+    | `SELL` | Bán, tiền hoàn `> 2g` | `happy` | 4 |
+    | `SELL_CHEAP` | Bán, tiền hoàn `≤ 2g` (gồm Relic `0g`). Câu có "Đồ này dì mua cho vui thôi" | `shrug` | 4 |
+    | `RESERVE` | Bật Reserve 1 ô (tắt Reserve không phát) | `happy` | 4 |
+    | `RECIPE_HINT` | Con trỏ vào 1 ô sạp còn món, không đang cầm gì, và `recipeHint` trả 1 món đang có | `whisper` | 5 |
+    | `STREAK_LOSS` | Mở sạp với `economy.lossStreak ≥ 2` (an ủi) | `sad` | 6 |
+    | `STREAK_WIN` | Mở sạp với `economy.winStreak ≥ 2` | `happy` | 6 |
+    | `INTEREST` | Mở sạp với `economy.lastIncome.interest > 0` | `happy` | 6 |
+    | `SHOP_OPEN` | Mở sạp, không event nào ở 3 dòng trên. Câu có "Hàng mới về nè!" | `idle` | 6 |
+    | `IDLE` | `20 000ms` không có `pointerdown`, `pointermove` hay `keydown` trên màn Shop | `sleepy` | 7 |
+
+    - "Mở sạp" là lần đầu màn Shop hiện 1 Round trong phiên trang (sau tạo Run, sau trận, sau reload). Lời chào chọn đúng 1 event theo thứ tự `STREAK_LOSS`, `STREAK_WIN`, `INTEREST`, `SHOP_OPEN` (đọc `economy` của `RunState`, mục 1.2), rồi mới xét `BROKE`.
+    - **Ưu tiên:** `1` cao nhất. Event mới thay event đang hiện khi ưu tiên của nó cao hơn hoặc bằng (bằng thì event mới thắng); thấp hơn thì bị bỏ. Không có event đang hiện thì luôn hiện.
+    - **Thời gian:** mood và bong bóng giữ `2400ms` tính từ event bằng timer của Shop (ngoài `app/arena/`, nên được phép), rồi mood về `idle` và bong bóng ẩn. `sleepy` giữ tới thao tác kế tiếp rồi về `idle`. CSS chỉ làm hiệu ứng hiện / ẩn của bong bóng, không quyết định lúc ẩn, nên `prefers-reduced-motion: reduce` vẫn đổi mood và ẩn bong bóng đúng giờ mà không có animation nào chạy.
+  - **Câu thoại:** tiếng Việt trong `shopkeeper-lines.ts`, mỗi `lineKey` ít nhất 2 câu (chứa các câu bắt buộc ở bảng trên). Chọn câu thứ `h mod n`, `h` là hash 32-bit tất định của chuỗi `${runId}:${round}:${actionCount}`, `actionCount` = số event đã phát trong Round này ở phiên trang. Cùng input luôn ra cùng câu.
+  - **Bong bóng** `data-testid="shopkeeper-bubble"` (`ui/market/bubble.png` 9-slice `8` + `bubble-tail.png`, chữ HTML `VT323`) luôn có trong DOM với `aria-live="polite"`, rỗng và ẩn khi không có câu, `pointer-events: none`.
+  - **Mách nước công thức:** hàm thuần `recipeHint(offerCode, ownedCodes, recipes)` duyệt `catalog/recipes.json` theo thứ tự mảng; công thức đầu tiên có `offerCode` là 1 nguyên liệu và nguyên liệu kia nằm trong `ownedCodes` (món trong lưới và Storage Box) cho ra mã nguyên liệu đang có đó, không có thì không gợi ý. Câu: "Món này ghép với {tên `vi` của món đang có} ra món ngon lắm nghen". Từ T5, công thức đã khám phá (Sổ Công Thức `???`) thì câu nói thêm tên món đích; chưa khám phá thì giữ bí mật. Ví dụ: `POP_CAT` trong Balo, hover `BIRD_EYE_CHILI` → gợi ý `POP_CAT` (công thức index `0`).
+  - **Lồng mèo có hồn:** mỗi con mèo trong lồng nhún idle `steps()` lệch pha theo `slotIndex`; hover thì `.skin` nhích ra `2px` về phía người chơi và hiện bong bóng nhỏ "meo?" của mèo (không phải `shopkeeper-bubble`); nhấc mèo ra khỏi lồng thì `ui/market/cage-door.png` (trang trí) bật mở rồi đóng lại; ngăn lồng mà `marketLayout` đặt ô đã mua hiện `sold-out-sign` ghi "Đã có chủ" thay cho "ĐÃ BÁN"; khi `marketLayout` không đặt ô nào vào lồng, ô giữ chỗ của lồng (`data-testid="cage-empty"`) hiện `ui/market/fish-bowl.png` và bảng "Mèo đi vắng". Mọi chuyển động chỉ ở `.skin` hoặc lớp trang trí (R1), tắt hết khi `prefers-reduced-motion: reduce`.
 - **Đầy đủ luồng Màn hình & Modal:** (1) Màn chọn 1/4 Class khởi đầu; (2) Màn chơi chính Shop/Battle kèm **Rich Hover Tooltip** khung `frame-parchment` khi hover món ở Balo, Storage Box và trên sạp (đủ thông tin món từ catalog: tên, Rarity, tag, giá, footprint `W×H`, `cooldownMs` và `staminaCostMilli` khi món có, ô `★` và tag nhận, 1 dòng mỗi effect, `X/Y ★ active`, và dòng công thức "Ghép với … → …" / "Ghép từ … + …" theo `catalog/recipes.json`); (3) Overlay báo kết quả Auto-Craft sau trận; (4) Modal chọn 1/3 Subclass ở Round 5; (5) Modal Victory 10 Cúp (Dừng / Survival 11–18) & Game Over Summary.
 
 ---
 
 ## Phụ lục A: Bộ MVP Phase 2 (D4)
 
-Phase 2 chỉ nạp vào `catalog/` đúng bộ dưới đây. 60 món còn lại thuộc Phase 5: T0a nạp `Cỏ 4 Lá`, T1 nạp 25 món gốc và 2 Túi theo Phụ lục B, T2 nạp 20 món ghép, 20 công thức và 12 Relic.
+Phase 2 chỉ nạp vào `catalog/` đúng bộ dưới đây. 60 món còn lại thuộc Phase 5: T0a nạp `Cỏ 4 Lá`, T1 nạp 25 món gốc và 2 Túi theo Phụ lục B, T2 nạp 20 món ghép, 20 công thức và 12 Relic theo Phụ lục C. Tiêu chí (6) chỉ áp cho bộ MVP: từ T2 một món có thể là nguyên liệu của nhiều công thức (mục 5.6).
 
 **Tiêu chí chọn:** (1) đủ 9 món khởi đầu của 4 Class; (2) mỗi Class có ít nhất 1 công thức dùng món khởi đầu của mình; (3) dùng tới đủ 11 status; (4) có đủ shape `1×1`, `1×2`, `2×1`, `2×2`, `1×3`; (5) có 1 công thức mà món đích lớn hơn món chính; (6) mỗi nguyên liệu chỉ thuộc 1 công thức.
 
@@ -1285,5 +1335,882 @@ Quyết định ánh xạ (không đổi D1–D5, A1–A3, N1–N3):
       }
     ]
   }
+]
+```
+
+---
+
+## Phụ lục C: 20 món ghép, 12 Subclass Relic và 20 công thức của Phase 5 T2 (Effect DSL)
+
+`engine-dev` chép nguyên 3 khối JSON dưới đây, giữ đúng thứ tự: khối 1 (20 món ghép, thứ tự mục 5.6) rồi khối 2 (12 Relic, thứ tự `catalog/subclasses.json`) nối vào cuối `catalog/items.json`; khối 3 (20 công thức) nối vào cuối `catalog/recipes.json`, sau 6 công thức cũ giữ index `0–5`. Sau khi nạp: `items.json` có `84` mục (46 gốc + 26 ghép + 12 Relic), `recipes.json` có `26`. `catalog/subclasses.json` (3 Subclass mỗi Class, mã Subclass trùng mã Relic) đã có trong repo. Mã món trùng tên file sprite đã có trong `frontend/public/assets/sprites/`. Luật chạy của mọi Trigger, Condition, Action ở mục 6.3. KPI Relic của `BalanceKpiTest` đo ở Round 5 và Round 10 (Subclass chọn ở Round 5, mục 1.2).
+
+Quyết định ánh xạ (không đổi D1–D5, A1–A3, N1–N3):
+- **Món ghép:** `shopEligible: false`, `price` = tổng giá 2 nguyên liệu (mục 2.3), `classPool` của món chính (như 6 món ghép MVP). "Món ghép" của *Mecha Forger* là `OWN_CRAFTED_ITEMS`: món có mã là `result` của 1 công thức, không thêm cờ.
+- **Relic:** `1×1`, `UNIQUE`, `price 0`, `shopEligible: false`, `classPool` = Class của Subclass, tag `ACCESSORY` (mục 5.5 "Phụ Kiện, Đá Quý & Thánh Vật"; schema đòi ít nhất 1 tag). Relic không có `cooldownMs`. Đòn của Relic là `DAMAGE` ngoài `ON_COOLDOWN` của món không mang `WEAPON`/`CAT`, nên không nhận `EMPOWER` và không chạy `ON_HIT`.
+- **A1:** món ghép gây sát thương có tag `CAT` thì mang thêm `WEAPON` (`DJ_BONGO_CAT`, `COSMIC_MAXWELL_CAT` dù Bongo Cat / Maxwell Cat gốc chỉ có `CAT`).
+- **Hai công thức chung món chính** (`HONEYCOMB_SANDAL` ở index `1` với `RUBY_GEM` và index `7` với `TOPAZ_GEM`): D2 sắp theo index sau anchor món chính, nên Dép Tổ Ong kề cả Ruby và Topaz chỉ ra `SACRED_FLAME_SANDAL`; cặp Topaz chuyển tia Xanh. Tương tự `MECHANICAL_KEYBOARD` (phụ ở index `8`, chính ở index `22`), `TOPAZ_GEM`, `ICED_MILK_COFFEE`, `BEEF_PHO`, `BIRD_EYE_CHILI`, `RUBY_GEM`, `EMERALD_GEM`, `POP_CAT` thuộc nhiều công thức.
+- **"Kích hoạt gấp đôi khi HP < 50%"** (`INVINCIBLE_THUMBS_UP_CAT`): effect `ON_COOLDOWN` thứ 2 cùng action, có `HP_BELOW 500`, như `THUMBS_UP_CAT`.
+- **"Phản `6` dmg khi bị đánh"** (`KEYBOARD_WARRIOR`): mọi đòn nhận (`ON_HIT_TAKEN`), đòn phản `cannotMiss`; **"phản `8` dmg mỗi 3 đòn nhận"** (`GODLY_GAMING_GEAR`): `EVERY_NTH_TRIGGER 3`. Cả hai giống `MECHANICAL_KEYBOARD`.
+- **"Sau `12s` phát nổ `20` dmg"** (`COSMIC_MAXWELL_CAT`): `AT_MS 12000` → `DAMAGE 20–20` `RANGED`, 1 lần/trận. `BURN` của nó vẫn là `ON_COOLDOWN` vì món không có `DAMAGE` dưới `ON_COOLDOWN`: test roster "enemy rider dùng `ON_HIT`" chỉ áp cho món có `DAMAGE` dưới `ON_COOLDOWN`.
+- **`SUPREME_GIGACHAD_CAT` "`6 Empower`, `20 Block`":** `BATTLE_START`, theo mẫu "đầu trận nhận" của `GIGACHAD_CAT`; "không thể né" là `cannotMiss`; hồi sinh là `REVIVE 350`.
+- **`GODFATHER_MAFIA_CAT`** không giữ bonus theo Vàng của `MAFIA_CAT` (mục 5.6 không ghi). **`VAMPIRE_EL_GATO`** nhận `3 Vampirism` ở `ON_COOLDOWN` (mô tả không ghi "đánh trúng"), `2 Burn` là `ON_HIT`.
+- **`FROST_POT_LID_SHIELD`:** cả 3 hiệu ứng nằm trong `CHANCE 450`, như `POT_LID_SHIELD`. **`IMMORTAL_CONICAL_HAT`** "xóa hết Debuff" là `CLEANSE SELF DEBUFF ALL`.
+- **`GODLY_GAMING_GEAR`:** 6 ô `★` (trên, dưới, trái, phải của khối `2×1`) nhận `WEAPON`, `CAT`.
+- **`DRIFT_KING`** "món ở `★` gây `2` dmg khi kích hoạt": Relic tự gây `2` sau mỗi lần kích hoạt `ON_COOLDOWN` của món ở ô `★` (`ON_OWN_ITEM_TRIGGERED` `STAR_TARGETS`), tránh cấp `starTag` theo từng tag (món `CAT` + `WEAPON` sẽ nhận 2 lần, A2).
+- **`PYRO_CAT`:** `ON_CRIT` → `APPLY_STATUS BURN 2`; `+10%` mỗi `5 Burn` là `DAMAGE_AMPLIFY` `OWN_ITEMS` `targetTags [WEAPON, CAT]` `perStatusStacks { ENEMY, BURN, 5 }`.
+- **`NITRO_CHAOS`:** ô `★` nhận `WEAPON`; quá tải là `SPEED_MODIFIER` `RANDOM_OWN_ITEM` `400` `durationMs 3000` dưới `EVERY_MS 4000`.
+- **`SHARK_TYCOON`:** `GAIN_STATUS BLOCK` `stacks 3` `perGoldHeld 2` `maxStacks 45` (mục 3.2 đã sửa chữ). Mẫu BOT mang Relic này nhận `0` Block vì BOT có `goldHeld = 0`.
+- **`GODFATHER`:** `ON_BLOCK_GAINED per 10`. **`GEM_MOGUL`:** ô `★` nhận `GEM`, `ACCESSORY`; `EFFECT_AMPLIFY 1000`; cướp Block ở `AFTER_BATTLE_START` để không phụ thuộc tung xu.
+- **`ABYSSAL_CRY`:** `ENEMY_STATUS_TICK_INTERVAL POISON 1500` thay ca đặc biệt cũ ở mục 6.1 Bước 4; `ON_ENEMY_STATUS_AT_LEAST POISON 15` → `3 Blind`, 1 lần/trận.
+- **`NIGHT_OWL`:** `DAMAGE_BONUS` `OWN_ITEMS` `targetTags [WEAPON, CAT]` `amount 1` `perStatusStacks { SELF, VAMPIRISM, 3 }`.
+- **`FATIGUE_MONARCH`:** `FATIGUE_DAMAGE_REDUCTION 500` thay ca đặc biệt cũ ở mục 6.1 Bước 5; `ON_FATIGUE_START` → `6 Regen`, `18 Block`.
+- **`OVERCLOCKER`:** `SPEED_MODIFIER` `OWN_ITEMS` `targetTags [FOOD, CAT] 200`; năng lượng là bộ đếm của `EVERY_NTH_TRIGGER 10` trên `ON_OWN_ITEM_TRIGGERED` `OWN_ITEMS` (D5: state nội bộ, không phải status).
+- **`ZERO_DAY_CAT`, `MECHA_FORGER`** dùng action có sẵn (`FREEZE_ITEM MOST_EXPENSIVE_ENEMY_ITEM 3500`, `STEAL_STATUS`) và mới (`DAMAGE_AMPLIFY` / `STATUS_GAIN_AMPLIFY` `OWN_CRAFTED_ITEMS 350`).
+- **Test roster cần sửa ở T2:** `test_d4_6_each_ingredient_fills_exactly_one_recipe_slot` chỉ còn đúng cho 6 công thức MVP; `appendix_a_recipes()` và `appendix_b_blocks()` phải dừng trước `## Phụ lục B` / `## Phụ lục C`; `test_t1_items_are_46_base_plus_6_crafted_results` và `test_t1_catalog_passes_schema_validator` (thêm `subclasses.json`) theo số mới.
+
+```json
+[
+  {
+    "code": "FROST_POP_CAT",
+    "name": { "vi": "Pop Cat Băng Giá", "en": "Frost Pop Cat" },
+    "tags": ["CAT", "WEAPON"],
+    "rarity": "EPIC",
+    "classPool": "CHAOS",
+    "price": 8,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 0, "dy": 1 }],
+    "cooldownMs": 1900,
+    "staminaCostMilli": 800,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [{ "type": "DAMAGE", "min": 5, "max": 7, "delivery": "RANGED" }]
+      },
+      {
+        "trigger": { "type": "ON_HIT" },
+        "actions": [
+          { "type": "APPLY_STATUS", "status": "COLD", "stacks": 4 },
+          { "type": "FREEZE_STAMINA", "durationMs": 500 }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "LEGENDARY_SANDAL",
+    "name": { "vi": "Dép Tổ Ong Huyền Thoại", "en": "Legendary Honeycomb Sandal" },
+    "tags": ["WEAPON"],
+    "rarity": "EPIC",
+    "classPool": "ALL",
+    "price": 9,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 0, "dy": 1 }],
+    "cooldownMs": 1400,
+    "staminaCostMilli": 700,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [{ "type": "DAMAGE", "min": 6, "max": 9, "delivery": "MELEE", "cannotMiss": true }]
+      },
+      {
+        "trigger": { "type": "ON_HIT" },
+        "actions": [{ "type": "APPLY_STATUS", "status": "BLIND", "stacks": 2 }]
+      }
+    ]
+  },
+  {
+    "code": "KEYBOARD_WARRIOR",
+    "name": { "vi": "Anh Hùng Bàn Phím", "en": "Keyboard Warrior" },
+    "tags": ["CAT", "WEAPON"],
+    "rarity": "LEGENDARY",
+    "classPool": "EMO",
+    "price": 11,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }],
+    "cooldownMs": 2000,
+    "staminaCostMilli": 600,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [{ "type": "DAMAGE", "min": 7, "max": 10, "delivery": "RANGED" }]
+      },
+      {
+        "trigger": { "type": "ON_HIT" },
+        "actions": [
+          { "type": "APPLY_STATUS", "status": "POISON", "stacks": 2 },
+          { "type": "APPLY_STATUS", "status": "BLIND", "stacks": 2 }
+        ]
+      },
+      {
+        "trigger": { "type": "ON_HIT_TAKEN" },
+        "actions": [{ "type": "DAMAGE", "min": 6, "max": 6, "delivery": "RANGED", "cannotMiss": true }]
+      }
+    ]
+  },
+  {
+    "code": "FULLSTACK_DEV_CAT",
+    "name": { "vi": "Dev Cat Full-Stack", "en": "Full-Stack Dev Cat" },
+    "tags": ["CAT"],
+    "rarity": "LEGENDARY",
+    "classPool": "TECH",
+    "price": 13,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }],
+    "starSlots": [
+      { "dx": 0, "dy": -1, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": 1, "dy": -1, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": 0, "dy": 1, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": 1, "dy": 1, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] }
+    ],
+    "cooldownMs": 2400,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [
+          { "type": "RETRIGGER", "count": 2 },
+          { "type": "STAMINA", "milliStamina": 1200 },
+          { "type": "GAIN_STATUS", "status": "HASTE", "stacks": 2 }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "INVINCIBLE_THUMBS_UP_CAT",
+    "name": { "vi": "Thumbs Up Bất Bại", "en": "Invincible Thumbs Up Cat" },
+    "tags": ["CAT"],
+    "rarity": "LEGENDARY",
+    "classPool": "EMO",
+    "price": 11,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "cooldownMs": 2600,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [
+          { "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 9 },
+          { "type": "GAIN_STATUS", "status": "REGEN", "stacks": 3 },
+          { "type": "CLEANSE", "from": "SELF", "kind": "DEBUFF", "count": 2 }
+        ]
+      },
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "conditions": [{ "type": "HP_BELOW", "permille": 500 }],
+        "actions": [
+          { "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 9 },
+          { "type": "GAIN_STATUS", "status": "REGEN", "stacks": 3 },
+          { "type": "CLEANSE", "from": "SELF", "kind": "DEBUFF", "count": 2 }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "DJ_BONGO_CAT",
+    "name": { "vi": "Bongo Cat DJ Quẩy", "en": "DJ Bongo Cat" },
+    "tags": ["CAT", "WEAPON"],
+    "rarity": "LEGENDARY",
+    "classPool": "CHAOS",
+    "price": 14,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "starSlots": [
+      { "dx": 0, "dy": -1, "accepts": ["WEAPON", "CAT"] },
+      { "dx": 1, "dy": -1, "accepts": ["WEAPON", "CAT"] },
+      { "dx": 2, "dy": 0, "accepts": ["WEAPON", "CAT"] },
+      { "dx": 2, "dy": 1, "accepts": ["WEAPON", "CAT"] },
+      { "dx": 0, "dy": 2, "accepts": ["WEAPON", "CAT"] },
+      { "dx": 1, "dy": 2, "accepts": ["WEAPON", "CAT"] },
+      { "dx": -1, "dy": 0, "accepts": ["WEAPON", "CAT"] },
+      { "dx": -1, "dy": 1, "accepts": ["WEAPON", "CAT"] }
+    ],
+    "cooldownMs": 2200,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [
+          { "type": "DAMAGE", "min": 5, "max": 5, "delivery": "RANGED" },
+          { "type": "GAIN_STATUS", "status": "EMPOWER", "stacks": 2 }
+        ]
+      },
+      {
+        "trigger": { "type": "ON_HIT" },
+        "actions": [{ "type": "APPLY_STATUS", "status": "BLIND", "stacks": 2 }]
+      },
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "SPEED_MODIFIER", "target": "STAR_TARGETS", "permille": 200 }]
+      }
+    ]
+  },
+  {
+    "code": "GODFATHER_MAFIA_CAT",
+    "name": { "vi": "Mafia Bố Già", "en": "Godfather Mafia Cat" },
+    "tags": ["CAT", "WEAPON"],
+    "rarity": "GODLY",
+    "classPool": "RICH",
+    "price": 15,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "cooldownMs": 2800,
+    "staminaCostMilli": 1000,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [{ "type": "DAMAGE", "min": 12, "max": 16, "delivery": "RANGED" }]
+      },
+      {
+        "trigger": { "type": "BATTLE_START" },
+        "actions": [
+          { "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 24 },
+          { "type": "GAIN_STATUS", "status": "LUCK", "stacks": 5 }
+        ]
+      },
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "REDUCE_INCOMING_STATUS", "statuses": ["BLIND"], "permille": 1000 }]
+      }
+    ]
+  },
+  {
+    "code": "COSMIC_MAXWELL_CAT",
+    "name": { "vi": "Maxwell Nổ Vũ Trụ", "en": "Cosmic Maxwell Cat" },
+    "tags": ["CAT", "WEAPON"],
+    "rarity": "GODLY",
+    "classPool": "CHAOS",
+    "price": 14,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "starSlots": [
+      { "dx": 0, "dy": -1, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": 1, "dy": -1, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": 2, "dy": 0, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": 2, "dy": 1, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": 0, "dy": 2, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": 1, "dy": 2, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": -1, "dy": 0, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": -1, "dy": 1, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] }
+    ],
+    "cooldownMs": 2200,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [{ "type": "APPLY_STATUS", "status": "BURN", "stacks": 5 }]
+      },
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "SPEED_MODIFIER", "target": "STAR_TARGETS", "permille": 250 }]
+      },
+      {
+        "trigger": { "type": "AT_MS", "atMs": 12000 },
+        "actions": [{ "type": "DAMAGE", "min": 20, "max": 20, "delivery": "RANGED" }]
+      }
+    ]
+  },
+  {
+    "code": "VAMPIRE_EL_GATO",
+    "name": { "vi": "El Gato Ma Cà Rồng", "en": "Vampire El Gato" },
+    "tags": ["CAT", "WEAPON"],
+    "rarity": "LEGENDARY",
+    "classPool": "ALL",
+    "price": 13,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 0, "dy": 1 }],
+    "cooldownMs": 1900,
+    "staminaCostMilli": 900,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [
+          { "type": "DAMAGE", "min": 10, "max": 13, "delivery": "MELEE" },
+          { "type": "GAIN_STATUS", "status": "VAMPIRISM", "stacks": 3 }
+        ]
+      },
+      {
+        "trigger": { "type": "ON_HIT" },
+        "actions": [{ "type": "APPLY_STATUS", "status": "BURN", "stacks": 2 }]
+      }
+    ]
+  },
+  {
+    "code": "VENOM_PIG_SPEAR",
+    "name": { "vi": "Phóng Lợn Độc Dược", "en": "Venom Pig Spear" },
+    "tags": ["WEAPON"],
+    "rarity": "LEGENDARY",
+    "classPool": "CHAOS",
+    "price": 12,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 0, "dy": 2 }],
+    "cooldownMs": 2200,
+    "staminaCostMilli": 1300,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [{ "type": "DAMAGE", "min": 12, "max": 16, "delivery": "MELEE", "ignoreBlockPermille": 600 }]
+      },
+      {
+        "trigger": { "type": "ON_HIT" },
+        "actions": [{ "type": "APPLY_STATUS", "status": "POISON", "stacks": 4 }]
+      }
+    ]
+  },
+  {
+    "code": "ROYAL_PEARL_COFFEE",
+    "name": { "vi": "Cà Phê Trân Châu Hoàng Gia", "en": "Royal Pearl Coffee" },
+    "tags": ["FOOD"],
+    "rarity": "LEGENDARY",
+    "classPool": "TECH",
+    "price": 11,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 0, "dy": 1 }],
+    "cooldownMs": 3000,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [
+          { "type": "STAMINA", "milliStamina": 2000 },
+          { "type": "HEAL", "amount": 7 },
+          { "type": "GAIN_STATUS", "status": "HASTE", "stacks": 3 },
+          { "type": "GAIN_STATUS", "status": "REGEN", "stacks": 2 }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "SPICY_BANH_MI",
+    "name": { "vi": "Bánh Mì Siêu Cay", "en": "Extra Spicy Banh Mi" },
+    "tags": ["FOOD"],
+    "rarity": "EPIC",
+    "classPool": "ALL",
+    "price": 10,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }],
+    "cooldownMs": 3500,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [
+          { "type": "GAIN_STATUS", "status": "EMPOWER", "stacks": 3 },
+          { "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 6 },
+          { "type": "APPLY_STATUS", "status": "BURN", "stacks": 3 }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "SPECIAL_NOODLE_PHO",
+    "name": { "vi": "Mì Tôm Phở Đặc Biệt", "en": "Special Noodle Pho" },
+    "tags": ["FOOD"],
+    "rarity": "GODLY",
+    "classPool": "EMO",
+    "price": 12,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "cooldownMs": 3800,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [
+          { "type": "HEAL", "amount": 14 },
+          { "type": "STAMINA", "milliStamina": 1800 },
+          { "type": "GAIN_STATUS", "status": "EMPOWER", "stacks": 3 },
+          { "type": "GAIN_STATUS", "status": "REGEN", "stacks": 3 },
+          { "type": "GAIN_STATUS", "status": "LUCK", "stacks": 3 },
+          { "type": "APPLY_STATUS", "status": "POISON", "stacks": 2 }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "FROST_POT_LID_SHIELD",
+    "name": { "vi": "Khiên Nắp Nồi Băng Giá", "en": "Frost Pot Lid Shield" },
+    "tags": ["ARMOR"],
+    "rarity": "EPIC",
+    "classPool": "ALL",
+    "price": 11,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "effects": [
+      {
+        "trigger": { "type": "ON_HIT_TAKEN" },
+        "conditions": [{ "type": "CHANCE", "permille": 450 }],
+        "actions": [
+          { "type": "REDUCE_INCOMING_DAMAGE", "amount": 8 },
+          { "type": "APPLY_STATUS", "status": "COLD", "stacks": 3 },
+          { "type": "DRAIN_ENEMY_STAMINA", "milliStamina": 600 }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "TURBO_GRAB_JACKET",
+    "name": { "vi": "Áo Khoác Grab Siêu Tốc", "en": "Turbo Grab Jacket" },
+    "tags": ["ARMOR"],
+    "rarity": "LEGENDARY",
+    "classPool": "CHAOS",
+    "price": 13,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "effects": [
+      {
+        "trigger": { "type": "BATTLE_START" },
+        "actions": [
+          { "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 22 },
+          { "type": "GAIN_STATUS", "status": "HASTE", "stacks": 6 }
+        ]
+      },
+      {
+        "trigger": { "type": "EVERY_MS", "intervalMs": 3000 },
+        "actions": [{ "type": "GAIN_STATUS", "status": "HASTE", "stacks": 2 }]
+      }
+    ]
+  },
+  {
+    "code": "IMMORTAL_CONICAL_HAT",
+    "name": { "vi": "Nón Lá Bất Tử", "en": "Immortal Conical Hat" },
+    "tags": ["ARMOR"],
+    "rarity": "GODLY",
+    "classPool": "ALL",
+    "price": 15,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "effects": [
+      {
+        "trigger": { "type": "BATTLE_START" },
+        "actions": [
+          { "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 30 },
+          { "type": "GAIN_STATUS", "status": "LUCK", "stacks": 5 },
+          { "type": "DIVINE_SHIELD", "charges": 2, "minDamage": 8 }
+        ]
+      },
+      {
+        "trigger": { "type": "ON_HP_BELOW", "permille": 500 },
+        "actions": [
+          { "type": "HEAL", "amount": 15 },
+          { "type": "CLEANSE", "from": "SELF", "kind": "DEBUFF", "count": "ALL" }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "GODLY_GAMING_GEAR",
+    "name": { "vi": "Gaming Gear Thần Thánh", "en": "Godly Gaming Gear" },
+    "tags": ["ACCESSORY"],
+    "rarity": "LEGENDARY",
+    "classPool": "ALL",
+    "price": 11,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }],
+    "starSlots": [
+      { "dx": 0, "dy": -1, "accepts": ["WEAPON", "CAT"] },
+      { "dx": 1, "dy": -1, "accepts": ["WEAPON", "CAT"] },
+      { "dx": 2, "dy": 0, "accepts": ["WEAPON", "CAT"] },
+      { "dx": 0, "dy": 1, "accepts": ["WEAPON", "CAT"] },
+      { "dx": 1, "dy": 1, "accepts": ["WEAPON", "CAT"] },
+      { "dx": -1, "dy": 0, "accepts": ["WEAPON", "CAT"] }
+    ],
+    "effects": [
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [
+          { "type": "DAMAGE_BONUS", "target": "STAR_TARGETS", "amount": 4 },
+          { "type": "CRIT_BONUS", "target": "STAR_TARGETS", "permille": 250 },
+          { "type": "SPEED_MODIFIER", "target": "STAR_TARGETS", "permille": 200 }
+        ]
+      },
+      {
+        "trigger": { "type": "ON_HIT_TAKEN" },
+        "conditions": [{ "type": "EVERY_NTH_TRIGGER", "n": 3 }],
+        "actions": [{ "type": "DAMAGE", "min": 8, "max": 8, "delivery": "RANGED", "cannotMiss": true }]
+      }
+    ]
+  },
+  {
+    "code": "MIND_HACK_HUH_CAT",
+    "name": { "vi": "Huh Cat Hack Não", "en": "Mind Hack Huh Cat" },
+    "tags": ["CAT"],
+    "rarity": "EPIC",
+    "classPool": "TECH",
+    "price": 7,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "cooldownMs": 2600,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [
+          { "type": "APPLY_STATUS", "status": "BLIND", "stacks": 4 },
+          { "type": "APPLY_STATUS", "status": "COLD", "stacks": 3 },
+          { "type": "CLEANSE", "from": "ENEMY", "kind": "BUFF", "count": 2 },
+          { "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 6 }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "GALAXY_NYAN_CAT",
+    "name": { "vi": "Nyan Cat Thiên Hà", "en": "Galaxy Nyan Cat" },
+    "tags": ["CAT", "WEAPON"],
+    "rarity": "GODLY",
+    "classPool": "TECH",
+    "price": 20,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "cooldownMs": 2000,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [
+          { "type": "DAMAGE", "min": 10, "max": 10, "delivery": "RANGED" },
+          { "type": "GAIN_STATUS", "status": "HASTE", "stacks": 3 },
+          { "type": "GAIN_STATUS", "status": "LUCK", "stacks": 3 },
+          { "type": "GAIN_STATUS", "status": "REGEN", "stacks": 3 },
+          { "type": "GAIN_STATUS", "status": "EMPOWER", "stacks": 2 },
+          { "type": "HEAL", "amount": 6 }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "SUPREME_GIGACHAD_CAT",
+    "name": { "vi": "Gigachad Tối Thượng", "en": "Supreme Gigachad Cat" },
+    "tags": ["CAT", "WEAPON"],
+    "rarity": "UNIQUE",
+    "classPool": "ALL",
+    "price": 26,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "cooldownMs": 2200,
+    "staminaCostMilli": 1200,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [{ "type": "DAMAGE", "min": 22, "max": 28, "delivery": "MELEE", "cannotMiss": true }]
+      },
+      {
+        "trigger": { "type": "BATTLE_START" },
+        "actions": [
+          { "type": "GAIN_STATUS", "status": "EMPOWER", "stacks": 6 },
+          { "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 20 }
+        ]
+      },
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "REVIVE", "hpPermille": 350 }]
+      }
+    ]
+  }
+]
+```
+
+```json
+[
+  {
+    "code": "DRIFT_KING",
+    "name": { "vi": "Vua Bão Đêm", "en": "Drift King" },
+    "tags": ["ACCESSORY"],
+    "rarity": "UNIQUE",
+    "classPool": "CHAOS",
+    "price": 0,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "starSlots": [
+      { "dx": 0, "dy": -1, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": 1, "dy": 0, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": 0, "dy": 1, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": -1, "dy": 0, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] }
+    ],
+    "effects": [
+      {
+        "trigger": { "type": "EVERY_MS", "intervalMs": 3000 },
+        "actions": [{ "type": "GAIN_STATUS", "status": "HASTE", "stacks": 2 }]
+      },
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "SPEED_MODIFIER", "target": "STAR_TARGETS", "permille": 150 }]
+      },
+      {
+        "trigger": { "type": "ON_OWN_ITEM_TRIGGERED", "scope": "STAR_TARGETS" },
+        "actions": [{ "type": "DAMAGE", "min": 2, "max": 2, "delivery": "RANGED" }]
+      }
+    ]
+  },
+  {
+    "code": "PYRO_CAT",
+    "name": { "vi": "Pháo Thủ Đường Phố", "en": "Pyro Cat" },
+    "tags": ["ACCESSORY"],
+    "rarity": "UNIQUE",
+    "classPool": "CHAOS",
+    "price": 0,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "effects": [
+      {
+        "trigger": { "type": "ON_CRIT" },
+        "actions": [{ "type": "APPLY_STATUS", "status": "BURN", "stacks": 2 }]
+      },
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [
+          {
+            "type": "DAMAGE_AMPLIFY",
+            "target": "OWN_ITEMS",
+            "targetTags": ["WEAPON", "CAT"],
+            "permille": 100,
+            "perStatusStacks": { "hero": "ENEMY", "status": "BURN", "stacks": 5 }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "NITRO_CHAOS",
+    "name": { "vi": "Xăng Pha Nhớt", "en": "Nitro Chaos" },
+    "tags": ["ACCESSORY"],
+    "rarity": "UNIQUE",
+    "classPool": "CHAOS",
+    "price": 0,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "starSlots": [
+      { "dx": 0, "dy": -1, "accepts": ["WEAPON"] },
+      { "dx": 1, "dy": 0, "accepts": ["WEAPON"] },
+      { "dx": 0, "dy": 1, "accepts": ["WEAPON"] },
+      { "dx": -1, "dy": 0, "accepts": ["WEAPON"] }
+    ],
+    "effects": [
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "STAMINA_COST_REDUCTION", "target": "STAR_TARGETS", "permille": 250 }]
+      },
+      {
+        "trigger": { "type": "EVERY_MS", "intervalMs": 4000 },
+        "actions": [{ "type": "SPEED_MODIFIER", "target": "RANDOM_OWN_ITEM", "permille": 400, "durationMs": 3000 }]
+      }
+    ]
+  },
+  {
+    "code": "SHARK_TYCOON",
+    "name": { "vi": "Cá Mập Phố Wall", "en": "Shark Tycoon" },
+    "tags": ["ACCESSORY"],
+    "rarity": "UNIQUE",
+    "classPool": "RICH",
+    "price": 0,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "effects": [
+      {
+        "trigger": { "type": "BATTLE_START" },
+        "actions": [{ "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 3, "perGoldHeld": 2, "maxStacks": 45 }]
+      },
+      {
+        "trigger": { "type": "EVERY_MS", "intervalMs": 4000 },
+        "actions": [{ "type": "GAIN_STATUS", "status": "LUCK", "stacks": 2 }]
+      }
+    ]
+  },
+  {
+    "code": "GODFATHER",
+    "name": { "vi": "Ông Trùm Bảo Kê", "en": "Godfather" },
+    "tags": ["ACCESSORY"],
+    "rarity": "UNIQUE",
+    "classPool": "RICH",
+    "price": 0,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "effects": [
+      {
+        "trigger": { "type": "ON_BLOCK_GAINED", "per": 10 },
+        "actions": [
+          { "type": "GAIN_STATUS", "status": "THORNS", "stacks": 2 },
+          { "type": "DAMAGE", "min": 4, "max": 4, "delivery": "RANGED" }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "GEM_MOGUL",
+    "name": { "vi": "Tỉ Phú Kim Cương", "en": "Gem Mogul" },
+    "tags": ["ACCESSORY"],
+    "rarity": "UNIQUE",
+    "classPool": "RICH",
+    "price": 0,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "starSlots": [
+      { "dx": 0, "dy": -1, "accepts": ["GEM", "ACCESSORY"] },
+      { "dx": 1, "dy": 0, "accepts": ["GEM", "ACCESSORY"] },
+      { "dx": 0, "dy": 1, "accepts": ["GEM", "ACCESSORY"] },
+      { "dx": -1, "dy": 0, "accepts": ["GEM", "ACCESSORY"] }
+    ],
+    "effects": [
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "EFFECT_AMPLIFY", "target": "STAR_TARGETS", "permille": 1000 }]
+      },
+      {
+        "trigger": { "type": "AFTER_BATTLE_START" },
+        "actions": [{ "type": "STEAL_BLOCK", "permille": 300 }]
+      }
+    ]
+  },
+  {
+    "code": "ABYSSAL_CRY",
+    "name": { "vi": "Chúa Tể Ưu Tư", "en": "Abyssal Cry" },
+    "tags": ["ACCESSORY"],
+    "rarity": "UNIQUE",
+    "classPool": "EMO",
+    "price": 0,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "effects": [
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "ENEMY_STATUS_TICK_INTERVAL", "status": "POISON", "intervalMs": 1500 }]
+      },
+      {
+        "trigger": { "type": "ON_ENEMY_STATUS_AT_LEAST", "status": "POISON", "atLeast": 15 },
+        "actions": [{ "type": "APPLY_STATUS", "status": "BLIND", "stacks": 3 }]
+      }
+    ]
+  },
+  {
+    "code": "NIGHT_OWL",
+    "name": { "vi": "Ma Cà Rồng Khuya", "en": "Night Owl" },
+    "tags": ["ACCESSORY"],
+    "rarity": "UNIQUE",
+    "classPool": "EMO",
+    "price": 0,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "effects": [
+      {
+        "trigger": { "type": "BATTLE_START" },
+        "actions": [{ "type": "GAIN_STATUS", "status": "VAMPIRISM", "stacks": 4 }]
+      },
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [
+          {
+            "type": "DAMAGE_BONUS",
+            "target": "OWN_ITEMS",
+            "targetTags": ["WEAPON", "CAT"],
+            "amount": 1,
+            "perStatusStacks": { "hero": "SELF", "status": "VAMPIRISM", "stacks": 3 }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "FATIGUE_MONARCH",
+    "name": { "vi": "Bất Tử Trầm Luân", "en": "Fatigue Monarch" },
+    "tags": ["ACCESSORY"],
+    "rarity": "UNIQUE",
+    "classPool": "EMO",
+    "price": 0,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "effects": [
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "FATIGUE_DAMAGE_REDUCTION", "permille": 500 }]
+      },
+      {
+        "trigger": { "type": "ON_FATIGUE_START" },
+        "actions": [
+          { "type": "GAIN_STATUS", "status": "REGEN", "stacks": 6 },
+          { "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 18 }
+        ]
+      }
+    ]
+  },
+  {
+    "code": "OVERCLOCKER",
+    "name": { "vi": "Kiến Trúc Sư Quá Xung", "en": "Overclocker" },
+    "tags": ["ACCESSORY"],
+    "rarity": "UNIQUE",
+    "classPool": "TECH",
+    "price": 0,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "effects": [
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "SPEED_MODIFIER", "target": "OWN_ITEMS", "targetTags": ["FOOD", "CAT"], "permille": 200 }]
+      },
+      {
+        "trigger": { "type": "ON_OWN_ITEM_TRIGGERED", "scope": "OWN_ITEMS" },
+        "conditions": [{ "type": "EVERY_NTH_TRIGGER", "n": 10 }],
+        "actions": [{ "type": "DAMAGE", "min": 12, "max": 12, "delivery": "RANGED" }]
+      }
+    ]
+  },
+  {
+    "code": "ZERO_DAY_CAT",
+    "name": { "vi": "Hacker Mũ Mèo", "en": "Zero-Day Cat" },
+    "tags": ["ACCESSORY"],
+    "rarity": "UNIQUE",
+    "classPool": "TECH",
+    "price": 0,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "effects": [
+      {
+        "trigger": { "type": "BATTLE_START" },
+        "actions": [{ "type": "FREEZE_ITEM", "selector": "MOST_EXPENSIVE_ENEMY_ITEM", "durationMs": 3500 }]
+      },
+      {
+        "trigger": { "type": "EVERY_MS", "intervalMs": 4500 },
+        "actions": [{ "type": "STEAL_STATUS", "kind": "BUFF", "stacks": 2 }]
+      }
+    ]
+  },
+  {
+    "code": "MECHA_FORGER",
+    "name": { "vi": "Kỹ Sư Cơ Khí", "en": "Mecha Forger" },
+    "tags": ["ACCESSORY"],
+    "rarity": "UNIQUE",
+    "classPool": "TECH",
+    "price": 0,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "effects": [
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [
+          { "type": "DAMAGE_AMPLIFY", "target": "OWN_CRAFTED_ITEMS", "permille": 350 },
+          { "type": "STATUS_GAIN_AMPLIFY", "target": "OWN_CRAFTED_ITEMS", "statuses": ["BLOCK"], "permille": 350 }
+        ]
+      },
+      {
+        "trigger": { "type": "BATTLE_START" },
+        "actions": [{ "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 20 }]
+      }
+    ]
+  }
+]
+```
+
+```json
+[
+  { "code": "FROST_POP_CAT", "primary": "POP_CAT", "secondary": "BANANA_ICE_CREAM", "result": "FROST_POP_CAT" },
+  { "code": "LEGENDARY_SANDAL", "primary": "HONEYCOMB_SANDAL", "secondary": "TOPAZ_GEM", "result": "LEGENDARY_SANDAL" },
+  { "code": "KEYBOARD_WARRIOR", "primary": "CRYING_CAT", "secondary": "MECHANICAL_KEYBOARD", "result": "KEYBOARD_WARRIOR" },
+  { "code": "FULLSTACK_DEV_CAT", "primary": "DEV_CAT", "secondary": "ICED_MILK_COFFEE", "result": "FULLSTACK_DEV_CAT" },
+  { "code": "INVINCIBLE_THUMBS_UP_CAT", "primary": "THUMBS_UP_CAT", "secondary": "PEARL_YOGURT", "result": "INVINCIBLE_THUMBS_UP_CAT" },
+  { "code": "DJ_BONGO_CAT", "primary": "BONGO_CAT", "secondary": "KARAOKE_SPEAKER", "result": "DJ_BONGO_CAT" },
+  { "code": "GODFATHER_MAFIA_CAT", "primary": "MAFIA_CAT", "secondary": "COOL_SUNGLASSES", "result": "GODFATHER_MAFIA_CAT" },
+  { "code": "COSMIC_MAXWELL_CAT", "primary": "MAXWELL_CAT", "secondary": "ENERGY_DRINK", "result": "COSMIC_MAXWELL_CAT" },
+  { "code": "VAMPIRE_EL_GATO", "primary": "EL_GATO", "secondary": "RUBY_GEM", "result": "VAMPIRE_EL_GATO" },
+  { "code": "VENOM_PIG_SPEAR", "primary": "PIXEL_PIG_SPEAR", "secondary": "EMERALD_GEM", "result": "VENOM_PIG_SPEAR" },
+  { "code": "ROYAL_PEARL_COFFEE", "primary": "ICED_MILK_COFFEE", "secondary": "BUBBLE_MILK_TEA", "result": "ROYAL_PEARL_COFFEE" },
+  { "code": "SPICY_BANH_MI", "primary": "SIZZLING_BANH_MI", "secondary": "BIRD_EYE_CHILI", "result": "SPICY_BANH_MI" },
+  { "code": "SPECIAL_NOODLE_PHO", "primary": "INSTANT_NOODLES", "secondary": "BEEF_PHO", "result": "SPECIAL_NOODLE_PHO" },
+  { "code": "FROST_POT_LID_SHIELD", "primary": "POT_LID_SHIELD", "secondary": "SAPPHIRE_GEM", "result": "FROST_POT_LID_SHIELD" },
+  { "code": "TURBO_GRAB_JACKET", "primary": "GRAB_JACKET", "secondary": "TOPAZ_GEM", "result": "TURBO_GRAB_JACKET" },
+  { "code": "IMMORTAL_CONICAL_HAT", "primary": "HOLY_CONICAL_HAT", "secondary": "FOUR_LEAF_CLOVER", "result": "IMMORTAL_CONICAL_HAT" },
+  { "code": "GODLY_GAMING_GEAR", "primary": "MECHANICAL_KEYBOARD", "secondary": "RGB_GAMING_MOUSE", "result": "GODLY_GAMING_GEAR" },
+  { "code": "MIND_HACK_HUH_CAT", "primary": "HUH_CAT", "secondary": "MEDICAL_MASK", "result": "MIND_HACK_HUH_CAT" },
+  { "code": "GALAXY_NYAN_CAT", "primary": "NYAN_CAT", "secondary": "BEEF_PHO", "result": "GALAXY_NYAN_CAT" },
+  { "code": "SUPREME_GIGACHAD_CAT", "primary": "GIGACHAD_CAT", "secondary": "KEYBOARD_CAT", "result": "SUPREME_GIGACHAD_CAT" }
 ]
 ```
