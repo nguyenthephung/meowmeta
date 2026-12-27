@@ -7,12 +7,6 @@ const TONE: Readonly<Record<SellPreview['kind'], string>> = {
   NOT_OWNED: 'text-blush',
   IDLE: 'text-tan',
 };
-const FRAME: Readonly<Record<SellPreview['kind'], string>> = {
-  REFUND: 'outline-ember',
-  NOT_SELLABLE: 'outline-danger',
-  NOT_OWNED: 'outline-blush',
-  IDLE: 'outline-copper',
-};
 
 function labelOf(preview: SellPreview): string {
   switch (preview.kind) {
@@ -37,5 +31,5 @@ export class SellZone {
 
   protected readonly label = computed(() => labelOf(this.preview()));
   protected readonly tone = computed(() => TONE[this.preview().kind]);
-  protected readonly frame = computed(() => FRAME[this.preview().kind]);
+  protected readonly active = computed(() => this.preview().kind !== 'IDLE');
 }

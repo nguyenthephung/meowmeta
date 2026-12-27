@@ -154,7 +154,7 @@ Tiêu chí pass:
 - [x] Fast Check exit 0; `(cd tools && .venv/bin/python -m pytest)` xanh.
 - [ ] User duyệt ảnh chụp trước khi bắt đầu T2.
 
-## [ ] T2: Bộ nút bấm, Font tiếng Việt & Thẻ Shop
+## [x] T2: Bộ nút bấm, Font tiếng Việt & Thẻ Shop
 - **Subagent:** `engine-dev` (`tools/`), `ui-dev`, `architect` (GDD)
 - **Bị chặn bởi:** T1; user duyệt ảnh chụp T1
 - **Làm gì:**
@@ -179,19 +179,19 @@ Tiêu chí pass:
   - `feat(frontend): show full item tooltips, recipe lines and a recipe book`
 
 Tiêu chí pass:
-- [ ] `pytest tools/tests/test_ui_kit.py` xanh với manifest T2 trước khi nối CSS; chạy `tools/build_ui_kit.py` 2 lần thì 26 file T2 giống từng byte.
-- [ ] Playwright: sau `await document.fonts.ready`, `document.fonts.check('16px "VT323"', 'Tổ Lái Trầm Cảm Chế Đạo Tư Bản Ớt Chỉ Thiên')` trả `true`, có ít nhất 1 `FontFace` của `VT323` ở trạng thái `loaded`, và `getComputedStyle` của nút `FIGHT!` có `font-family` bắt đầu bằng `VT323` (`check` một mình trả `true` cả khi font không được khai báo).
-- [ ] Playwright: mỗi thẻ Shop có `getBoundingClientRect()` đúng `144×112`.
-- [ ] Playwright: hover và nhấn giữ `FIGHT!`, Roll, Reserve, Skip đổi `border-image-source` sang đúng ảnh hover / pressed; nút disabled dùng `btn-disabled.png`; ảnh chụp từng trạng thái đính kèm.
-- [ ] Grep `box-shadow` và `text-shadow` trong `app/` và `frontend/src/styles.css`: không có giá trị blur `> 0`.
-- [ ] Grep `●`, `♥`, `🏆` trong `app/**/*.html` ra `0` dòng.
-- [ ] Mọi `data-testid` của nút trước T2 vẫn có mặt (so danh sách trước và sau).
-- [ ] Vitest `effect-text.spec.ts` xanh: format đủ 26 món MVP và 7 Túi trong catalog không throw; snapshot `POP_CAT`, `BIRD_EYE_CHILI` và 1 Túi; `switch` trigger và action có nhánh `never`, không có chữ dự phòng.
-- [ ] Playwright: hover `POP_CAT` và `BIRD_EYE_CHILI` hiện tooltip `frame-parchment` có đủ tên (vi), Rarity, tag, giá, footprint, `cooldownMs` và `staminaCostMilli` khi món có, số ô `★` và tag nhận, 1 dòng mỗi effect, dòng `X/Y ★ active`; `getBoundingClientRect()` của tooltip nằm trọn trong viewport ở `1280×720` và `1440×900`.
-- [ ] Playwright: dòng công thức của `POP_CAT`, `BIRD_EYE_CHILI` và `POP_CAT_FLAMETHROWER` có chữ đúng bằng tên (vi) trong catalog; spec parser: mã lạ trong recipes thì throw.
-- [ ] Playwright: bấm `recipe-book-button` mở bảng liệt kê đúng các công thức của `catalog/recipes.json` (cùng số lượng và mã), `0` ảnh lỗi (mọi `img` có `naturalWidth > 0`); `Esc` đóng bảng, click ra ngoài đóng bảng; mở và đóng bảng ở Shop không đổi `RunState`; ở Battle không mở được.
-- [ ] Playwright F-01 → F-08 xanh, `0` console/page error; ảnh chụp Shop và Battle ở `1280×720` và `1440×900`.
-- [ ] Fast Check exit 0; `(cd tools && .venv/bin/python -m pytest)` xanh.
+- [x] `pytest tools/tests/test_ui_kit.py` xanh với manifest T2 trước khi nối CSS; chạy `tools/build_ui_kit.py` 2 lần thì 26 file T2 giống từng byte.
+- [x] Playwright: sau `await document.fonts.ready`, `document.fonts.check('16px "VT323"', 'Tổ Lái Trầm Cảm Chế Đạo Tư Bản Ớt Chỉ Thiên')` trả `true`, có ít nhất 1 `FontFace` của `VT323` ở trạng thái `loaded`, và `getComputedStyle` của nút `FIGHT!` có `font-family` bắt đầu bằng `VT323` (`check` một mình trả `true` cả khi font không được khai báo).
+- [x] Playwright: mỗi thẻ Shop có `getBoundingClientRect()` đúng `144×112`.
+- [x] Playwright: hover và nhấn giữ `FIGHT!`, Roll, Reserve, Skip đổi `border-image-source` sang đúng ảnh hover / pressed; nút disabled dùng `btn-disabled.png`; ảnh chụp từng trạng thái đính kèm.
+- [x] Grep `box-shadow` và `text-shadow` trong `app/` và `frontend/src/styles.css`: không có giá trị blur `> 0`.
+- [x] Grep `●`, `♥`, `🏆` trong `app/**/*.html` ra `0` dòng.
+- [x] Mọi `data-testid` của nút trước T2 vẫn có mặt (so danh sách trước và sau).
+- [x] Vitest `effect-text.spec.ts` xanh: format đủ 26 món MVP và 7 Túi trong catalog không throw; snapshot `POP_CAT`, `BIRD_EYE_CHILI` và 1 Túi; `switch` trigger và action có nhánh `never`, không có chữ dự phòng.
+- [x] Playwright: hover `POP_CAT` và `BIRD_EYE_CHILI` hiện tooltip `frame-parchment` có đủ tên (vi), Rarity, tag, giá, footprint, `cooldownMs` và `staminaCostMilli` khi món có, số ô `★` và tag nhận, 1 dòng mỗi effect, dòng `X/Y ★ active`; `getBoundingClientRect()` của tooltip nằm trọn trong viewport ở `1280×720` và `1440×900`.
+- [x] Playwright: dòng công thức của `POP_CAT`, `BIRD_EYE_CHILI` và `POP_CAT_FLAMETHROWER` có chữ đúng bằng tên (vi) trong catalog; spec parser: mã lạ trong recipes thì throw.
+- [x] Playwright: bấm `recipe-book-button` mở bảng liệt kê đúng các công thức của `catalog/recipes.json` (cùng số lượng và mã), `0` ảnh lỗi (mọi `img` có `naturalWidth > 0`); `Esc` đóng bảng, click ra ngoài đóng bảng; mở và đóng bảng ở Shop không đổi `RunState`; ở Battle không mở được.
+- [x] Playwright F-01 → F-08 xanh, `0` console/page error; ảnh chụp Shop và Battle ở `1280×720` và `1440×900`.
+- [x] Fast Check exit 0; `(cd tools && .venv/bin/python -m pytest)` xanh.
 - [ ] User duyệt ảnh chụp trước khi bắt đầu T3.
 
 ## [ ] T3: 4 Nhân vật Class toàn thân

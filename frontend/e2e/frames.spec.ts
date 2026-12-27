@@ -139,12 +139,10 @@ test('the Shop draws its blocks with the drawn frames on shop-bg without moving 
   ]) {
     expect(await frameOf(block)).toEqual(WOOD);
   }
-  expect(await frameOf(page.getByTestId('slot-sprite').first().locator('..'))).toEqual(WOOD);
   for (const well of [
     grid,
     page.getByTestId('hud-gold'),
     page.getByTestId('slot-price').first(),
-    page.getByTestId('sell-zone'),
     page.getByTestId('storage-count'),
   ]) {
     expect(await frameOf(well)).toEqual(WELL);

@@ -226,15 +226,17 @@ describe('ShopScreen', () => {
       },
     });
     const sources = (selector: string) =>
-      [...root.querySelectorAll(`${selector} img`)].map((img) => img.getAttribute('src'));
-    expect(sources('[data-testid="shop-dock"]')).toEqual([
+      [...root.querySelectorAll(selector)].map((img) => img.getAttribute('src'));
+    expect(sources('[data-testid="shop-dock"] img[data-testid="slot-sprite"]')).toEqual([
       'assets/sprites/PIGGY_BANK.png',
       'assets/sprites/RUBY_GEM.png',
       'assets/sprites/LEATHER_POUCH.png',
       'assets/sprites/DRIED_FISH.png',
       'assets/sprites/BELUGA.png',
     ]);
-    expect(sources('[data-testid="storage-box"]')).toEqual(['assets/sprites/PIXEL_PIG_SPEAR.png']);
+    expect(sources('[data-testid="storage-box"] img')).toEqual([
+      'assets/sprites/PIXEL_PIG_SPEAR.png',
+    ]);
     const pieces = root.querySelectorAll(
       '[data-layer="L2"], [data-testid="shop-dock"], [data-testid="storage-box"]',
     );

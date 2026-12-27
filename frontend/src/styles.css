@@ -1,10 +1,10 @@
 @import 'tailwindcss';
-@import '@fontsource/chakra-petch/600.css';
-@import '@fontsource/chakra-petch/700.css';
+@import '@fontsource/vt323/latin-400.css';
+@import '@fontsource/vt323/vietnamese-400.css';
 @import '@fontsource/be-vietnam-pro/400.css';
 @import '@fontsource/be-vietnam-pro/500.css';
 @theme {
-  --font-display: 'Chakra Petch', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'VT323', ui-monospace, monospace;
   --font-body: 'Be Vietnam Pro', ui-sans-serif, system-ui, sans-serif;
   --color-wood: #1f1712;
   --color-cell-open: #3a2a1e;
@@ -37,6 +37,14 @@
   --color-ghost-valid: #63c74d;
   --radius-sm: 2px;
 }
+@utility font-display {
+  font-family: var(--font-display);
+  font-synthesis-weight: none;
+}
+@utility font-body {
+  font-family: var(--font-body);
+  font-synthesis-weight: auto;
+}
 @utility pixelated {
   image-rendering: pixelated;
 }
@@ -44,65 +52,60 @@
   text-shadow: 4px 4px 0 var(--color-crimson);
 }
 @utility btn-pixel {
-  --btn-drop: 3px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.25rem;
-  border: 2px solid var(--btn-border, var(--color-plum));
-  border-radius: var(--radius-sm);
-  background-color: var(--btn-face, var(--color-bark));
+  border: 2px solid transparent;
+  border-image: var(--btn-idle, url('/assets/ui/btn-wood-idle.png')) 16 fill / 16px round;
+  image-rendering: pixelated;
   color: var(--btn-ink, var(--color-parchment));
+  text-shadow: 1px 1px 0 var(--btn-ink-shadow, var(--color-plum));
   font-family: var(--font-display);
-  font-weight: 700;
+  font-synthesis-weight: none;
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
   user-select: none;
-  box-shadow:
-    inset 0 2px 0 0 var(--btn-light, var(--color-copper)),
-    0 var(--btn-drop) 0 0 var(--btn-edge, var(--color-cell-locked));
   &:hover:not(:disabled) {
-    filter: brightness(1.12);
+    border-image-source: var(--btn-hover, url('/assets/ui/btn-wood-hover.png'));
   }
-  &:active:not(:disabled),
-  &[aria-pressed='true'] {
-    --btn-drop: 1px;
-    translate: 0 2px;
+  &:active:not(:disabled) {
+    border-image-source: var(--btn-pressed, url('/assets/ui/btn-wood-pressed.png'));
+    border-top-width: 4px;
+    border-bottom-width: 0;
   }
   &:focus-visible {
     outline: 2px solid var(--color-butter);
     outline-offset: 3px;
   }
   &:disabled {
-    --btn-face: var(--color-cell-open);
-    --btn-light: var(--color-plum);
-    --btn-edge: var(--color-cell-locked);
-    --btn-ink: var(--color-tan);
-    --btn-border: var(--color-plum);
+    border-image-source: url('/assets/ui/btn-disabled.png');
+    color: var(--color-tan);
+    text-shadow: 1px 1px 0 var(--color-cell-locked);
     cursor: not-allowed;
   }
 }
 @utility btn-ember {
-  --btn-face: var(--color-ember);
-  --btn-light: var(--color-butter);
-  --btn-edge: var(--color-clay);
+  --btn-idle: url('/assets/ui/btn-gold-idle.png');
+  --btn-hover: url('/assets/ui/btn-gold-hover.png');
+  --btn-pressed: url('/assets/ui/btn-gold-pressed.png');
   --btn-ink: var(--color-wood);
-  --btn-border: var(--color-bark);
+  --btn-ink-shadow: var(--color-butter);
 }
 @utility btn-fight {
-  --btn-face: var(--color-danger);
-  --btn-light: var(--color-blush);
-  --btn-edge: var(--color-crimson);
+  --btn-idle: url('/assets/ui/btn-fight-idle.png');
+  --btn-hover: url('/assets/ui/btn-fight-hover.png');
+  --btn-pressed: url('/assets/ui/btn-fight-pressed.png');
   --btn-ink: var(--color-parchment);
-  --btn-border: var(--color-plum);
+  --btn-ink-shadow: var(--color-crimson);
 }
 @utility btn-blue {
-  --btn-face: var(--color-link-blue);
-  --btn-light: var(--color-rarity-unique);
-  --btn-edge: var(--color-navy);
+  --btn-idle: url('/assets/ui/btn-blue-idle.png');
+  --btn-hover: url('/assets/ui/btn-blue-hover.png');
+  --btn-pressed: url('/assets/ui/btn-blue-pressed.png');
   --btn-ink: var(--color-parchment);
-  --btn-border: var(--color-navy);
+  --btn-ink-shadow: var(--color-navy);
 }
 @utility pixel-panel {
   border: 8px solid transparent;
@@ -127,8 +130,35 @@
   image-rendering: pixelated;
   color: var(--color-parchment);
   font-family: var(--font-display);
-  font-weight: 700;
+  font-synthesis-weight: none;
   text-shadow: 1px 1px 0 var(--color-plum);
+}
+@utility shop-card {
+  border: 6px solid transparent;
+  border-image: var(--card-frame, url('/assets/ui/card-common.png')) 16 fill / 16px round;
+  image-rendering: pixelated;
+}
+@utility badge-sale {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 16px;
+  background: url('/assets/ui/badge-sale.png') no-repeat;
+  image-rendering: pixelated;
+  color: var(--color-parchment);
+  text-shadow: 1px 1px 0 var(--color-plum);
+  font-family: var(--font-display);
+  font-synthesis-weight: none;
+  line-height: 1;
+}
+@utility sell-zone {
+  border: 8px solid transparent;
+  border-image: var(--sell-frame, url('/assets/ui/sell-zone.png')) 16 fill / 16px round;
+  image-rendering: pixelated;
+}
+@utility sell-zone-active {
+  --sell-frame: url('/assets/ui/sell-zone-active.png');
 }
 @utility pocket-tile {
   background-size: 100% 100%;

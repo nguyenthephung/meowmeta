@@ -35,7 +35,7 @@
         >
           <button
             type="button"
-            class="btn-pixel h-9 gap-1 pr-2 pl-0.5 text-sm"
+            class="btn-pixel h-9 gap-1 pr-2 pl-0.5 text-lg"
             [disabled]="postBattle() !== 'LEAVE_FOR_NEXT_RUN' || returning()"
             data-testid="open-log"
             (click)="openLog()"
@@ -49,26 +49,24 @@
             />
             Open Log
           </button>
-          <span
-            class="pixel-well flex h-8 items-center px-2 text-sm font-bold"
-            data-testid="arena-round"
+          <span class="pixel-well flex h-8 items-center px-2 text-lg" data-testid="arena-round"
             >Round {{ run().round }}</span
           >
           <span
-            class="pixel-well flex h-8 items-center gap-1 px-2 text-sm font-bold"
+            class="pixel-well flex h-8 items-center gap-1 px-2 text-lg"
             data-testid="arena-trophies"
             [attr.aria-label]="'Cúp ' + run().trophies + '/' + trophyGoal"
           >
-            <span class="text-ember" aria-hidden="true">🏆</span> {{ run().trophies }}/{{
-              trophyGoal
-            }}
+            <img class="pixelated" src="assets/ui/icon-trophy.png" alt="" width="16" height="16" />
+            {{ run().trophies }}/{{ trophyGoal }}
           </span>
           <span
-            class="pixel-well flex h-8 items-center gap-1 px-2 text-sm font-bold"
+            class="pixel-well flex h-8 items-center gap-1 px-2 text-lg"
             data-testid="arena-hearts"
             [attr.aria-label]="'Tim ' + run().hearts + '/' + maxHearts"
           >
-            <span class="text-danger" aria-hidden="true">♥</span> {{ run().hearts }}/{{ maxHearts }}
+            <img class="pixelated" src="assets/ui/icon-heart.png" alt="" width="16" height="16" />
+            {{ run().hearts }}/{{ maxHearts }}
           </span>
           @if (ended()) {
             <div
@@ -87,7 +85,7 @@
               @if (postBattle() === 'LEAVE_FOR_NEXT_RUN') {
                 <button
                   type="button"
-                  class="btn-pixel btn-ember h-9 px-4 text-sm"
+                  class="btn-pixel btn-ember h-9 px-4 text-lg"
                   [disabled]="returning()"
                   data-testid="continue-button"
                   (click)="leave.emit()"

@@ -3,43 +3,46 @@
   aria-label="HUD"
 >
   <span
-    class="pixel-well flex h-7 items-center px-2 text-sm font-bold tracking-wide text-ember"
+    class="pixel-well flex h-7 items-center px-2 text-lg tracking-wide text-ember"
     data-testid="hud-class"
   >
     {{ heroClass().name.vi }} · {{ run().classCode }}
   </span>
-  <span class="pixel-well flex h-7 items-center px-2 text-sm font-bold" data-testid="hud-round"
+  <span class="pixel-well flex h-7 items-center px-2 text-lg" data-testid="hud-round"
     >Round {{ run().round }}</span
   >
   <span
-    class="pixel-well flex h-7 items-center gap-1 px-2 text-sm font-bold"
+    class="pixel-well flex h-7 items-center gap-1 px-2 text-lg"
     data-testid="hud-hearts"
     [attr.aria-label]="'Tim ' + run().hearts + '/' + maxHearts"
   >
-    <span class="text-danger" aria-hidden="true">♥</span> {{ run().hearts }}/{{ maxHearts }}
+    <img class="pixelated" src="assets/ui/icon-heart.png" alt="" width="16" height="16" />
+    {{ run().hearts }}/{{ maxHearts }}
   </span>
   <span
-    class="pixel-well flex h-7 items-center gap-1 px-2 text-sm font-bold"
+    class="pixel-well flex h-7 items-center gap-1 px-2 text-lg"
     data-testid="hud-trophies"
     [attr.aria-label]="'Cúp ' + run().trophies + '/' + trophyGoal"
   >
-    <span class="text-ember" aria-hidden="true">🏆</span> {{ run().trophies }}/{{ trophyGoal }}
+    <img class="pixelated" src="assets/ui/icon-trophy.png" alt="" width="16" height="16" />
+    {{ run().trophies }}/{{ trophyGoal }}
   </span>
   <span
-    class="pixel-well flex h-7 items-center gap-1 px-2 text-sm font-bold text-ember"
+    class="pixel-well flex h-7 items-center gap-1 px-2 text-lg text-ember"
     data-testid="hud-gold"
     [attr.aria-label]="'Vàng ' + run().gold"
   >
-    <span aria-hidden="true">●</span> {{ run().gold }}g
+    <img class="pixelated" src="assets/ui/icon-gold.png" alt="" width="16" height="16" />
+    {{ run().gold }}g
   </span>
   <ng-content />
   <button
     type="button"
-    class="btn-pixel ml-auto h-7 px-3 text-sm"
+    class="btn-pixel ml-auto h-8 px-3 text-lg"
     data-testid="recipe-book-button"
     (click)="openRecipeBook.emit()"
   >
     Công thức
   </button>
-  <a class="btn-pixel h-7 px-3 text-sm" routerLink="/">Run mới</a>
+  <a class="btn-pixel btn-ember h-8 px-3 text-lg" routerLink="/">Run mới</a>
 </header>

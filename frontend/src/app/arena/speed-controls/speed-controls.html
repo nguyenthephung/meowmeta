@@ -1,7 +1,7 @@
 @for (option of speeds; track option) {
   <button
     type="button"
-    class="btn-pixel h-8 w-11 text-sm"
+    class="btn-pixel h-8 w-11 text-lg"
     [class.btn-ember]="option === speed()"
     [attr.aria-pressed]="option === speed()"
     [disabled]="ended()"
@@ -13,7 +13,7 @@
 }
 <button
   type="button"
-  class="btn-pixel btn-blue h-8 px-3 text-sm"
+  class="btn-pixel btn-blue h-8 px-3 text-lg"
   [disabled]="ended()"
   data-testid="skip-button"
   (click)="skip.emit()"

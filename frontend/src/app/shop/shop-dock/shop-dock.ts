@@ -4,7 +4,7 @@ import type { ShopState } from '../../api/run-state';
 import type { GameCatalog } from '../../catalog/catalog-parser';
 import { PRIMARY_BUTTON } from '../interaction/pointer-drag';
 import { pieceDef } from '../board';
-import { pieceThumbnail, RARITY_BADGE, SHOP_SLOT_FRAME } from '../piece-style';
+import { pieceThumbnail, RARITY_BADGE, RARITY_CARD, SHOP_SLOT_FRAME } from '../piece-style';
 import { ItemTooltip } from '../tooltip/item-tooltip';
 import { anchorOf, tooltipView, type TooltipAnchor } from '../tooltip/tooltip-view';
 
@@ -47,6 +47,7 @@ export class ShopDock {
               ...pieceThumbnail(this.catalog(), offer.itemCode, SHOP_SLOT_FRAME),
               rarity: offer.rarity,
               badge: RARITY_BADGE[offer.rarity],
+              card: RARITY_CARD[offer.rarity],
               price: offer.price,
               onSale: offer.onSale,
             },

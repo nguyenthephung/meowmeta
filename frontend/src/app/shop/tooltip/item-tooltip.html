@@ -8,7 +8,9 @@
   data-testid="item-tooltip"
   [attr.data-item-code]="view().code"
 >
-  <strong class="font-display text-sm" data-testid="tooltip-name">{{ view().name }}</strong>
+  <strong class="font-display text-lg font-normal" data-testid="tooltip-name">{{
+    view().name
+  }}</strong>
   <span class="flex flex-wrap gap-x-2">
     <span class="font-bold" data-testid="tooltip-rarity">{{ view().rarity }}</span>
     <span data-testid="tooltip-tags">{{ view().tags.join(' · ') }}</span>

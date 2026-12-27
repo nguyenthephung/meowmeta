@@ -78,7 +78,7 @@
       }
       @if (entry.outOfStamina) {
         <span
-          class="absolute -translate-x-1/2 border-2 border-plum bg-crimson px-0.5 font-display text-[10px] leading-3 font-bold whitespace-nowrap text-parchment"
+          class="absolute -translate-x-1/2 border-2 border-plum bg-crimson px-0.5 font-display text-sm leading-3 whitespace-nowrap text-parchment"
           [style.left.px]="(item.box.x + item.box.width / 2) * cellPx()"
           [style.top.px]="item.box.y * cellPx() + 2"
           data-testid="out-of-stamina"

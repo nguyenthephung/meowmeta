@@ -1,15 +1,15 @@
 <section
-  class="pixel-well flex w-36 flex-col items-center justify-center gap-1 outline-2 -outline-offset-2 outline-dashed p-2 text-center font-display text-parchment select-none"
-  [class]="frame()"
+  class="sell-zone flex w-36 flex-col items-center justify-center gap-1 px-1 text-center font-display text-parchment select-none"
+  [class.sell-zone-active]="active()"
   aria-label="Bán đồ"
   data-testid="sell-zone"
   data-drop-zone="SELL"
   [attr.data-sell]="preview().kind"
 >
-  <span class="flex items-center gap-1 text-lg font-bold"
-    ><span class="text-ember" aria-hidden="true">●</span> Bán</span
+  <span class="flex items-center gap-1 text-2xl"
+    ><img class="pixelated" src="assets/ui/icon-gold.png" alt="" width="16" height="16" /> Bán</span
   >
-  <span class="text-xs leading-tight" [class]="tone()" data-testid="sell-label">
+  <span class="font-body text-xs leading-tight" [class]="tone()" data-testid="sell-label">
     {{ label() }}
   </span>
 </section>
