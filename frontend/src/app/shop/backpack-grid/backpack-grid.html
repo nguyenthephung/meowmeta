@@ -153,20 +153,7 @@
     </div>
   }
 
-  @if (tooltip(); as item) {
-    <div
-      role="tooltip"
-      class="panel-parchment pointer-events-none absolute z-20 flex w-max flex-col gap-0.5 px-1 font-body text-xs"
-      [style.left.px]="(item.box.x + item.box.width) * cellPx + 6"
-      [style.top.px]="item.box.y * cellPx"
-      data-testid="item-tooltip"
-    >
-      <strong class="font-display text-sm">{{ item.name }}</strong>
-      @if (item.stars.total > 0) {
-        <span data-testid="tooltip-stars"
-          >{{ item.stars.active }}/{{ item.stars.total }} ★ active</span
-        >
-      }
-    </div>
+  @if (tooltip(); as tooltip) {
+    <mm-item-tooltip [view]="tooltip.view" [anchor]="tooltip.anchor" [stars]="tooltip.stars" />
   }
 </section>

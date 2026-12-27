@@ -1,10 +1,13 @@
-import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import type { InstanceId } from '../../api/contract';
 import { STORAGE_CAPACITY } from '../../api/contract-limits';
 import type { StoredItem } from '../../api/run-state';
 import type { GameCatalog } from '../../catalog/catalog-parser';
 import { PRIMARY_BUTTON } from '../interaction/pointer-drag';
+import { pieceDef } from '../board';
 import { pieceThumbnail, STORAGE_SLOT_FRAME } from '../piece-style';
+import { ItemTooltip } from '../tooltip/item-tooltip';
+import { anchorOf, tooltipView, type TooltipAnchor } from '../tooltip/tooltip-view';
 
 export interface StoredGrab {
   readonly instanceId: InstanceId;
@@ -13,14 +16,28 @@ export interface StoredGrab {
 
 @Component({
   selector: 'mm-storage-box',
+  imports: [ItemTooltip],
   templateUrl: './storage-box.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StorageBox {
   readonly storage = input.required<readonly StoredItem[]>();
   readonly catalog = input.required<GameCatalog>();
+  readonly holding = input(false);
   readonly grab = output<StoredGrab>();
 
+  private readonly hover = signal<{ id: InstanceId; anchor: TooltipAnchor } | undefined>(undefined);
+  protected readonly tooltip = computed(() => {
+    const hover = this.hover();
+    if (hover === undefined || this.holding()) return undefined;
+    const stored = this.storage().find((entry) => entry.instanceId === hover.id);
+    if (stored === undefined) return undefined;
+    const catalog = this.catalog();
+    return {
+      view: tooltipView(pieceDef(catalog, stored.itemCode), catalog.recipes),
+      anchor: hover.anchor,
+    };
+  });
   protected readonly capacity = STORAGE_CAPACITY;
   protected readonly frame = STORAGE_SLOT_FRAME;
   protected readonly entries = computed(() =>
@@ -35,5 +52,13 @@ export class StorageBox {
 
   protected onPointerDown(instanceId: InstanceId, event: PointerEvent): void {
     if (event.button === PRIMARY_BUTTON) this.grab.emit({ instanceId, event });
+  }
+
+  protected onHover(id: InstanceId, entry: Element): void {
+    this.hover.set({ id, anchor: anchorOf(entry) });
+  }
+
+  protected onLeave(): void {
+    this.hover.set(undefined);
   }
 }

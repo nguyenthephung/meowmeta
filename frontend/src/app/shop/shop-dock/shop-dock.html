@@ -1,6 +1,7 @@
 <section class="flex items-stretch gap-2 select-none" aria-label="Shop" data-testid="shop-dock">
   @for (slot of slots(); track slot.slotIndex) {
     <article
+      #card
       class="relative flex w-[148px] flex-col gap-1 rounded-sm border-2 bg-plum p-0.5 font-display text-parchment"
       [class]="
         slot.offer === undefined
@@ -15,6 +16,8 @@
       [attr.data-item-code]="slot.offer?.code ?? null"
       [attr.data-reserved]="slot.reserved"
       (pointerdown)="onPointerDown(slot.slotIndex, $event)"
+      (pointerenter)="onHover(slot.slotIndex, card)"
+      (pointerleave)="onLeave()"
     >
       @if (slot.offer; as offer) {
         <span
@@ -79,4 +82,7 @@
     <span class="text-xl">Roll</span>
     <span class="text-sm">{{ shop().rollCost }}g</span>
   </button>
+  @if (tooltip(); as tooltip) {
+    <mm-item-tooltip [view]="tooltip.view" [anchor]="tooltip.anchor" />
+  }
 </section>

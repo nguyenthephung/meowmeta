@@ -1,5 +1,6 @@
 import { parse } from 'yaml';
 import commonSchema from '../../../../catalog/schema/common.schema.json';
+import effectSchema from '../../../../catalog/schema/effect.schema.json';
 import itemSchema from '../../../../catalog/schema/item.schema.json';
 import contractYaml from '../../../../docs/API_CONTRACT.yaml' with { loader: 'text' };
 import * as limits from './contract-limits';
@@ -9,11 +10,13 @@ type LimitName = keyof typeof limits;
 const CONTRACT = 'docs/API_CONTRACT.yaml';
 const COMMON = 'catalog/schema/common.schema.json';
 const ITEM = 'catalog/schema/item.schema.json';
+const EFFECT = 'catalog/schema/effect.schema.json';
 
 const DOCUMENTS: ReadonlyMap<string, unknown> = new Map<string, unknown>([
   [CONTRACT, parse(contractYaml)],
   [COMMON, commonSchema],
   [ITEM, itemSchema],
+  [EFFECT, effectSchema],
 ]);
 
 const WITHOUT_SCHEMA_BOUND: readonly LimitName[] = ['TROPHY_GOAL'];
@@ -58,7 +61,11 @@ function followRef(at: Located): Located {
 function walk(from: Located, keys: readonly string[]): Located {
   return keys.reduce((at, key) => {
     const parent = followRef(at);
-    const node = isRecord(parent.node) ? parent.node[key] : undefined;
+    const node = Array.isArray(parent.node)
+      ? parent.node[Number(key)]
+      : isRecord(parent.node)
+        ? parent.node[key]
+        : undefined;
     if (node === undefined) throw new Error(`${parent.file} has no ${key} under ${keys.join('.')}`);
     return { file: parent.file, node };
   }, from);
@@ -81,6 +88,7 @@ const contract = (path: string, keyword: string) =>
   bound(CONTRACT, ['components', 'schemas'], path, keyword);
 const common = (path: string, keyword: string) => bound(COMMON, ['$defs'], path, keyword);
 const item = (path: string, keyword: string) => bound(ITEM, ['$defs', 'Item'], path, keyword);
+const effect = (path: string, keyword: string) => bound(EFFECT, ['$defs'], path, keyword);
 
 const SCHEMA_BOUNDS: Readonly<Record<Exclude<LimitName, 'TROPHY_GOAL'>, () => readonly number[]>> =
   {
@@ -114,10 +122,20 @@ const SCHEMA_BOUNDS: Readonly<Record<Exclude<LimitName, 'TROPHY_GOAL'>, () => re
       -common('StarSlot.properties.dy', 'minimum'),
     ],
     MAX_STAR_SLOTS: () => [common('StarSlots', 'maxItems')],
-    PERMILLE: () => [item('properties.sellRefundPermille', 'maximum')],
+    PERMILLE: () => [item('properties.sellRefundPermille', 'maximum'), common('Chance', 'maximum')],
     DEFAULT_SELL_REFUND_PERMILLE: () => [item('properties.sellRefundPermille', 'default')],
-    MIN_COOLDOWN_MS: () => [item('properties.cooldownMs', 'minimum')],
-    MAX_COOLDOWN_MS: () => [item('properties.cooldownMs', 'maximum')],
+    MIN_MILLIS: () => [item('properties.cooldownMs', 'minimum'), common('Millis', 'minimum')],
+    MAX_MILLIS: () => [item('properties.cooldownMs', 'maximum'), common('Millis', 'maximum')],
+    MIN_QUANTITY: () => [
+      common('Amount', 'minimum'),
+      common('Chance', 'minimum'),
+      common('Permille', 'minimum'),
+      common('MilliStamina', 'minimum'),
+    ],
+    MAX_AMOUNT: () => [common('Amount', 'maximum')],
+    MAX_MODIFIER_PERMILLE: () => [common('Permille', 'maximum')],
+    MIN_NTH_TRIGGER: () => [effect('Condition.oneOf.3.properties.n', 'minimum')],
+    MAX_NTH_TRIGGER: () => [effect('Condition.oneOf.3.properties.n', 'maximum')],
     MAX_TICK: () => [
       contract('Tick', 'maximum'),
       contract('FatigueTicked.properties.tick', 'maximum'),
@@ -131,6 +149,8 @@ const SCHEMA_BOUNDS: Readonly<Record<Exclude<LimitName, 'TROPHY_GOAL'>, () => re
     MAX_MILLI_STAMINA: () => [
       contract('MilliStamina', 'maximum'),
       contract('HeroInit.properties.milliStamina', 'const'),
+      common('MilliStamina', 'maximum'),
+      item('properties.staminaCostMilli', 'maximum'),
     ],
     MAX_TRIGGERED_STARS: () => [contract('ItemTriggered.properties.triggeredStarCount', 'maximum')],
     MAX_DISPLAY_NAME_LENGTH: () => [contract('Opponent.properties.displayName', 'maxLength')],

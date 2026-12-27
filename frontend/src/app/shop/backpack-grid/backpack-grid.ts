@@ -4,10 +4,24 @@ import type { Backpack } from '../../api/run-state';
 import type { GameCatalog } from '../../catalog/catalog-parser';
 import type { GridPoint } from '../../grid-geometry/polyomino';
 import type { Ghost } from '../interaction/drag-scene';
-import { clientPoint, gridCellAt, PRIMARY_BUTTON } from '../interaction/pointer-drag';
+import {
+  clientPoint,
+  gridCellAt,
+  PRIMARY_BUTTON,
+  type ClientPoint,
+} from '../interaction/pointer-drag';
 import { CELL_PX, RARITY_BORDER } from '../piece-style';
+import { pieceDef } from '../board';
 import { RecipeLines } from '../recipe-lines/recipe-lines';
+import { ItemTooltip } from '../tooltip/item-tooltip';
+import { tooltipView, type TooltipAnchor } from '../tooltip/tooltip-view';
 import { backpackView, type LinkView, type StarPreview } from './backpack-view';
+
+interface GridHover {
+  readonly cell: GridPoint;
+  readonly origin: ClientPoint;
+  readonly viewport: TooltipAnchor['viewport'];
+}
 
 export interface GridGrab {
   readonly cell: GridPoint;
@@ -16,7 +30,7 @@ export interface GridGrab {
 
 @Component({
   selector: 'mm-backpack-grid',
-  imports: [RecipeLines],
+  imports: [RecipeLines, ItemTooltip],
   templateUrl: './backpack-grid.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -31,17 +45,34 @@ export class BackpackGrid {
   readonly grab = output<GridGrab>();
   readonly toggleLock = output<LinkView>();
 
-  private readonly hoveredCell = signal<GridPoint | undefined>(undefined);
+  private readonly hover = signal<GridHover | undefined>(undefined);
 
   protected readonly view = computed(() =>
     backpackView(this.backpack(), this.catalog(), this.preview()),
   );
   protected readonly tooltip = computed(() => {
-    const cell = this.hoveredCell();
-    if (cell === undefined || this.holding() || this.bagMode()) return undefined;
-    return this.view().items.find((item) =>
-      item.cells.some(({ x, y }) => x === cell.x && y === cell.y),
+    const hover = this.hover();
+    if (hover === undefined || this.holding() || this.bagMode()) return undefined;
+    const { cell, origin, viewport } = hover;
+    const item = this.view().items.find((candidate) =>
+      candidate.cells.some(({ x, y }) => x === cell.x && y === cell.y),
     );
+    if (item === undefined) return undefined;
+    const { box } = item;
+    const anchor: TooltipAnchor = {
+      rect: {
+        left: origin.x + box.x * CELL_PX,
+        top: origin.y + box.y * CELL_PX,
+        right: origin.x + (box.x + box.width) * CELL_PX,
+        bottom: origin.y + (box.y + box.height) * CELL_PX,
+      },
+      viewport,
+    };
+    return {
+      view: tooltipView(pieceDef(this.catalog(), item.code), this.catalog().recipes),
+      anchor,
+      stars: item.stars,
+    };
   });
   protected readonly cellPx = CELL_PX;
   protected readonly gap = 2;
@@ -55,10 +86,16 @@ export class BackpackGrid {
   }
 
   protected onHover(event: PointerEvent, grid: HTMLElement): void {
-    this.hoveredCell.set(gridCellAt(grid, clientPoint(event)));
+    const rect = grid.getBoundingClientRect();
+    const root = grid.ownerDocument.documentElement;
+    this.hover.set({
+      cell: gridCellAt(grid, clientPoint(event)),
+      origin: { x: rect.left + grid.clientLeft, y: rect.top + grid.clientTop },
+      viewport: { width: root.clientWidth, height: root.clientHeight },
+    });
   }
 
   protected onLeave(): void {
-    this.hoveredCell.set(undefined);
+    this.hover.set(undefined);
   }
 }

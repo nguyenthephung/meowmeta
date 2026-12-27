@@ -24,7 +24,11 @@
       data-testid="shop-screen"
     >
       @if (screen(); as screen) {
-        <mm-hud [run]="screen.run" [heroClass]="screen.heroClass">
+        <mm-hud
+          [run]="screen.run"
+          [heroClass]="screen.heroClass"
+          (openRecipeBook)="recipeBookOpen.set(true)"
+        >
           <mm-build-stats-bar [stats]="screen.run.buildStats" />
         </mm-hud>
         <div class="flex items-stretch gap-1.5">
@@ -63,6 +67,7 @@
             class="flex flex-1"
             [storage]="screen.scene.backpack.storage"
             [catalog]="screen.catalog"
+            [holding]="holding()"
             (grab)="grabFromStorage($event)"
           />
         </div>
@@ -72,6 +77,7 @@
             [catalog]="screen.catalog"
             [gold]="screen.run.gold"
             [heldSlot]="screen.scene.heldSlot"
+            [holding]="holding()"
             (grab)="grabFromShop($event)"
             (reserve)="reserve($event)"
             (roll)="roll()"
@@ -88,6 +94,9 @@
           </button>
         </div>
 
+        @if (recipeBookOpen()) {
+          <mm-recipe-book [recipes]="screen.catalog.recipes" (closed)="recipeBookOpen.set(false)" />
+        }
         @if (floating(); as floating) {
           <div
             class="pointer-events-none fixed top-0 left-0 z-50"

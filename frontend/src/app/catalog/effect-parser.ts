@@ -1,0 +1,263 @@
+import { STATUS_TYPES, TAGS, allOf, type Branded, type Schemas } from '../api/contract';
+import {
+  MAX_AMOUNT,
+  MAX_MILLIS,
+  MAX_MILLI_STAMINA,
+  MAX_MODIFIER_PERMILLE,
+  MAX_NTH_TRIGGER,
+  MIN_MILLIS,
+  MIN_NTH_TRIGGER,
+  MIN_QUANTITY,
+  PERMILLE,
+} from '../api/contract-limits';
+import { ContractViolation, type JsonReader } from '../api/json-reader';
+
+export type Effect = Branded<Schemas['Effect']>;
+export type Trigger = Effect['trigger'];
+export type Condition = NonNullable<Effect['conditions']>[number];
+export type Action = Effect['actions'][number];
+
+const TRIGGER_TYPES = allOf<Trigger['type']>()([
+  'PASSIVE',
+  'BATTLE_START',
+  'ON_COOLDOWN',
+  'EVERY_MS',
+  'ON_HIT',
+  'ON_HIT_TAKEN',
+  'ON_HP_BELOW',
+  'ON_BLOCK_DEPLETED_FIRST',
+  'ON_FATIGUE_START',
+  'SHOP_START',
+  'SHOP_END',
+]);
+const CONDITION_TYPES = allOf<Condition['type']>()([
+  'HP_BELOW',
+  'ENEMY_HAS_STATUS',
+  'ENEMY_DEBUFF_COUNT_AT_LEAST',
+  'EVERY_NTH_TRIGGER',
+  'CHANCE',
+  'BAG_ITEM_COUNT_AT_LEAST',
+  'STAR_TARGET_COUNT_AT_LEAST',
+]);
+const ACTION_TYPES = allOf<Action['type']>()([
+  'DAMAGE',
+  'GAIN_STATUS',
+  'APPLY_STATUS',
+  'HEAL',
+  'STAMINA',
+  'DRAIN_ENEMY_STAMINA',
+  'SPEED_MODIFIER',
+  'CRIT_BONUS',
+  'DAMAGE_BONUS',
+  'STAR_EFFECT_AMPLIFY',
+  'REDUCE_INCOMING_DAMAGE',
+  'INCOMING_CRIT_REDUCTION',
+  'NEGATE_INCOMING_STATUS',
+  'REDUCE_INCOMING_STATUS',
+  'DESTROY_ENEMY_BLOCK',
+  'DIVINE_SHIELD',
+  'FREEZE_ITEM',
+  'FREEZE_STAMINA',
+  'CLEANSE',
+  'STEAL_STATUS',
+  'RETRIGGER',
+  'GOLD',
+  'REVIVE',
+]);
+const MODIFIER_TARGETS = allOf<Schemas['ModifierTarget']>()([
+  'THIS_ITEM',
+  'STAR_TARGETS',
+  'BAG_CONTENTS',
+]);
+const DELIVERIES = allOf<Schemas['DamageAction']['delivery']>()(['MELEE', 'RANGED']);
+const FREEZE_SELECTORS = allOf<Schemas['FreezeItemAction']['selector']>()([
+  'MOST_EXPENSIVE_ENEMY_ITEM',
+  'RANDOM_ENEMY_ITEM',
+]);
+const HEROES = allOf<Schemas['Hero']>()(['SELF', 'ENEMY']);
+const STATUS_KINDS = allOf<Schemas['StatusKind']>()(['BUFF', 'DEBUFF']);
+const STEALABLE_KINDS = allOf<Schemas['StealStatusAction']['kind']>()(['BUFF']);
+const ALL = allOf<Exclude<Schemas['CleanseAction']['count'], number>>()(['ALL']);
+
+const amount = (json: JsonReader) => json.int({ min: MIN_QUANTITY, max: MAX_AMOUNT });
+const chance = (json: JsonReader) => json.int({ min: MIN_QUANTITY, max: PERMILLE });
+const permille = (json: JsonReader) => json.int({ min: MIN_QUANTITY, max: MAX_MODIFIER_PERMILLE });
+const millis = (json: JsonReader) => json.int({ min: MIN_MILLIS, max: MAX_MILLIS });
+const milliStamina = (json: JsonReader) => json.int({ min: MIN_QUANTITY, max: MAX_MILLI_STAMINA });
+const statuses = (json: JsonReader) => json.nonEmptyArray((status) => status.oneOf(STATUS_TYPES));
+const perStarMatch = (json: JsonReader) => {
+  const value = json.optional('perStarMatch', (field) => field.boolean());
+  return value === undefined ? {} : { perStarMatch: value };
+};
+
+function trigger(json: JsonReader): Trigger {
+  const type = json.field('type').oneOf(TRIGGER_TYPES);
+  switch (type) {
+    case 'EVERY_MS':
+      return { type, intervalMs: millis(json.field('intervalMs')) };
+    case 'ON_HIT_TAKEN': {
+      const meleeOnly = json.optional('meleeOnly', (field) => field.boolean());
+      return meleeOnly === undefined ? { type } : { type, meleeOnly };
+    }
+    case 'ON_HP_BELOW':
+      return { type, permille: chance(json.field('permille')) };
+    case 'PASSIVE':
+    case 'BATTLE_START':
+    case 'ON_COOLDOWN':
+    case 'ON_HIT':
+    case 'ON_BLOCK_DEPLETED_FIRST':
+    case 'ON_FATIGUE_START':
+    case 'SHOP_START':
+    case 'SHOP_END':
+      return { type };
+  }
+}
+
+function condition(json: JsonReader): Condition {
+  const type = json.field('type').oneOf(CONDITION_TYPES);
+  switch (type) {
+    case 'HP_BELOW':
+    case 'CHANCE':
+      return { type, permille: chance(json.field('permille')) };
+    case 'ENEMY_HAS_STATUS':
+      return {
+        type,
+        status: json.field('status').oneOf(STATUS_TYPES),
+        atLeast: amount(json.field('atLeast')),
+      };
+    case 'EVERY_NTH_TRIGGER':
+      return { type, n: json.field('n').int({ min: MIN_NTH_TRIGGER, max: MAX_NTH_TRIGGER }) };
+    case 'ENEMY_DEBUFF_COUNT_AT_LEAST':
+    case 'BAG_ITEM_COUNT_AT_LEAST':
+    case 'STAR_TARGET_COUNT_AT_LEAST':
+      return { type, count: amount(json.field('count')) };
+  }
+}
+
+function damage(json: JsonReader): Action {
+  const min = amount(json.field('min'));
+  const max = amount(json.field('max'));
+  if (max < min)
+    throw new ContractViolation(json.field('max').path, `an integer >= min ${min}`, max);
+  const ignoreBlockPermille = json.optional('ignoreBlockPermille', chance);
+  const cannotMiss = json.optional('cannotMiss', (field) => field.boolean());
+  return {
+    type: 'DAMAGE',
+    min,
+    max,
+    delivery: json.field('delivery').oneOf(DELIVERIES),
+    ...(ignoreBlockPermille === undefined ? {} : { ignoreBlockPermille }),
+    ...(cannotMiss === undefined ? {} : { cannotMiss }),
+  };
+}
+
+function action(json: JsonReader): Action {
+  const type = json.field('type').oneOf(ACTION_TYPES);
+  switch (type) {
+    case 'DAMAGE':
+      return damage(json);
+    case 'GAIN_STATUS':
+    case 'APPLY_STATUS':
+      return {
+        type,
+        status: json.field('status').oneOf(STATUS_TYPES),
+        stacks: amount(json.field('stacks')),
+      };
+    case 'HEAL':
+    case 'REDUCE_INCOMING_DAMAGE':
+    case 'DESTROY_ENEMY_BLOCK':
+    case 'GOLD':
+      return { type, amount: amount(json.field('amount')) };
+    case 'STAMINA':
+    case 'DRAIN_ENEMY_STAMINA':
+      return { type, milliStamina: milliStamina(json.field('milliStamina')) };
+    case 'SPEED_MODIFIER': {
+      const durationMs = json.optional('durationMs', millis);
+      return {
+        type,
+        target: json.field('target').oneOf(MODIFIER_TARGETS),
+        permille: permille(json.field('permille')),
+        ...perStarMatch(json),
+        ...(durationMs === undefined ? {} : { durationMs }),
+      };
+    }
+    case 'CRIT_BONUS':
+      return {
+        type,
+        target: json.field('target').oneOf(MODIFIER_TARGETS),
+        permille: chance(json.field('permille')),
+        ...perStarMatch(json),
+      };
+    case 'DAMAGE_BONUS':
+      return {
+        type,
+        target: json.field('target').oneOf(MODIFIER_TARGETS),
+        amount: amount(json.field('amount')),
+        ...perStarMatch(json),
+      };
+    case 'STAR_EFFECT_AMPLIFY':
+      return {
+        type,
+        target: json.field('target').oneOf(MODIFIER_TARGETS),
+        permille: permille(json.field('permille')),
+      };
+    case 'INCOMING_CRIT_REDUCTION':
+      return { type, permille: chance(json.field('permille')) };
+    case 'NEGATE_INCOMING_STATUS':
+      return {
+        type,
+        statuses: statuses(json.field('statuses')),
+        stacks: amount(json.field('stacks')),
+      };
+    case 'REDUCE_INCOMING_STATUS':
+      return {
+        type,
+        statuses: statuses(json.field('statuses')),
+        permille: chance(json.field('permille')),
+      };
+    case 'DIVINE_SHIELD':
+      return {
+        type,
+        charges: amount(json.field('charges')),
+        minDamage: amount(json.field('minDamage')),
+      };
+    case 'FREEZE_ITEM':
+      return {
+        type,
+        selector: json.field('selector').oneOf(FREEZE_SELECTORS),
+        durationMs: millis(json.field('durationMs')),
+      };
+    case 'FREEZE_STAMINA':
+      return { type, durationMs: millis(json.field('durationMs')) };
+    case 'CLEANSE': {
+      const count = json.field('count');
+      return {
+        type,
+        from: json.field('from').oneOf(HEROES),
+        kind: json.field('kind').oneOf(STATUS_KINDS),
+        count: count.isString() ? count.oneOf(ALL) : amount(count),
+      };
+    }
+    case 'STEAL_STATUS':
+      return {
+        type,
+        kind: json.field('kind').oneOf(STEALABLE_KINDS),
+        stacks: amount(json.field('stacks')),
+      };
+    case 'RETRIGGER':
+      return { type, count: amount(json.field('count')) };
+    case 'REVIVE':
+      return { type, hpPermille: chance(json.field('hpPermille')) };
+  }
+}
+
+export function effect(json: JsonReader): Effect {
+  const conditions = json.optional('conditions', (field) => field.array(condition));
+  const starTag = json.optional('starTag', (field) => field.oneOf(TAGS));
+  return {
+    trigger: trigger(json.field('trigger')),
+    ...(conditions === undefined ? {} : { conditions }),
+    ...(starTag === undefined ? {} : { starTag }),
+    actions: json.field('actions').array(action, { min: 1 }),
+  };
+}

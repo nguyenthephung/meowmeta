@@ -17,8 +17,13 @@ export const MAX_STAR_SLOTS = 8;
 
 export const PERMILLE = 1000;
 export const DEFAULT_SELL_REFUND_PERMILLE = 500;
-export const MIN_COOLDOWN_MS = 100;
-export const MAX_COOLDOWN_MS = 60000;
+export const MIN_MILLIS = 100;
+export const MAX_MILLIS = 60000;
+export const MIN_QUANTITY = 1;
+export const MAX_AMOUNT = 999;
+export const MAX_MODIFIER_PERMILLE = 10000;
+export const MIN_NTH_TRIGGER = 2;
+export const MAX_NTH_TRIGGER = 20;
 export const MAX_TICK = 600;
 export const MAX_UNTIL_TICK = 601;
 export const FATIGUE_START_TICK = 180;

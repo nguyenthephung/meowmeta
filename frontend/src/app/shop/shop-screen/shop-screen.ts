@@ -43,6 +43,7 @@ import { CELL_PX, RARITY_BORDER, spriteBox } from '../piece-style';
 import { RunStore, type StateCommit } from '../run-store';
 import { SellZone } from '../sell-zone/sell-zone';
 import { ShopDock, type SlotGrab, type SlotReserve } from '../shop-dock/shop-dock';
+import { RecipeBook } from '../recipe-book/recipe-book';
 import { HALTED_TEXT, dragNoticeText, failureText, type DragNotice } from '../shop-notice';
 import { StorageBox, type StoredGrab } from '../storage-box/storage-box';
 
@@ -77,6 +78,7 @@ function isHolding(state: DragState): boolean {
     ArenaScreen,
     VictoryModal,
     GameOverSummary,
+    RecipeBook,
   ],
   templateUrl: './shop-screen.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -100,6 +102,7 @@ export class ShopScreen {
   private readonly pointer = signal<ClientPoint>({ x: 0, y: 0 });
   private readonly notice = signal<DragNotice | undefined>(undefined);
   private lastTarget: PointerTarget = { zone: 'NONE' };
+  protected readonly recipeBookOpen = signal(false);
 
   protected readonly cellPx = CELL_PX;
   protected readonly holding = computed(() => isHolding(this.drag()));

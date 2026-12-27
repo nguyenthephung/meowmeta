@@ -33,5 +33,13 @@
     <span aria-hidden="true">●</span> {{ run().gold }}g
   </span>
   <ng-content />
-  <a class="btn-pixel ml-auto h-7 px-3 text-sm" routerLink="/">Run mới</a>
+  <button
+    type="button"
+    class="btn-pixel ml-auto h-7 px-3 text-sm"
+    data-testid="recipe-book-button"
+    (click)="openRecipeBook.emit()"
+  >
+    Công thức
+  </button>
+  <a class="btn-pixel h-7 px-3 text-sm" routerLink="/">Run mới</a>
 </header>
