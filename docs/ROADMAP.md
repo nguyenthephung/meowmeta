@@ -27,6 +27,6 @@ Rule: Chỉ code trong phạm vi Phase đang Active. Mọi tính năng thuộc P
 ## [ ] Phase 5: Full 80 Items, 12 Subclasses & Game Feel
 - Output: Mở rộng trọn bộ 80 món + 26 công thức + 12 Subclass Relic (Round 8) + Survival Mode (Round 11–18), nạp đủ 80 sprite pixel, Web Audio API SFX (pitch tăng dần khi event nối chuỗi), hiệu ứng hạt trên Canvas & Share Replay Link.
 - Ranh giới với Phase 4.5: Game Feel ở Phase 5 chỉ gồm âm thanh Web Audio (kèm pitch tăng dần) và hạt trên Canvas. Sprite mèo Class toàn thân và mọi Game Feel bằng DOM / CSS / Web Animations API (micro-interaction Shop, lunge, đạn, đẩy lùi, thanh HP trễ, rung, số damage) đã làm ở Phase 4.5; Phase 5 không làm lại phần đó.
-
+- Hiệu ứng hạt trên Canvas phải là **Procedural Canvas VFX phân loại theo hệ/event** (vẽ hoàn toàn bằng code theo bảng màu Endesga 32, không dùng thêm ảnh AI): có hiệu ứng riêng rõ rệt cho Lửa (`BURN`), Độc (`POISON`), Hồi máu (`HEAL`/`REGEN`), Hút máu (`VAMPIRISM`), Giáp/Phản đòn (`BLOCK`/`THORNS`), Đóng băng (`COLD`/`ItemFrozen`), Vỡ Khiên (`DivineShield`), Hồi sinh (`HeroRevived`) và tia Laser/Sét cho các món công nghệ.
 ## [ ] Phase 6: Meta Analytics & Deploy
 - Output: Kafka event pipeline, Prometheus + Grafana Meta Winrate Dashboard (Class, Subclass, Crafted Item), multi-stage Docker deploy.
