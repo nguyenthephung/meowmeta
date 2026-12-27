@@ -57,7 +57,7 @@ function easeInOut(t: number): number {
 }
 
 export function coinFlights(start: ScreenPoint, end: ScreenPoint, amount: number): CoinFlight[] {
-  const coins = Math.max(0, Math.min(amount, COIN_LIMIT));
+  const coins = Math.min(amount, COIN_LIMIT);
   return Array.from({ length: coins }, (_, coin) => {
     const control = arcControl(start, end, coin);
     const path = Array.from({ length: PATH_SAMPLES }, (__, sample) =>

@@ -11,13 +11,13 @@ import {
   damageOpacity,
   damageRisePx,
   damageSizeScale,
-  delayedHp,
+  peakHpOverDrainWindow,
   hitFlashOn,
   impactOpacity,
-  knockbackPx,
-  lungeOffsetPx,
+  knockbackAwayPx,
+  lungeTowardOpponentPx,
   numberLook,
-  projectilePoint,
+  projectileArcToOpponent,
   shakeAmplitudePx,
   shakeOffsetPx,
   trauma,
@@ -31,12 +31,13 @@ const isNonDecreasing = (values: readonly number[]) =>
 describe('fx curves', () => {
   describe('MELEE lunge', () => {
     it('winds up 4px away, lunges 12px toward the opponent, then returns to 0 in 2 ticks', () => {
-      expect([0, 1, 2, 3, 4].map(lungeOffsetPx)).toEqual([0, -4, 12, 6, 0]);
+      expect([0, 1, 2, 3, 4].map(lungeTowardOpponentPx)).toEqual([0, -4, 12, 6, 0]);
       expect(LUNGE_TICKS).toBe(4);
-      expect(lungeOffsetPx(4.5)).toBe(0);
+      expect(lungeTowardOpponentPx(4.5)).toBe(0);
     });
     it('moves on whole pixels only', () => {
-      for (const age of ages(LUNGE_TICKS)) expect(Number.isInteger(lungeOffsetPx(age))).toBe(true);
+      for (const age of ages(LUNGE_TICKS))
+        expect(Number.isInteger(lungeTowardOpponentPx(age))).toBe(true);
     });
   });
   describe('RANGED projectile', () => {
@@ -44,19 +45,21 @@ describe('fx curves', () => {
     const to = { x: 856, y: 560 };
     it('leaves the firing item and reaches the opponent panel exactly at tick 3', () => {
       expect(PROJECTILE_FLIGHT_TICKS).toBe(3);
-      expect(projectilePoint(from, to, 0)).toEqual(from);
-      expect(projectilePoint(from, to, 2.99)).not.toEqual(to);
-      expect(projectilePoint(from, to, 3)).toEqual(to);
-      expect(projectilePoint(from, to, 3.5)).toEqual(to);
+      expect(projectileArcToOpponent(from, to, 0)).toEqual(from);
+      expect(projectileArcToOpponent(from, to, 2.99)).not.toEqual(to);
+      expect(projectileArcToOpponent(from, to, 3)).toEqual(to);
+      expect(projectileArcToOpponent(from, to, 3.5)).toEqual(to);
     });
     it('flies on an upward curve above the straight line, on whole pixels', () => {
-      const middle = projectilePoint(from, to, 1.5);
+      const middle = projectileArcToOpponent(from, to, 1.5);
       expect(middle.y).toBeLessThan((from.y + to.y) / 2);
       for (const age of ages(PROJECTILE_FLIGHT_TICKS)) {
-        const { x, y } = projectilePoint(from, to, age);
+        const { x, y } = projectileArcToOpponent(from, to, age);
         expect(Number.isInteger(x) && Number.isInteger(y)).toBe(true);
       }
-      const xs = ages(PROJECTILE_FLIGHT_TICKS).map((age) => projectilePoint(from, to, age).x);
+      const xs = ages(PROJECTILE_FLIGHT_TICKS).map(
+        (age) => projectileArcToOpponent(from, to, age).x,
+      );
       expect(isNonDecreasing(xs)).toBe(true);
     });
   });
@@ -66,8 +69,8 @@ describe('fx curves', () => {
     });
     it('knocks the hero back 6px and returns to 0 after 2 ticks', () => {
       expect(KNOCKBACK_TICKS).toBe(2);
-      expect([0, 1, 2, 3].map(knockbackPx)).toEqual([6, 3, 0, 0]);
-      const path = ages(KNOCKBACK_TICKS).map(knockbackPx);
+      expect([0, 1, 2, 3].map(knockbackAwayPx)).toEqual([6, 3, 0, 0]);
+      const path = ages(KNOCKBACK_TICKS).map(knockbackAwayPx);
       expect(isNonIncreasing(path)).toBe(true);
       expect(path.every(Number.isInteger)).toBe(true);
     });
@@ -83,15 +86,15 @@ describe('fx curves', () => {
     const hpAt = (tick: number) => hp[tick];
     const lastTick = hp.length - 1;
     it('is the highest HP of the last 6 ticks', () => {
-      expect([0, 2, 5, 7, 8, 9, 10].map((tick) => delayedHp(hpAt, tick, lastTick))).toEqual([
-        30, 30, 30, 24, 20, 20, 15,
-      ]);
+      expect(
+        [0, 2, 5, 7, 8, 9, 10].map((tick) => peakHpOverDrainWindow(hpAt, tick, lastTick)),
+      ).toEqual([30, 30, 30, 24, 20, 20, 15]);
     });
     it('never shows less than the real HP and equals it on the last tick', () => {
       for (let tick = 0; tick <= lastTick; tick++) {
-        expect(delayedHp(hpAt, tick, lastTick)).toBeGreaterThanOrEqual(hp[tick]);
+        expect(peakHpOverDrainWindow(hpAt, tick, lastTick)).toBeGreaterThanOrEqual(hp[tick]);
       }
-      expect(delayedHp(hpAt, lastTick, lastTick)).toBe(hp[lastTick]);
+      expect(peakHpOverDrainWindow(hpAt, lastTick, lastTick)).toBe(hp[lastTick]);
     });
   });
   describe('damage numbers', () => {

@@ -44,12 +44,14 @@ function piecewise(keys: readonly (readonly [number, number])[], age: number): n
   }
   return keys[keys.length - 1][1];
 }
-/** Offset of a MELEE item toward its opponent, `ageTicks` after its ItemTriggered. */
-export function lungeOffsetPx(ageTicks: number): number {
+export function lungeTowardOpponentPx(ageTicks: number): number {
   return wholePx(piecewise(LUNGE_KEYS, clamp01(ageTicks / LUNGE_TICKS) * LUNGE_TICKS));
 }
-/** Quadratic Bézier from the firing item to the opponent Hero panel, arriving at tick 3. */
-export function projectilePoint(from: StagePoint, to: StagePoint, ageTicks: number): StagePoint {
+export function projectileArcToOpponent(
+  from: StagePoint,
+  to: StagePoint,
+  ageTicks: number,
+): StagePoint {
   const t = clamp01(ageTicks / PROJECTILE_FLIGHT_TICKS);
   const control = { x: (from.x + to.x) / 2, y: Math.min(from.y, to.y) - PROJECTILE_ARC_PX };
   const along = (a: number, b: number, c: number) =>
@@ -59,15 +61,17 @@ export function projectilePoint(from: StagePoint, to: StagePoint, ageTicks: numb
 export function hitFlashOn(ageTicks: number): boolean {
   return ageTicks >= 0 && ageTicks < HIT_FLASH_TICKS;
 }
-/** Push of a hit hero away from its attacker. */
-export function knockbackPx(ageTicks: number): number {
+export function knockbackAwayPx(ageTicks: number): number {
   return wholePx(KNOCKBACK_PX * (1 - clamp01(ageTicks / KNOCKBACK_TICKS)));
 }
 export function impactOpacity(ageTicks: number): number {
   return 1 - clamp01(ageTicks / IMPACT_TICKS);
 }
-/** Highest HP of the last 6 ticks; the real HP on the last tick. */
-export function delayedHp(hpAt: (tick: number) => number, tick: number, lastTick: number): number {
+export function peakHpOverDrainWindow(
+  hpAt: (tick: number) => number,
+  tick: number,
+  lastTick: number,
+): number {
   if (tick >= lastTick) return hpAt(tick);
   let highest = hpAt(tick);
   for (let back = 1; back < DRAIN_WINDOW_TICKS && tick - back >= 0; back++) {

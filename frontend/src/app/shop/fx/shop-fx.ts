@@ -12,12 +12,14 @@ import {
   GOLD_COUNT_MS,
   coinFlights,
   rectCentre,
+  type ScreenPoint,
 } from './coin-flight/coin-flight';
 import {
   CRAFT_FLASH,
   CRAFT_IMPACT,
   CRAFT_POP,
   CRAFT_SLIDE,
+  gridPixelOnScreen,
   type CraftBurst,
 } from './craft-burst/craft-burst';
 import { ROLL_IN, ROLL_OUT, rollDelays } from './roll-stagger/roll-stagger';
@@ -52,6 +54,10 @@ function originOf(origin: HeldOrigin): string {
   }
 }
 
+function wholePixels({ x, y }: ScreenPoint): ScreenPoint {
+  return { x: Math.round(x), y: Math.round(y) };
+}
+
 function stripIdentity(root: Element): void {
   for (const element of [root, ...root.querySelectorAll('*')]) {
     for (const { name } of [...element.attributes]) {
@@ -62,11 +68,6 @@ function stripIdentity(root: Element): void {
   }
 }
 
-/**
- * Plays Shop micro-interactions on top of the live DOM. Nothing waits for them: every call returns at once, every
- * FX node ignores the pointer and removes itself when its animation ends, and under `prefers-reduced-motion: reduce`
- * every call does nothing.
- */
 export class ShopFx {
   private readonly document = inject(DOCUMENT);
   private readonly reduced = inject(REDUCED_MOTION);
@@ -111,16 +112,11 @@ export class ShopFx {
         );
         const end =
           target.kind === 'GRID'
-            ? {
-                x: Math.round(origin.x + target.centre.x),
-                y: Math.round(origin.y + target.centre.y),
-              }
+            ? wholePixels(gridPixelOnScreen(origin, target.centre))
             : rectCentre(result.getBoundingClientRect());
         for (const { sprite, centre } of ghosts) {
-          this.craftGhost(origin, sprite, {
-            x: Math.round(end.x - origin.x - centre.x),
-            y: Math.round(end.y - origin.y - centre.y),
-          });
+          const start = gridPixelOnScreen(origin, centre);
+          this.craftGhost(origin, sprite, wholePixels({ x: end.x - start.x, y: end.y - start.y }));
         }
         this.craftImpact(end);
         result.animate([...CRAFT_POP.keyframes], {

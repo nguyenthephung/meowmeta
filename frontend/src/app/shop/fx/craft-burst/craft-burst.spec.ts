@@ -1,4 +1,4 @@
-import { realCatalog } from '../../../../testing/catalog-fixture';
+import { instanceId, realCatalog } from '../../../../testing/catalog-fixture';
 import { chaosRun } from '../../../../testing/run-fixture';
 import { parseBattleReplay, type BattleReplay } from '../../../api/battle-replay';
 import { GOLDEN_EVENTS, replayDocument } from '../../../../testing/replay-fixture';
@@ -55,8 +55,8 @@ describe('craftBursts', () => {
     const [burst, ...rest] = craftBursts(before, after, crafted('GRID'), realCatalog);
     expect(rest).toEqual([]);
     expect(burst.ghosts.map(({ sprite }) => sprite)).toEqual([
-      sprites.get(LINK.primaryInstanceId as never),
-      sprites.get(LINK.secondaryInstanceId as never),
+      sprites.get(instanceId(LINK.primaryInstanceId)),
+      sprites.get(instanceId(LINK.secondaryInstanceId)),
     ]);
     expect(burst.ghosts.map(({ centre }) => centre)).toEqual([
       { x: 6 * 64 + 32, y: 2 * 64 + 64 },

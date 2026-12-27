@@ -76,7 +76,6 @@ function locate(clock: PlaybackClock, nowMs: number): Located {
 export function readClock(clock: PlaybackClock, nowMs: number): ClockReading {
   return locate(clock, nowMs).reading;
 }
-/** Share in `[0, 1)` of the shown tick already played; `0` while held by a hitstop and once ended. */
 export function tickProgress(clock: PlaybackClock, nowMs: number): number {
   return locate(clock, nowMs).playedMs / (MS_PER_TICK_AT_1X / clock.speed);
 }

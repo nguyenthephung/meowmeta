@@ -4,7 +4,7 @@ import type { InstanceId, Side } from '../../api/contract';
 import type { GameCatalog } from '../../catalog/catalog-parser';
 import { RARITY_BORDER } from '../../shop/piece-style';
 import type { ItemFx } from '../fx/battle-fx';
-import { lungeOffsetPx } from '../replay/fx-curves';
+import { lungeTowardOpponentPx } from '../replay/fx-curves';
 import {
   RING_STEPS_PER_CELL,
   arenaBackpackView,
@@ -44,7 +44,7 @@ export class ArenaBackpack {
       const liftSteps = bounceAge === undefined ? 0 : (BOUNCE_LIFT_STEPS[bounceAge] ?? 0);
       const lunge =
         strike?.delivery === 'MELEE' && !still
-          ? toward * lungeOffsetPx(strike.age + progress) + 0
+          ? toward * lungeTowardOpponentPx(strike.age + progress) + 0
           : 0;
       return {
         item,

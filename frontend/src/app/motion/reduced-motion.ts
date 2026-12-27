@@ -8,7 +8,6 @@ function viewOf(document: Document): Window {
   return view;
 }
 
-/** `prefers-reduced-motion: reduce`, read once when first injected. */
 export const REDUCED_MOTION = new InjectionToken<Signal<boolean>>('REDUCED_MOTION', {
   providedIn: 'root',
   factory: () => signal(viewOf(inject(DOCUMENT)).matchMedia(REDUCE_QUERY).matches).asReadonly(),

@@ -99,6 +99,24 @@ describe('parseCatalog', () => {
     expect(damageDelivery(catalogItem('HONEYCOMB_SANDAL'))).toBe('MELEE');
     expect(damageDelivery(catalogItem('BELUGA'))).toBeUndefined();
   });
+  it('rejects an item whose DAMAGE actions disagree on delivery', () => {
+    const effects = [
+      {
+        trigger: { type: 'ON_COOLDOWN' },
+        actions: [{ type: 'DAMAGE', min: 3, max: 5, delivery: 'MELEE' }],
+      },
+      {
+        trigger: { type: 'ON_COOLDOWN' },
+        actions: [{ type: 'DAMAGE', min: 1, max: 2, delivery: 'RANGED' }],
+      },
+    ];
+    expect(() => parseCatalog(withFirstItem({ effects }))).toThrowError(
+      new ContractViolation('$.items[0].effects', 'DAMAGE actions sharing one delivery', [
+        'MELEE',
+        'RANGED',
+      ]),
+    );
+  });
   it('rejects a DAMAGE action without a delivery', () => {
     const effects = [
       { trigger: { type: 'ON_COOLDOWN' }, actions: [{ type: 'DAMAGE', min: 3, max: 5 }] },

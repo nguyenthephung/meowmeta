@@ -94,6 +94,23 @@ function starSlot(json: JsonReader): StarSlot {
   };
 }
 
+function damageDeliveries(effects: readonly Effect[]): ReadonlySet<Delivery> {
+  return new Set(
+    effects.flatMap(({ actions }) =>
+      actions.flatMap((action) => (action.type === 'DAMAGE' ? [action.delivery] : [])),
+    ),
+  );
+}
+
+function effectsWithOneDelivery(json: JsonReader): Effect[] {
+  const effects = json.array(effect);
+  const deliveries = damageDeliveries(effects);
+  if (deliveries.size > 1) {
+    throw new ContractViolation(json.path, 'DAMAGE actions sharing one delivery', [...deliveries]);
+  }
+  return effects;
+}
+
 function item(json: JsonReader): ItemDef {
   const cooldownMs = json.optional('cooldownMs', (field) =>
     field.int({ min: MIN_MILLIS, max: MAX_MILLIS }),
@@ -114,7 +131,7 @@ function item(json: JsonReader): ItemDef {
     sellRefundPermille:
       json.optional('sellRefundPermille', (field) => field.int({ min: 0, max: PERMILLE })) ??
       DEFAULT_SELL_REFUND_PERMILLE,
-    effects: json.field('effects').array(effect),
+    effects: effectsWithOneDelivery(json.field('effects')),
     ...(cooldownMs === undefined ? {} : { cooldownMs }),
     ...(staminaCostMilli === undefined ? {} : { staminaCostMilli }),
   };
@@ -159,12 +176,9 @@ function recipe(json: JsonReader, items: ReadonlyMap<ItemCode, ItemDef>): Recipe
   };
 }
 
-/** `delivery` of the item's first DAMAGE action, or `undefined` for an item that deals no damage. */
 export function damageDelivery(item: ItemDef): Delivery | undefined {
-  for (const { actions } of item.effects) {
-    for (const action of actions) if (action.type === 'DAMAGE') return action.delivery;
-  }
-  return undefined;
+  const [delivery] = damageDeliveries(item.effects);
+  return delivery;
 }
 export function sellRefund(piece: CatalogPiece): number {
   return Math.floor((piece.price * piece.sellRefundPermille) / PERMILLE);

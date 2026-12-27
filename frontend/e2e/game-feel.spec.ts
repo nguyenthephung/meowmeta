@@ -11,6 +11,7 @@ const INJECTED_CHILI = 'e2efeelchili';
 const CRAFTED_FLAME = 'e2efeelflame';
 const BATTLES_PATH = /\/api\/runs\/[0-9a-f-]{36}\/battles$/;
 const CRAFT_BUDGET_MS = 800;
+const SMALLEST_PRICE_WITH_IN_BETWEEN_GOLD = 2;
 
 interface Point {
   readonly x: number;
@@ -54,17 +55,17 @@ interface Sample {
   readonly value: string | null;
 }
 
-interface GoldSample {
-  readonly t: number;
+interface GoldCount {
   readonly value: number;
-  readonly shown: number;
+  readonly end: number;
+  readonly shown: readonly number[];
 }
 
 declare global {
   interface Window {
     fxLog: FxLog;
     samples: Sample[];
-    goldSamples: GoldSample[];
+    goldCount: GoldCount | undefined;
   }
 }
 
@@ -224,7 +225,7 @@ async function shownGold(page: Page): Promise<{ value: number; shown: number }> 
   });
 }
 
-async function cheapestCard(page: Page, gold: number): Promise<Locator> {
+async function cheapestCard(page: Page, gold: number, minPrice = 1): Promise<Locator> {
   const catalog: { bags: readonly { code: string }[] } = await (
     await page.request.get('/api/catalog')
   ).json();
@@ -233,9 +234,10 @@ async function cheapestCard(page: Page, gold: number): Promise<Locator> {
   let best: { card: Locator; price: number } | undefined;
   for (const card of await cards.all()) {
     const price = Number((await card.getByTestId('slot-price').innerText()).replace(/\D/g, ''));
-    if (price <= gold && (best === undefined || price < best.price)) best = { card, price };
+    if (price < minPrice || price > gold) continue;
+    if (best === undefined || price < best.price) best = { card, price };
   }
-  if (best === undefined) throw new Error(`no offer costs at most ${gold}g`);
+  if (best === undefined) throw new Error(`no offer costs ${minPrice}g to ${gold}g`);
   return best.card;
 }
 
@@ -332,39 +334,62 @@ function expectGoldBump(log: FxLog): void {
   ]);
 }
 
-async function startGoldSampling(page: Page): Promise<void> {
+async function captureGoldCount(page: Page): Promise<void> {
   await page.evaluate(() => {
-    window.goldSamples = [];
-    const start = performance.now();
-    const tick = () => {
-      const hud = document.querySelector('[data-testid="hud-gold"]');
-      const count = document.querySelector('[data-testid="hud-gold-count"]');
-      if (hud !== null && count !== null) {
-        window.goldSamples.push({
-          t: performance.now(),
-          value: Number(hud.getAttribute('data-value')),
-          shown: Number(getComputedStyle(count).getPropertyValue('--gold')),
-        });
+    window.goldCount = undefined;
+    const capture = (event: TransitionEvent) => {
+      const count = event.target;
+      if (
+        event.propertyName !== '--gold' ||
+        !(count instanceof HTMLElement) ||
+        count.dataset['testid'] !== 'hud-gold-count'
+      ) {
+        return;
       }
-      if (performance.now() - start < 2_000) requestAnimationFrame(tick);
+      document.removeEventListener('transitionrun', capture, true);
+      const transition = count
+        .getAnimations()
+        .find(
+          (animation): animation is CSSTransition =>
+            animation instanceof CSSTransition && animation.transitionProperty === '--gold',
+        );
+      const timing = transition?.effect?.getComputedTiming();
+      if (transition === undefined || timing === undefined) throw new Error('no --gold transition');
+      const end = Number(timing.endTime);
+      const resumeAt = transition.currentTime ?? 0;
+      transition.pause();
+      const shown: number[] = [];
+      for (const at of [
+        ...Array.from({ length: Math.ceil(end / 10) }, (_, i) => i * 10),
+        end - 1,
+      ]) {
+        transition.currentTime = at;
+        shown.push(Number(getComputedStyle(count).getPropertyValue('--gold')));
+      }
+      transition.currentTime = resumeAt;
+      transition.play();
+      const hud = count.closest('[data-testid="hud-gold"]');
+      window.goldCount = { value: Number(hud?.getAttribute('data-value')), end, shown };
     };
-    requestAnimationFrame(tick);
+    document.addEventListener('transitionrun', capture, true);
   });
 }
 
 async function expectGoldCountsTo(page: Page, before: number, gold: number): Promise<void> {
-  await page.waitForTimeout(450);
-  const sampled = await page.evaluate(() => window.goldSamples);
-  const changed = sampled.find(({ value }) => value === gold);
-  const reached = sampled.find(({ shown }) => shown === gold);
-  if (changed === undefined || reached === undefined) throw new Error(`gold never showed ${gold}`);
-  expect(reached.t - changed.t).toBeLessThanOrEqual(400);
-  const shown = sampled.filter(({ t }) => t >= changed.t && t <= reached.t).map((s) => s.shown);
-  const passes = shown.filter((value) => value !== before && value !== gold);
-  expect(passes.length, 'the counter passes values between old and new').toBeGreaterThan(0);
-  for (const value of shown) {
-    expect(value).toBeGreaterThanOrEqual(Math.min(before, gold));
-    expect(value).toBeLessThanOrEqual(Math.max(before, gold));
+  const handle = await page.waitForFunction(() => window.goldCount);
+  const { value, end, shown } = (await handle.jsonValue()) as GoldCount;
+  expect(value, 'data-value holds the server gold when the count starts').toBe(gold);
+  expect(end).toBeLessThanOrEqual(400);
+  expect(shown[0]).toBe(before);
+  expect(shown.at(-1)).toBe(gold);
+  const passes = shown.filter((shownGold) => shownGold !== before && shownGold !== gold);
+  expect(
+    passes.length,
+    `the counter passes values between ${before} and ${gold}: ${shown.join(',')}`,
+  ).toBeGreaterThan(0);
+  for (const shownGold of shown) {
+    expect(shownGold).toBeGreaterThanOrEqual(Math.min(before, gold));
+    expect(shownGold).toBeLessThanOrEqual(Math.max(before, gold));
   }
 }
 
@@ -469,12 +494,12 @@ test.describe('with motion', () => {
   }) => {
     const errors = collectErrors(page);
     await startRun(page);
-    const card = await cheapestCard(page, 11);
+    const card = await cheapestCard(page, 11, SMALLEST_PRICE_WITH_IN_BETWEEN_GOLD);
     const price = Number((await card.getByTestId('slot-price').innerText()).replace(/\D/g, ''));
     const icon = await centreOf(page.getByTestId('hud-gold-icon'));
     const target = await centreOf(card);
     await resetLog(page);
-    await startGoldSampling(page);
+    await captureGoldCount(page);
     const gold = await goldOf(await buyIntoStorage(page, card));
     expect(gold).toBe(11 - price);
     expect((await shownGold(page)).value).toBe(gold);
@@ -501,7 +526,7 @@ test.describe('with motion', () => {
     const sellZone = await centreOf(page.getByTestId('sell-zone'));
     const icon = await centreOf(page.getByTestId('hud-gold-icon'));
     await resetLog(page);
-    await startGoldSampling(page);
+    await captureGoldCount(page);
     const sold = mutation(page, '/shop/sell');
     await drag(page, await cellCentre(page, POP_CAT_ANCHOR), sellZone);
     const gold = await goldOf(await sold);

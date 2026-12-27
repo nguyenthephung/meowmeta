@@ -31,11 +31,11 @@ import { HeroSprite } from '../hero-sprite/hero-sprite';
 import { BattleReplayScheduler } from '../replay/battle-replay-scheduler';
 import { playbackTimeline, type Speed } from '../replay/playback-clock';
 import {
-  delayedHp,
+  peakHpOverDrainWindow,
   hitFlashOn,
   impactOpacity,
-  knockbackPx,
-  projectilePoint,
+  knockbackAwayPx,
+  projectileArcToOpponent,
   shakeAmplitudePx,
   shakeOffsetPx,
   type StagePoint,
@@ -174,7 +174,7 @@ export class ArenaScreen implements OnInit {
       .map(({ key, side, itemInstanceId, age }) => {
         const from = this.itemCentres()[side].get(itemInstanceId);
         if (from === undefined) throw new Error(`no ${side} item ${itemInstanceId} to fire from`);
-        const { x, y } = projectilePoint(from, HERO_HIT_POINT[OTHER[side]], age + progress);
+        const { x, y } = projectileArcToOpponent(from, HERO_HIT_POINT[OTHER[side]], age + progress);
         return {
           key,
           side,
@@ -202,7 +202,7 @@ export class ArenaScreen implements OnInit {
       const hit = this.heroHits().find(({ target }) => target === side);
       if (hit === undefined) return STILL_HERO;
       const age = hit.age + this.progress();
-      const push = this.reducedMotion() ? 0 : AWAY_FROM_ATTACKER[side] * knockbackPx(age) + 0;
+      const push = this.reducedMotion() ? 0 : AWAY_FROM_ATTACKER[side] * knockbackAwayPx(age) + 0;
       const flash = hitFlashOn(age);
       return {
         translate: push === 0 ? null : `${push}px 0px`,
@@ -218,7 +218,7 @@ export class ArenaScreen implements OnInit {
     const drain = (side: Side) =>
       this.ended() || this.reducedMotion()
         ? frames.frame(tick)[side].hp
-        : delayedHp((at) => frames.frame(asTick(at))[side].hp, tick, frames.lastTick);
+        : peakHpOverDrainWindow((at) => frames.frame(asTick(at))[side].hp, tick, frames.lastTick);
     return { LEFT: drain('LEFT'), RIGHT: drain('RIGHT') };
   });
   protected readonly outcome = computed(() => OUTCOME_TEXT[this.replay().outcome]);

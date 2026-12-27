@@ -1,5 +1,5 @@
-"""Build frontend/public/assets/ui/: draw the frames, tiles, ribbon, buttons, shop cards, sell zone and HUD icons
-pixel by pixel in Endesga 32, and fit the 7Soul1 CC0 icons listed in its LICENSES.md.
+"""Build frontend/public/assets/ui/: draw the UI chrome, icons and battle FX pixel by pixel in Endesga 32,
+and fit the 7Soul1 CC0 icons listed in its LICENSES.md.
 
 Unzip the 7Soul1 icon pack into raw-assets/ui-kit/oga496/ first.
 """

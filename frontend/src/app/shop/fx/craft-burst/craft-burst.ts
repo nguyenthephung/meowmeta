@@ -1,5 +1,5 @@
 import type { BattleReplay } from '../../../api/battle-replay';
-import type { InstanceId } from '../../../api/contract';
+import type { Brand, InstanceId } from '../../../api/contract';
 import type { Backpack, RecipeLink } from '../../../api/run-state';
 import type { GameCatalog } from '../../../catalog/catalog-parser';
 import type { GridPoint } from '../../../grid-geometry/polyomino';
@@ -34,26 +34,38 @@ export const CRAFT_TOTAL_MS = Math.max(
   CRAFT_IMPACT.delayMs + CRAFT_IMPACT.durationMs,
   CRAFT_POP.delayMs + CRAFT_POP.durationMs,
 );
+export type GridPixelPoint = Brand<{ readonly x: number; readonly y: number }, 'GridPixelPoint'>;
 export interface CraftGhost {
   readonly sprite: SpriteBox;
-  readonly centre: ScreenPoint;
+  readonly centre: GridPixelPoint;
 }
 export type CraftTarget =
-  | { readonly kind: 'GRID'; readonly anchor: GridPoint; readonly centre: ScreenPoint }
+  | { readonly kind: 'GRID'; readonly anchor: GridPoint; readonly centre: GridPixelPoint }
   | { readonly kind: 'STORAGE'; readonly instanceId: InstanceId };
 export interface CraftBurst {
   readonly ghosts: readonly CraftGhost[];
   readonly target: CraftTarget;
 }
-function centreOf({ box }: ItemView): ScreenPoint {
-  return { x: (box.x + box.width / 2) * CELL_PX, y: (box.y + box.height / 2) * CELL_PX };
+function isGridPixelPoint(point: {
+  readonly x: number;
+  readonly y: number;
+}): point is GridPixelPoint {
+  return Number.isInteger(point.x) && Number.isInteger(point.y);
+}
+function centreOf({ box }: ItemView): GridPixelPoint {
+  const centre = { x: (box.x + box.width / 2) * CELL_PX, y: (box.y + box.height / 2) * CELL_PX };
+  if (!isGridPixelPoint(centre))
+    throw new RangeError(`not a whole grid pixel: ${centre.x},${centre.y}`);
+  return centre;
+}
+export function gridPixelOnScreen(gridOrigin: ScreenPoint, { x, y }: GridPixelPoint): ScreenPoint {
+  return { x: gridOrigin.x + x, y: gridOrigin.y + y };
 }
 function itemOf(items: readonly ItemView[], id: InstanceId, what: string): ItemView {
   const item = items.find((candidate) => candidate.id === id);
   if (item === undefined) throw new Error(`${what} ${id} is not in the backpack`);
   return item;
 }
-/** Grid-relative pixel plan of the Auto-Craft burst for each `crafted` result of a battle. */
 export function craftBursts(
   before: Backpack,
   after: Backpack,

@@ -314,9 +314,9 @@ Tiêu chí pass:
 - **Commit:** `refactor: remove slop and narration comments found by the Phase 4.5 gate` (nếu có finding)
 
 Tiêu chí pass:
-- [ ] 12 ảnh chụp (6 màn × 2 viewport) đính kèm báo cáo.
-- [ ] Playwright F-01 → F-08 xanh, `0` console/page error; `npm run e2e` xanh.
-- [ ] `./scripts/verify.sh --full < /dev/null` exit 0.
+- [x] 12 ảnh chụp (6 màn × 2 viewport) đính kèm báo cáo.
+- [x] Playwright F-01 → F-08 xanh, `0` console/page error; `npm run e2e` xanh.
+- [x] `./scripts/verify.sh --full < /dev/null` exit 0.
 - [ ] Báo cáo `qa-slop-hunter`: `0` finding chưa xử lý từ `comment-sicko` và unslop, kết luận READY TO MERGE.
 
 ## Cổng hoàn tất Phase 4.5

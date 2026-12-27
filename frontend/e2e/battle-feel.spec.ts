@@ -2,9 +2,9 @@ import { mkdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import {
-  knockbackPx,
-  lungeOffsetPx,
-  projectilePoint,
+  knockbackAwayPx,
+  lungeTowardOpponentPx,
+  projectileArcToOpponent,
   shakeAmplitudePx,
   trauma,
 } from '../src/app/arena/replay/fx-curves';
@@ -337,7 +337,7 @@ test.describe('Battle game feel with motion', () => {
     expect(melee.length).toBeGreaterThan(8);
     for (const { tick, progress, items } of melee) {
       const sandal = items['chaositem2'];
-      const expected = lungeOffsetPx(tick - MELEE_TICK + progress);
+      const expected = lungeTowardOpponentPx(tick - MELEE_TICK + progress);
       expect(sandal.strike).toBe('MELEE');
       expect(sandal.lunge).toBe(expected);
       expect(px(sandal.translate)).toBe(expected);
@@ -376,7 +376,7 @@ test.describe('Battle game feel with motion', () => {
       for (const { tick, progress, projectiles } of at(snapshots, RANGED_TICK + age)) {
         const shot = projectiles.find((candidate) => candidate.side === 'LEFT');
         expect(shot?.centre).toEqual(
-          projectilePoint(popCat, hitPoint, tick - RANGED_TICK + progress),
+          projectileArcToOpponent(popCat, hitPoint, tick - RANGED_TICK + progress),
         );
       }
     }
@@ -395,7 +395,7 @@ test.describe('Battle game feel with motion', () => {
       ...at(snapshots, KNOCKBACK_TICK),
       ...at(snapshots, KNOCKBACK_TICK + 1),
     ]) {
-      const push = knockbackPx(tick - KNOCKBACK_TICK + progress);
+      const push = knockbackAwayPx(tick - KNOCKBACK_TICK + progress);
       expect(px(heroes['RIGHT'].translate)).toBe(push);
       expect(px(heroes['RIGHT'].slot)).toBe(push);
     }
