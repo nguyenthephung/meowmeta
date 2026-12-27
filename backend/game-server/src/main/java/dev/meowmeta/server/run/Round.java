@@ -1,4 +1,5 @@
 package dev.meowmeta.server.run;
+import dev.meowmeta.engine.catalog.HeroHpCurve;
 import dev.meowmeta.engine.event.Hp;
 /** A run round, 1 to 18 (GDD 1.1). */
 public record Round(int value) {
@@ -20,8 +21,8 @@ public record Round(int value) {
     public int roundGold() {
         return 10 + Math.min(value, 6);
     }
-    /** GDD 1.1: {@code 25 + (round - 1) x 5}. */
-    public Hp heroMaxHp() {
-        return new Hp(25 + (value - 1) * 5);
+    /** GDD 1.1: Max HP of every hero in this round, from the {@code catalog/rules.json} curve. */
+    public Hp heroMaxHp(HeroHpCurve curve) {
+        return curve.maxHp(value);
     }
 }

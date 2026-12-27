@@ -27,6 +27,7 @@ SCHEMA_FOR_FILE = {
     "classes.json": "class.schema.json",
     "rules.json": "rules.schema.json",
     "subclasses.json": "subclass.schema.json",
+    "bots.json": "bot.schema.json",
 }
 
 

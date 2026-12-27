@@ -2,6 +2,8 @@ package dev.meowmeta.engine.battle;
 
 import dev.meowmeta.engine.catalog.Bag;
 import dev.meowmeta.engine.catalog.ClassCode;
+import dev.meowmeta.engine.catalog.FatigueRule;
+import dev.meowmeta.engine.catalog.Rules;
 import dev.meowmeta.engine.event.BattleEvent;
 import dev.meowmeta.engine.event.Hp;
 import dev.meowmeta.engine.event.Tick;
@@ -58,6 +60,13 @@ final class BattleFixtures {
         return BattleSimulator.simulate(LayoutFixtures.MVP.rules(), seed, left, right);
     }
 
+    static List<BattleEvent> simulate(Rules rules, long seed, Loadout left, Loadout right) {
+        return BattleSimulator.simulate(rules, seed, left, right);
+    }
+    static Rules fatigueFrom(int startTick) {
+        Rules catalog = LayoutFixtures.MVP.rules();
+        return new Rules(catalog.foodCombo(), catalog.heroHp(), new FatigueRule(new Tick(startTick)));
+    }
     static SeededRng afterCoinToss(long seed) {
         SeededRng rng = new SeededRng(seed);
         rng.next();

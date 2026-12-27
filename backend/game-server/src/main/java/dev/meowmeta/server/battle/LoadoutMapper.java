@@ -21,7 +21,6 @@ class LoadoutMapper {
         return loadout(ghost.classCode(), ghost.round(), ghost.pieces());
     }
     private Loadout loadout(ClassCode classCode, Round round, List<OwnedPiece> pieces) {
-        RunInventory inventory = new RunInventory(catalog, pieces);
-        return Loadout.of(classCode, round.heroMaxHp(), inventory.gridBags(), inventory.gridItems());
+        return new RunInventory(catalog, pieces).loadout(classCode, round);
     }
 }

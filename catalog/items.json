@@ -151,6 +151,26 @@
     ]
   },
   {
+    "code": "FOUR_LEAF_CLOVER",
+    "name": { "vi": "Cỏ 4 Lá", "en": "Four-Leaf Clover" },
+    "tags": ["ACCESSORY"],
+    "rarity": "COMMON",
+    "classPool": "RICH",
+    "price": 4,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "effects": [
+      {
+        "trigger": { "type": "BATTLE_START" },
+        "actions": [{ "type": "GAIN_STATUS", "status": "LUCK", "stacks": 2 }]
+      },
+      {
+        "trigger": { "type": "SHOP_ROLL" },
+        "actions": [{ "type": "ON_SALE_CHANCE_BONUS", "permille": 100 }]
+      }
+    ]
+  },
+  {
     "code": "MOTORBIKE_HELMET",
     "name": { "vi": "Mũ Bảo Hiểm", "en": "Motorbike Helmet" },
     "tags": ["ARMOR"],

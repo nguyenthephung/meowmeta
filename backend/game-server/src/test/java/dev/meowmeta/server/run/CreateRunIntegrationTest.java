@@ -1,6 +1,7 @@
 package dev.meowmeta.server.run;
 import static org.assertj.core.api.Assertions.assertThat;
 import dev.meowmeta.engine.catalog.ClassCode;
+import dev.meowmeta.engine.catalog.Permille;
 import dev.meowmeta.server.GameServerIntegrationTest;
 import dev.meowmeta.server.catalog.GameCatalog;
 import dev.meowmeta.server.shop.ShopOffer;
@@ -82,7 +83,7 @@ class CreateRunIntegrationTest extends GameServerIntegrationTest {
     void t2_gdd2_5_round1ShopIsTheOpeningRollOfTheStoredRunSeed() {
         String runId = createRun("TECH");
         long seed = jdbc.sql("SELECT run_seed FROM runs WHERE run_id = ?").param(UUID.fromString(runId)).query(Long.class).single();
-        List<ShopOffer> expected = new ShopRoller(catalog).open(ClassCode.TECH, Round.FIRST, new RunSeed(seed));
+        List<ShopOffer> expected = new ShopRoller(catalog).open(ClassCode.TECH, Round.FIRST, new RunSeed(seed), new Permille(0));
         JsonNode slots = json(get("/api/runs/" + runId)).get("shop").get("slots");
         for (int index = 0; index < expected.size(); index++) {
             JsonNode offer = slots.get(index).get("offer");

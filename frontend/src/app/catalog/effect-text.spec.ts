@@ -4,7 +4,7 @@ import { effectLines } from './effect-text';
 describe('effectLines', () => {
   it('formats one line per effect for every item and bag in the catalog', () => {
     const pieces = [...realCatalog.items.values(), ...realCatalog.bags.values()];
-    expect(realCatalog.items.size).toBe(26);
+    expect(realCatalog.items.size).toBe(27);
     expect(realCatalog.bags.size).toBe(7);
     for (const piece of pieces) {
       const lines = effectLines(piece.effects);
@@ -23,6 +23,13 @@ describe('effectLines', () => {
   it('snapshot: BIRD_EYE_CHILI', () => {
     expect(effectLines(catalogItem('BIRD_EYE_CHILI').effects)).toEqual([
       'Khi hồi chiêu xong: gây 2 BURN cho địch, nhận 1 HASTE',
+    ]);
+  });
+
+  it('snapshot: FOUR_LEAF_CLOVER', () => {
+    expect(effectLines(catalogItem('FOUR_LEAF_CLOVER').effects)).toEqual([
+      'Đầu trận: nhận 2 LUCK',
+      'Mỗi lần Shop bày hàng: +10% tỉ lệ On Sale mỗi ô',
     ]);
   });
 

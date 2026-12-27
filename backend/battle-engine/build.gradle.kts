@@ -15,4 +15,9 @@ dependencies {
 
 tasks.test {
     systemProperty("meowmeta.backendRoot", rootDir.absolutePath)
+    inputs.dir(rootDir.resolveSibling("catalog")).withPropertyName("catalog").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(rootDir.resolveSibling("docs/API_CONTRACT.yaml")).withPropertyName("apiContract").withPathSensitivity(PathSensitivity.RELATIVE)
+    val balanceReportDir = layout.buildDirectory.dir("reports/balance")
+    systemProperty("meowmeta.balanceReportDir", balanceReportDir.get().asFile.absolutePath)
+    outputs.dir(balanceReportDir).withPropertyName("balanceReport")
 }

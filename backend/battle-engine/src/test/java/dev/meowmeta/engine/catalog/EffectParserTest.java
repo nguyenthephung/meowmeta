@@ -26,7 +26,8 @@ class EffectParserTest {
                 Arguments.of("{'type':'ON_BLOCK_DEPLETED_FIRST'}", new Trigger.OnBlockDepletedFirst()),
                 Arguments.of("{'type':'ON_FATIGUE_START'}", new Trigger.OnFatigueStart()),
                 Arguments.of("{'type':'SHOP_START'}", new Trigger.ShopStart()),
-                Arguments.of("{'type':'SHOP_END'}", new Trigger.ShopEnd()));
+                Arguments.of("{'type':'SHOP_END'}", new Trigger.ShopEnd()),
+                Arguments.of("{'type':'SHOP_ROLL'}", new Trigger.ShopRoll()));
     }
 
     @ParameterizedTest
@@ -87,6 +88,7 @@ class EffectParserTest {
                 Arguments.of("{'type':'STEAL_STATUS','kind':'BUFF','stacks':2}", new Action.StealStatus(2)),
                 Arguments.of("{'type':'RETRIGGER','count':1}", new Action.Retrigger(1)),
                 Arguments.of("{'type':'GOLD','amount':3}", new Action.Gold(3)),
+                Arguments.of("{'type':'ON_SALE_CHANCE_BONUS','permille':100}", new Action.OnSaleChanceBonus(new Permille(100))),
                 Arguments.of("{'type':'REVIVE','hpPermille':300}", new Action.Revive(new Permille(300))));
     }
 
@@ -148,6 +150,28 @@ class EffectParserTest {
                 .hasMessageContaining("GOLD");
     }
 
+    @ParameterizedTest
+    @CsvSource({"SHOP_START", "SHOP_END", "BATTLE_START", "PASSIVE"})
+    void gdd2_5_onSaleChanceBonusOutsideShopRoll_isRejected(String trigger) {
+        assertThatThrownBy(() -> effect(trigger, "{'type':'ON_SALE_CHANCE_BONUS','permille':100}"))
+                .isInstanceOf(CatalogException.class)
+                .hasMessageContaining("$.effects[0]")
+                .hasMessageContaining("ON_SALE_CHANCE_BONUS");
+    }
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {"{'type':'GOLD','amount':1}", "{'type':'GAIN_STATUS','status':'LUCK','stacks':2}"})
+    void gdd2_5_shopRollWithAnActionOtherThanOnSaleChanceBonus_isRejected(String action) {
+        assertThatThrownBy(() -> effect("SHOP_ROLL", action))
+                .isInstanceOf(CatalogException.class)
+                .hasMessageContaining("$.effects[0]")
+                .hasMessageContaining("SHOP_ROLL");
+    }
+    @Test
+    void effectSchema_onSaleChanceBonusAboveOneThousandPermille_isRejected() {
+        assertThatThrownBy(() -> EffectParser.action(CatalogFiles.json("{'type':'ON_SALE_CHANCE_BONUS','permille':1001}"), "$"))
+                .isInstanceOf(CatalogException.class)
+                .hasMessageContaining("$.permille");
+    }
     @Test
     void effectSchema_reduceIncomingDamageUnderOnHitTaken_isAccepted() {
         assertThat(effect("ON_HIT_TAKEN", "{'type':'REDUCE_INCOMING_DAMAGE','amount':5}").actions())

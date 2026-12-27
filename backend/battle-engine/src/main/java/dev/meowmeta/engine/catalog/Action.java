@@ -87,6 +87,9 @@ public sealed interface Action {
     record Gold(int amount) implements Action {
     }
 
+    record OnSaleChanceBonus(Permille bonus) implements Action {
+    }
+
     record Revive(Permille hp) implements Action {
     }
 }

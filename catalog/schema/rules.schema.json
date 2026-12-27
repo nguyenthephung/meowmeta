@@ -1,11 +1,13 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "catalog/rules.json",
-  "description": "Global layout rules that are not star slots.",
+  "description": "Global rules that are not owned by one item, bag or class: layout rules that are not star slots, the hero HP curve and the Fatigue start.",
   "type": "object",
-  "required": ["foodCombo"],
+  "required": ["foodCombo", "heroHp", "fatigue"],
   "properties": {
-    "foodCombo": { "$ref": "#/$defs/FoodCombo" }
+    "foodCombo": { "$ref": "#/$defs/FoodCombo" },
+    "heroHp": { "$ref": "#/$defs/HeroHp" },
+    "fatigue": { "$ref": "#/$defs/Fatigue" }
   },
   "additionalProperties": false,
   "$defs": {
@@ -15,6 +17,25 @@
       "required": ["speedBonusPermille"],
       "properties": {
         "speedBonusPermille": { "$ref": "common.schema.json#/$defs/Permille" }
+      },
+      "additionalProperties": false
+    },
+    "HeroHp": {
+      "description": "GDD 1.1: Max HP of every hero (player, ghost, BOT) in Round r is base + (r - 1) x perRound. perRound is capped so Round 18 stays within the API Hp maximum of 9999.",
+      "type": "object",
+      "required": ["base", "perRound"],
+      "properties": {
+        "base": { "$ref": "common.schema.json#/$defs/Amount" },
+        "perRound": { "type": "integer", "minimum": 0, "maximum": 500 }
+      },
+      "additionalProperties": false
+    },
+    "Fatigue": {
+      "description": "GDD 6.1 step 5: from tick startTick, every 10 ticks both heroes take Fatigue damage through Block equal to (t - startTick) / 10 + 1 (1, 2, 3...). ON_FATIGUE_START fires at tick startTick.",
+      "type": "object",
+      "required": ["startTick"],
+      "properties": {
+        "startTick": { "type": "integer", "minimum": 1, "maximum": 600 }
       },
       "additionalProperties": false
     }

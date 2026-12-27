@@ -109,6 +109,21 @@
       "uniqueItems": true,
       "items": { "$ref": "#/$defs/Cell" }
     },
+    "GridPoint": {
+      "description": "Grid cell (D3); x is the column (0-8), y is the row (0-6).",
+      "type": "object",
+      "required": ["x", "y"],
+      "properties": {
+        "x": { "type": "integer", "minimum": 0, "maximum": 8 },
+        "y": { "type": "integer", "minimum": 0, "maximum": 6 }
+      },
+      "additionalProperties": false
+    },
+    "Rotation": {
+      "description": "Clockwise degrees (D3).",
+      "type": "integer",
+      "enum": [0, 90, 180, 270]
+    },
     "StarSlot": {
       "description": "Star cell relative to the item's normalized origin; may be negative. Parser invariant: never overlaps the item's own cells. Off-grid or locked-cell stars are ignored at runtime (D3).",
       "type": "object",

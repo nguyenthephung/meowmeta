@@ -58,16 +58,42 @@ def test_decimal_cooldown_is_rejected(tmp_path: Path) -> None:
     assert any("is not of type 'integer'" in finding.message for finding in findings)
 
 
-def test_mvp_rules_declare_a3_food_combo_of_100_permille() -> None:
+def test_rules_declare_a3_food_combo_of_100_permille_plus_hero_hp_and_fatigue() -> None:
     rules = validate_catalog.load_json(validate_catalog.CATALOG_DIR / "rules.json")
-    assert rules == {"foodCombo": {"speedBonusPermille": 100}}
+    assert rules["foodCombo"] == {"speedBonusPermille": 100}
+    assert set(rules) == {"foodCombo", "heroHp", "fatigue"}
 
 
 @pytest.mark.parametrize("bonus", [0, 100.5])
 def test_food_combo_bonus_must_be_positive_integer_permille(tmp_path: Path, bonus: float) -> None:
-    (tmp_path / "rules.json").write_text(json.dumps({"foodCombo": {"speedBonusPermille": bonus}}), encoding="utf-8")
+    rules = {
+        "foodCombo": {"speedBonusPermille": bonus},
+        "heroHp": {"base": 35, "perRound": 12},
+        "fatigue": {"startTick": 180},
+    }
+    (tmp_path / "rules.json").write_text(json.dumps(rules), encoding="utf-8")
     _, findings = validate_catalog.validate([tmp_path])
     assert [finding.location for finding in findings] == ["$.foodCombo.speedBonusPermille"]
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "location"),
+    [("heroHp", {"base": 35, "perRound": 501}, "$.heroHp.perRound"), ("fatigue", {"startTick": 0}, "$.fatigue.startTick")],
+)
+def test_hero_hp_and_fatigue_out_of_range_are_rejected(tmp_path: Path, field: str, value: dict, location: str) -> None:
+    rules = validate_catalog.load_json(validate_catalog.CATALOG_DIR / "rules.json") | {field: value}
+    (tmp_path / "rules.json").write_text(json.dumps(rules), encoding="utf-8")
+    _, findings = validate_catalog.validate([tmp_path])
+    assert [finding.location for finding in findings] == [location]
+
+
+def test_bots_json_is_checked_against_bot_schema(tmp_path: Path) -> None:
+    bots = validate_catalog.load_json(validate_catalog.CATALOG_DIR / "bots.json")
+    bots[0]["bags"][0]["rotation"] = 45
+    (tmp_path / "bots.json").write_text(json.dumps(bots), encoding="utf-8")
+    checked, findings = validate_catalog.validate([tmp_path])
+    assert [path.name for path in checked] == ["bots.json"]
+    assert [finding.location for finding in findings] == ["$[0].bags[0].rotation"]
 
 
 def test_dangling_ref_is_reported_not_raised(tmp_path: Path) -> None:

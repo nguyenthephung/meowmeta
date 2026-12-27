@@ -29,6 +29,8 @@ record SourceEffects(List<PassiveEffect> passives, List<TriggeredEffect> trigger
                 }
                 case Trigger.ShopEnd shop -> {
                 }
+                case Trigger.ShopRoll shop -> {
+                }
                 case Trigger.OnHpBelow below -> throw EffectInterpreter.outsideMvp(below);
                 case Trigger.OnFatigueStart fatigue -> throw EffectInterpreter.outsideMvp(fatigue);
             }

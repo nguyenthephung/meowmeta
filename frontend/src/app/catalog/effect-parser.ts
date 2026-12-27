@@ -29,6 +29,7 @@ const TRIGGER_TYPES = allOf<Trigger['type']>()([
   'ON_FATIGUE_START',
   'SHOP_START',
   'SHOP_END',
+  'SHOP_ROLL',
 ]);
 const CONDITION_TYPES = allOf<Condition['type']>()([
   'HP_BELOW',
@@ -62,6 +63,7 @@ const ACTION_TYPES = allOf<Action['type']>()([
   'STEAL_STATUS',
   'RETRIGGER',
   'GOLD',
+  'ON_SALE_CHANCE_BONUS',
   'REVIVE',
 ]);
 const MODIFIER_TARGETS = allOf<Schemas['ModifierTarget']>()([
@@ -109,6 +111,7 @@ function trigger(json: JsonReader): Trigger {
     case 'ON_FATIGUE_START':
     case 'SHOP_START':
     case 'SHOP_END':
+    case 'SHOP_ROLL':
       return { type };
   }
 }
@@ -246,6 +249,8 @@ function action(json: JsonReader): Action {
       };
     case 'RETRIGGER':
       return { type, count: amount(json.field('count')) };
+    case 'ON_SALE_CHANCE_BONUS':
+      return { type, permille: chance(json.field('permille')) };
     case 'REVIVE':
       return { type, hpPermille: chance(json.field('hpPermille')) };
   }

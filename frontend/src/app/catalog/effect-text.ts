@@ -67,6 +67,8 @@ function triggerText(trigger: Trigger): string {
       return 'Đầu lượt Shop';
     case 'SHOP_END':
       return 'Cuối lượt Shop';
+    case 'SHOP_ROLL':
+      return 'Mỗi lần Shop bày hàng';
     default:
       return unhandled(trigger);
   }
@@ -157,6 +159,8 @@ function actionText(action: Action): string {
       return `kích hoạt lại ${action.count} món ở ô ★`;
     case 'GOLD':
       return `+${action.amount} vàng`;
+    case 'ON_SALE_CHANCE_BONUS':
+      return `+${percent(action.permille)} tỉ lệ On Sale mỗi ô`;
     case 'REVIVE':
       return `hồi sinh với ${percent(action.hpPermille)} HP tối đa`;
     default:

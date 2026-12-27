@@ -1,0 +1,59 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "catalog/bots.json",
+  "description": "Bot Fallback templates: a fixed backpack per ClassCode and BotTier. A BOT hero's Max HP still follows rules.json heroHp for the Round. Parser invariants: unique codes; every (classCode, tier) pair has at least one template; every bagCode names a bag in bags.json and every itemCode an item in items.json, each with classPool ALL or the template's classCode; the layout is legal as a player backpack (GDD 2.1): every bag's rotated cells lie inside the 7x9 grid and no two bags share a cell, every item's rotated cells lie on open cells (covered by a bag of this template) and no two items share a cell. Anchors and rotations follow D3: rotate the catalog cells clockwise, re-normalize, and the anchor is the placed cell with the smallest (y, x).",
+  "type": "array",
+  "items": { "$ref": "#/$defs/BotTemplate" },
+  "$defs": {
+    "BotCode": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]*$",
+      "maxLength": 48
+    },
+    "BotTier": {
+      "description": "Round band a template serves: EARLY = Rounds 1-4, MID = Rounds 5-10, LATE = Rounds 11-18.",
+      "type": "string",
+      "enum": ["EARLY", "MID", "LATE"]
+    },
+    "BotTemplate": {
+      "type": "object",
+      "required": ["code", "classCode", "tier", "bags", "items"],
+      "properties": {
+        "code": { "$ref": "#/$defs/BotCode" },
+        "classCode": { "$ref": "common.schema.json#/$defs/ClassCode" },
+        "tier": { "$ref": "#/$defs/BotTier" },
+        "bags": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/BotBag" }
+        },
+        "items": {
+          "type": "array",
+          "minItems": 1,
+          "items": { "$ref": "#/$defs/BotItem" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "BotBag": {
+      "type": "object",
+      "required": ["bagCode", "anchor", "rotation"],
+      "properties": {
+        "bagCode": { "$ref": "common.schema.json#/$defs/ItemCode" },
+        "anchor": { "$ref": "common.schema.json#/$defs/GridPoint" },
+        "rotation": { "$ref": "common.schema.json#/$defs/Rotation" }
+      },
+      "additionalProperties": false
+    },
+    "BotItem": {
+      "type": "object",
+      "required": ["itemCode", "anchor", "rotation"],
+      "properties": {
+        "itemCode": { "$ref": "common.schema.json#/$defs/ItemCode" },
+        "anchor": { "$ref": "common.schema.json#/$defs/GridPoint" },
+        "rotation": { "$ref": "common.schema.json#/$defs/Rotation" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

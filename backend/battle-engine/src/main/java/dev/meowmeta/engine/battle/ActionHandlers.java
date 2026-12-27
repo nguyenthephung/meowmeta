@@ -60,6 +60,7 @@ final class ActionHandlers {
             case Action.Retrigger retrigger -> throw EffectInterpreter.outsideMvp(retrigger);
             case Action.Revive revive -> throw EffectInterpreter.outsideMvp(revive);
             case Action.Gold gold -> throw EffectInterpreter.outsideMvp(gold);
+            case Action.OnSaleChanceBonus bonus -> throw EffectInterpreter.outsideMvp(bonus);
         };
     }
 

@@ -51,6 +51,7 @@ final class EffectParser {
             case "ON_FATIGUE_START" -> json.with(Trigger.OnFatigueStart::new, TYPE);
             case "SHOP_START" -> json.with(Trigger.ShopStart::new, TYPE);
             case "SHOP_END" -> json.with(Trigger.ShopEnd::new, TYPE);
+            case "SHOP_ROLL" -> json.with(Trigger.ShopRoll::new, TYPE);
             default -> throw unknownType(json, "trigger");
         };
     }
@@ -117,6 +118,7 @@ final class EffectParser {
             case "STEAL_STATUS" -> json.with(() -> stealStatus(json), TYPE, "kind", STACKS);
             case "RETRIGGER" -> json.with(() -> new Action.Retrigger(json.amount(COUNT)), TYPE, COUNT);
             case "GOLD" -> json.with(() -> new Action.Gold(json.amount(AMOUNT)), TYPE, AMOUNT);
+            case "ON_SALE_CHANCE_BONUS" -> json.with(() -> new Action.OnSaleChanceBonus(json.chance(PERMILLE)), TYPE, PERMILLE);
             case "REVIVE" -> json.with(() -> new Action.Revive(json.chance("hpPermille")), TYPE, "hpPermille");
             default -> throw unknownType(json, "action");
         };

@@ -151,6 +151,7 @@ final class TriggerDispatcher {
             case Action.DivineShield shield -> false;
             case Action.Retrigger retrigger -> false;
             case Action.Gold gold -> false;
+            case Action.OnSaleChanceBonus bonus -> false;
             case Action.Revive revive -> false;
         };
     }

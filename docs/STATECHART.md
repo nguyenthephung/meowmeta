@@ -116,7 +116,7 @@ stateDiagram-v2
         state "2. Cooldown progress (skip if ItemFrozen)" as Cooldown
         state "3. Trigger ready items: first side, then other; each side (y,x); max 1 per item per tick; progress -= cooldownMs" as Trigger
         state "4. Status ticks in order BURN (t%15), POISON (t%20, Abyssal Cry t%15), REGEN (t%20); first side first" as Status
-        state "5. Fatigue (t >= 180, every 10 ticks)" as Fatigue
+        state "5. Fatigue (t >= fatigue.startTick from catalog/rules.json, every 10 ticks)" as Fatigue
         state "6. End check: revive, then HP == 0" as EndCheck
         Stamina --> Cooldown
         Cooldown --> Trigger

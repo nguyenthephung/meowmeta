@@ -84,6 +84,7 @@ final class EffectInterpreter {
             case Action.StealStatus steal -> throw outsideMvp(steal);
             case Action.Retrigger retrigger -> throw outsideMvp(retrigger);
             case Action.Gold gold -> throw outsideMvp(gold);
+            case Action.OnSaleChanceBonus bonus -> throw outsideMvp(bonus);
             case Action.Revive revive -> throw outsideMvp(revive);
         };
     }

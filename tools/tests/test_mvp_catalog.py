@@ -161,14 +161,14 @@ def test_d4_6_each_ingredient_fills_exactly_one_recipe_slot() -> None:
     assert {code: count for code, count in slot_counts.items() if count > 1} == {}
 
 
-def test_t1_items_are_20_base_plus_6_crafted_results() -> None:
+def test_t1_items_are_21_base_plus_6_crafted_results() -> None:
     items = catalog("items")
     recipes = catalog("recipes")
     base = {item["code"] for item in items if item["shopEligible"]}
     crafted = {item["code"] for item in items if not item["shopEligible"]}
     recipe_ingredients = {code for recipe in recipes for code in ingredients(recipe)}
 
-    assert (len(items), len(base), len(crafted)) == (26, 20, 6)
+    assert (len(items), len(base), len(crafted)) == (27, 21, 6)
     assert {recipe["result"] for recipe in recipes} == crafted
     assert len(recipe_ingredients) == 12
     assert recipe_ingredients <= base
@@ -297,5 +297,12 @@ def test_t1_crafted_price_is_sum_of_ingredient_prices(recipe: Json) -> None:
 def test_t1_catalog_passes_schema_validator() -> None:
     checked, findings = validate_catalog.validate([validate_catalog.CATALOG_DIR])
 
-    assert [path.name for path in checked] == ["bags.json", "classes.json", "items.json", "recipes.json", "rules.json"]
+    assert [path.name for path in checked] == [
+        "bags.json",
+        "bots.json",
+        "classes.json",
+        "items.json",
+        "recipes.json",
+        "rules.json",
+    ]
     assert findings == []

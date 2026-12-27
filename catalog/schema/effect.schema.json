@@ -40,7 +40,8 @@
         { "$ref": "#/$defs/OnBlockDepletedFirstTrigger" },
         { "$ref": "#/$defs/OnFatigueStartTrigger" },
         { "$ref": "#/$defs/ShopStartTrigger" },
-        { "$ref": "#/$defs/ShopEndTrigger" }
+        { "$ref": "#/$defs/ShopEndTrigger" },
+        { "$ref": "#/$defs/ShopRollTrigger" }
       ]
     },
     "PassiveTrigger": {
@@ -125,6 +126,13 @@
       "description": "Shop Phase only; the battle engine parses it and never runs it.",
       "type": "object",
       "properties": { "type": { "const": "SHOP_END" } },
+      "required": ["type"],
+      "additionalProperties": false
+    },
+    "ShopRollTrigger": {
+      "description": "Shop Phase only; the battle engine parses it and never runs it. Evaluated for each source in the grid every time the shop rolls offers: the Round's opening roll and every paid Roll (GDD 2.5). Parser invariant: its actions are all ON_SALE_CHANCE_BONUS.",
+      "type": "object",
+      "properties": { "type": { "const": "SHOP_ROLL" } },
       "required": ["type"],
       "additionalProperties": false
     },
@@ -230,6 +238,7 @@
         { "$ref": "#/$defs/StealStatusAction" },
         { "$ref": "#/$defs/RetriggerAction" },
         { "$ref": "#/$defs/GoldAction" },
+        { "$ref": "#/$defs/OnSaleChanceBonusAction" },
         { "$ref": "#/$defs/ReviveAction" }
       ]
     },
@@ -485,6 +494,16 @@
         "amount": { "$ref": "common.schema.json#/$defs/Amount" }
       },
       "required": ["type", "amount"],
+      "additionalProperties": false
+    },
+    "OnSaleChanceBonusAction": {
+      "description": "Only valid under SHOP_ROLL; the battle engine never runs it. Raises the On Sale threshold of every slot rolled by that roll: a slot is On Sale when draw mod 1000 < min(1000, 100 + total), total = sum of permille over every ON_SALE_CHANCE_BONUS whose SHOP_ROLL effect holds for the roll (GDD 2.5). Each slot still takes exactly one On Sale draw.",
+      "type": "object",
+      "properties": {
+        "type": { "const": "ON_SALE_CHANCE_BONUS" },
+        "permille": { "$ref": "common.schema.json#/$defs/Chance" }
+      },
+      "required": ["type", "permille"],
       "additionalProperties": false
     },
     "ReviveAction": {

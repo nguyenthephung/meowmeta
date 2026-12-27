@@ -1,6 +1,6 @@
 package dev.meowmeta.engine.battle;
 
-import dev.meowmeta.engine.EngineLimits;
+import dev.meowmeta.engine.catalog.FatigueRule;
 import dev.meowmeta.engine.catalog.Permille;
 import dev.meowmeta.engine.catalog.Rules;
 import dev.meowmeta.engine.event.BattleEnded;
@@ -24,7 +24,7 @@ import java.util.Optional;
 
 /** Runs one deterministic battle in the GDD 6.1 tick order (D1) with the GDD 6.3 effect DSL and returns its events, ending with {@link BattleEnded}. */
 public final class BattleSimulator {
-    private static final int FATIGUE_INTERVAL_TICKS = 10;
+    private final FatigueRule fatigue;
     private final SeededRng rng;
     private final long seed;
     private final Map<Side, Loadout> loadouts = new EnumMap<>(Side.class);
@@ -34,6 +34,7 @@ public final class BattleSimulator {
 
     private BattleSimulator(Rules rules, long seed, Loadout left, Loadout right) {
         this.seed = seed;
+        this.fatigue = rules.fatigue();
         this.rng = new SeededRng(seed);
         FoodCombo foodCombo = new FoodCombo(rules.foodCombo());
         loadouts.put(Side.LEFT, left);
@@ -85,11 +86,10 @@ public final class BattleSimulator {
     }
 
     private void applyFatigue(Tick tick) {
-        int t = tick.value();
-        if (t < EngineLimits.FATIGUE_START_TICK || t % FATIGUE_INTERVAL_TICKS != 0) {
+        if (!fatigue.firesAt(tick)) {
             return;
         }
-        int amount = (t - (EngineLimits.FATIGUE_START_TICK - FATIGUE_INTERVAL_TICKS)) / FATIGUE_INTERVAL_TICKS;
+        int amount = fatigue.damageAt(tick);
         int leftDamage = sides.get(Side.LEFT).hero().takePiercingDamage(amount);
         int rightDamage = sides.get(Side.RIGHT).hero().takePiercingDamage(amount);
         events.add(new FatigueTicked(tick, leftDamage, rightDamage));

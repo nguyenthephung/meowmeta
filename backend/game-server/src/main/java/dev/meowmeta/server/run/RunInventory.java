@@ -1,6 +1,8 @@
 package dev.meowmeta.server.run;
 
+import dev.meowmeta.engine.battle.Loadout;
 import dev.meowmeta.engine.catalog.Bag;
+import dev.meowmeta.engine.catalog.ClassCode;
 import dev.meowmeta.engine.catalog.Item;
 import dev.meowmeta.engine.catalog.ItemCode;
 import dev.meowmeta.engine.craft.StorageBox;
@@ -38,6 +40,10 @@ public final class RunInventory {
     public RunInventory(GameCatalog catalog, List<OwnedPiece> pieces) {
         this.catalog = catalog;
         this.pieces = List.copyOf(pieces);
+    }
+    /** The grid as a battle-engine loadout of a hero at the round's Max HP; the Storage Box is not part of it. */
+    public Loadout loadout(ClassCode classCode, Round round) {
+        return Loadout.of(classCode, round.heroMaxHp(catalog.catalog().rules().heroHp()), gridBags(), gridItems());
     }
 
     public List<OwnedPiece> pieces() {

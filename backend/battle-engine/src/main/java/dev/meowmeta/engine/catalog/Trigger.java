@@ -34,4 +34,7 @@ public sealed interface Trigger {
 
     record ShopEnd() implements Trigger {
     }
+
+    record ShopRoll() implements Trigger {
+    }
 }

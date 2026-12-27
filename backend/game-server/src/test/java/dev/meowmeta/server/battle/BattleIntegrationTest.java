@@ -1,9 +1,12 @@
 package dev.meowmeta.server.battle;
 import static org.assertj.core.api.Assertions.assertThat;
+import dev.meowmeta.engine.catalog.Rules;
 import dev.meowmeta.engine.rng.SeededRng;
 import dev.meowmeta.server.GameServerIntegrationTest;
 import dev.meowmeta.server.RunRows;
+import dev.meowmeta.server.catalog.GameCatalog;
 import java.net.http.HttpResponse;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
@@ -13,6 +16,7 @@ abstract class BattleIntegrationTest extends GameServerIntegrationTest {
     static final long MATCHMAKING_DOMAIN = 2;
     static final long BATTLE_DOMAIN = 3;
     static final List<String> CLASS_CODES = List.of("CHAOS", "RICH", "EMO", "TECH");
+    private static final Rules CATALOG_RULES = GameCatalog.load(Path.of("../../catalog")).catalog().rules();
     HttpResponse<String> fight(String runId, String idempotencyKey) {
         return post("/api/runs/" + runId + "/" + BATTLES, idempotencyKey, "");
     }
@@ -48,7 +52,7 @@ abstract class BattleIntegrationTest extends GameServerIntegrationTest {
         return seed;
     }
     static int maxHp(int round) {
-        return 25 + (round - 1) * 5;
+        return CATALOG_RULES.heroHp().maxHp(round).value();
     }
     static JsonNode battleStarted(JsonNode replay) {
         JsonNode first = replay.get("events").get(0);

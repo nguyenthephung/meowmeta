@@ -1,5 +1,6 @@
 package dev.meowmeta.engine.battle;
 
+import dev.meowmeta.engine.catalog.BotTemplate;
 import dev.meowmeta.engine.catalog.ClassCode;
 import dev.meowmeta.engine.event.Hp;
 import dev.meowmeta.engine.grid.Backpack;
@@ -9,9 +10,11 @@ import dev.meowmeta.engine.layout.InstanceId;
 import dev.meowmeta.engine.layout.Layout;
 import dev.meowmeta.engine.layout.PlacedBag;
 import dev.meowmeta.engine.layout.PlacedItem;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Stream;
 
@@ -48,6 +51,19 @@ public final class Loadout {
         return new Loadout(classCode, maxHp, bags.stream().sorted(BAGS_BY_ANCHOR).toList(), layout);
     }
 
+    /** A BOT hero from a {@code bots.json} template; bag and item instance ids follow template order. */
+    public static Loadout ofBot(BotTemplate template, Hp maxHp) {
+        List<PlacedBag> bags = new ArrayList<>();
+        for (BotTemplate.BotBag bag : template.bags()) {
+            bags.add(new PlacedBag(new InstanceId(String.format(Locale.ROOT, "botbag%02d", bags.size())), bag.bag(), bag.rotation(), bag.anchor()));
+        }
+        List<PlacedItem> items = new ArrayList<>();
+        for (BotTemplate.BotItem item : template.items()) {
+            items.add(new PlacedItem(new InstanceId(String.format(Locale.ROOT, "botitem%02d", items.size())), item.item(), item.rotation(),
+                    item.anchor()));
+        }
+        return of(template.classCode(), maxHp, bags, items);
+    }
     public ClassCode classCode() {
         return classCode;
     }

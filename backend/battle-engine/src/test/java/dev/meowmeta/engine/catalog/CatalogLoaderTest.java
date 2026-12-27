@@ -3,6 +3,7 @@ package dev.meowmeta.engine.catalog;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import dev.meowmeta.engine.event.Tick;
 import dev.meowmeta.engine.grid.Cell;
 import dev.meowmeta.engine.grid.Polyomino;
 import java.io.IOException;
@@ -27,8 +28,8 @@ class CatalogLoaderTest {
     }
 
     @Test
-    void d4_realMvpCatalogLoadsTwentySixItemsSevenBagsSixRecipesFourClasses() {
-        assertThat(mvp.items()).hasSize(26);
+    void d4_realMvpCatalogLoadsTwentySevenItemsSevenBagsSixRecipesFourClasses() {
+        assertThat(mvp.items()).hasSize(27);
         assertThat(mvp.bags()).hasSize(7);
         assertThat(mvp.classes()).extracting(HeroClass::code)
                 .containsExactly(ClassCode.CHAOS, ClassCode.RICH, ClassCode.EMO, ClassCode.TECH);
@@ -43,7 +44,39 @@ class CatalogLoaderTest {
 
     @Test
     void a3_realRulesDeclareFoodComboOfOneHundredPermille() {
-        assertThat(mvp.rules()).isEqualTo(new Rules(new FoodComboRule(new Permille(100))));
+        assertThat(mvp.rules().foodCombo()).isEqualTo(new FoodComboRule(new Permille(100)));
+    }
+    @Test
+    void gdd1_1_gdd6_1_rulesParseTheHeroHpCurveAndTheFatigueStartTick() {
+        Rules rules = CatalogLoader.parseRules(CatalogFiles.json(
+                "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':35,'perRound':12},'fatigue':{'startTick':185}}"));
+        assertThat(rules).isEqualTo(new Rules(
+                new FoodComboRule(new Permille(100)), new HeroHpCurve(35, 12), new FatigueRule(new Tick(185))));
+    }
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+        "{'foodCombo':{'speedBonusPermille':100},'fatigue':{'startTick':180}}|heroHp",
+        "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':35,'perRound':12}}|fatigue",
+        "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':35,'perRound':501},'fatigue':{'startTick':180}}|$.heroHp.perRound",
+        "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':0,'perRound':12},'fatigue':{'startTick':180}}|$.heroHp.base",
+        "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':35,'perRound':12},'fatigue':{'startTick':0}}|$.fatigue.startTick",
+        "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':35,'perRound':12},'fatigue':{'startTick':180,'every':10}}|every",
+    })
+    void rulesSchema_missingOrOutOfRangeHeroHpAndFatigueAreRejected(String json, String messageFragment) {
+        assertThatThrownBy(() -> CatalogLoader.parseRules(CatalogFiles.json(json)))
+                .isInstanceOf(CatalogException.class)
+                .hasMessageContaining(messageFragment);
+    }
+    @Test
+    void gdd5_5_fourLeafCloverIsAnAccessoryThatGivesLuckAtBattleStartAndAnOnSaleBonusOnEveryShopRoll() {
+        Item clover = item("FOUR_LEAF_CLOVER");
+        assertThat(clover.tags()).containsExactly(Tag.ACCESSORY);
+        assertThat(clover.classPool()).isEqualTo(ClassPool.RICH);
+        assertThat(clover.cooldown()).isEmpty();
+        assertThat(clover.starSlots()).isEmpty();
+        assertThat(clover.effects()).containsExactly(
+                new Effect(new Trigger.BattleStart(), List.of(), Optional.empty(), List.of(new Action.GainStatus(StatusType.LUCK, 2))),
+                new Effect(new Trigger.ShopRoll(), List.of(), Optional.empty(), List.of(new Action.OnSaleChanceBonus(new Permille(100)))));
     }
 
     @Test

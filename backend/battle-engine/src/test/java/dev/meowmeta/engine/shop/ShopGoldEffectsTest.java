@@ -79,6 +79,23 @@ class ShopGoldEffectsTest {
         assertThat(ShopGoldEffects.shopEnd(loadout)).isZero();
     }
     @Test
+    void gdd2_5_shopRoll_eachFourLeafCloverInTheGridAddsOneHundredPermilleToTheOnSaleBonus() {
+        assertThat(ShopGoldEffects.onSaleBonus(loadout(List.of(STARTER_AT_ORIGIN)))).isEqualTo(new Permille(0));
+        assertThat(ShopGoldEffects.onSaleBonus(loadout(List.of(STARTER_AT_ORIGIN), placed("clover01", "FOUR_LEAF_CLOVER", 0, 0))))
+                .isEqualTo(new Permille(100));
+        assertThat(ShopGoldEffects.onSaleBonus(loadout(List.of(STARTER_AT_ORIGIN),
+                placed("clover01", "FOUR_LEAF_CLOVER", 0, 0), placed("clover02", "FOUR_LEAF_CLOVER", 1, 0))))
+                .isEqualTo(new Permille(200));
+    }
+    @Test
+    void gdd2_5_shopRoll_aCloverEarnsNoGoldAndGoldItemsGiveNoOnSaleBonus() {
+        Loadout loadout = loadout(List.of(STARTER_AT_ORIGIN), placed("clover01", "FOUR_LEAF_CLOVER", 2, 0),
+                placed("beluga01", "BELUGA", 2, 2), placed("piggy001", "PIGGY_BANK", 0, 1));
+        assertThat(ShopGoldEffects.shopStart(loadout)).isEqualTo(1);
+        assertThat(ShopGoldEffects.shopEnd(loadout)).isEqualTo(1);
+        assertThat(ShopGoldEffects.onSaleBonus(loadout)).isEqualTo(new Permille(100));
+    }
+    @Test
     void gdd2_5_anEmptyBackpackEarnsNoShopGold() {
         Loadout loadout = loadout(List.of(STARTER_AT_ORIGIN));
         assertThat(ShopGoldEffects.shopStart(loadout)).isZero();

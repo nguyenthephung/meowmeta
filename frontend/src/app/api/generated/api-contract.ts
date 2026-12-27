@@ -327,7 +327,7 @@ export interface components {
          * @enum {integer}
          */
         Rotation: 0 | 90 | 180 | 270;
-        /** @description Grid cell; x is the column (0-8), y is the row (0-6). */
+        /** @description Grid cell (D3); x is the column (0-8), y is the row (0-6). */
         GridPoint: {
             x: number;
             y: number;
@@ -880,7 +880,12 @@ export interface components {
             /** @constant */
             type: "SHOP_END";
         };
-        Trigger: components["schemas"]["PassiveTrigger"] | components["schemas"]["BattleStartTrigger"] | components["schemas"]["OnCooldownTrigger"] | components["schemas"]["EveryMsTrigger"] | components["schemas"]["OnHitTrigger"] | components["schemas"]["OnHitTakenTrigger"] | components["schemas"]["OnHpBelowTrigger"] | components["schemas"]["OnBlockDepletedFirstTrigger"] | components["schemas"]["OnFatigueStartTrigger"] | components["schemas"]["ShopStartTrigger"] | components["schemas"]["ShopEndTrigger"];
+        /** @description Shop Phase only; the battle engine parses it and never runs it. Evaluated for each source in the grid every time the shop rolls offers: the Round's opening roll and every paid Roll (GDD 2.5). Parser invariant: its actions are all ON_SALE_CHANCE_BONUS. */
+        ShopRollTrigger: {
+            /** @constant */
+            type: "SHOP_ROLL";
+        };
+        Trigger: components["schemas"]["PassiveTrigger"] | components["schemas"]["BattleStartTrigger"] | components["schemas"]["OnCooldownTrigger"] | components["schemas"]["EveryMsTrigger"] | components["schemas"]["OnHitTrigger"] | components["schemas"]["OnHitTakenTrigger"] | components["schemas"]["OnHpBelowTrigger"] | components["schemas"]["OnBlockDepletedFirstTrigger"] | components["schemas"]["OnFatigueStartTrigger"] | components["schemas"]["ShopStartTrigger"] | components["schemas"]["ShopEndTrigger"] | components["schemas"]["ShopRollTrigger"];
         /** @description Flat whole-number quantity (damage, HP, stacks, charges). */
         Amount: number;
         Condition: {
@@ -1084,13 +1089,19 @@ export interface components {
             type: "GOLD";
             amount: components["schemas"]["Amount"];
         };
+        /** @description Only valid under SHOP_ROLL; the battle engine never runs it. Raises the On Sale threshold of every slot rolled by that roll: a slot is On Sale when draw mod 1000 < min(1000, 100 + total), total = sum of permille over every ON_SALE_CHANCE_BONUS whose SHOP_ROLL effect holds for the roll (GDD 2.5). Each slot still takes exactly one On Sale draw. */
+        OnSaleChanceBonusAction: {
+            /** @constant */
+            type: "ON_SALE_CHANCE_BONUS";
+            permille: components["schemas"]["Chance"];
+        };
         /** @description Once per battle: when own HP is <= 0 at step 6, restore hpPermille of Max HP and emit HeroRevived. */
         ReviveAction: {
             /** @constant */
             type: "REVIVE";
             hpPermille: components["schemas"]["Chance"];
         };
-        Action: components["schemas"]["DamageAction"] | components["schemas"]["GainStatusAction"] | components["schemas"]["ApplyStatusAction"] | components["schemas"]["HealAction"] | components["schemas"]["StaminaAction"] | components["schemas"]["DrainEnemyStaminaAction"] | components["schemas"]["SpeedModifierAction"] | components["schemas"]["CritBonusAction"] | components["schemas"]["DamageBonusAction"] | components["schemas"]["StarEffectAmplifyAction"] | components["schemas"]["ReduceIncomingDamageAction"] | components["schemas"]["IncomingCritReductionAction"] | components["schemas"]["NegateIncomingStatusAction"] | components["schemas"]["ReduceIncomingStatusAction"] | components["schemas"]["DestroyEnemyBlockAction"] | components["schemas"]["DivineShieldAction"] | components["schemas"]["FreezeItemAction"] | components["schemas"]["FreezeStaminaAction"] | components["schemas"]["CleanseAction"] | components["schemas"]["StealStatusAction"] | components["schemas"]["RetriggerAction"] | components["schemas"]["GoldAction"] | components["schemas"]["ReviveAction"];
+        Action: components["schemas"]["DamageAction"] | components["schemas"]["GainStatusAction"] | components["schemas"]["ApplyStatusAction"] | components["schemas"]["HealAction"] | components["schemas"]["StaminaAction"] | components["schemas"]["DrainEnemyStaminaAction"] | components["schemas"]["SpeedModifierAction"] | components["schemas"]["CritBonusAction"] | components["schemas"]["DamageBonusAction"] | components["schemas"]["StarEffectAmplifyAction"] | components["schemas"]["ReduceIncomingDamageAction"] | components["schemas"]["IncomingCritReductionAction"] | components["schemas"]["NegateIncomingStatusAction"] | components["schemas"]["ReduceIncomingStatusAction"] | components["schemas"]["DestroyEnemyBlockAction"] | components["schemas"]["DivineShieldAction"] | components["schemas"]["FreezeItemAction"] | components["schemas"]["FreezeStaminaAction"] | components["schemas"]["CleanseAction"] | components["schemas"]["StealStatusAction"] | components["schemas"]["RetriggerAction"] | components["schemas"]["GoldAction"] | components["schemas"]["OnSaleChanceBonusAction"] | components["schemas"]["ReviveAction"];
         Effect: {
             trigger: components["schemas"]["Trigger"];
             /** @description Evaluated in order when the effect is reached; evaluation stops at the first false condition. */
@@ -1172,16 +1183,36 @@ export interface components {
         FoodCombo: {
             speedBonusPermille: components["schemas"]["Permille"];
         };
+        /** @description GDD 1.1: Max HP of every hero (player, ghost, BOT) in Round r is base + (r - 1) x perRound. perRound is capped so Round 18 stays within the API Hp maximum of 9999. */
+        HeroHp: {
+            base: components["schemas"]["Amount"];
+            perRound: number;
+        };
+        /** @description GDD 6.1 step 5: from tick startTick, every 10 ticks both heroes take Fatigue damage through Block equal to (t - startTick) / 10 + 1 (1, 2, 3...). ON_FATIGUE_START fires at tick startTick. */
+        Fatigue: {
+            startTick: number;
+        };
         /**
          * catalog/rules.json
-         * @description Global layout rules that are not star slots.
+         * @description Global rules that are not owned by one item, bag or class: layout rules that are not star slots, the hero HP curve and the Fatigue start.
          */
         "rules.schema": {
             foodCombo: components["schemas"]["FoodCombo"];
+            heroHp: components["schemas"]["HeroHp"];
+            fatigue: components["schemas"]["Fatigue"];
             $defs: {
                 /** @description A3: each FOOD item gains speedBonusPermille once per distinct other FOOD itemCode orthogonally adjacent to it. Copies of one itemCode count once; the item's own itemCode never counts. */
                 FoodCombo: {
                     speedBonusPermille: components["schemas"]["Permille"];
+                };
+                /** @description GDD 1.1: Max HP of every hero (player, ghost, BOT) in Round r is base + (r - 1) x perRound. perRound is capped so Round 18 stays within the API Hp maximum of 9999. */
+                HeroHp: {
+                    base: components["schemas"]["Amount"];
+                    perRound: number;
+                };
+                /** @description GDD 6.1 step 5: from tick startTick, every 10 ticks both heroes take Fatigue damage through Block equal to (t - startTick) / 10 + 1 (1, 2, 3...). ON_FATIGUE_START fires at tick startTick. */
+                Fatigue: {
+                    startTick: number;
                 };
             };
         };

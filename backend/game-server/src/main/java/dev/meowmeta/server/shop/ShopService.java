@@ -3,6 +3,7 @@ package dev.meowmeta.server.shop;
 import dev.meowmeta.engine.catalog.Bag;
 import dev.meowmeta.engine.catalog.Item;
 import dev.meowmeta.engine.catalog.Permille;
+import dev.meowmeta.engine.shop.ShopGoldEffects;
 import dev.meowmeta.server.api.BuyRequest;
 import dev.meowmeta.server.api.ReserveRequest;
 import dev.meowmeta.server.api.RunState;
@@ -76,7 +77,8 @@ class ShopService {
             Run run = snapshot.run();
             requireGold(run, ShopRoller.ROLL_COST, "roll the shop");
             Run paid = run.afterPaidRoll(ShopRoller.ROLL_COST);
-            List<ShopSlot> rolled = roller.roll(run.classCode(), run.round(), run.seed(), paid.paidRolls(), snapshot.shop());
+            Permille onSaleBonus = ShopGoldEffects.onSaleBonus(runs.inventory(snapshot).loadout(run.classCode(), run.round()));
+            List<ShopSlot> rolled = roller.roll(run.classCode(), run.round(), run.seed(), paid.paidRolls(), snapshot.shop(), onSaleBonus);
             return snapshot.with(paid).withShop(rolled);
         });
     }

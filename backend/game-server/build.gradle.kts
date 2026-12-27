@@ -20,3 +20,7 @@ dependencies {
     testImplementation(libs.testcontainers.postgresql)
     testRuntimeOnly(libs.junit.platform.launcher)
 }
+tasks.test {
+    inputs.dir(rootDir.resolveSibling("catalog")).withPropertyName("catalog").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(rootDir.resolveSibling("docs/API_CONTRACT.yaml")).withPropertyName("apiContract").withPathSensitivity(PathSensitivity.RELATIVE)
+}

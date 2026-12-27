@@ -1,5 +1,7 @@
 package dev.meowmeta.server.run;
+import dev.meowmeta.engine.battle.Loadout;
 import dev.meowmeta.engine.catalog.ClassCode;
+import dev.meowmeta.engine.shop.ShopGoldEffects;
 import dev.meowmeta.server.api.RunState;
 import dev.meowmeta.server.catalog.GameCatalog;
 import dev.meowmeta.server.shop.ShopOffer;
@@ -36,7 +38,8 @@ public class RunService {
                 new OwnedPiece.Location.Grid(bag.anchor(), bag.rotation()))));
         starter.items().forEach(item -> inventory.add(new OwnedPiece(item.id(), OwnedPiece.Kind.ITEM, item.code(),
                 new OwnedPiece.Location.Grid(item.anchor(), item.rotation()))));
-        List<ShopOffer> offers = shop.open(classCode, run.round(), run.seed());
+        Loadout starterGrid = Loadout.of(classCode, run.round().heroMaxHp(catalog.catalog().rules().heroHp()), starter.bags(), starter.items());
+        List<ShopOffer> offers = shop.open(classCode, run.round(), run.seed(), ShopGoldEffects.onSaleBonus(starterGrid));
         List<ShopSlot> slots = IntStream.range(0, offers.size()).mapToObj(index -> ShopSlot.offering(index, offers.get(index))).toList();
         runs.insert(new RunSnapshot(run, inventory, slots, Set.of()));
         return get(run.runId());

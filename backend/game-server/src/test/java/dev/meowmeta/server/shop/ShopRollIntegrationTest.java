@@ -2,10 +2,19 @@ package dev.meowmeta.server.shop;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.meowmeta.engine.catalog.ClassCode;
+import dev.meowmeta.engine.catalog.Permille;
 import dev.meowmeta.server.GameServerIntegrationTest;
+import dev.meowmeta.server.RunRows;
+import dev.meowmeta.server.run.Round;
+import dev.meowmeta.server.run.RunSeed;
 import dev.meowmeta.server.run.RunId;
 import dev.meowmeta.server.web.RunLock;
+import java.util.List;
+import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,6 +25,8 @@ class ShopRollIntegrationTest extends GameServerIntegrationTest {
 
     @Autowired
     private RedissonClient redisson;
+    @Autowired
+    private ShopRoller roller;
 
     @Test
     void t3_gdd2_5_rollCostsTwoGoldAndKeepsTheReservedSlotOffer() {
@@ -70,6 +81,28 @@ class ShopRollIntegrationTest extends GameServerIntegrationTest {
                 .isEqualTo(2);
     }
 
+    @ParameterizedTest
+    @CsvSource({"true, 100", "false, 0"})
+    void gdd2_5_shopRoll_onlyACloverInTheGridRaisesTheOnSaleThresholdOfAPaidRoll(boolean inGrid, int bonusPermille) {
+        String runId = createRun("RICH");
+        long seed = 4_242L;
+        RunRows rows = rows(runId).seed(seed).withoutItems();
+        if (inGrid) {
+            rows.gridItem("clover01", "FOUR_LEAF_CLOVER", 2, 2, 0);
+        } else {
+            rows.storedItem("clover01", "FOUR_LEAF_CLOVER");
+        }
+        JsonNode slots = mutateOk(runId, ROLL, "").get("shop").get("slots");
+        List<ShopSlot> everySlot = IntStream.range(0, ShopRoller.SLOT_COUNT).mapToObj(ShopSlot::bought).toList();
+        List<ShopSlot> expected = roller.roll(ClassCode.RICH, Round.FIRST, new RunSeed(seed), 1, everySlot, new Permille(bonusPermille));
+        for (int index = 0; index < ShopRoller.SLOT_COUNT; index++) {
+            ShopOffer want = expected.get(index).offer().orElseThrow();
+            JsonNode offer = slots.get(index).get("offer");
+            assertThat(offer.get("itemCode").asString()).isEqualTo(want.itemCode().value());
+            assertThat(offer.get("onSale").asBoolean()).isEqualTo(want.onSale());
+            assertThat(offer.get("price").asInt()).isEqualTo(want.price());
+        }
+    }
     @Test
     void t3_gdd7_3_rollReplayedWithTheSameIdempotencyKeyChargesOnce() {
         String runId = createRun("CHAOS");

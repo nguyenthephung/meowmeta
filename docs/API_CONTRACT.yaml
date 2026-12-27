@@ -509,23 +509,9 @@ components:
       type: string
       enum: [WIN, LOSS, DRAW]
     Rotation:
-      description: Clockwise degrees (D3).
-      type: integer
-      enum: [0, 90, 180, 270]
+      $ref: '../catalog/schema/common.schema.json#/$defs/Rotation'
     GridPoint:
-      description: Grid cell; x is the column (0-8), y is the row (0-6).
-      type: object
-      required: [x, y]
-      properties:
-        x:
-          type: integer
-          minimum: 0
-          maximum: 8
-        y:
-          type: integer
-          minimum: 0
-          maximum: 6
-      additionalProperties: false
+      $ref: '../catalog/schema/common.schema.json#/$defs/GridPoint'
     Round:
       type: integer
       minimum: 1

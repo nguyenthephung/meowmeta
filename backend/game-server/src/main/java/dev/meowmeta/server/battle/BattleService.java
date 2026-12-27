@@ -78,9 +78,10 @@ class BattleService {
     }
     private RunSnapshot openShop(RunSnapshot nextRound) {
         Run run = nextRound.run();
-        int shopStart = ShopGoldEffects.shopStart(loadouts.player(nextRound));
+        Loadout player = loadouts.player(nextRound);
+        int shopStart = ShopGoldEffects.shopStart(player);
         return nextRound.with(run.withGold(run.gold() + shopStart))
-                .withShop(roller.reopen(run.classCode(), run.round(), run.seed(), nextRound.shop()));
+                .withShop(roller.reopen(run.classCode(), run.round(), run.seed(), nextRound.shop(), ShopGoldEffects.onSaleBonus(player)));
     }
     private static BattleEnded battleEnded(List<BattleEvent> events) {
         if (events.getLast() instanceof BattleEnded ended) {

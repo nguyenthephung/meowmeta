@@ -31,7 +31,7 @@ public class RunStateMapper {
         List<PlacedBag> bags = inventory.gridBags();
         List<PlacedItem> items = inventory.gridItems();
         StorageBox storage = inventory.storage();
-        Loadout loadout = Loadout.of(run.classCode(), run.round().heroMaxHp(), bags, items);
+        Loadout loadout = inventory.loadout(run.classCode(), run.round());
         List<RecipeLine> lines = recipeLines(loadout, storage, snapshot);
         BuildStats stats = BuildStats.of(catalog.catalog().rules(), loadout);
         return new RunState(
@@ -55,7 +55,7 @@ public class RunStateMapper {
     /** D2 lines of the snapshot's grid with its locks, as the post-battle craft would see them now. */
     public List<RecipeLine> recipeLines(RunSnapshot snapshot) {
         RunInventory inventory = new RunInventory(catalog, snapshot.inventory());
-        Loadout loadout = Loadout.of(snapshot.run().classCode(), snapshot.run().round().heroMaxHp(), inventory.gridBags(), inventory.gridItems());
+        Loadout loadout = inventory.loadout(snapshot.run().classCode(), snapshot.run().round());
         return recipeLines(loadout, inventory.storage(), snapshot);
     }
 

@@ -1,6 +1,7 @@
 package dev.meowmeta.server.battle;
 import static org.assertj.core.api.Assertions.assertThat;
 import dev.meowmeta.engine.catalog.ClassCode;
+import dev.meowmeta.engine.catalog.Permille;
 import dev.meowmeta.server.run.Round;
 import dev.meowmeta.server.run.RunSeed;
 import dev.meowmeta.server.shop.ShopOffer;
@@ -60,7 +61,7 @@ class RoundAdvanceIntegrationTest extends BattleIntegrationTest {
         assertThat(reserved.get("reserved").asBoolean()).isTrue();
         assertThat(reserved.get("offer").get("itemCode").asString()).isEqualTo("EL_GATO");
         assertThat(reserved.get("offer").get("onSale").asBoolean()).isTrue();
-        List<ShopOffer> opening = roller.open(ClassCode.CHAOS, new Round(2), new RunSeed(seed));
+        List<ShopOffer> opening = roller.open(ClassCode.CHAOS, new Round(2), new RunSeed(seed), new Permille(0));
         int[] redrawnSlots = {0, 1, 3, 4};
         for (int draw = 0; draw < redrawnSlots.length; draw++) {
             JsonNode slot = slots.get(redrawnSlots[draw]);

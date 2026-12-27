@@ -10,6 +10,13 @@ public record Effect(Trigger trigger, List<Condition> conditions, Optional<Tag> 
         if (actions.isEmpty()) {
             throw new IllegalArgumentException("an effect needs at least one action");
         }
+        boolean shopRoll = trigger instanceof Trigger.ShopRoll;
+        if (shopRoll && !actions.stream().allMatch(Action.OnSaleChanceBonus.class::isInstance)) {
+            throw new IllegalArgumentException("SHOP_ROLL only runs ON_SALE_CHANCE_BONUS actions: " + actions);
+        }
+        if (!shopRoll && actions.stream().anyMatch(Action.OnSaleChanceBonus.class::isInstance)) {
+            throw new IllegalArgumentException("ON_SALE_CHANCE_BONUS is only valid under SHOP_ROLL, not " + trigger);
+        }
         boolean shopTrigger = trigger instanceof Trigger.ShopStart || trigger instanceof Trigger.ShopEnd;
         if (!shopTrigger && actions.stream().anyMatch(Action.Gold.class::isInstance)) {
             throw new IllegalArgumentException("GOLD is only valid under SHOP_START or SHOP_END, not " + trigger);

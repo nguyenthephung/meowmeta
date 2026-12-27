@@ -18,6 +18,6 @@ class BotGhostFactory {
         AtomicInteger next = new AtomicInteger();
         StarterLayout.Starter starter = StarterLayout.of(catalog, catalog.heroClass(classCode),
                 () -> new InstanceId(BOT_INSTANCE_PREFIX + next.getAndIncrement()));
-        return Loadout.of(classCode, round.heroMaxHp(), starter.bags(), starter.items());
+        return Loadout.of(classCode, round.heroMaxHp(catalog.catalog().rules().heroHp()), starter.bags(), starter.items());
     }
 }

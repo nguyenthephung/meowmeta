@@ -1,3 +1,5 @@
 {
-  "foodCombo": { "speedBonusPermille": 100 }
+  "foodCombo": { "speedBonusPermille": 100 },
+  "heroHp": { "base": 25, "perRound": 5 },
+  "fatigue": { "startTick": 180 }
 }
