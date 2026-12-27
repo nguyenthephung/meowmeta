@@ -1,6 +1,9 @@
 from __future__ import annotations
 
 import enum
+import re
+from collections import Counter
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -14,6 +17,9 @@ import validate_catalog
 UI_DIR = build_ui_kit.OUT_DIR
 PALETTE = set(pixelize.ENDESGA_32)
 Pixel = tuple[int, int, int, int]
+Rgb = tuple[int, int, int]
+OUTLINE: Rgb = (0x18, 0x14, 0x25)
+STYLES_CSS = build_ui_kit.REPO_ROOT / "frontend" / "src" / "styles.css"
 
 
 class Fill(enum.Enum):
@@ -71,11 +77,51 @@ T1_MANIFEST: tuple[Asset, ...] = (
     *(Asset(f"pocket-tile-{code}.png", (64, 64), Fill.OPAQUE, None, Source.CODE) for code in CLASS_POCKETS),
     Asset("cell-locked.png", (64, 64), Fill.OPAQUE, Seamless(), Source.CODE),
 )
-CODE_DRAWN = tuple(asset for asset in T1_MANIFEST if asset.source is Source.CODE)
+
+BUTTON_SETS = ("fight", "gold", "wood", "blue")
+BUTTON_STATES = ("idle", "hover", "pressed")
+RARITIES = ("common", "rare", "epic", "legendary", "godly", "unique")
+OUTLINED_ICONS = ("icon-gold.png", "icon-heart.png", "icon-trophy.png", "icon-craft.png")
+
+
+def framed_48(path: str) -> Asset:
+    return Asset(path, (48, 48), Fill.FRAMED, NineSlice(16), Source.CODE)
+
+
+T2_MANIFEST: tuple[Asset, ...] = (
+    *(framed_48(f"btn-{button}-{state}.png") for button in BUTTON_SETS for state in BUTTON_STATES),
+    framed_48("btn-disabled.png"),
+    *(framed_48(f"card-{rarity}.png") for rarity in RARITIES),
+    Asset("badge-sale.png", (56, 16), Fill.TRANSPARENT, None, Source.CODE),
+    framed_48("sell-zone.png"),
+    framed_48("sell-zone-active.png"),
+    Asset("icon-gold.png", (16, 16), Fill.TRANSPARENT, None, Source.CODE),
+    Asset("icon-heart.png", (16, 16), Fill.TRANSPARENT, None, Source.CODE),
+    Asset("icon-trophy.png", (16, 16), Fill.TRANSPARENT, None, Source.CODE),
+    Asset("icon-craft.png", (32, 32), Fill.TRANSPARENT, None, Source.CODE),
+)
+MANIFEST = (*T1_MANIFEST, *T2_MANIFEST)
+CODE_DRAWN = tuple(asset for asset in MANIFEST if asset.source is Source.CODE)
+
+BRIGHTNESS_RAMPS: tuple[tuple[str, ...], ...] = (
+    ("262b44", "3a4466", "5a6988", "8b9bb4", "c0cbdc", "ffffff"),
+    ("193c3e", "124e89", "0099db", "2ce8f5", "ffffff"),
+    ("265c42", "3e8948", "63c74d"),
+    ("a22633", "e43b44", "f6757a", "e8b796", "ead4aa", "ffffff"),
+    ("be4a2f", "f77622", "feae34", "fee761", "ffffff"),
+    ("3e2731", "733e39", "b86f50", "e4a672", "ead4aa"),
+    ("d77643", "e4a672"),
+    ("c28569", "e8b796"),
+    ("68386c", "b55088", "f6757a"),
+)
 
 
 def by_kind(*kinds: type) -> list[Asset]:
-    return [asset for asset in T1_MANIFEST if isinstance(asset.slicing, kinds)]
+    return [asset for asset in MANIFEST if isinstance(asset.slicing, kinds)]
+
+
+def named(path: str) -> Asset:
+    return next(asset for asset in MANIFEST if asset.path == path)
 
 
 def load(asset: Asset) -> Image.Image:
@@ -137,8 +183,8 @@ def test_build_maps_every_status() -> None:
     assert set(build_ui_kit.STATUS_ICONS) == set(status_types())
 
 
-@pytest.mark.parametrize("asset", T1_MANIFEST, ids=lambda asset: asset.path)
-def test_t1_asset_is_rgba_png_of_manifest_size(asset: Asset) -> None:
+@pytest.mark.parametrize("asset", MANIFEST, ids=lambda asset: asset.path)
+def test_asset_is_rgba_png_of_manifest_size(asset: Asset) -> None:
     path = UI_DIR / asset.path
     assert path.is_file(), f"missing {path}"
     with Image.open(path) as image:
@@ -146,13 +192,13 @@ def test_t1_asset_is_rgba_png_of_manifest_size(asset: Asset) -> None:
         assert image.size == asset.size
 
 
-@pytest.mark.parametrize("asset", T1_MANIFEST, ids=lambda asset: asset.path)
-def test_t1_asset_alpha_is_0_or_255(asset: Asset) -> None:
+@pytest.mark.parametrize("asset", MANIFEST, ids=lambda asset: asset.path)
+def test_asset_alpha_is_0_or_255(asset: Asset) -> None:
     assert alphas(load(asset)) <= {0, 255}
 
 
-@pytest.mark.parametrize("asset", T1_MANIFEST, ids=lambda asset: asset.path)
-def test_t1_asset_matches_its_fill(asset: Asset) -> None:
+@pytest.mark.parametrize("asset", MANIFEST, ids=lambda asset: asset.path)
+def test_asset_matches_its_fill(asset: Asset) -> None:
     image = load(asset)
     match asset.fill:
         case Fill.OPAQUE:
@@ -212,7 +258,7 @@ def test_seam_check_rejects_a_gradient() -> None:
 
 @pytest.mark.parametrize("code", CLASS_POCKETS)
 def test_class_pocket_tint_survives_half_scale(code: str) -> None:
-    image = load(next(asset for asset in T1_MANIFEST if asset.path == f"pocket-tile-{code}.png"))
+    image = load(named(f"pocket-tile-{code}.png"))
     tint = build_ui_kit.POCKET_TINTS[f"pocket-tile-{code}"]
     for phase in (0, 1):
         sampled = {image.getpixel((x, y))[:3] for x in range(phase, 64, 2) for y in range(phase, 64, 2)}
@@ -251,11 +297,123 @@ def test_every_ui_asset_is_licensed(path: Path) -> None:
     assert any(name in line for line in licence_lines()), f"{name} has no line in LICENSES.md"
 
 
-@pytest.mark.parametrize("asset", T1_MANIFEST, ids=lambda asset: asset.path)
-def test_t1_licence_line_names_its_source(asset: Asset) -> None:
+@pytest.mark.parametrize("asset", MANIFEST, ids=lambda asset: asset.path)
+def test_licence_line_names_its_source(asset: Asset) -> None:
     lines = [line for line in licence_lines() if f"`{asset.path}`" in line]
     assert any(asset.source.value in line for line in lines), f"{asset.path}: no line says {asset.source.value!r}"
 
 
 def test_licences_no_longer_cite_kenney() -> None:
     assert not [line for line in licence_lines() if "Kenney" in line]
+
+
+def rgb(code: str) -> Rgb:
+    return int(code[0:2], 16), int(code[2:4], 16), int(code[4:6], 16)
+
+
+def luminance(colour: Rgb) -> int:
+    return 299 * colour[0] + 587 * colour[1] + 114 * colour[2]
+
+
+def one_step_brighter() -> dict[Rgb, Rgb]:
+    steps: dict[Rgb, Rgb] = {}
+    for ramp in BRIGHTNESS_RAMPS:
+        for dark, light in zip(ramp, ramp[1:]):
+            assert steps.setdefault(rgb(dark), rgb(light)) == rgb(light), f"{dark} steps to two colours"
+    return steps
+
+
+def test_brightness_ramps_are_endesga_32_and_get_brighter() -> None:
+    for ramp in BRIGHTNESS_RAMPS:
+        colours = [rgb(code) for code in ramp]
+        assert set(colours) <= PALETTE
+        assert [luminance(c) for c in colours] == sorted({luminance(c) for c in colours})
+    one_step_brighter()
+
+
+@pytest.mark.parametrize("button", BUTTON_SETS)
+def test_hover_is_one_palette_step_brighter_than_idle(button: str) -> None:
+    idle = load(named(f"btn-{button}-idle.png"))
+    hover = load(named(f"btn-{button}-hover.png"))
+    steps = one_step_brighter()
+    for y in range(idle.height):
+        for x in range(idle.width):
+            before, after = idle.getpixel((x, y)), hover.getpixel((x, y))
+            assert before[3] == after[3], f"alpha differs at {(x, y)}"
+            if before[3] == 0:
+                continue
+            expected = before[:3] if before[:3] == OUTLINE else steps.get(before[:3])
+            assert after[:3] == expected, f"{(x, y)}: idle {before[:3]} -> hover {after[:3]}, want {expected}"
+
+
+def opaque_rows(image: Image.Image, x: int) -> list[int]:
+    return [y for y in range(image.height) if image.getpixel((x, y))[3] == 255]
+
+
+def face_colour(image: Image.Image, border: int) -> Rgb:
+    middle = image.crop((border, border, image.width - border, image.height - border))
+    return Counter(pixel[:3] for pixel in middle.getdata()).most_common(1)[0][0]
+
+
+def top_highlight_rows(image: Image.Image, x: int, face: Rgb) -> int:
+    y = opaque_rows(image, x)[0] + 1
+    count = 0
+    while luminance(image.getpixel((x, y + count))[:3]) > luminance(face):
+        count += 1
+    return count
+
+
+@pytest.mark.parametrize("button", BUTTON_SETS)
+def test_pressed_face_sits_2px_lower_with_a_thinner_top_highlight(button: str) -> None:
+    idle = load(named(f"btn-{button}-idle.png"))
+    pressed = load(named(f"btn-{button}-pressed.png"))
+    edge_columns = range(16, 32)
+    for x in edge_columns:
+        idle_rows, pressed_rows = opaque_rows(idle, x), opaque_rows(pressed, x)
+        assert pressed_rows[0] == idle_rows[0] + 2, f"column {x}: face top not 2px lower"
+        assert pressed_rows[-1] == idle_rows[-1], f"column {x}: button bottom moved"
+    face = face_colour(idle, 16)
+    assert face_colour(pressed, 16) == face
+    idle_glow = Counter(top_highlight_rows(idle, x, face) for x in edge_columns).most_common(1)[0][0]
+    pressed_glow = Counter(top_highlight_rows(pressed, x, face) for x in edge_columns).most_common(1)[0][0]
+    assert 0 < pressed_glow < idle_glow
+
+
+def rarity_tokens() -> dict[str, Rgb]:
+    css = STYLES_CSS.read_text(encoding="utf-8")
+    return {name: rgb(code) for name, code in re.findall(r"--color-rarity-(\w+):\s*#([0-9a-fA-F]{6});", css)}
+
+
+@pytest.mark.parametrize("rarity", RARITIES)
+def test_card_border_is_its_rarity_token(rarity: str) -> None:
+    token = rarity_tokens()[rarity]
+    assert token in PALETTE, f"--color-rarity-{rarity} is not Endesga 32"
+    image = load(named(f"card-{rarity}.png"))
+    size = image.width
+    outer_ring = Counter(
+        image.getpixel((x, y))[:3]
+        for y in range(size)
+        for x in range(size)
+        if min(x, y, size - 1 - x, size - 1 - y) < 8 and image.getpixel((x, y))[3] == 255
+    )
+    assert outer_ring.most_common(1)[0][0] == token
+
+
+@pytest.mark.parametrize("path", OUTLINED_ICONS)
+def test_icon_has_a_1px_dark_outline(path: str) -> None:
+    image = load(named(path))
+    width, height = image.size
+
+    def opaque(x: int, y: int) -> bool:
+        return 0 <= x < width and 0 <= y < height and image.getpixel((x, y))[3] == 255
+
+    def touches(x: int, y: int, test: Callable[[int, int], bool]) -> bool:
+        return any(test(x + dx, y + dy) for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+
+    filled = [(x, y) for y in range(height) for x in range(width) if opaque(x, y)]
+    rim = {p for p in filled if touches(*p, lambda x, y: not opaque(x, y))}
+    assert rim and all(image.getpixel(p)[:3] == OUTLINE for p in rim), "edge pixels are not the dark outline"
+    inner_ring = [p for p in filled if p not in rim and touches(*p, lambda x, y: (x, y) in rim)]
+    assert sum(image.getpixel(p)[:3] == OUTLINE for p in inner_ring) * 2 < len(inner_ring), "outline thicker than 1px"
+    inside = {image.getpixel(p)[:3] for p in filled if p not in rim} - {OUTLINE}
+    assert len(inside) >= 3, "icon is flat-filled"
