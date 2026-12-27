@@ -15,7 +15,7 @@ import { pieceDef } from '../board';
 import { RecipeLines } from '../recipe-lines/recipe-lines';
 import { ItemTooltip } from '../tooltip/item-tooltip';
 import { tooltipView, type TooltipAnchor } from '../tooltip/tooltip-view';
-import { backpackView, type LinkView, type StarPreview } from './backpack-view';
+import { backpackView, type Box, type LinkView, type StarPreview } from './backpack-view';
 
 interface GridHover {
   readonly cell: GridPoint;
@@ -79,6 +79,10 @@ export class BackpackGrid {
   protected readonly widthPx = GRID_COLUMNS * CELL_PX;
   protected readonly heightPx = GRID_ROWS * CELL_PX;
   protected readonly rarityBorder = RARITY_BORDER;
+
+  protected pivotOf(box: Box): string {
+    return `${(box.x + box.width / 2) * CELL_PX}px ${(box.y + box.height / 2) * CELL_PX}px`;
+  }
 
   protected onPointerDown(event: PointerEvent, grid: HTMLElement): void {
     if (event.button !== PRIMARY_BUTTON) return;

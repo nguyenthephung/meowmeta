@@ -1,7 +1,17 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
 import type { ShopSlotIndex } from '../../api/run-command';
 import type { ShopState } from '../../api/run-state';
 import type { GameCatalog } from '../../catalog/catalog-parser';
+import { REDUCED_MOTION } from '../../motion/reduced-motion';
+import { cardHoverTransform, cardTilt } from '../interaction/feel';
 import { PRIMARY_BUTTON } from '../interaction/pointer-drag';
 import { pieceDef } from '../board';
 import { pieceThumbnail, RARITY_BADGE, RARITY_CARD, SHOP_SLOT_FRAME } from '../piece-style';
@@ -11,6 +21,17 @@ import { anchorOf, tooltipView, type TooltipAnchor } from '../tooltip/tooltip-vi
 export interface SlotGrab {
   readonly slotIndex: ShopSlotIndex;
   readonly event: PointerEvent;
+}
+
+interface CardHover {
+  readonly slotIndex: ShopSlotIndex;
+  readonly anchor: TooltipAnchor;
+  readonly tilt: number;
+}
+
+function tiltOver(card: Element, event: PointerEvent): number {
+  const { left, width } = card.getBoundingClientRect();
+  return cardTilt(event.clientX, { left, width });
 }
 
 export interface SlotReserve {
@@ -35,11 +56,19 @@ export class ShopDock {
   readonly reserve = output<SlotReserve>();
   readonly roll = output();
 
+  private readonly reduced = inject(REDUCED_MOTION);
+  private readonly hover = signal<CardHover | undefined>(undefined);
+  private readonly lifted = computed(() => {
+    const hover = this.hover();
+    return this.reduced() || this.holding() ? undefined : hover;
+  });
+
   protected readonly slots = computed(() =>
     this.shop().slots.map(({ slotIndex, reserved, offer }) => ({
       slotIndex,
       reserved,
       held: slotIndex === this.heldSlot(),
+      lift: offer === undefined ? null : this.liftOf(slotIndex),
       offer:
         offer === undefined
           ? undefined
@@ -52,9 +81,6 @@ export class ShopDock {
               onSale: offer.onSale,
             },
     })),
-  );
-  private readonly hover = signal<{ slotIndex: ShopSlotIndex; anchor: TooltipAnchor } | undefined>(
-    undefined,
   );
   protected readonly tooltip = computed(() => {
     const hover = this.hover();
@@ -74,11 +100,23 @@ export class ShopDock {
     if (event.button === PRIMARY_BUTTON) this.grab.emit({ slotIndex, event });
   }
 
-  protected onHover(slotIndex: ShopSlotIndex, card: Element): void {
-    this.hover.set({ slotIndex, anchor: anchorOf(card) });
+  protected onHover(slotIndex: ShopSlotIndex, card: Element, event: PointerEvent): void {
+    this.hover.set({ slotIndex, anchor: anchorOf(card), tilt: tiltOver(card, event) });
+  }
+
+  protected onTilt(slotIndex: ShopSlotIndex, card: Element, event: PointerEvent): void {
+    const hover = this.hover();
+    if (hover?.slotIndex !== slotIndex) return;
+    const tilt = tiltOver(card, event);
+    if (tilt !== hover.tilt) this.hover.set({ ...hover, tilt });
   }
 
   protected onLeave(): void {
     this.hover.set(undefined);
+  }
+
+  private liftOf(slotIndex: ShopSlotIndex): string | null {
+    const lifted = this.lifted();
+    return lifted?.slotIndex === slotIndex ? cardHoverTransform(lifted.tilt) : null;
   }
 }

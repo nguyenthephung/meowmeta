@@ -31,9 +31,23 @@
     class="pixel-well flex h-7 items-center gap-1 px-2 text-lg text-ember"
     data-testid="hud-gold"
     [attr.aria-label]="'Vàng ' + run().gold"
+    [attr.data-value]="run().gold"
   >
-    <img class="pixelated" src="assets/ui/icon-gold.png" alt="" width="16" height="16" />
-    {{ run().gold }}g
+    <img
+      class="pixelated"
+      src="assets/ui/icon-gold.png"
+      alt=""
+      width="16"
+      height="16"
+      data-testid="hud-gold-icon"
+    />
+    <span class="sr-only">{{ run().gold }}g</span>
+    <span
+      class="gold-count"
+      aria-hidden="true"
+      data-testid="hud-gold-count"
+      [style.--gold]="run().gold"
+    ></span>
   </span>
   <ng-content />
   <button

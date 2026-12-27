@@ -262,9 +262,11 @@ describe('RunStore', () => {
     expect(store.failure()).toBeUndefined();
     expect(commits).toEqual([
       {
+        command: buyFishOntoGrid,
         change: { kind: 'ROLLED_BACK' },
         before: { run: shownBefore, catalog: store.catalog() },
         after: { run: chaosRun(), catalog: store.catalog() },
+        confirmed: { before: chaosRun(), after: chaosRun() },
       },
     ]);
     http.expectNone(`${RUN_URL}/grid/place`);
@@ -332,9 +334,11 @@ describe('RunStore', () => {
 
     expect(commits).toEqual([
       {
+        command: buyFishOntoGrid,
         change: { kind: 'ANSWERED', renamed: { from: provisional, to: 'fish0001' } },
         before: { run: shownBefore, catalog: store.catalog() },
         after: { run: chaosRun(fishBoughtAt33), catalog: store.catalog() },
+        confirmed: { before: chaosRun(), after: chaosRun(fishBoughtAt33) },
       },
     ]);
   });
@@ -352,9 +356,11 @@ describe('RunStore', () => {
 
     expect(commits).toEqual([
       {
+        command: { kind: 'ROLL' },
         change: { kind: 'ANSWERED' },
         before: { run: chaosRun({ gold: 9 }), catalog: store.catalog() },
         after: { run: chaosRun(rolled), catalog: store.catalog() },
+        confirmed: { before: chaosRun(), after: chaosRun(rolled) },
       },
     ]);
   });
@@ -370,9 +376,11 @@ describe('RunStore', () => {
 
     expect(commits).toEqual([
       {
+        command: sellSandal,
         change: { kind: 'ROLLED_BACK' },
         before: { run: shownBefore, catalog: store.catalog() },
         after: { run: chaosRun(), catalog: store.catalog() },
+        confirmed: { before: chaosRun(), after: chaosRun() },
       },
     ]);
   });

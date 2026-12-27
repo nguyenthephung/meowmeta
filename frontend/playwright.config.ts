@@ -8,6 +8,7 @@ export default defineConfig({
   use: {
     baseURL: 'http://localhost:4200',
     trace: 'retain-on-failure',
+    reducedMotion: 'reduce',
   },
   projects: [
     {

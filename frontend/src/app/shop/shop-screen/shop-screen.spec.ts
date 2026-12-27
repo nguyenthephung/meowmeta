@@ -4,7 +4,7 @@ import {
   provideHttpClientTesting,
   type TestRequest,
 } from '@angular/common/http/testing';
-import { ApplicationRef, ErrorHandler } from '@angular/core';
+import { ApplicationRef, ErrorHandler, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -12,6 +12,7 @@ import { catalogDocument } from '../../../testing/catalog-fixture';
 import { GOLDEN_EVENTS, replayDocument } from '../../../testing/replay-fixture';
 import { ANIMATION_FRAMES } from '../../arena/replay/battle-replay-scheduler';
 import { routes } from '../../app.routes';
+import { REDUCED_MOTION } from '../../motion/reduced-motion';
 import { CELL_PX } from '../piece-style';
 import { HALTED_TEXT, dragNoticeText } from '../shop-notice';
 
@@ -171,6 +172,7 @@ describe('ShopScreen', () => {
         provideHttpClient(),
         provideHttpClientTesting(),
         { provide: ANIMATION_FRAMES, useValue: { request: () => 1, cancel: () => undefined } },
+        { provide: REDUCED_MOTION, useValue: signal(true).asReadonly() },
         {
           provide: ErrorHandler,
           useValue: { handleError: (error: unknown) => reported.push(error) },

@@ -212,6 +212,65 @@
     -2px -2px 0 var(--color-crimson),
     0 4px 0 var(--color-plum);
 }
+@property --gold {
+  syntax: '<integer>';
+  inherits: false;
+  initial-value: 0;
+}
+@utility gold-count {
+  display: inline-block;
+  counter-reset: gold var(--gold);
+  transition: --gold 360ms ease-out;
+  &::after {
+    content: counter(gold) 'g';
+  }
+}
+@utility card-lift {
+  transition: transform 80ms ease-out;
+}
+@utility held-lift {
+  filter: drop-shadow(0 4px 0 var(--color-plum));
+}
+@utility fx-coin {
+  position: absolute;
+  top: -8px;
+  left: -8px;
+  opacity: 0;
+  pointer-events: none;
+}
+@utility star-pulse {
+  animation: star-pulse 600ms steps(1, end) infinite;
+}
+@utility link-draw {
+  stroke-dasharray: 1;
+  animation: link-draw 200ms linear both;
+}
+@keyframes star-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+@keyframes link-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gold-count,
+  .card-lift {
+    transition: none;
+  }
+  .link-draw {
+    animation: none;
+  }
+}
 html,
 body {
   min-height: 100%;

@@ -68,6 +68,7 @@
         [attr.data-item-code]="item.code"
         [attr.data-anchor]="item.anchor.x + ',' + item.anchor.y"
         [attr.data-rotation]="item.rotation"
+        [style.transform-origin]="pivotOf(item.box)"
       >
         <img
           class="pixelated pointer-events-none absolute max-w-none"
@@ -115,6 +116,7 @@
         font-size="14"
         [class.fill-star-idle]="!star.lit"
         [class.fill-link-gold]="star.lit"
+        [class.star-pulse]="star.lit"
         [attr.data-star]="star.lit ? 'lit' : 'idle'"
         [attr.data-cell]="star.x + ',' + star.y"
       >

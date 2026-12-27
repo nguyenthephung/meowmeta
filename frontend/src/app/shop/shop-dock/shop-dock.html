@@ -12,8 +12,11 @@
       [attr.data-slot]="slot.slotIndex"
       [attr.data-item-code]="slot.offer?.code ?? null"
       [attr.data-reserved]="slot.reserved"
+      [class.card-lift]="slot.offer !== undefined"
+      [style.transform]="slot.lift"
       (pointerdown)="onPointerDown(slot.slotIndex, $event)"
-      (pointerenter)="onHover(slot.slotIndex, card)"
+      (pointerenter)="onHover(slot.slotIndex, card, $event)"
+      (pointermove)="onTilt(slot.slotIndex, card, $event)"
       (pointerleave)="onLeave()"
     >
       @if (slot.offer; as offer) {
