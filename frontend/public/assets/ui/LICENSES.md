@@ -28,15 +28,6 @@ Every PNG in this directory uses only the Endesga 32 palette.
 | `btn-blue-hover.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
 | `btn-blue-pressed.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
 | `btn-disabled.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
-| `card-common.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
-| `card-rare.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
-| `card-epic.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
-| `card-legendary.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
-| `card-godly.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
-| `card-unique.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
-| `badge-sale.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
-| `sell-zone.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
-| `sell-zone-active.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
 | `icon-gold.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
 | `icon-heart.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
 | `icon-trophy.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
@@ -45,6 +36,34 @@ Every PNG in this directory uses only the Endesga 32 palette.
 | `fx-impact.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
 | `cursor-default.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
 | `cursor-grab.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `market/mat-tile.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `market/mat-frame.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `market/tarp-tile.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `market/tarp-hem.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `market/cage-frame.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `market/cage-bars.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `market/cage-sign.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `market/price-tag.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `market/sale-sign.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `market/reserve-string.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `market/sold-out-sign.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `market/cloth-common.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `market/cloth-rare.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `market/cloth-epic.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `market/cloth-legendary.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `market/cloth-godly.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `market/cloth-unique.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `market/sell-basket.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `market/sell-basket-active.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `market/chalkboard.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `market/money-tin.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `market/roll-rope.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `market/roll-tassel.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `market/roll-tag.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `market/string-lights-off.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `market/string-lights-on.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `market/bubble.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `market/bubble-tail.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
 | `status/*.png`, `icon-log-book.png`, `icon-crossed-swords.png` | 496 pixel art icons for medieval/fantasy RPG, Henrique Lazarini (7Soul1), https://opengameart.org/content/496-pixel-art-icons-for-medievalfantasy-rpg | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 Icon picks (source file in the 496-icon pack):
 | Output | Source |

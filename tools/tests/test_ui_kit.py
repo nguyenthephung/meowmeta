@@ -25,12 +25,16 @@ STYLES_CSS = build_ui_kit.REPO_ROOT / "frontend" / "src" / "styles.css"
 class Fill(enum.Enum):
     OPAQUE = "opaque"
     FRAMED = "transparent outside the border, opaque middle"
+    HOLLOW = "opaque border, transparent middle"
     TRANSPARENT = "transparent"
 
 
 class Source(enum.Enum):
     USER = "vẽ riêng cho MeowMeta, thuộc quyền của user"
     CODE = "vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta"
+    GEMINI = (
+        "sinh bằng Google Gemini theo yêu cầu của user, chuẩn hóa bằng `tools/pixelize.py`, user duyệt"
+    )
 
 
 @dataclass(frozen=True)
@@ -51,7 +55,17 @@ class Seamless:
     pass
 
 
-Slicing = NineSlice | ThreeSlice | Seamless | None
+@dataclass(frozen=True)
+class RepeatX:
+    pass
+
+
+@dataclass(frozen=True)
+class RepeatY:
+    pass
+
+
+Slicing = NineSlice | ThreeSlice | Seamless | RepeatX | RepeatY | None
 
 
 @dataclass(frozen=True)
@@ -92,10 +106,6 @@ def framed_48(path: str) -> Asset:
 T2_MANIFEST: tuple[Asset, ...] = (
     *(framed_48(f"btn-{button}-{state}.png") for button in BUTTON_SETS for state in BUTTON_STATES),
     framed_48("btn-disabled.png"),
-    *(framed_48(f"card-{rarity}.png") for rarity in RARITIES),
-    Asset("badge-sale.png", (56, 16), Fill.TRANSPARENT, None, Source.CODE),
-    framed_48("sell-zone.png"),
-    framed_48("sell-zone-active.png"),
     Asset("icon-gold.png", (16, 16), Fill.TRANSPARENT, None, Source.CODE),
     Asset("icon-heart.png", (16, 16), Fill.TRANSPARENT, None, Source.CODE),
     Asset("icon-trophy.png", (16, 16), Fill.TRANSPARENT, None, Source.CODE),
@@ -109,7 +119,60 @@ CURSORS = ("cursor-default.png", "cursor-grab.png")
 POLISH_MANIFEST: tuple[Asset, ...] = tuple(
     Asset(path, (32, 32), Fill.TRANSPARENT, None, Source.CODE) for path in CURSORS
 )
-MANIFEST = (*T1_MANIFEST, *T2_MANIFEST, *T3B_MANIFEST, *POLISH_MANIFEST)
+
+
+def market(name: str, size: tuple[int, int], fill: Fill = Fill.TRANSPARENT, slicing: Slicing = None) -> Asset:
+    return Asset(f"market/{name}.png", size, fill, slicing, Source.CODE)
+
+
+MARKET_T4_MANIFEST: tuple[Asset, ...] = (
+    market("mat-tile", (32, 32), Fill.OPAQUE, Seamless()),
+    market("mat-frame", (48, 48), Fill.FRAMED, NineSlice(16)),
+    market("tarp-tile", (32, 32), Fill.OPAQUE, Seamless()),
+    market("tarp-hem", (24, 32), slicing=RepeatY()),
+    market("cage-frame", (48, 48), Fill.HOLLOW, NineSlice(16)),
+    market("cage-bars", (16, 128), slicing=RepeatX()),
+    market("cage-sign", (128, 24)),
+    market("price-tag", (48, 20), slicing=ThreeSlice(12, 24, 12, range(3, 17))),
+    market("sale-sign", (48, 28)),
+    market("reserve-string", (24, 24)),
+    market("sold-out-sign", (96, 40)),
+    *(market(f"cloth-{rarity}", (128, 24)) for rarity in RARITIES),
+    market("sell-basket", (176, 96)),
+    market("sell-basket-active", (176, 96)),
+    market("chalkboard", (48, 48), Fill.FRAMED, NineSlice(16)),
+    market("money-tin", (48, 64)),
+    market("roll-rope", (16, 32), slicing=RepeatY()),
+    market("roll-tassel", (32, 40)),
+    market("roll-tag", (64, 24), slicing=ThreeSlice(12, 40, 12, range(4, 20))),
+    market("string-lights-off", (64, 24), slicing=RepeatX()),
+    market("string-lights-on", (64, 24), slicing=RepeatX()),
+    market("bubble", (24, 24), Fill.FRAMED, NineSlice(8)),
+    market("bubble-tail", (16, 12)),
+)
+MARKET_GEMINI_MANIFEST: tuple[Asset, ...] = (
+    Asset("market/market-bg-far.png", (1312, 736), Fill.OPAQUE, None, Source.GEMINI),
+    Asset("market/market-bg-mid.png", (1312, 736), Fill.TRANSPARENT, None, Source.GEMINI),
+)
+MARKET_OUTLINED = (
+    "market/cage-sign.png",
+    "market/sale-sign.png",
+    "market/reserve-string.png",
+    "market/sold-out-sign.png",
+    *(f"market/cloth-{rarity}.png" for rarity in RARITIES),
+    "market/sell-basket.png",
+    "market/sell-basket-active.png",
+    "market/money-tin.png",
+    "market/roll-tassel.png",
+)
+MANIFEST = (
+    *T1_MANIFEST,
+    *T2_MANIFEST,
+    *T3B_MANIFEST,
+    *POLISH_MANIFEST,
+    *MARKET_T4_MANIFEST,
+    *MARKET_GEMINI_MANIFEST,
+)
 CODE_DRAWN = tuple(asset for asset in MANIFEST if asset.source is Source.CODE)
 
 BRIGHTNESS_RAMPS: tuple[tuple[str, ...], ...] = (
@@ -123,6 +186,18 @@ BRIGHTNESS_RAMPS: tuple[tuple[str, ...], ...] = (
     ("c28569", "e8b796"),
     ("68386c", "b55088", "f6757a"),
 )
+
+
+def awaiting_approval(asset: Asset) -> bool:
+    return asset.source is Source.GEMINI and not (UI_DIR / asset.path).is_file()
+
+
+def present(assets: tuple[Asset, ...] | list[Asset]) -> list[object]:
+    skip = pytest.mark.skip(reason="Gemini image not generated and approved yet (Asset Manifest A)")
+    return [
+        pytest.param(asset, id=asset.path, marks=[skip] if awaiting_approval(asset) else [])
+        for asset in assets
+    ]
 
 
 def by_kind(*kinds: type) -> list[Asset]:
@@ -156,11 +231,11 @@ def line_distance(a: list[Pixel], b: list[Pixel]) -> int:
     return sum(abs(p - q) for pa, pb in zip(a, b, strict=True) for p, q in zip(pa, pb, strict=True))
 
 
-def wrap_is_no_seam(image: Image.Image) -> bool:
+def wrap_is_no_seam(image: Image.Image, across_x: bool = True, across_y: bool = True) -> bool:
     width, height = image.size
     columns = [column(image, x, range(height)) for x in range(width)]
     rows = [row(image, y, range(width)) for y in range(height)]
-    for lines in (columns, rows):
+    for lines in (columns,) * across_x + (rows,) * across_y:
         interior = max(line_distance(lines[i], lines[i + 1]) for i in range(len(lines) - 1))
         if line_distance(lines[-1], lines[0]) > interior:
             return False
@@ -192,7 +267,7 @@ def test_build_maps_every_status() -> None:
     assert set(build_ui_kit.STATUS_ICONS) == set(status_types())
 
 
-@pytest.mark.parametrize("asset", MANIFEST, ids=lambda asset: asset.path)
+@pytest.mark.parametrize("asset", present(MANIFEST))
 def test_asset_is_rgba_png_of_manifest_size(asset: Asset) -> None:
     path = UI_DIR / asset.path
     assert path.is_file(), f"missing {path}"
@@ -201,12 +276,12 @@ def test_asset_is_rgba_png_of_manifest_size(asset: Asset) -> None:
         assert image.size == asset.size
 
 
-@pytest.mark.parametrize("asset", MANIFEST, ids=lambda asset: asset.path)
+@pytest.mark.parametrize("asset", present(MANIFEST))
 def test_asset_alpha_is_0_or_255(asset: Asset) -> None:
     assert alphas(load(asset)) <= {0, 255}
 
 
-@pytest.mark.parametrize("asset", MANIFEST, ids=lambda asset: asset.path)
+@pytest.mark.parametrize("asset", present(MANIFEST))
 def test_asset_matches_its_fill(asset: Asset) -> None:
     image = load(asset)
     match asset.fill:
@@ -220,6 +295,12 @@ def test_asset_matches_its_fill(asset: Asset) -> None:
             middle = image.crop((border, border, image.width - border, image.height - border))
             assert alphas(middle) == {255}
             assert 0 in alphas(image)
+        case Fill.HOLLOW:
+            assert isinstance(asset.slicing, NineSlice)
+            border = asset.slicing.border
+            middle = image.crop((border, border, image.width - border, image.height - border))
+            assert alphas(middle) == {0}
+            assert 255 in alphas(image)
 
 
 @pytest.mark.parametrize("asset", by_kind(NineSlice), ids=lambda asset: asset.path)
@@ -255,6 +336,16 @@ def test_three_slice_middle_repeats_seamlessly(asset: Asset) -> None:
 @pytest.mark.parametrize("asset", by_kind(Seamless), ids=lambda asset: asset.path)
 def test_seamless_tile_wraps_without_seam(asset: Asset) -> None:
     assert wrap_is_no_seam(load(asset))
+
+
+@pytest.mark.parametrize("asset", by_kind(RepeatX), ids=lambda asset: asset.path)
+def test_horizontal_strip_wraps_left_to_right(asset: Asset) -> None:
+    assert wrap_is_no_seam(load(asset), across_y=False)
+
+
+@pytest.mark.parametrize("asset", by_kind(RepeatY), ids=lambda asset: asset.path)
+def test_vertical_strip_wraps_top_to_bottom(asset: Asset) -> None:
+    assert wrap_is_no_seam(load(asset), across_x=False)
 
 
 def test_seam_check_rejects_a_gradient() -> None:
@@ -306,7 +397,7 @@ def test_every_ui_asset_is_licensed(path: Path) -> None:
     assert any(name in line for line in licence_lines()), f"{name} has no line in LICENSES.md"
 
 
-@pytest.mark.parametrize("asset", MANIFEST, ids=lambda asset: asset.path)
+@pytest.mark.parametrize("asset", present(MANIFEST))
 def test_licence_line_names_its_source(asset: Asset) -> None:
     lines = [line for line in licence_lines() if f"`{asset.path}`" in line]
     assert any(asset.source.value in line for line in lines), f"{asset.path}: no line says {asset.source.value!r}"
@@ -394,21 +485,46 @@ def rarity_tokens() -> dict[str, Rgb]:
 
 
 @pytest.mark.parametrize("rarity", RARITIES)
-def test_card_border_is_its_rarity_token(rarity: str) -> None:
+def test_market_cloth_is_its_rarity_token(rarity: str) -> None:
     token = rarity_tokens()[rarity]
     assert token in PALETTE, f"--color-rarity-{rarity} is not Endesga 32"
-    image = load(named(f"card-{rarity}.png"))
-    size = image.width
-    outer_ring = Counter(
-        image.getpixel((x, y))[:3]
-        for y in range(size)
-        for x in range(size)
-        if min(x, y, size - 1 - x, size - 1 - y) < 8 and image.getpixel((x, y))[3] == 255
-    )
-    assert outer_ring.most_common(1)[0][0] == token
+    image = load(named(f"market/cloth-{rarity}.png"))
+    cloth = Counter(pixel[:3] for pixel in image.getdata() if pixel[3] == 255)
+    assert cloth.most_common(1)[0][0] == token
 
 
-@pytest.mark.parametrize("path", (*OUTLINED_ICONS, *FX_SPRITES, *CURSORS))
+def test_market_cloths_differ_only_in_colour() -> None:
+    masks = {rarity: load(named(f"market/cloth-{rarity}.png")).getchannel("A").tobytes() for rarity in RARITIES}
+    assert len(set(masks.values())) == 1
+
+
+@pytest.mark.parametrize("pair", (("sell-basket", "sell-basket-active"), ("string-lights-off", "string-lights-on")))
+def test_market_state_pairs_share_one_silhouette(pair: tuple[str, str]) -> None:
+    idle, active = (load(named(f"market/{name}.png")) for name in pair)
+    assert idle.getchannel("A").tobytes() == active.getchannel("A").tobytes()
+    assert idle.tobytes() != active.tobytes()
+
+
+def test_string_lights_on_are_brighter_than_off() -> None:
+    def total_luma(name: str) -> int:
+        return sum(luminance(p[:3]) for p in load(named(f"market/{name}.png")).getdata() if p[3] == 255)
+
+    assert total_luma("string-lights-on") > total_luma("string-lights-off")
+
+
+MARKET_VIEW_ORIGIN = (16, 8)
+MARKET_MID_CLEAR = (16, 56, 1264, 720)
+
+
+@pytest.mark.parametrize("asset", present([named("market/market-bg-mid.png")]))
+def test_market_mid_layer_leaves_the_play_area_clear(asset: Asset) -> None:
+    left, top, right, bottom = MARKET_MID_CLEAR
+    view_x, view_y = MARKET_VIEW_ORIGIN
+    clear = load(asset).crop((view_x + left, view_y + top, view_x + right, view_y + bottom))
+    assert alphas(clear) == {0}
+
+
+@pytest.mark.parametrize("path", (*OUTLINED_ICONS, *FX_SPRITES, *CURSORS, *MARKET_OUTLINED))
 def test_icon_has_a_1px_dark_outline(path: str) -> None:
     image = load(named(path))
     width, height = image.size

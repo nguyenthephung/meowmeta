@@ -573,116 +573,6 @@ RARITY_TINTS: Mapping[str, RarityTint] = {
 }
 
 
-def card_rim(tint: RarityTint) -> Rim:
-    def rim(edge: Edge, depth: int, along: int) -> Hex | None:
-        s = along % 16
-        match depth:
-            case 0 | 7:
-                return OUTLINE
-            case 1:
-                return tint.light if edge.lit else tint.base
-            case 3 if s % 8 == 0:
-                return tint.light
-            case 4 if s % 8 == 4:
-                return tint.shade
-            case 2 | 3 | 4 | 5:
-                return tint.base
-            case 6:
-                return tint.shade
-            case 8:
-                return OUTLINE if edge.lit else IRON
-            case _:
-                return None
-
-    return rim
-
-
-def card_middle(x: int, y: int) -> Hex:
-    speck = noise(x % 16, y % 16, 111)
-    if speck < 18:
-        return IRON
-    if speck > 246:
-        return OUTLINE
-    return IRON_DARK
-
-
-def card(tint: RarityTint) -> Image.Image:
-    gem = {"H": WHITE, "E": tint.light, "C": tint.base, "B": tint.shade}
-    return nine_slice(16, card_rim(tint), card_middle, rivets(48, 2, gem))
-
-
-@dataclass(frozen=True)
-class SellZoneLook:
-    light: Hex
-    base: Hex
-    dark: Hex
-    stitch: Hex
-    floor: Hex
-    hatch: Hex
-    rivet: Mapping[str, Hex]
-
-
-SELL_ZONE_LOOKS: Mapping[str, SellZoneLook] = {
-    "sell-zone": SellZoneLook(STEEL, IRON_LIGHT, IRON, TAN, IRON_DARK, OUTLINE, STEEL_RIVET),
-    "sell-zone-active": SellZoneLook(BUTTER, EMBER, RUST, BUTTER, PLUM, CRIMSON, GOLD_RIVET),
-}
-
-
-def sell_zone(look: SellZoneLook) -> Image.Image:
-    def rim(edge: Edge, depth: int, along: int) -> Hex | None:
-        s, lit = along % 16, edge.lit
-        match depth:
-            case 0 | 5:
-                return OUTLINE
-            case 1:
-                return look.light if lit else look.dark
-            case 2 | 3:
-                return look.dark if noise(s, depth, list(Edge).index(edge) + 121) < 30 else look.base
-            case 4:
-                return look.dark if lit else look.light
-            case 6 if s % 8 < 5:
-                return look.stitch
-            case _:
-                return None
-
-    def middle(x: int, y: int) -> Hex:
-        return look.hatch if (x + y) % 8 == 0 else look.floor
-
-    return nine_slice(16, rim, middle, rivets(48, 2, look.rivet))
-
-
-BADGE_SIZE = (56, 16)
-BADGE_TOP, BADGE_BOTTOM = 2, 13
-
-
-def in_badge(x: int, y: int) -> bool:
-    if not (BADGE_TOP <= y <= BADGE_BOTTOM and 0 <= x < BADGE_SIZE[0]):
-        return False
-    notch = max(0, 3 - abs(2 * y - BADGE_TOP - BADGE_BOTTOM) // 2)
-    return min(x, BADGE_SIZE[0] - 1 - x) >= notch
-
-
-def badge_pixel(x: int, y: int) -> Hex | None:
-    if not in_badge(x, y):
-        return None
-    if not all(in_badge(nx, ny) for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1))):
-        return OUTLINE
-    band_row, inset = y - BADGE_TOP, min(x, BADGE_SIZE[0] - 1 - x)
-    if band_row == 1:
-        return BLUSH
-    if band_row == BADGE_BOTTOM - BADGE_TOP - 1:
-        return CRIMSON
-    if band_row in (2, 9) and inset >= 5 and x % 4 < 2:
-        return EMBER
-    if (x - 2 * y) % 24 in (0, 1):
-        return BLUSH
-    return RED
-
-
-def badge_sale() -> Image.Image:
-    return paint(BADGE_SIZE, badge_pixel)
-
-
 def pixel_art(size: int, art: tuple[str, ...], legend: Mapping[str, Hex], origin: tuple[int, int]) -> Image.Image:
     left, top = origin
 
@@ -889,6 +779,866 @@ PAW_LEGEND: Mapping[str, Hex] = {
     "P": PEACH,
 }
 
+PINE: Hex = "265c42"
+SLATE: Hex = "193c3e"
+
+ONE_STEP_DARKER: Mapping[Hex, Hex] = {
+    PARCHMENT: PEACH,
+    PEACH: SAND,
+    SAND: TAN,
+    TAN: COPPER,
+    COPPER: BARK,
+    BARK: PLUM,
+    PLUM: OUTLINE,
+    WHITE: SILVER,
+    SILVER: STEEL,
+    STEEL: IRON_LIGHT,
+    IRON_LIGHT: IRON,
+    IRON: IRON_DARK,
+    BLUSH: RED,
+    RED: CRIMSON,
+    CRIMSON: PLUM,
+}
+
+
+def darker(colour: Hex) -> Hex:
+    return ONE_STEP_DARKER[colour]
+
+
+def outlined(size: tuple[int, int], fill: ColourAt) -> Image.Image:
+    width, height = size
+
+    def inside(x: int, y: int) -> bool:
+        return 0 <= x < width and 0 <= y < height and fill(x, y) is not None
+
+    def colour_at(x: int, y: int) -> Hex | None:
+        colour = fill(x, y)
+        if colour is not None:
+            return colour
+        if any(inside(nx, ny) for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1))):
+            return OUTLINE
+        return None
+
+    return paint(size, colour_at)
+
+
+def in_half_px_ellipse(dx: int, dy: int, rx: int, ry: int) -> bool:
+    return dx * dx * ry * ry + dy * dy * rx * rx <= rx * rx * ry * ry
+
+
+def sedge_weave(x: int, y: int, period: int, dyed_rows: frozenset[int] = frozenset()) -> Hex:
+    cx, cy = x // 4, y // 4
+    across = (cx + cy) % 2 == 0
+    side, along = (y % 4, x) if across else (x % 4, y)
+    dyed = across and cy in dyed_rows
+    if side == 3:
+        return TAN
+    if along % 4 == 3:
+        return CRIMSON if dyed else SAND
+    if side == 0:
+        return BLUSH if dyed else PARCHMENT
+    fibre = noise(x % period, y % period, 131)
+    if dyed:
+        return CRIMSON if fibre < 24 else RED
+    return SAND if fibre < 40 else PEACH
+
+
+MAT_DYED_ROWS = frozenset({3, 4})
+
+
+def mat_tile() -> Image.Image:
+    return paint((32, 32), lambda x, y: sedge_weave(x, y, 32, MAT_DYED_ROWS))
+
+
+def mat_binding_rim(edge: Edge, depth: int, along: int) -> Hex | None:
+    s, lit = along % 16, edge.lit
+    match depth:
+        case 0:
+            return OUTLINE
+        case 1:
+            return BLUSH if lit else CRIMSON
+        case 4:
+            return PARCHMENT if s % 4 < 2 else RED
+        case 2 | 3 | 5 | 6:
+            return CRIMSON if noise(s, depth, list(Edge).index(edge) + 133) < 30 else RED
+        case 7:
+            return CRIMSON
+        case 8:
+            return PLUM
+        case 9 if lit:
+            return TAN
+        case _:
+            return None
+
+
+def mat_frame() -> Image.Image:
+    return nine_slice(16, mat_binding_rim, lambda x, y: sedge_weave((x + 2) % 16, (y + 2) % 16, 16), {})
+
+
+@dataclass(frozen=True)
+class Stripe:
+    width: int
+    base: Hex
+    shade: Hex
+
+
+TARP_STRIPES = (
+    Stripe(6, WHITE, SILVER),
+    Stripe(10, AZURE, NAVY),
+    Stripe(6, WHITE, SILVER),
+    Stripe(10, RED, CRIMSON),
+)
+TARP_STRIPE_SHIFT = 3
+
+
+def tarp_stripe(x: int) -> Stripe:
+    band = (x + TARP_STRIPE_SHIFT) % sum(stripe.width for stripe in TARP_STRIPES)
+    for stripe in TARP_STRIPES:
+        if band < stripe.width:
+            return stripe
+        band -= stripe.width
+    raise AssertionError("stripe widths cover the tile")
+
+
+def tarp_cloth(x: int, y: int) -> Hex:
+    stripe = tarp_stripe(x)
+    for line, phase in ((10, 0), (24, 7)):
+        if y == line + wave(x, 32, phase):
+            return stripe.shade
+        if y == line - 1 + wave(x, 32, phase) and noise(x, line, 137) > 120:
+            return darker(stripe.shade) if stripe.base == WHITE else stripe.shade
+    if (x + 2 * y) % 4 == 0 and noise(x % 32, y % 32, 139) < 90:
+        return stripe.shade
+    return stripe.base
+
+
+def tarp_tile() -> Image.Image:
+    return paint((32, 32), tarp_cloth)
+
+
+TARP_GROMMET = (9, 15)
+
+
+def tarp_hem_pixel(x: int, y: int) -> Hex | None:
+    edge = 3 + wave(y, 32, 0)
+    if x < edge:
+        return None
+    if x == edge:
+        return OUTLINE
+    gx, gy = TARP_GROMMET
+    ring = (x - gx) ** 2 + (y - gy) ** 2
+    if ring <= 1:
+        return OUTLINE
+    if ring <= 5:
+        return SILVER if y < gy else STEEL
+    if ring <= 6:
+        return IRON_LIGHT
+    fold = x - edge
+    if fold <= 6:
+        if fold in (2, 5) and y % 4 < 2:
+            return STEEL
+        return SILVER if fold == 6 else WHITE
+    if fold == 7:
+        return CRIMSON
+    for crease, phase in ((15, 4), (20, 11)):
+        if x == crease + wave(y, 32, phase):
+            return CRIMSON
+        if x == crease - 1 + wave(y, 32, phase):
+            return BLUSH
+    return RED
+
+
+def tarp_hem() -> Image.Image:
+    return paint((24, 32), tarp_hem_pixel)
+
+
+BAMBOO_RAMP: Mapping[int, Hex] = {1: PARCHMENT, 2: SAND, 3: SAND, 4: TAN, 5: COPPER}
+
+
+def bamboo(lit_to_shaded: int, along: int, seed: int) -> Hex:
+    node = along % 16
+    if node == 7:
+        return BARK
+    if node == 8 and lit_to_shaded == 2:
+        return PARCHMENT
+    colour = BAMBOO_RAMP[lit_to_shaded]
+    if lit_to_shaded in (2, 3) and noise(node, lit_to_shaded, seed) < 40:
+        return TAN
+    return colour
+
+
+def bamboo_rim(edge: Edge, depth: int, along: int) -> Hex | None:
+    if depth in (0, 6):
+        return OUTLINE
+    if 1 <= depth <= 5:
+        return bamboo(depth if edge.lit else 6 - depth, along, list(Edge).index(edge) + 141)
+    return None
+
+
+def lashing(i: int, j: int) -> Hex:
+    if i == 6 or j == 6:
+        return OUTLINE
+    return (BARK, PEACH, TAN)[(i + j) % 3]
+
+
+def cage_frame() -> Image.Image:
+    last = 47
+    studs = {
+        (x, y): lashing(i, j)
+        for i in range(1, 7)
+        for j in range(1, 7)
+        for x, y in ((i, j), (last - i, j), (i, last - j), (last - i, last - j))
+    }
+    return nine_slice(16, bamboo_rim, lambda x, y: None, studs)
+
+
+CAGE_BAR_LEFT = 5
+
+
+def cage_bar_pixel(x: int, y: int) -> Hex | None:
+    across = x - CAGE_BAR_LEFT
+    if across in (0, 6):
+        return OUTLINE
+    if 1 <= across <= 5:
+        return bamboo(across, y + 12, 143)
+    return None
+
+
+def cage_bars() -> Image.Image:
+    return paint((16, 128), cage_bar_pixel)
+
+
+CAGE_SIGN_BOARD = (2, 7, 125, 21)
+CAGE_SIGN_STRINGS = (20, 107)
+CAGE_SIGN_NAILS = ((7, 10), (119, 10), (7, 17), (119, 17))
+NAIL = ((SILVER, STEEL), (STEEL, IRON))
+
+
+def nail_at(x: int, y: int, nails: Iterable[tuple[int, int]]) -> Hex | None:
+    for nx, ny in nails:
+        if 0 <= x - nx < 2 and 0 <= y - ny < 2:
+            return NAIL[y - ny][x - nx]
+    return None
+
+
+def plank_grain(x: int, row: int, seed: int) -> Hex:
+    for line, phase in ((1, 0), (4, 6)):
+        if row == line + wave(x, 32, phase + seed) and noise(x % 32, line, seed) > 50:
+            return BARK
+    if noise(x % 32, row, seed + 3) < 16:
+        return SAND
+    return COPPER
+
+
+def cage_sign_pixel(x: int, y: int) -> Hex | None:
+    left, top, right, bottom = CAGE_SIGN_BOARD
+    if x in CAGE_SIGN_STRINGS and 1 <= y < top:
+        return PEACH if y % 2 else TAN
+    if not (left <= x <= right and top <= y <= bottom):
+        return None
+    if min(x - left, right - x) + min(y - top, bottom - y) < 1:
+        return None
+    nail = nail_at(x, y, CAGE_SIGN_NAILS)
+    if nail is not None:
+        return nail
+    if y == top:
+        return SAND
+    if y == bottom:
+        return BARK
+    if y == 14:
+        return PLUM
+    return plank_grain(x, (y - top - 1) % 7, 145 + (y > 14))
+
+
+def cage_sign() -> Image.Image:
+    return outlined((128, 24), cage_sign_pixel)
+
+
+def carton(x: int, y: int, period: int, seed: int) -> Hex:
+    flute = x % period
+    if flute % 6 == 0 and noise(flute, y, seed) > 70:
+        return TAN
+    speck = noise(flute, y, seed + 1)
+    if speck < 10:
+        return COPPER
+    if speck > 236:
+        return PEACH
+    return SAND
+
+
+@dataclass(frozen=True)
+class TagShape:
+    size: tuple[int, int]
+    top: int
+    bottom: int
+    left_cut: int
+    right_cut: int
+    holes: tuple[tuple[int, int], ...]
+
+    def inside(self, x: int, y: int) -> bool:
+        width = self.size[0]
+        if not (1 <= x <= width - 2 and self.top <= y <= self.bottom):
+            return False
+        corner = min(y - self.top, self.bottom - y)
+        if x - 1 + corner < self.left_cut or width - 2 - x + corner < self.right_cut:
+            return False
+        return not any(0 <= x - hx < 2 and 0 <= y - hy < 2 for hx, hy in self.holes)
+
+
+PRICE_TAG = TagShape((48, 20), 2, 17, left_cut=4, right_cut=1, holes=((5, 9),))
+
+
+def price_tag_pixel(x: int, y: int) -> Hex | None:
+    if not PRICE_TAG.inside(x, y):
+        return None
+    if y == PRICE_TAG.top:
+        return PEACH
+    if y == PRICE_TAG.bottom:
+        return TAN
+    return carton(x, y, 24, 151)
+
+
+def price_tag() -> Image.Image:
+    return outlined(PRICE_TAG.size, price_tag_pixel)
+
+
+ROLL_TAG = TagShape((64, 24), 2, 21, left_cut=2, right_cut=2, holes=())
+ROLL_TAG_NAILS = ((4, 11), (58, 11))
+
+
+def roll_tag_pixel(x: int, y: int) -> Hex | None:
+    if not ROLL_TAG.inside(x, y):
+        return None
+    nail = nail_at(x, y, ROLL_TAG_NAILS)
+    if nail is not None:
+        return nail
+    row = y - ROLL_TAG.top
+    if row == 0:
+        return PEACH
+    if y == ROLL_TAG.bottom:
+        return COPPER
+    for line, phase in ((3, 0), (8, 5), (14, 10)):
+        if row == line + wave(x, 40, phase) and noise(x % 40, line, 153) > 60:
+            return TAN
+    if (x % 40, row) in ((9, 11), (29, 5)):
+        return COPPER
+    return SAND
+
+
+def roll_tag() -> Image.Image:
+    return outlined(ROLL_TAG.size, roll_tag_pixel)
+
+
+def torn_inside(x: int, y: int, box: tuple[int, int, int, int], seed: int) -> bool:
+    left, top, right, bottom = box
+    def bitten(u: int, v: int) -> int:
+        return int(noise(u, v, seed) % 4 == 0)
+
+    return left + bitten(0, y) <= x <= right - bitten(1, y) and top + bitten(x, 0) <= y <= bottom - bitten(x, 1)
+
+
+def tape(x: int, y: int, box: tuple[int, int, int, int]) -> Hex | None:
+    left, top, right, bottom = box
+    if not (left <= x <= right and top <= y <= bottom):
+        return None
+    if x in (left, right) and y % 2 == 0:
+        return None
+    return WHITE if (x - left, y - top) == (2, 1) else PARCHMENT
+
+
+SALE_BOARD = (2, 4, 45, 26)
+SALE_TAPE = (19, 1, 28, 6)
+
+
+def sale_sign_pixel(x: int, y: int) -> Hex | None:
+    taped = tape(x, y, SALE_TAPE)
+    if taped is not None:
+        return taped
+    if not torn_inside(x, y, SALE_BOARD, 155):
+        return None
+    if x + y >= 64:
+        return TAN if x + y == 64 else PEACH
+    wobble = wave(x + y, 32, 0) // 2
+    if y in (8 + wobble, 22 + wobble) and 6 <= x <= 41 or x in (6 + wobble, 41 + wobble) and 8 <= y <= 22:
+        return RED
+    return carton(x, y, 48, 157)
+
+
+def sale_sign() -> Image.Image:
+    return outlined((48, 28), sale_sign_pixel)
+
+
+SOLD_BOARD = (2, 4, 93, 37)
+
+
+SOLD_TAPES = ((8, 1, 17, 7), (78, 1, 87, 7))
+
+
+def sold_out_sign_pixel(x: int, y: int) -> Hex | None:
+    for box in SOLD_TAPES:
+        taped = tape(x, y, box)
+        if taped is not None:
+            return taped
+    if not torn_inside(x, y, SOLD_BOARD, 159):
+        return None
+    if y == 20 + wave(x, 96, 3) // 2:
+        return TAN
+    if y == 21 + wave(x, 96, 3) // 2 and x % 3:
+        return PEACH
+    return carton(x, y, 96, 161)
+
+
+def sold_out_sign() -> Image.Image:
+    return outlined((96, 40), sold_out_sign_pixel)
+
+
+RESERVE_BOW = (
+    ".DRRR........RRRD.",
+    "DRPPRR......RRPPRD",
+    "DRP.DRR....RRD.PRD",
+    "DR...DRR..RRD...RD",
+    "DR....DRKKRD....RD",
+    "DR.....KPPK.....RD",
+    "DRR....KPRK....RRD",
+    ".DRRR..KRDK..RRRD.",
+    "..DDRRRKKKKRRRDD..",
+    "......DRRRRD......",
+    ".....DRRDDRRD.....",
+    "....DRRD..DRRD....",
+    "...DRRD....DRRD...",
+    "...DRD......DRD...",
+    "..DRRD......DRRD..",
+    "..DDD........DDD..",
+)
+RESERVE_LEGEND: Mapping[str, Hex] = {"P": BLUSH, "R": RED, "D": CRIMSON, "K": GRAPE}
+
+
+def reserve_string() -> Image.Image:
+    return outlined_icon(24, RESERVE_BOW, RESERVE_LEGEND)
+
+
+CLOTH_SIZE = (128, 24)
+CLOTH_BODY = (2, 3, 125, 19)
+CLOTH_FRINGE_ROWS = (20, 21)
+
+
+def cloth_pixel(tint: RarityTint) -> ColourAt:
+    left, top, right, bottom = CLOTH_BODY
+
+    def colour_at(x: int, y: int) -> Hex | None:
+        if not left <= x <= right:
+            return None
+        if y in CLOTH_FRINGE_ROWS:
+            return tint.shade if x % 3 == 0 and left + 2 <= x <= right - 2 else None
+        if not top <= y <= bottom or min(x - left, right - x) + min(y - top, bottom - y) < 1:
+            return None
+        if y == top:
+            return tint.light
+        if y == bottom:
+            return tint.shade
+        if y in (top + 2, bottom - 2) and x % 4 < 2:
+            return tint.light
+        for crease, phase in ((34, 0), (70, 5), (101, 10)):
+            if x == crease + wave(y, 32, phase):
+                return tint.shade
+        if (x + y) % 4 == 0 and noise(x % 64, y, 163) < 60:
+            return tint.shade
+        return tint.base
+
+    return colour_at
+
+
+def cloth(tint: RarityTint) -> Image.Image:
+    return outlined(CLOTH_SIZE, cloth_pixel(tint))
+
+
+@dataclass(frozen=True)
+class BasketLook:
+    lash: Hex
+    lash_shade: Hex
+    floor: Hex
+    floor_line: Hex
+    glint: Hex | None
+    lining: Hex | None
+
+
+BASKET_LOOKS: Mapping[str, BasketLook] = {
+    "sell-basket": BasketLook(BARK, PLUM, PLUM, OUTLINE, None, None),
+    "sell-basket-active": BasketLook(BUTTER, EMBER, BARK, PLUM, BUTTER, EMBER),
+}
+BASKET_SIZE = (176, 96)
+BASKET_CX2 = 175
+BASKET_RIM_Y2, BASKET_RIM_RX2, BASKET_RIM_RY2 = 40, 166, 26
+BASKET_MOUTH_Y2, BASKET_MOUTH_RX2, BASKET_MOUTH_RY2 = 38, 150, 16
+BASKET_BODY_TOP, BASKET_BODY_BOTTOM, BASKET_FOOT_RY = 20, 92, 6
+BASKET_COINS = ((70, 21), (96, 23), (118, 20))
+
+
+def basket_half_width(y: int) -> int:
+    return 83 - (y - BASKET_BODY_TOP) * 18 // (BASKET_BODY_BOTTOM - BASKET_BODY_TOP)
+
+
+def basket_shape(x: int, y: int) -> str | None:
+    dx2, dy2 = 2 * x - BASKET_CX2, 2 * y - BASKET_MOUTH_Y2
+    if in_half_px_ellipse(dx2, dy2, BASKET_MOUTH_RX2, BASKET_MOUTH_RY2):
+        return "mouth"
+    if in_half_px_ellipse(dx2, 2 * y - BASKET_RIM_Y2, BASKET_RIM_RX2, BASKET_RIM_RY2):
+        return "rim"
+    if not BASKET_BODY_TOP <= y <= BASKET_BODY_BOTTOM:
+        return None
+    half = basket_half_width(y)
+    if abs(dx2) > 2 * half:
+        return None
+    foot_top = BASKET_BODY_BOTTOM - BASKET_FOOT_RY
+    if y > foot_top and not in_half_px_ellipse(dx2, 2 * (y - foot_top), 2 * half, 2 * BASKET_FOOT_RY):
+        return None
+    return "body"
+
+
+def basket_weave(x: int, y: int, half: int) -> Hex:
+    dx = abs(2 * x - BASKET_CX2) // 2
+    row = (y - BASKET_BODY_TOP) // 5
+    across = ((x + 4) // 8 + row) % 2 == 0
+    if across:
+        colour = (PEACH, SAND, SAND, TAN, COPPER)[(y - BASKET_BODY_TOP) % 5]
+    else:
+        colour = (BARK, SAND, TAN, TAN, SAND, TAN, COPPER, BARK)[(x + 4) % 8]
+    if noise(x % 64, y, 165) < 18:
+        colour = darker(colour)
+    if 4 * dx > 3 * half:
+        colour = darker(colour)
+    if y >= BASKET_BODY_BOTTOM - 8:
+        colour = darker(colour)
+    return colour
+
+
+def basket_pixel(look: BasketLook) -> ColourAt:
+    def colour_at(x: int, y: int) -> Hex | None:
+        part = basket_shape(x, y)
+        if part is None:
+            return None
+        if look.lining is not None and part != "mouth":
+            if any(basket_shape(nx, ny) is None for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1))):
+                return look.lining
+        match part:
+            case "mouth":
+                if look.glint is not None and any(abs(x - cx) + abs(y - cy) <= 2 for cx, cy in BASKET_COINS):
+                    return look.glint if (x + y) % 2 else EMBER
+                if y < BASKET_MOUTH_Y2 // 2 - 4:
+                    return OUTLINE if (x // 6 + y // 3) % 2 else look.floor
+                return look.floor_line if (x + 2 * y) % 8 == 0 else look.floor
+            case "rim":
+                front = 2 * y > BASKET_RIM_Y2
+                if front and (x - 4) % 14 < 3:
+                    return look.lash if y % 2 else look.lash_shade
+                if not front:
+                    return SAND if y % 3 else TAN
+                if in_half_px_ellipse(2 * x - BASKET_CX2, 2 * y - BASKET_MOUTH_Y2, BASKET_MOUTH_RX2 + 6, BASKET_MOUTH_RY2 + 6):
+                    return PARCHMENT
+                return TAN if noise(x % 64, y, 167) < 40 else SAND
+            case _:
+                return basket_weave(x, y, basket_half_width(y))
+
+    return colour_at
+
+
+def sell_basket(look: BasketLook) -> Image.Image:
+    return outlined(BASKET_SIZE, basket_pixel(look))
+
+
+CHALK_DUST = (STEEL, IRON_LIGHT)
+
+
+def chalkboard_rim(edge: Edge, depth: int, along: int) -> Hex | None:
+    lit = edge.lit
+    match depth:
+        case 0 | 6:
+            return OUTLINE
+        case 1:
+            return SAND if lit else BARK
+        case 5:
+            return BARK if lit else COPPER
+        case 2 | 3 | 4:
+            return plank_grain(along % 16 * 2, depth - 2, 169 + list(Edge).index(edge))
+        case 7 if lit:
+            return OUTLINE
+        case _:
+            return None
+
+
+def slate(x: int, y: int) -> Hex:
+    s, r = (x + 1) % 16, (y + 1) % 16
+    if r == 5 + wave(s, 16, 2) and noise(s, r, 171) > 150:
+        return PINE
+    speck = noise(s, r, 173)
+    if speck > 250:
+        return CHALK_DUST[0]
+    if speck > 238:
+        return CHALK_DUST[1]
+    if noise(s // 2, r // 2, 175) < 30:
+        return PINE
+    return SLATE
+
+
+def chalkboard() -> Image.Image:
+    return nine_slice(16, chalkboard_rim, slate, {})
+
+
+TIN_SIZE = (48, 64)
+TIN_CX2, TIN_RX2 = 47, 32
+TIN_TOP, TIN_BOTTOM, TIN_RY2 = 9, 56, 8
+TIN_MOUTH_RX2, TIN_MOUTH_RY2 = 26, 5
+TIN_RIBS = (14, 51)
+TIN_LABEL = (19, 46)
+TIN_DENTS = ((31, 23), (15, 49))
+TIN_COINS = ((19, 10), (25, 11), (28, 9))
+ALUMINIUM_BANDS = ((-24, IRON_LIGHT), (-16, SILVER), (-10, WHITE), (6, SILVER), (18, STEEL), (32, IRON_LIGHT))
+LABEL_BANDS = ((-16, RED), (-10, BLUSH), (18, RED), (32, CRIMSON))
+
+
+def banded(dx2: int, bands: tuple[tuple[int, Hex], ...]) -> Hex:
+    return next(colour for limit, colour in bands if dx2 < limit)
+
+
+def tin_shape(x: int, y: int) -> str | None:
+    dx2 = 2 * x - TIN_CX2
+    if in_half_px_ellipse(dx2, 2 * (y - TIN_TOP), TIN_MOUTH_RX2, TIN_MOUTH_RY2):
+        return "mouth"
+    if in_half_px_ellipse(dx2, 2 * (y - TIN_TOP), TIN_RX2, TIN_RY2):
+        return "lip"
+    if TIN_TOP <= y <= TIN_BOTTOM and abs(dx2) < TIN_RX2:
+        return "body"
+    if in_half_px_ellipse(dx2, 2 * (y - TIN_BOTTOM), TIN_RX2, TIN_RY2):
+        return "base"
+    return None
+
+
+def tin_body(x: int, y: int) -> Hex:
+    dx2 = 2 * x - TIN_CX2
+    label_top, label_bottom = TIN_LABEL
+    if label_top <= y <= label_bottom:
+        if y in (label_top, label_bottom):
+            return CRIMSON
+        if 27 <= y <= 31:
+            colour = banded(dx2, ((-16, SILVER), (18, WHITE), (32, SILVER)))
+        elif 39 <= y <= 41:
+            colour = NAVY if dx2 < 18 else IRON_DARK
+        else:
+            colour = banded(dx2, LABEL_BANDS)
+    elif y in TIN_RIBS:
+        colour = darker(banded(dx2, ALUMINIUM_BANDS))
+    elif y - 1 in TIN_RIBS:
+        colour = ONE_STEP_BRIGHTER.get(banded(dx2, ALUMINIUM_BANDS), WHITE)
+    else:
+        colour = banded(dx2, ALUMINIUM_BANDS)
+        if y > TIN_BOTTOM - 6 and noise(x, y, 177) > 228:
+            return RUST
+    for cx, cy in TIN_DENTS:
+        if (x - cx) ** 2 + (y - cy) ** 2 <= 4:
+            return darker(colour) if y <= cy else ONE_STEP_BRIGHTER.get(colour, colour)
+    return colour
+
+
+def money_tin_pixel(x: int, y: int) -> Hex | None:
+    match tin_shape(x, y):
+        case "mouth":
+            if any(abs(x - cx) <= 1 and y == cy for cx, cy in TIN_COINS):
+                return BUTTER if (x, y) in TIN_COINS else EMBER
+            return IRON_DARK if y > TIN_TOP else OUTLINE
+        case "lip":
+            return WHITE if y > TIN_TOP else STEEL
+        case "body":
+            return tin_body(x, y)
+        case "base":
+            return IRON if 2 * x - TIN_CX2 > 0 else IRON_LIGHT
+        case _:
+            return None
+
+
+def money_tin() -> Image.Image:
+    return outlined(TIN_SIZE, money_tin_pixel)
+
+
+ROPE_RAMP = (PEACH, SAND, TAN, COPPER)
+
+
+def rope_strand(x: int, y: int, left: int) -> Hex:
+    across = x - left
+    colour = ROPE_RAMP[((y + across) // 2) % 4]
+    if across == 0:
+        colour = ONE_STEP_BRIGHTER.get(colour, colour)
+    if across == 3:
+        colour = darker(colour)
+    return colour
+
+
+ROPE_LEFT = 6
+
+
+def roll_rope_pixel(x: int, y: int) -> Hex | None:
+    if x in (ROPE_LEFT - 1, ROPE_LEFT + 4):
+        return OUTLINE
+    if ROPE_LEFT <= x < ROPE_LEFT + 4:
+        return rope_strand(x, y, ROPE_LEFT)
+    return None
+
+
+def roll_rope() -> Image.Image:
+    return paint((16, 32), roll_rope_pixel)
+
+
+TASSEL_CX2 = 31
+TASSEL_ROPE_LEFT = ROPE_LEFT + 8
+
+
+def tassel_pixel(x: int, y: int) -> Hex | None:
+    dx2 = 2 * x - TASSEL_CX2
+    if 1 <= y <= 5:
+        return rope_strand(x, y, TASSEL_ROPE_LEFT) if TASSEL_ROPE_LEFT <= x < TASSEL_ROPE_LEFT + 4 else None
+    if 6 <= y <= 9 or 16 <= y <= 17:
+        if abs(dx2) <= 7 + (y >= 16) * 2:
+            return (BUTTER, EMBER, EMBER, ORANGE)[(y - 6) % 4] if y <= 9 else (EMBER if y == 16 else ORANGE)
+        return None
+    if 10 <= y <= 15:
+        if not in_half_px_ellipse(dx2, 2 * y - 25, 11, 7):
+            return None
+        if dx2 < -3 and y < 13:
+            return BLUSH
+        return CRIMSON if dx2 > 5 or y == 15 else RED
+    if 18 <= y <= 38:
+        half2 = 9 + (y - 18) // 3
+        if abs(dx2) > half2 or y > 35 + noise(x, 0, 179) % 4:
+            return None
+        if dx2 < -half2 + 4:
+            return BLUSH if x % 2 else RED
+        return RED if x % 2 else CRIMSON
+    return None
+
+
+def roll_tassel() -> Image.Image:
+    return outlined((32, 40), tassel_pixel)
+
+
+LIGHTS_SIZE = (64, 24)
+BULB_XS = (16, 48)
+BULB_RX2, BULB_RY2 = 7, 8
+
+
+def wire_row(x: int) -> int:
+    return 2 + x * (LIGHTS_SIZE[0] - x) // 300
+
+
+@dataclass(frozen=True)
+class BulbLook:
+    base: Hex
+    light: Hex
+    shade: Hex
+    core: Hex
+
+
+BULB_LOOKS: Mapping[str, BulbLook] = {
+    "string-lights-off": BulbLook(IRON_LIGHT, STEEL, IRON, SILVER),
+    "string-lights-on": BulbLook(BUTTER, WHITE, EMBER, WHITE),
+}
+
+
+def bulb_part(x: int, y: int) -> str | None:
+    for bx in BULB_XS:
+        socket_top = wire_row(bx) + 1
+        if abs(x - bx) <= 1 and socket_top <= y < socket_top + 3:
+            return "socket"
+        if in_half_px_ellipse(2 * x - 2 * bx, 2 * y - 2 * (socket_top + 3) - BULB_RY2, BULB_RX2, BULB_RY2):
+            return "glass"
+    return None
+
+
+def string_lights_pixel(look: BulbLook) -> ColourAt:
+    def colour_at(x: int, y: int) -> Hex | None:
+        part = bulb_part(x, y)
+        if part == "socket":
+            return IRON_LIGHT if x % 2 == 0 and y % 2 else IRON
+        if part == "glass":
+            bx = min(BULB_XS, key=lambda centre: abs(x - centre))
+            centre_y = wire_row(bx) + 8
+            if (x - bx, y - centre_y) in ((-1, -1), (-2, 0)):
+                return look.core
+            if x - bx < 0 and y <= centre_y:
+                return look.light
+            return look.shade if x - bx > 1 or y > centre_y + 2 else look.base
+        if y == wire_row(x):
+            return OUTLINE
+        if any(bulb_part(nx, ny) for nx, ny in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1))):
+            return OUTLINE
+        if y == wire_row(x) - 1 and x % 8 == 3:
+            return IRON
+        return None
+
+    return colour_at
+
+
+def string_lights(look: BulbLook) -> Image.Image:
+    return paint(LIGHTS_SIZE, string_lights_pixel(look))
+
+
+def bubble_rim(edge: Edge, depth: int, along: int) -> Hex | None:
+    match depth:
+        case 0:
+            return OUTLINE
+        case 1:
+            return WHITE if edge.lit else SILVER
+        case _:
+            return None
+
+
+def bubble() -> Image.Image:
+    return nine_slice(8, bubble_rim, lambda x, y: WHITE, {})
+
+
+def bubble_tail_span(y: int) -> tuple[int, int] | None:
+    if not 0 <= y <= 9:
+        return None
+    return 3 + y // 8, 12 - (y * 8) // 9
+
+
+def bubble_tail_pixel(x: int, y: int) -> Hex | None:
+    span = bubble_tail_span(y)
+    if span is not None and span[0] <= x <= span[1]:
+        return SILVER if x == span[1] and y > 1 else WHITE
+    neighbours = ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1))
+    if any((s := bubble_tail_span(ny)) is not None and s[0] <= nx <= s[1] for nx, ny in neighbours):
+        return OUTLINE
+    return None
+
+
+def bubble_tail() -> Image.Image:
+    return paint((16, 12), bubble_tail_pixel)
+
+
+MARKET_DRAWN: Mapping[str, Callable[[], Image.Image]] = {
+    "mat-tile": mat_tile,
+    "mat-frame": mat_frame,
+    "tarp-tile": tarp_tile,
+    "tarp-hem": tarp_hem,
+    "cage-frame": cage_frame,
+    "cage-bars": cage_bars,
+    "cage-sign": cage_sign,
+    "price-tag": price_tag,
+    "sale-sign": sale_sign,
+    "reserve-string": reserve_string,
+    "sold-out-sign": sold_out_sign,
+    **{f"cloth-{rarity}": (lambda tint=tint: cloth(tint)) for rarity, tint in RARITY_TINTS.items()},
+    **{name: (lambda look=look: sell_basket(look)) for name, look in BASKET_LOOKS.items()},
+    "chalkboard": chalkboard,
+    "money-tin": money_tin,
+    "roll-rope": roll_rope,
+    "roll-tassel": roll_tassel,
+    "roll-tag": roll_tag,
+    **{name: (lambda look=look: string_lights(look)) for name, look in BULB_LOOKS.items()},
+    "bubble": bubble,
+    "bubble-tail": bubble_tail,
+}
+
+
 DRAWN: Mapping[str, Callable[[], Image.Image]] = {
     "page-bg-tile": page_bg_tile,
     "frame-wood": frame_wood,
@@ -903,9 +1653,6 @@ DRAWN: Mapping[str, Callable[[], Image.Image]] = {
         for state in ButtonState
     },
     "btn-disabled": lambda: paint_button(DISABLED_MATERIAL, pressed=False),
-    **{f"card-{rarity}": (lambda tint=tint: card(tint)) for rarity, tint in RARITY_TINTS.items()},
-    "badge-sale": badge_sale,
-    **{name: (lambda look=look: sell_zone(look)) for name, look in SELL_ZONE_LOOKS.items()},
     "icon-gold": lambda: outlined_icon(16, GOLD_COIN, GOLD_LEGEND),
     "icon-heart": lambda: outlined_icon(16, HEART, HEART_LEGEND),
     "icon-trophy": lambda: outlined_icon(16, TROPHY, TROPHY_LEGEND),
@@ -914,6 +1661,7 @@ DRAWN: Mapping[str, Callable[[], Image.Image]] = {
     "fx-impact": lambda: outlined_icon(32, IMPACT_SPARK, FX_LEGEND),
     "cursor-default": lambda: pixel_art(CURSOR_PX, ARROW, ARROW_LEGEND, (0, 0)),
     "cursor-grab": lambda: pixel_art(CURSOR_PX, GRABBING_PAW, PAW_LEGEND, GRAB_ORIGIN),
+    **{f"market/{name}": draw for name, draw in MARKET_DRAWN.items()},
 }
 
 
