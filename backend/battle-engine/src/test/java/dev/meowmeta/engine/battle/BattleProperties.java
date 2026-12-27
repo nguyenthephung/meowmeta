@@ -3,6 +3,7 @@ package dev.meowmeta.engine.battle;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.meowmeta.engine.EngineLimits;
+import dev.meowmeta.engine.catalog.Action;
 import dev.meowmeta.engine.catalog.Bag;
 import dev.meowmeta.engine.catalog.ClassCode;
 import dev.meowmeta.engine.catalog.Effect;
@@ -29,6 +30,8 @@ import dev.meowmeta.engine.layout.Layout;
 import dev.meowmeta.engine.layout.LayoutFixtures;
 import dev.meowmeta.engine.layout.PlacedBag;
 import dev.meowmeta.engine.layout.PlacedItem;
+import dev.meowmeta.engine.layout.StarMatrix;
+import dev.meowmeta.engine.layout.StarSolver;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -86,7 +89,7 @@ class BattleProperties {
 
     record BattleSpec(long seed, LoadoutSpec left, LoadoutSpec right) {
         List<BattleEvent> run() {
-            return BattleSimulator.simulate(LayoutFixtures.MVP.rules(), seed, left.build(), right.build());
+            return BattleSimulator.simulate(LayoutFixtures.CATALOG.rules(), seed, left.build(), right.build());
         }
 
         Set<String> perHitSourceKeys() {
@@ -96,6 +99,18 @@ class BattleProperties {
                             loadout.items().stream().map(item -> new SourceEffects(item.id(), item.item().effects())))
                     .filter(SourceEffects::reactsToHitsTaken)
                     .forEach(source -> keys.add(side + "/" + source.id())));
+            return keys;
+        }
+
+        Set<String> retriggerTargetKeys() {
+            Set<String> keys = new HashSet<>();
+            Map.of(Side.LEFT, left.build(), Side.RIGHT, right.build()).forEach((side, loadout) -> {
+                StarMatrix stars = StarSolver.solve(loadout.layout());
+                loadout.items().stream()
+                        .filter(item -> item.item().effects().stream().flatMap(effect -> effect.actions().stream())
+                                .anyMatch(Action.Retrigger.class::isInstance))
+                        .forEach(source -> stars.linksFrom(source.id()).forEach(link -> keys.add(side + "/" + link.target().id())));
+            });
             return keys;
         }
 
@@ -126,11 +141,12 @@ class BattleProperties {
     }
 
     @Property
-    void d1_eachItemActivatesAtMostOncePerTick(@ForAll("battles") BattleSpec battle) {
-        Set<String> perHitSources = battle.perHitSourceKeys();
+    void d1_eachItemActivatesAtMostOncePerTickApartFromRetrigger(@ForAll("battles") BattleSpec battle) {
+        Set<String> exemptSources = battle.perHitSourceKeys();
+        exemptSources.addAll(battle.retriggerTargetKeys());
         List<String> activations = battle.run().stream()
                 .flatMap(event -> switch (event) {
-                    case ItemTriggered triggered when !perHitSources.contains(triggered.side() + "/" + triggered.itemInstanceId()) ->
+                    case ItemTriggered triggered when !exemptSources.contains(triggered.side() + "/" + triggered.itemInstanceId()) ->
                             Stream.of(triggered.tick().value() + "/" + triggered.side() + "/" + triggered.itemInstanceId());
                     case OutOfStamina outOfStamina -> Stream.of(outOfStamina.tick().value() + "/" + outOfStamina.side() + "/" + outOfStamina.itemInstanceId());
                     default -> Stream.<String>empty();
@@ -209,8 +225,8 @@ class BattleProperties {
         return Combinators.combine(
                         Arbitraries.of(ClassCode.class),
                         Arbitraries.integers().between(1, 200),
-                        attempts(LayoutFixtures.MVP.bags()).list().ofMinSize(1).ofMaxSize(6),
-                        attempts(LayoutFixtures.MVP.items()).list().ofMaxSize(16))
+                        attempts(LayoutFixtures.CATALOG.bags()).list().ofMinSize(1).ofMaxSize(6),
+                        attempts(LayoutFixtures.CATALOG.items()).list().ofMaxSize(16))
                 .as(LoadoutSpec::new);
     }
 

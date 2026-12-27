@@ -2,7 +2,7 @@ package dev.meowmeta.engine.battle;
 
 import static dev.meowmeta.engine.battle.BattleFixtures.bagAt;
 import static dev.meowmeta.engine.battle.BattleFixtures.loadout;
-import static dev.meowmeta.engine.layout.LayoutFixtures.MVP;
+import static dev.meowmeta.engine.layout.LayoutFixtures.CATALOG;
 import static dev.meowmeta.engine.layout.LayoutFixtures.placed;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -19,7 +19,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 class EffectInterpreterTest {
-    private static final FoodCombo FOOD_COMBO = new FoodCombo(MVP.rules().foodCombo());
+    private static final FoodCombo FOOD_COMBO = new FoodCombo(CATALOG.rules().foodCombo());
 
     @Test
     void gdd63_starTargetCountAtLeastReadsTheSourceStarLinks() {
@@ -81,7 +81,7 @@ class EffectInterpreterTest {
         EffectInstance.Key key = new EffectInstance.Key(source.id(), 0, Optional.empty());
         return source.effects().stream()
                 .filter(effect -> effect.trigger() instanceof Trigger.ShopStart)
-                .map(effect -> effect.conditions().stream().allMatch(condition -> EffectInterpreter.condition(source, condition).holds(rng, side, key)))
+                .map(effect -> effect.conditions().stream().allMatch(condition -> EffectInterpreter.condition(source, condition).holds(rng, side, side, key)))
                 .toList();
     }
 

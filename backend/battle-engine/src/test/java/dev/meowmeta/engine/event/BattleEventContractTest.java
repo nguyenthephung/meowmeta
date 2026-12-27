@@ -1,21 +1,30 @@
 package dev.meowmeta.engine.event;
 
-import static dev.meowmeta.engine.layout.LayoutFixtures.MVP;
+import static dev.meowmeta.engine.layout.LayoutFixtures.CATALOG;
 import static dev.meowmeta.engine.layout.LayoutFixtures.placed;
+import static dev.meowmeta.engine.layout.LayoutFixtures.withExtraEffects;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import dev.meowmeta.engine.battle.BattleSimulator;
 import dev.meowmeta.engine.battle.Loadout;
+import dev.meowmeta.engine.catalog.Action;
 import dev.meowmeta.engine.catalog.ClassCode;
+import dev.meowmeta.engine.catalog.Effect;
+import dev.meowmeta.engine.catalog.FreezeSelector;
+import dev.meowmeta.engine.catalog.Millis;
+import dev.meowmeta.engine.catalog.Permille;
+import dev.meowmeta.engine.catalog.Trigger;
 import dev.meowmeta.engine.grid.Cell;
 import dev.meowmeta.engine.grid.Rotation;
 import dev.meowmeta.engine.layout.InstanceId;
 import dev.meowmeta.engine.layout.PlacedBag;
+import dev.meowmeta.engine.layout.PlacedItem;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.JsonNode;
@@ -67,11 +76,28 @@ class BattleEventContractTest {
                 placed("chili001", "BIRD_EYE_CHILI", 3, 0),
                 placed("milktea1", "BUBBLE_MILK_TEA", 4, 0)));
         Loadout right = Loadout.of(ClassCode.RICH, new Hp(Hp.MAX), List.of(), List.of());
-        return BattleSimulator.simulate(MVP.rules(), -7_046_029_254_386_353_131L, left, right);
+        List<BattleEvent> events = new ArrayList<>(BattleSimulator.simulate(CATALOG.rules(), -7_046_029_254_386_353_131L, left, right));
+        events.addAll(battleWithDivineShieldFreezesAndRevive());
+        return events;
+    }
+
+    private static List<BattleEvent> battleWithDivineShieldFreezesAndRevive() {
+        List<PlacedBag> bags = List.of(new PlacedBag(new InstanceId("bag00001"), bag("STARTER_BACKPACK"), Rotation.R0, new Cell(0, 0)));
+        Effect freezes = new Effect(new Trigger.BattleStart(), List.of(), Optional.empty(), List.of(
+                new Action.FreezeItem(FreezeSelector.MOST_EXPENSIVE_ENEMY_ITEM, new Millis(1_000)),
+                new Action.FreezeStamina(new Millis(1_000))));
+        Loadout left = Loadout.of(ClassCode.TECH, new Hp(50), bags, List.of(
+                new PlacedItem(new InstanceId("freezer1"), withExtraEffects("MEDICAL_MASK", freezes), Rotation.R0, new Cell(0, 0)),
+                placed("duster01", "FEATHER_DUSTER", 1, 0)));
+        Effect revive = new Effect(new Trigger.Passive(), List.of(), Optional.empty(), List.of(new Action.Revive(new Permille(200))));
+        Effect shield = new Effect(new Trigger.BattleStart(), List.of(), Optional.empty(), List.of(new Action.DivineShield(1, 1)));
+        Loadout right = Loadout.of(ClassCode.EMO, new Hp(1), bags, List.of(
+                new PlacedItem(new InstanceId("reviver1"), withExtraEffects("FEATHER_DUSTER", revive, shield), Rotation.R0, new Cell(0, 0))));
+        return BattleSimulator.simulate(CATALOG.rules(), 2L, left, right);
     }
 
     private static dev.meowmeta.engine.catalog.Bag bag(String code) {
-        return MVP.bags().stream().filter(bag -> bag.code().value().equals(code)).findFirst().orElseThrow();
+        return CATALOG.bags().stream().filter(bag -> bag.code().value().equals(code)).findFirst().orElseThrow();
     }
 
     private static JsonNode resolve(String ref) {

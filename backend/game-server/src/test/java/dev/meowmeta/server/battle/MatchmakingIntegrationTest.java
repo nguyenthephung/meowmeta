@@ -66,6 +66,18 @@ class MatchmakingIntegrationTest extends BattleIntegrationTest {
                 .query(Integer.class).single()).isEqualTo(4);
     }
     @ParameterizedTest
+    @CsvSource({"RICH, 7, 8", "EMO, 7, 7"})
+    void t1_gdd1_3_theGhostSnapshotStoresTheRunGoldAfterShopEnd(String classCode, int goldAtFight, int expectedGhostGold) {
+        int round = 7;
+        noGhostsInRound(round);
+        String runId = createRun(classCode);
+        rows(runId).round(round).gold(goldAtFight);
+        fightOk(runId);
+        assertThat(jdbc.sql("SELECT gold FROM ghosts WHERE run_id = ?::uuid AND round = ?").params(runId, round)
+                .query(Integer.class).single()).isEqualTo(expectedGhostGold);
+    }
+
+    @ParameterizedTest
     @CsvSource({"0, EMO", "1, TECH"})
     void t0b_gdd1_3_withGhostsOfZeroThreeAndFiveTrophiesARunOfFourMeetsNearCandidateDrawMod2(int index, String expectedClass) {
         int round = 8;

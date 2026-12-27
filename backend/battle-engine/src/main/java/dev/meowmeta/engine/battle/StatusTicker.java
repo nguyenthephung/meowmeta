@@ -19,26 +19,37 @@ final class StatusTicker {
     private StatusTicker() {
     }
 
-    static void tick(Tick tick, Side side, HeroState hero, List<BattleEvent> events, Runnable onBurnEmptiedBlock) {
+    static void tick(Tick tick, Side side, HeroState hero, List<BattleEvent> events, Runnable onBlockEmptied, Runnable onHpLowered) {
         for (PeriodicStatus status : PeriodicStatus.values()) {
             int stacks = hero.statuses().stacks(status.statusType());
             if (stacks > 0 && tick.value() % periodTicks(status) == 0) {
                 switch (status) {
-                    case BURN -> burn(tick, side, hero, stacks, events, onBurnEmptiedBlock);
-                    case POISON -> events.add(new StatusTicked(tick, side, status, stacks, 0, hero.takePiercingDamage(stacks), 0));
+                    case BURN -> burn(tick, side, hero, stacks, events, onBlockEmptied, onHpLowered);
+                    case POISON -> poison(tick, side, hero, stacks, events, onHpLowered);
                     case REGEN -> regen(tick, side, hero, stacks, events);
                 }
             }
         }
     }
 
-    private static void burn(Tick tick, Side side, HeroState hero, int stacks, List<BattleEvent> events, Runnable onBurnEmptiedBlock) {
+    private static void burn(Tick tick, Side side, HeroState hero, int stacks, List<BattleEvent> events, Runnable onBlockEmptied, Runnable onHpLowered) {
         HeroState.DamageTaken taken = hero.takeDamage(stacks);
         events.add(new StatusTicked(tick, side, PeriodicStatus.BURN, stacks, taken.blockAbsorbed(), taken.hpLost(), 0));
         hero.statuses().remove(StatusType.BURN, BURN_DECAY);
         events.add(new StatusChanged(tick, side, StatusType.BURN, -BURN_DECAY, hero.statuses().stacks(StatusType.BURN), Optional.empty()));
         if (taken.blockDepleted()) {
-            onBurnEmptiedBlock.run();
+            onBlockEmptied.run();
+        }
+        if (taken.hpLost() > 0) {
+            onHpLowered.run();
+        }
+    }
+
+    private static void poison(Tick tick, Side side, HeroState hero, int stacks, List<BattleEvent> events, Runnable onHpLowered) {
+        int hpLost = hero.takePiercingDamage(stacks);
+        events.add(new StatusTicked(tick, side, PeriodicStatus.POISON, stacks, 0, hpLost, 0));
+        if (hpLost > 0) {
+            onHpLowered.run();
         }
     }
 

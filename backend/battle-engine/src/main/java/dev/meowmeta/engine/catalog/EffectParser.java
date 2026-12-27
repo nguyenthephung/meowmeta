@@ -17,6 +17,7 @@ final class EffectParser {
     private static final String MILLI_STAMINA = "milliStamina";
     private static final String DURATION_MS = "durationMs";
     private static final String STATUSES = "statuses";
+    private static final String PER_GOLD_HELD = "perGoldHeld";
 
     private EffectParser() {
     }
@@ -95,8 +96,8 @@ final class EffectParser {
                     json.enumValue(TARGET, ModifierTarget.class), json.chance(PERMILLE), json.bool(PER_STAR_MATCH, false)),
                     TYPE, TARGET, PERMILLE, PER_STAR_MATCH);
             case "DAMAGE_BONUS" -> json.with(() -> new Action.DamageBonus(
-                    json.enumValue(TARGET, ModifierTarget.class), json.amount(AMOUNT), json.bool(PER_STAR_MATCH, false)),
-                    TYPE, TARGET, AMOUNT, PER_STAR_MATCH);
+                    json.enumValue(TARGET, ModifierTarget.class), json.amount(AMOUNT), damageBonusScaling(json)),
+                    TYPE, TARGET, AMOUNT, PER_STAR_MATCH, PER_GOLD_HELD);
             case "STAR_EFFECT_AMPLIFY" -> json.with(() -> new Action.StarEffectAmplify(
                     json.enumValue(TARGET, ModifierTarget.class), json.permille(PERMILLE)), TYPE, TARGET, PERMILLE);
             case "REDUCE_INCOMING_DAMAGE" -> json.with(() -> new Action.ReduceIncomingDamage(json.amount(AMOUNT)), TYPE, AMOUNT);
@@ -128,6 +129,15 @@ final class EffectParser {
         return json.distinctList(STATUSES, 1, UNBOUNDED, (node, path) -> JsonObject.enumOf(node, path, StatusType.class));
     }
 
+    private static Action.DamageBonus.Scaling damageBonusScaling(JsonObject json) {
+        boolean perStarMatch = json.bool(PER_STAR_MATCH, false);
+        return json.optional(PER_GOLD_HELD).<Action.DamageBonus.Scaling>map(gold -> {
+            if (perStarMatch) {
+                throw new CatalogException(json.at(PER_GOLD_HELD), "perGoldHeld excludes perStarMatch");
+            }
+            return new Action.DamageBonus.PerGoldHeld(json.amount(PER_GOLD_HELD));
+        }).orElse(perStarMatch ? new Action.DamageBonus.PerStarMatch() : new Action.DamageBonus.Flat());
+    }
     private static CleanseCount cleanseCount(JsonObject json) {
         JsonNode count = json.required(COUNT);
         if (count.isString() && count.stringValue().equals("ALL")) {

@@ -44,15 +44,16 @@ class BattleService {
     String fight(RunId runId) {
         RunSnapshot atFight = runs.inShopPhase(runId);
         Run run = atFight.run();
-        Loadout player = loadouts.player(atFight);
-        Run afterShopEnd = run.withGold(run.gold() + ShopGoldEffects.shopEnd(player));
-        ghosts.insert(GhostSnapshot.of(atFight));
+        Run afterShopEnd = run.withGold(run.gold() + ShopGoldEffects.shopEnd(loadouts.player(atFight)));
+        RunSnapshot fighting = atFight.with(afterShopEnd);
+        Loadout player = loadouts.player(fighting);
+        ghosts.insert(GhostSnapshot.of(fighting));
         GhostMatchmaker.Opponent opponent = matchmaker.match(run);
         long battleSeed = run.seed().subSeed(RunSeed.Domain.BATTLE, run.round(), 0);
         List<BattleEvent> events = BattleSimulator.simulate(catalog.catalog().rules(), battleSeed, player, opponent.loadout());
         BattleEnded ended = battleEnded(events);
         BattleOutcome outcome = BattleOutcome.forLeftSide(ended.winner());
-        PostBattleCraft.Crafted crafted = craft.craft(atFight.with(afterShopEnd));
+        PostBattleCraft.Crafted crafted = craft.craft(fighting);
         RunSnapshot after = switch (RoundProgression.afterBattle(afterShopEnd, outcome, catalog.catalog().rules().economy())) {
             case RoundProgression.RoundResult.NextRound next ->
                     openShop(crafted.snapshot().with(next.run().withLastBot(opponent.botTemplate())));

@@ -24,6 +24,21 @@ public record Effect(Trigger trigger, List<Condition> conditions, Optional<Tag> 
         if (!(trigger instanceof Trigger.OnHitTaken) && actions.stream().anyMatch(Action.ReduceIncomingDamage.class::isInstance)) {
             throw new IllegalArgumentException("REDUCE_INCOMING_DAMAGE is only valid under ON_HIT_TAKEN, not " + trigger);
         }
+        boolean passive = trigger instanceof Trigger.Passive;
+        if (passive && !conditions.isEmpty()) {
+            throw new IllegalArgumentException("PASSIVE takes no conditions: " + conditions);
+        }
+        if (passive && !actions.stream().allMatch(Action.PassiveAction.class::isInstance)) {
+            throw new IllegalArgumentException("PASSIVE only runs SPEED_MODIFIER, DAMAGE_BONUS, CRIT_BONUS, STAR_EFFECT_AMPLIFY, "
+                    + "INCOMING_CRIT_REDUCTION, NEGATE_INCOMING_STATUS, REDUCE_INCOMING_STATUS or REVIVE: " + actions);
+        }
+        if (starTag.isPresent() && actions.stream()
+                .anyMatch(action -> action instanceof Action.Modifier modifier && modifier.target() != ModifierTarget.STAR_TARGETS)) {
+            throw new IllegalArgumentException("under starTag a modifier targets STAR_TARGETS, the granted target (A2): " + actions);
+        }
+        if (!passive && actions.stream().anyMatch(Action.Revive.class::isInstance)) {
+            throw new IllegalArgumentException("REVIVE is only valid under PASSIVE, not " + trigger);
+        }
     }
 
     boolean firesOnCooldown() {

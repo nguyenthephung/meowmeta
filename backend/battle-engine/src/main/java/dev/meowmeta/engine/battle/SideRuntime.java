@@ -5,6 +5,7 @@ import dev.meowmeta.engine.catalog.ModifierTarget;
 import dev.meowmeta.engine.catalog.Permille;
 import dev.meowmeta.engine.catalog.Trigger;
 import dev.meowmeta.engine.event.Side;
+import dev.meowmeta.engine.grid.Cell;
 import dev.meowmeta.engine.layout.FoodCombo;
 import dev.meowmeta.engine.layout.InstanceId;
 import dev.meowmeta.engine.layout.Layout;
@@ -15,17 +16,46 @@ import dev.meowmeta.engine.layout.StarMatrix;
 import dev.meowmeta.engine.layout.StarSolver;
 import dev.meowmeta.engine.summary.ItemCombatStats;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Predicate;
 import java.util.stream.Stream;
 
 final class SideRuntime {
+    private static final Comparator<ItemRuntime> BY_ANCHOR = Comparator.comparing(item -> item.placed().anchor(), Cell.ROW_MAJOR);
+
+    static final class ReviveSource {
+        private final Source source;
+        private final Permille hp;
+        private boolean used;
+
+        private ReviveSource(Source source, Permille hp) {
+            this.source = source;
+            this.hp = hp;
+        }
+
+        Source source() {
+            return source;
+        }
+
+        Permille hp() {
+            return hp;
+        }
+
+        void use() {
+            used = true;
+        }
+    }
+
     private final Side side;
     private final HeroState hero;
+    private final int goldHeld;
     private final List<Source> scanOrder;
     private final StarMatrix stars;
     private final Map<InstanceId, ItemRuntime> items;
@@ -33,12 +63,15 @@ final class SideRuntime {
     private final Map<InstanceId, SourceEffects> effects = new HashMap<>();
     private final Map<InstanceId, List<EffectInstance<TriggeredEffect>>> activationInstances = new HashMap<>();
     private final Map<EffectInstance.Key, Integer> triggerCounts = new HashMap<>();
+    private final Set<EffectInstance.Key> hpBelowFired = new HashSet<>();
+    private final List<ReviveSource> revives = new ArrayList<>();
     private final DefenseModifiers defense = new DefenseModifiers();
     private boolean blockDepletionSeen;
 
     private SideRuntime(Side side, Loadout loadout, FoodCombo foodCombo) {
         this.side = side;
         this.hero = new HeroState(loadout.maxHp());
+        this.goldHeld = loadout.goldHeld();
         Layout layout = loadout.layout();
         this.stars = StarSolver.solve(layout);
         this.items = new LinkedHashMap<>();
@@ -109,6 +142,14 @@ final class SideRuntime {
         };
     }
 
+    List<ItemRuntime> starLinkedCooldownItems(Source source) {
+        return stars.linksFrom(source.id()).stream()
+                .map(link -> items.get(link.target().id()))
+                .filter(item -> item.cooldown().isPresent())
+                .sorted(BY_ANCHOR)
+                .toList();
+    }
+
     List<TriggeredEffect> triggeredEffects(Source source) {
         return effects.get(source.id()).triggered();
     }
@@ -144,18 +185,46 @@ final class SideRuntime {
         };
     }
 
-    void applySpeedModifier(EffectInstance<?> instance, Action.SpeedModifier speed) {
+    List<ItemRuntime> modifierTargets(EffectInstance<?> instance, ModifierTarget target) {
+        return instance.starTarget().map(List::of).orElseGet(() -> modifierTargets(instance.source(), target));
+    }
+
+    void applySpeedModifier(EffectInstance<?> instance, Action.SpeedModifier speed, Optional<Integer> lastTick) {
         int base = speed.perStarMatch() ? timesStarLinks(instance.source(), speed.bonus().value()) : speed.bonus().value();
-        for (ItemRuntime item : modifierTargets(instance.source(), speed.target())) {
-            item.addSpeedBonus(new Permille(received(instance, speed.target(), item, base)));
+        for (ItemRuntime item : modifierTargets(instance, speed.target())) {
+            Permille bonus = new Permille(received(instance, speed.target(), item, base));
+            lastTick.ifPresentOrElse(last -> item.addTimedSpeedBonus(bonus, last), () -> item.addSpeedBonus(bonus));
         }
     }
 
     void applyDamageBonus(EffectInstance<?> instance, Action.DamageBonus bonus) {
-        int base = bonus.perStarMatch() ? timesStarLinks(instance.source(), bonus.amount()) : bonus.amount();
-        for (ItemRuntime item : modifierTargets(instance.source(), bonus.target())) {
+        int base = switch (bonus.scaling()) {
+            case Action.DamageBonus.Flat flat -> bonus.amount();
+            case Action.DamageBonus.PerStarMatch perStar -> timesStarLinks(instance.source(), bonus.amount());
+            case Action.DamageBonus.PerGoldHeld perGold -> Math.multiplyExact(bonus.amount(), goldHeld / perGold.gold());
+        };
+        for (ItemRuntime item : modifierTargets(instance, bonus.target())) {
             item.addDamageBonus(new FlatDamage(received(instance, bonus.target(), item, base)));
         }
+    }
+
+    void applyCritBonus(EffectInstance<?> instance, Action.CritBonus crit) {
+        int base = crit.perStarMatch() ? timesStarLinks(instance.source(), crit.bonus().value()) : crit.bonus().value();
+        for (ItemRuntime item : modifierTargets(instance, crit.target())) {
+            item.addCritBonus(new Permille(received(instance, crit.target(), item, base)));
+        }
+    }
+
+    void applyStarEffectAmplify(EffectInstance<?> instance, Action.StarEffectAmplify amplify) {
+        modifierTargets(instance, amplify.target()).forEach(item -> item.addAmplify(amplify.bonus()));
+    }
+
+    void addRevive(Source source, Permille hp) {
+        revives.add(new ReviveSource(source, hp));
+    }
+
+    Optional<ReviveSource> unusedRevive() {
+        return revives.stream().filter(revive -> !revive.used).findFirst();
     }
 
     void countTrigger(EffectInstance<TriggeredEffect> instance) {
@@ -172,6 +241,10 @@ final class SideRuntime {
         }
         blockDepletionSeen = true;
         return true;
+    }
+
+    boolean markHpBelowFired(EffectInstance<TriggeredEffect> instance) {
+        return hpBelowFired.add(instance.key());
     }
 
     private int timesStarLinks(Source source, int value) {

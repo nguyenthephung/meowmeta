@@ -67,7 +67,11 @@ class EffectParserTest {
                 Arguments.of("{'type':'CRIT_BONUS','target':'THIS_ITEM','permille':100,'perStarMatch':true}",
                         new Action.CritBonus(ModifierTarget.THIS_ITEM, new Permille(100), true)),
                 Arguments.of("{'type':'DAMAGE_BONUS','target':'STAR_TARGETS','amount':1}",
-                        new Action.DamageBonus(ModifierTarget.STAR_TARGETS, 1, false)),
+                        new Action.DamageBonus(ModifierTarget.STAR_TARGETS, 1, new Action.DamageBonus.Flat())),
+                Arguments.of("{'type':'DAMAGE_BONUS','target':'THIS_ITEM','amount':1,'perStarMatch':true}",
+                        new Action.DamageBonus(ModifierTarget.THIS_ITEM, 1, new Action.DamageBonus.PerStarMatch())),
+                Arguments.of("{'type':'DAMAGE_BONUS','target':'THIS_ITEM','amount':2,'perGoldHeld':10}",
+                        new Action.DamageBonus(ModifierTarget.THIS_ITEM, 2, new Action.DamageBonus.PerGoldHeld(10))),
                 Arguments.of("{'type':'STAR_EFFECT_AMPLIFY','target':'BAG_CONTENTS','permille':300}",
                         new Action.StarEffectAmplify(ModifierTarget.BAG_CONTENTS, new Permille(300))),
                 Arguments.of("{'type':'REDUCE_INCOMING_DAMAGE','amount':2}", new Action.ReduceIncomingDamage(2)),
@@ -187,6 +191,73 @@ class EffectParserTest {
                 .hasMessageContaining("REDUCE_INCOMING_DAMAGE");
     }
 
+    @Test
+    void gdd63_damageBonusWithBothPerGoldHeldAndPerStarMatch_isRejected() {
+        assertThatThrownBy(() -> EffectParser.action(CatalogFiles.json(
+                "{'type':'DAMAGE_BONUS','target':'THIS_ITEM','amount':2,'perGoldHeld':10,'perStarMatch':true}"), "$"))
+                .isInstanceOf(CatalogException.class)
+                .hasMessageContaining("perGoldHeld");
+    }
+    @Test
+    void gdd63_damageBonusWithPerGoldHeldAndPerStarMatchFalse_isAccepted() {
+        assertThat(EffectParser.action(CatalogFiles.json(
+                "{'type':'DAMAGE_BONUS','target':'THIS_ITEM','amount':2,'perGoldHeld':10,'perStarMatch':false}"), "$"))
+                .isEqualTo(new Action.DamageBonus(ModifierTarget.THIS_ITEM, 2, new Action.DamageBonus.PerGoldHeld(10)));
+    }
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "{'type':'SPEED_MODIFIER','target':'THIS_ITEM','permille':100}",
+            "{'type':'DAMAGE_BONUS','target':'THIS_ITEM','amount':1}",
+            "{'type':'CRIT_BONUS','target':'THIS_ITEM','permille':100}",
+            "{'type':'STAR_EFFECT_AMPLIFY','target':'THIS_ITEM','permille':100}",
+            "{'type':'INCOMING_CRIT_REDUCTION','permille':100}",
+            "{'type':'NEGATE_INCOMING_STATUS','statuses':['POISON'],'stacks':1}",
+            "{'type':'REDUCE_INCOMING_STATUS','statuses':['BLIND'],'permille':1000}",
+            "{'type':'REVIVE','hpPermille':200}"})
+    void gdd63_passiveAcceptsOnlyTheStandingActions(String action) {
+        assertThat(effect("PASSIVE", action).actions()).hasSize(1);
+    }
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+            "{'type':'GAIN_STATUS','status':'BLOCK','stacks':1}",
+            "{'type':'DAMAGE','min':1,'max':2,'delivery':'MELEE'}",
+            "{'type':'DIVINE_SHIELD','charges':1,'minDamage':5}",
+            "{'type':'RETRIGGER','count':1}"})
+    void gdd63_passiveWithAnActionOutsideTheStandingSet_isRejected(String action) {
+        assertThatThrownBy(() -> effect("PASSIVE", action))
+                .isInstanceOf(CatalogException.class)
+                .hasMessageContaining("$.effects[0]")
+                .hasMessageContaining("PASSIVE");
+    }
+    @ParameterizedTest
+    @CsvSource({"THIS_ITEM", "BAG_CONTENTS"})
+    void a2_aModifierUnderStarTagTargetingAnythingButStarTargets_isRejected(String target) {
+        String json = "[{'starTag':'WEAPON','trigger':{'type':'PASSIVE'},"
+                + "'actions':[{'type':'SPEED_MODIFIER','target':'" + target + "','permille':100}]}]";
+        assertThatThrownBy(() -> EffectParser.effects(CatalogFiles.json(json), "$.effects"))
+                .isInstanceOf(CatalogException.class)
+                .hasMessageContaining("$.effects[0]")
+                .hasMessageContaining("starTag");
+    }
+    @Test
+    void gdd63_passiveWithConditions_isRejected() {
+        String json = "[{'trigger':{'type':'PASSIVE'},'conditions':[{'type':'CHANCE','permille':500}],"
+                + "'actions':[{'type':'INCOMING_CRIT_REDUCTION','permille':100}]}]";
+        assertThatThrownBy(() -> EffectParser.effects(CatalogFiles.json(json), "$.effects"))
+                .isInstanceOf(CatalogException.class)
+                .hasMessageContaining("$.effects[0]")
+                .hasMessageContaining("PASSIVE");
+    }
+    @ParameterizedTest
+    @CsvSource({"BATTLE_START", "ON_COOLDOWN", "ON_HP_BELOW", "ON_FATIGUE_START"})
+    void gdd63_reviveOutsidePassive_isRejected(String trigger) {
+        String triggerJson = trigger.equals("ON_HP_BELOW") ? "{'type':'ON_HP_BELOW','permille':500}" : "{'type':'" + trigger + "'}";
+        String json = "[{'trigger':" + triggerJson + ",'actions':[{'type':'REVIVE','hpPermille':200}]}]";
+        assertThatThrownBy(() -> EffectParser.effects(CatalogFiles.json(json), "$.effects"))
+                .isInstanceOf(CatalogException.class)
+                .hasMessageContaining("$.effects[0]")
+                .hasMessageContaining("REVIVE");
+    }
     @Test
     void effectSchema_effectWithoutActions_isRejected() {
         assertThatThrownBy(() -> EffectParser.effects(CatalogFiles.json("[{'trigger':{'type':'PASSIVE'},'actions':[]}]"), "$.effects"))

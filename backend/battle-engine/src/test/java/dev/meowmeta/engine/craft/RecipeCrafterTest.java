@@ -1,6 +1,6 @@
 package dev.meowmeta.engine.craft;
 
-import static dev.meowmeta.engine.layout.LayoutFixtures.MVP;
+import static dev.meowmeta.engine.layout.LayoutFixtures.CATALOG;
 import static dev.meowmeta.engine.layout.LayoutFixtures.fullGrid;
 import static dev.meowmeta.engine.layout.LayoutFixtures.item;
 import static dev.meowmeta.engine.layout.LayoutFixtures.layout;
@@ -21,7 +21,7 @@ import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
 
 class RecipeCrafterTest {
-    private static final RecipeCrafter CRAFTER = new RecipeCrafter(MVP);
+    private static final RecipeCrafter CRAFTER = new RecipeCrafter(CATALOG);
     private static final RecipeCode POP_CAT_FLAMETHROWER = new RecipeCode("POP_CAT_FLAMETHROWER");
     private static final RecipeCode TYCOON_BELUGA = new RecipeCode("TYCOON_BELUGA");
     private static final InstanceId CRAFTED = new InstanceId("crafted1");

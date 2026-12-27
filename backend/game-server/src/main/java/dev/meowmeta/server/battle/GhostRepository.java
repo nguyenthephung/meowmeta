@@ -41,8 +41,8 @@ class GhostRepository {
         this.jdbc = jdbc;
     }
     void insert(GhostSnapshot ghost) {
-        long ghostId = jdbc.sql("INSERT INTO ghosts (run_id, round, class_code, trophies) VALUES (?, ?, ?, ?) RETURNING ghost_id")
-                .params(ghost.runId().value(), ghost.round().value(), ghost.classCode().name(), ghost.trophies())
+        long ghostId = jdbc.sql("INSERT INTO ghosts (run_id, round, class_code, trophies, gold) VALUES (?, ?, ?, ?, ?) RETURNING ghost_id")
+                .params(ghost.runId().value(), ghost.round().value(), ghost.classCode().name(), ghost.trophies(), ghost.gold())
                 .query(Long.class)
                 .single();
         List<OwnedPiece> pieces = ghost.pieces();
@@ -62,14 +62,14 @@ class GhostRepository {
     }
     /** The {@code index}-th candidate in stored order, oldest first. */
     GhostSnapshot candidate(Candidates candidates, int index) {
-        record Stored(long ghostId, RunId runId, ClassCode classCode, int trophies) {
+        record Stored(long ghostId, RunId runId, ClassCode classCode, int trophies, int gold) {
         }
         List<Object> params = new ArrayList<>(candidates.params());
         params.add(index);
-        Stored stored = jdbc.sql("SELECT ghost_id, run_id, class_code, trophies " + candidates.from() + " ORDER BY ghost_id OFFSET ? LIMIT 1")
+        Stored stored = jdbc.sql("SELECT ghost_id, run_id, class_code, trophies, gold " + candidates.from() + " ORDER BY ghost_id OFFSET ? LIMIT 1")
                 .params(params)
                 .query((row, rowNumber) -> new Stored(row.getLong("ghost_id"), new RunId(row.getObject("run_id", UUID.class)),
-                        ClassCode.valueOf(row.getString("class_code")), row.getInt("trophies")))
+                        ClassCode.valueOf(row.getString("class_code")), row.getInt("trophies"), row.getInt("gold")))
                 .single();
         List<OwnedPiece> pieces = jdbc.sql("""
                         SELECT instance_id, kind, code, anchor_x, anchor_y, rotation
@@ -77,7 +77,7 @@ class GhostRepository {
                 .param(stored.ghostId())
                 .query((row, rowNumber) -> piece(row))
                 .list();
-        return new GhostSnapshot(stored.runId(), stored.classCode(), candidates.round(), stored.trophies(), pieces);
+        return new GhostSnapshot(stored.runId(), stored.classCode(), candidates.round(), stored.trophies(), stored.gold(), pieces);
     }
     private static OwnedPiece piece(ResultSet row) throws SQLException {
         return new OwnedPiece(

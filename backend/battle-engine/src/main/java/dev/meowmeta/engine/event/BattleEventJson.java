@@ -98,6 +98,25 @@ public final class BattleEventJson {
                 node.put("leftDamage", fatigue.leftDamage());
                 node.put("rightDamage", fatigue.rightDamage());
             }
+            case HeroRevived revived -> {
+                node.put("side", revived.side().name());
+                node.put("sourceItemId", revived.sourceItemId().value());
+                node.put("restoredHp", revived.restoredHp().value());
+            }
+            case DivineShieldChanged shield -> {
+                node.put("side", shield.side().name());
+                node.put("delta", shield.delta());
+                node.put("newTotal", shield.newTotal());
+            }
+            case ItemFrozen frozen -> {
+                node.put("side", frozen.side().name());
+                node.put("itemInstanceId", frozen.itemInstanceId().value());
+                node.put("untilTick", frozen.untilTick());
+            }
+            case StaminaFrozen frozen -> {
+                node.put("side", frozen.side().name());
+                node.put("untilTick", frozen.untilTick());
+            }
             case BattleEnded ended -> {
                 node.put("winner", ended.winner().name());
                 node.put("totalTicks", ended.totalTicks().value());

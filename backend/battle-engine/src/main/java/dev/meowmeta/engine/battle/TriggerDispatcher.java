@@ -25,18 +25,16 @@ final class TriggerDispatcher {
     TriggerDispatcher(Map<Side, SideRuntime> sides, SeededRng rng, List<BattleEvent> events) {
         this.sides = sides;
         this.events = events;
-        this.interpreter = new EffectInterpreter(rng);
+        this.interpreter = new EffectInterpreter(rng, sides);
         this.handlers = new ActionHandlers(sides, rng, events, this);
     }
 
     void battleStart(Side firstSide) {
-        for (Side side : List.of(firstSide, firstSide.opponent())) {
-            SideRuntime runtime = sides.get(side);
-            for (Source source : runtime.scanOrder()) {
-                fireNonCooldown(Tick.START, runtime, source, Trigger.BattleStart.class, Trigger.BattleStart.class::isInstance,
-                        new Occasion.Standalone());
-            }
-        }
+        everySource(Tick.START, firstSide, Trigger.BattleStart.class);
+    }
+
+    void fatigueStart(Tick tick, Side firstSide) {
+        everySource(tick, firstSide, Trigger.OnFatigueStart.class);
     }
 
     void triggerReadySources(Tick tick, Side firstSide) {
@@ -72,6 +70,31 @@ final class TriggerDispatcher {
         }
     }
 
+    void hpLowered(Tick tick, Side side) {
+        SideRuntime runtime = sides.get(side);
+        HeroState hero = runtime.hero();
+        Predicate<Trigger> crossed = trigger -> trigger instanceof Trigger.OnHpBelow below && hero.hpBelow(below.threshold());
+        for (Source source : runtime.scanOrder()) {
+            List<EffectInstance<TriggeredEffect>> firstCrossings = runtime.instances(source, crossed).stream()
+                    .filter(runtime::markHpBelowFired)
+                    .toList();
+            fire(tick, runtime, source, Trigger.OnHpBelow.class, firstCrossings, new Occasion.Standalone());
+        }
+    }
+
+    void retrigger(Tick tick, SideRuntime runtime, ItemRuntime item) {
+        runActivation(tick, runtime, item, new Occasion.Activation(true));
+    }
+
+    private void everySource(Tick tick, Side firstSide, Class<? extends Trigger> kind) {
+        for (Side side : List.of(firstSide, firstSide.opponent())) {
+            SideRuntime runtime = sides.get(side);
+            for (Source source : runtime.scanOrder()) {
+                fireNonCooldown(tick, runtime, source, kind, kind::isInstance, new Occasion.Standalone());
+            }
+        }
+    }
+
     private void activate(Tick tick, SideRuntime runtime, ItemRuntime item) {
         HeroState hero = runtime.hero();
         if (!hero.canPay(item.staminaCost())) {
@@ -81,9 +104,12 @@ final class TriggerDispatcher {
         }
         hero.pay(item.staminaCost());
         item.fire();
+        runActivation(tick, runtime, item, new Occasion.Activation(false));
+    }
+
+    private void runActivation(Tick tick, SideRuntime runtime, ItemRuntime item, Occasion.Activation activation) {
         List<EffectInstance<TriggeredEffect>> instances = runtime.activationInstances(item);
         emitTriggered(tick, runtime, item.source(), instances.stream().anyMatch(instance -> instance.effect().targetsEnemy()));
-        Occasion.Activation activation = new Occasion.Activation();
         for (EffectInstance<TriggeredEffect> instance : instances) {
             if (instance.effect().trigger() instanceof Trigger.OnHit && !activation.landed()) {
                 continue;
@@ -97,8 +123,13 @@ final class TriggerDispatcher {
 
     private void fireNonCooldown(
             Tick tick, SideRuntime runtime, Source source, Class<? extends Trigger> kind, Predicate<Trigger> due, Occasion occasion) {
+        fire(tick, runtime, source, kind, runtime.instances(source, due), occasion);
+    }
+
+    private void fire(Tick tick, SideRuntime runtime, Source source, Class<? extends Trigger> kind,
+            List<EffectInstance<TriggeredEffect>> instances, Occasion occasion) {
         List<EffectInstance<TriggeredEffect>> passing = new ArrayList<>();
-        for (EffectInstance<TriggeredEffect> instance : runtime.instances(source, due)) {
+        for (EffectInstance<TriggeredEffect> instance : instances) {
             runtime.countTrigger(instance);
             if (interpreter.conditionsHold(runtime, instance)) {
                 passing.add(instance);

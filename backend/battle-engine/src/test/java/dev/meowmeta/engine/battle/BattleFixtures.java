@@ -25,7 +25,7 @@ final class BattleFixtures {
     }
 
     static Bag bag(String code) {
-        return LayoutFixtures.MVP.bags().stream().filter(bag -> bag.code().value().equals(code)).findFirst().orElseThrow();
+        return LayoutFixtures.CATALOG.bags().stream().filter(bag -> bag.code().value().equals(code)).findFirst().orElseThrow();
     }
 
     static List<PlacedBag> openBags() {
@@ -57,14 +57,14 @@ final class BattleFixtures {
     }
 
     static List<BattleEvent> simulate(long seed, Loadout left, Loadout right) {
-        return BattleSimulator.simulate(LayoutFixtures.MVP.rules(), seed, left, right);
+        return BattleSimulator.simulate(LayoutFixtures.CATALOG.rules(), seed, left, right);
     }
 
     static List<BattleEvent> simulate(Rules rules, long seed, Loadout left, Loadout right) {
         return BattleSimulator.simulate(rules, seed, left, right);
     }
     static Rules fatigueFrom(int startTick) {
-        Rules catalog = LayoutFixtures.MVP.rules();
+        Rules catalog = LayoutFixtures.CATALOG.rules();
         return new Rules(catalog.foodCombo(), catalog.heroHp(), new FatigueRule(new Tick(startTick)), catalog.economy());
     }
     static SeededRng afterCoinToss(long seed) {

@@ -10,6 +10,8 @@ import dev.meowmeta.engine.event.BattleWinner;
 import dev.meowmeta.engine.event.FatigueTicked;
 import dev.meowmeta.engine.event.GridSnapshot;
 import dev.meowmeta.engine.event.HeroFinalState;
+import dev.meowmeta.engine.event.HeroRevived;
+import dev.meowmeta.engine.event.Hp;
 import dev.meowmeta.engine.event.HeroInit;
 import dev.meowmeta.engine.event.Side;
 import dev.meowmeta.engine.event.Tick;
@@ -57,42 +59,67 @@ public final class BattleSimulator {
         Optional<BattleWinner> winner = Optional.empty();
         while (winner.isEmpty()) {
             tick = tick.next();
-            regenerateStamina();
-            advanceCooldowns();
+            regenerateStamina(tick);
+            advanceCooldowns(tick);
             dispatcher.triggerReadySources(tick, firstSide);
             tickStatuses(tick, firstSide);
-            applyFatigue(tick);
+            applyFatigue(tick, firstSide);
+            revive(tick, firstSide);
             winner = endCheck(tick);
         }
         events.add(new BattleEnded(tick, winner.orElseThrow(), finalState(Side.LEFT), finalState(Side.RIGHT), summary()));
         return List.copyOf(events);
     }
 
-    private void regenerateStamina() {
-        sides.values().forEach(side -> side.hero().regenerateStamina());
+    private void regenerateStamina(Tick tick) {
+        sides.values().forEach(side -> side.hero().regenerateStamina(tick));
     }
 
-    private void advanceCooldowns() {
+    private void advanceCooldowns(Tick tick) {
         for (SideRuntime side : sides.values()) {
             Permille heroSpeed = Speed.of(side.hero().statuses());
-            side.cooldownItems().forEach(item -> item.advance(heroSpeed));
+            side.cooldownItems().forEach(item -> item.advance(tick, heroSpeed));
         }
     }
 
     private void tickStatuses(Tick tick, Side firstSide) {
         for (Side side : List.of(firstSide, firstSide.opponent())) {
-            StatusTicker.tick(tick, side, sides.get(side).hero(), events, () -> dispatcher.blockDepleted(tick, side));
+            StatusTicker.tick(tick, side, sides.get(side).hero(), events, 
+                    () -> dispatcher.blockDepleted(tick, side), () -> dispatcher.hpLowered(tick, side));
         }
     }
 
-    private void applyFatigue(Tick tick) {
+    private void applyFatigue(Tick tick, Side firstSide) {
+        if (tick.equals(fatigue.startTick())) {
+            dispatcher.fatigueStart(tick, firstSide);
+        }
         if (!fatigue.firesAt(tick)) {
             return;
         }
         int amount = fatigue.damageAt(tick);
-        int leftDamage = sides.get(Side.LEFT).hero().takePiercingDamage(amount);
-        int rightDamage = sides.get(Side.RIGHT).hero().takePiercingDamage(amount);
-        events.add(new FatigueTicked(tick, leftDamage, rightDamage));
+        Map<Side, Integer> damage = new EnumMap<>(Side.class);
+        for (Side side : Side.values()) {
+            damage.put(side, sides.get(side).hero().takePiercingDamage(amount));
+        }
+        events.add(new FatigueTicked(tick, damage.get(Side.LEFT), damage.get(Side.RIGHT)));
+        for (Side side : List.of(firstSide, firstSide.opponent())) {
+            if (damage.get(side) > 0) {
+                dispatcher.hpLowered(tick, side);
+            }
+        }
+    }
+
+    private void revive(Tick tick, Side firstSide) {
+        for (Side side : List.of(firstSide, firstSide.opponent())) {
+            SideRuntime runtime = sides.get(side);
+            if (runtime.hero().isDown()) {
+                runtime.unusedRevive().ifPresent(revive -> {
+                    revive.use();
+                    Hp restored = runtime.hero().revive(revive.hp());
+                    events.add(new HeroRevived(tick, side, revive.source().id(), restored));
+                });
+            }
+        }
     }
 
     private Optional<BattleWinner> endCheck(Tick tick) {

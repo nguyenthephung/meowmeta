@@ -4,6 +4,7 @@ import dev.meowmeta.engine.EngineLimits;
 import dev.meowmeta.engine.catalog.Bag;
 import dev.meowmeta.engine.catalog.Catalog;
 import dev.meowmeta.engine.catalog.CatalogLoader;
+import dev.meowmeta.engine.catalog.Effect;
 import dev.meowmeta.engine.catalog.Item;
 import dev.meowmeta.engine.grid.Backpack;
 import dev.meowmeta.engine.grid.Cell;
@@ -14,21 +15,30 @@ import dev.meowmeta.engine.grid.Rotation;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Stream;
 
 public final class LayoutFixtures {
-    public static final Catalog MVP = CatalogLoader.load(
+    public static final Catalog CATALOG = CatalogLoader.load(
             Path.of(System.getProperty("meowmeta.backendRoot")).resolveSibling("catalog"));
 
     private LayoutFixtures() {
     }
 
     public static Item item(String code) {
-        return MVP.items().stream().filter(item -> item.code().value().equals(code)).findFirst().orElseThrow();
+        return CATALOG.items().stream().filter(item -> item.code().value().equals(code)).findFirst().orElseThrow();
     }
 
     public static Bag bag(String code) {
-        return MVP.bags().stream().filter(bag -> bag.code().value().equals(code)).findFirst().orElseThrow();
+        return CATALOG.bags().stream().filter(bag -> bag.code().value().equals(code)).findFirst().orElseThrow();
     }
+    /** A catalog item with {@code extra} effects after its own, for DSL cases no catalog entry covers. */
+    public static Item withExtraEffects(String code, Effect... extra) {
+        Item base = item(code);
+        return new Item(base.code(), base.name(), base.tags(), base.rarity(), base.classPool(), base.price(), base.shopEligible(),
+                base.onSaleEligible(), base.sellRefund(), base.cells(), base.starSlots(), base.cooldown(), base.staminaCost(),
+                base.critBonus(), Stream.concat(base.effects().stream(), Stream.of(extra)).toList());
+    }
+
     public static Polyomino rectangle(int width, int height) {
         List<Cell> cells = new ArrayList<>();
         for (int y = 0; y < height; y++) {

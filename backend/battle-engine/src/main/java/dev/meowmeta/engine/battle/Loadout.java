@@ -18,7 +18,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Stream;
 
-/** One hero's battle input: class, max HP, and a valid backpack of bags and grid items. */
+/** One hero's battle input: class, max HP, the gold held for the whole battle (GDD 1.3), and a valid backpack of bags and grid items. */
 public final class Loadout {
     private static final Comparator<PlacedBag> BAGS_BY_ANCHOR = Comparator.comparing(PlacedBag::anchor, Cell.ROW_MAJOR);
 
@@ -26,14 +26,20 @@ public final class Loadout {
     private final Hp maxHp;
     private final List<PlacedBag> bags;
     private final Layout layout;
+    private final int goldHeld;
 
-    private Loadout(ClassCode classCode, Hp maxHp, List<PlacedBag> bags, Layout layout) {
+    private Loadout(ClassCode classCode, Hp maxHp, List<PlacedBag> bags, Layout layout, int goldHeld) {
+        if (goldHeld < 0) {
+            throw new IllegalArgumentException("goldHeld must be non-negative: " + goldHeld);
+        }
         this.classCode = classCode;
         this.maxHp = maxHp;
         this.bags = bags;
         this.layout = layout;
+        this.goldHeld = goldHeld;
     }
 
+    /** A loadout holding no gold; {@link #withGoldHeld} sets a player's or ghost's gold. */
     public static Loadout of(ClassCode classCode, Hp maxHp, List<PlacedBag> bags, List<PlacedItem> items) {
         requireUniqueIds(bags, items);
         Backpack backpack = Backpack.empty();
@@ -48,10 +54,10 @@ public final class Loadout {
         for (PlacedItem item : items) {
             layout = layout.place(item);
         }
-        return new Loadout(classCode, maxHp, bags.stream().sorted(BAGS_BY_ANCHOR).toList(), layout);
+        return new Loadout(classCode, maxHp, bags.stream().sorted(BAGS_BY_ANCHOR).toList(), layout, 0);
     }
 
-    /** A BOT hero from a {@code bots.json} template; bag and item instance ids follow template order. */
+    /** A BOT hero from a {@code bots.json} template, holding no gold (GDD 1.3); bag and item instance ids follow template order. */
     public static Loadout ofBot(BotTemplate template, Hp maxHp) {
         List<PlacedBag> bags = new ArrayList<>();
         for (BotTemplate.BotBag bag : template.bags()) {
@@ -63,6 +69,13 @@ public final class Loadout {
                     item.anchor()));
         }
         return of(template.classCode(), maxHp, bags, items);
+    }
+    /** The same loadout entering battle with {@code goldHeld} gold, read by {@code DAMAGE_BONUS perGoldHeld} (GDD 6.3). */
+    public Loadout withGoldHeld(int goldHeld) {
+        return new Loadout(classCode, maxHp, bags, layout, goldHeld);
+    }
+    public int goldHeld() {
+        return goldHeld;
     }
     public ClassCode classCode() {
         return classCode;
