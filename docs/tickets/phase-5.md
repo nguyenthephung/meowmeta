@@ -272,12 +272,12 @@ Tiêu chí pass:
   2. `feat(catalog): load the remaining base items and 2 bags`
 
 Tiêu chí pass:
-- [ ] `grep -rn outsideMvp backend/` ra `0` dòng.
-- [ ] `items.json` có `52` món (46 gốc + 6 ghép), `bags.json` có `9` Túi; `validate_catalog.py` và pytest xanh; mọi mã có sprite đúng kích thước shape.
-- [ ] `ItemBehaviourTest` có ít nhất 1 ca cho mỗi `ItemCode` trong catalog; 1 test đỏ khi catalog có mã chưa có ca (thử bằng cách bỏ 1 ca rồi trả lại).
-- [ ] `BalanceKpiTest` xanh với `bots.json` mới; 4 golden replay giống từng byte (`git diff --stat` thư mục `golden/` rỗng).
-- [ ] Shop Round 5–7 rút được món `LEGENDARY` (bucket không còn rỗng); test chia lại trọng số GDD 2.5 cập nhật.
-- [ ] Vitest `app/catalog`: chữ hiệu ứng của mọi món catalog không rỗng và không rơi vào nhánh dự phòng.
+- [x] `grep -rn outsideMvp backend/` ra `0` dòng.
+- [x] `items.json` có `52` món (46 gốc + 6 ghép), `bags.json` có `9` Túi; `validate_catalog.py` và pytest xanh; mọi mã có sprite đúng kích thước shape.
+- [x] `ItemBehaviourTest` có ít nhất 1 ca cho mỗi `ItemCode` trong catalog; 1 test đỏ khi catalog có mã chưa có ca (thử bằng cách bỏ 1 ca rồi trả lại).
+- [x] `BalanceKpiTest` xanh với `bots.json` mới; 4 golden replay giống từng byte (`git diff --stat` thư mục `golden/` rỗng).
+- [x] Shop Round 5–7 rút được món `LEGENDARY` (bucket không còn rỗng); test chia lại trọng số GDD 2.5 cập nhật.
+- [x] Vitest `app/catalog`: chữ hiệu ứng của mọi món catalog không rỗng và không rơi vào nhánh dự phòng.
 - [ ] Điểm đồng bộ: `./scripts/verify.sh < /dev/null` exit 0; Playwright F-02, F-04, F-08 xanh; Tooltip của `NYAN_CAT`, `KEYBOARD_CAT`, `HOLY_CONICAL_HAT` hiện đủ dòng hiệu ứng.
 
 ## [ ] T2: 26 công thức + 12 Subclass Relic (nội dung và cơ chế)
@@ -343,11 +343,11 @@ Tiêu chí pass:
   2. `feat(frontend): rebuild the shop as the Cho Coc market stall with a rope-pull roll`
 
 Tiêu chí pass:
-- [ ] `pytest tools/tests/test_pixelize.py` xanh: chế độ ảnh UI ra đúng khung, chỉ Endesga 32, alpha `0`/`255`, cùng input ra cùng byte; các test chế độ sprite món hiện có giữ nguyên và vẫn xanh.
+- [x] `pytest tools/tests/test_pixelize.py` xanh: chế độ ảnh UI ra đúng khung, chỉ Endesga 32, alpha `0`/`255`, cùng input ra cùng byte; các test chế độ sprite món hiện có giữ nguyên và vẫn xanh.
 - [ ] User đã duyệt `market-bg-far` và `market-bg-mid`; 2 file đúng `1312×736`, `test_ui_kit.py` có dòng manifest cho chúng; lệnh `pixelize.py` đã dùng có trong báo cáo.
-- [ ] `pytest tools/tests/test_ui_kit.py` xanh: 28 file T4 đúng kích thước, chỉ Endesga 32, alpha `0`/`255`, cắt lát đúng manifest, dựng lại giống từng byte, mỗi file có 1 dòng `LICENSES.md`.
-- [ ] Vitest `marketLayout`: duyệt mọi tổ hợp 5 offer với footprint {`1×1`, `1×2`, `2×1`, `2×2`, `1×3`} × {CAT, không CAT}: offer `CAT` luôn trong lồng, thứ tự theo `slotIndex`, không ô nào chồng nhau kể cả sau lệch `±4px`, mọi ô nằm trong dải `y 512–712` và `x 0–1280`; cùng `round` → cùng lệch.
-- [ ] Vitest `ropePull`: `dy = 0` (click) → `fires`; `dy = 23` → không; `dy = 24` → `fires`; `dy = 80` → `stretchPx = 32`.
+- [x] `pytest tools/tests/test_ui_kit.py` xanh: 28 file T4 đúng kích thước, chỉ Endesga 32, alpha `0`/`255`, cắt lát đúng manifest, dựng lại giống từng byte, mỗi file có 1 dòng `LICENSES.md`.
+- [x] Vitest `marketLayout`: duyệt mọi tổ hợp 5 offer với footprint {`1×1`, `1×2`, `2×1`, `2×2`, `1×3`} × {CAT, không CAT}: offer `CAT` luôn trong lồng, thứ tự theo `slotIndex`, không ô nào chồng nhau kể cả sau lệch `±4px`, mọi ô nằm trong dải `y 512–712` và `x 0–1280`; cùng `round` → cùng lệch.
+- [x] Vitest `ropePull`: `dy = 0` (click) → `fires`; `dy = 23` → không; `dy = 24` → `fires`; `dy = 80` → `stretchPx = 32`.
 - [ ] Playwright ở `1280×720` và `1440×900`: mọi phần tử sạp nằm trong viewport, `scrollWidth <= clientWidth`; slot có offer tag `CAT` nằm trong `market-cage`.
 - [ ] Playwright Roll: click dây trừ `2g` và đổi 5 offer (trừ ô Reserve) giống nút cũ; kéo dây `30px` rồi thả cũng Roll; kéo `10px` rồi thả không gửi request; khi vàng `< 2` và không có Roll miễn phí, giật dây không gửi request; món Reserve vẫn hiện trong lúc bạt quét.
 - [ ] Playwright: món cầm đè thúng Thu mua thì `sell-chalkboard` hiện đúng số hoàn của F-05; mua 1 món thì xu bay tới `money-tin`.
