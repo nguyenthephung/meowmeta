@@ -25,6 +25,11 @@
           "description": "false for crafted results and relics, which never roll in the shop.",
           "type": "boolean"
         },
+        "onSaleEligible": {
+          "description": "false: every shop offer of this item has onSale false. The slot still makes its On Sale draw, so the SeededRng order is unchanged (GDD 2.5). Default true.",
+          "type": "boolean",
+          "default": true
+        },
         "sellRefundPermille": {
           "description": "Share of price refunded on sale, rounded down. Default 500 (50%).",
           "type": "integer",

@@ -141,7 +141,7 @@ class SideRuntimeTest {
 
     private static Item itemWith(Effect effect) {
         Item base = item("POT_LID_SHIELD");
-        return new Item(base.code(), base.name(), base.tags(), base.rarity(), base.classPool(), base.price(), base.shopEligible(),
+        return new Item(base.code(), base.name(), base.tags(), base.rarity(), base.classPool(), base.price(), base.shopEligible(), base.onSaleEligible(),
                 base.sellRefund(), base.cells(), base.starSlots(), base.cooldown(), base.staminaCost(), base.critBonus(), List.of(effect));
     }
 

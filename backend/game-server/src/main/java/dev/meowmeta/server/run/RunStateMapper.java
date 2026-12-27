@@ -41,6 +41,7 @@ public class RunStateMapper {
                 run.hearts(),
                 run.trophies(),
                 run.gold(),
+                economy(run.economy()),
                 run.status().name(),
                 run.phase().name(),
                 new RunState.Backpack(
@@ -48,7 +49,8 @@ public class RunStateMapper {
                         items.stream().map(RunStateMapper::itemPlacement).toList(),
                         storage.entries().stream().map(entry -> new RunState.StoredItem(entry.id().value(), entry.code().value())).toList(),
                         lines.stream().map(RunStateMapper::recipeLink).toList()),
-                new RunState.ShopState(snapshot.shop().stream().map(RunStateMapper::shopSlot).toList(), ShopRoller.ROLL_COST),
+                new RunState.ShopState(snapshot.shop().stream().map(RunStateMapper::shopSlot).toList(), ShopRoller.ROLL_COST,
+                        run.freeRolls()),
                 new RunState.BuildStats(stats.dpsMilli(), stats.staminaUseMilliPerSec(), stats.staminaRegenMilliPerSec()));
     }
 
@@ -66,6 +68,11 @@ public class RunStateMapper {
     private static Supplier<InstanceId> previewIds() {
         AtomicInteger next = new AtomicInteger();
         return () -> new InstanceId("craftpreview" + next.getAndIncrement());
+    }
+    private static RunState.Economy economy(RunEconomy economy) {
+        RoundIncome income = economy.lastIncome();
+        return new RunState.Economy(economy.winStreak(), economy.lossStreak(),
+                new RunState.RoundIncome(income.base(), income.interest(), income.streak()));
     }
     private static RunState.BagPlacement bagPlacement(PlacedBag bag) {
         return new RunState.BagPlacement(bag.id().value(), bag.bag().code().value(), point(bag.anchor()), bag.rotation().degrees());

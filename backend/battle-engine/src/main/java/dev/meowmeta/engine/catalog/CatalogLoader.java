@@ -8,6 +8,7 @@ import dev.meowmeta.engine.grid.Cell;
 import dev.meowmeta.engine.grid.Polyomino;
 import dev.meowmeta.engine.grid.Rotation;
 import java.nio.file.Path;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Function;
@@ -16,6 +17,7 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.core.StreamReadFeature;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
+import tools.jackson.databind.node.StringNode;
 
 /** Parses {@code catalog/*.json} into typed models, rejecting anything {@code catalog/schema/} or its parser invariants forbid. */
 public final class CatalogLoader {
@@ -87,8 +89,9 @@ public final class CatalogLoader {
         return json.with(() -> new Rules(
                 foodCombo(JsonObject.of(json.required("foodCombo"), json.at("foodCombo"))),
                 heroHp(JsonObject.of(json.required("heroHp"), json.at("heroHp"))),
-                fatigue(JsonObject.of(json.required("fatigue"), json.at("fatigue")))),
-                "foodCombo", "heroHp", "fatigue");
+                fatigue(JsonObject.of(json.required("fatigue"), json.at("fatigue"))),
+                economy(JsonObject.of(json.required("economy"), json.at("economy")))),
+                "foodCombo", "heroHp", "fatigue", "economy");
     }
 
     private static JsonNode read(Path file) {
@@ -109,6 +112,7 @@ public final class CatalogLoader {
                 json.enumValue("classPool", ClassPool.class),
                 json.gold("price"),
                 json.bool("shopEligible"),
+                json.bool("onSaleEligible", true),
                 new Permille(json.optionalInteger("sellRefundPermille", 0, 1_000).orElse(500)),
                 cells(json),
                 json.optional("starSlots")
@@ -119,8 +123,8 @@ public final class CatalogLoader {
                 new MilliStamina(json.optionalInteger("staminaCostMilli", 0, 5_000).orElse(0)),
                 json.optionalChance("critBonusPermille"),
                 EffectParser.effects(json.required("effects"), json.at("effects"))),
-                "code", "name", "tags", "rarity", "classPool", "price", "shopEligible", "sellRefundPermille",
-                "cells", "starSlots", "cooldownMs", "staminaCostMilli", "critBonusPermille", "effects");
+                "code", "name", "tags", "rarity", "classPool", "price", "shopEligible", "onSaleEligible",
+                "sellRefundPermille", "cells", "starSlots", "cooldownMs", "staminaCostMilli", "critBonusPermille", "effects");
     }
 
     private static Bag bag(JsonNode node, String path) {
@@ -207,6 +211,38 @@ public final class CatalogLoader {
         return json.with(() -> new FatigueRule(new Tick(json.integer("startTick", 1, EngineLimits.MAX_TICKS))), "startTick");
     }
 
+    private static EconomyRule economy(JsonObject json) {
+        return json.with(() -> new EconomyRule(
+                roundGold(JsonObject.of(json.required("roundGold"), json.at("roundGold"))),
+                interest(JsonObject.of(json.required("interest"), json.at("interest"))),
+                json.list("streakGold", 1, UNBOUNDED, CatalogLoader::streakTier),
+                freeRoll(JsonObject.of(json.required("freeRoll"), json.at("freeRoll")))),
+                "roundGold", "interest", "streakGold", "freeRoll");
+    }
+    private static EconomyRule.RoundGold roundGold(JsonObject json) {
+        return json.with(() -> new EconomyRule.RoundGold(json.gold("base"), json.integer("roundCap", 1, 18)), "base", "roundCap");
+    }
+    private static EconomyRule.Interest interest(JsonObject json) {
+        return json.with(() -> new EconomyRule.Interest(
+                json.amount("goldPerStep"),
+                json.gold("cap"),
+                json.optional("classCap").map(caps -> classCaps(JsonObject.of(caps, json.at("classCap")))).orElse(Map.of())),
+                "goldPerStep", "cap", "classCap");
+    }
+    private static Map<ClassCode, Integer> classCaps(JsonObject json) {
+        Map<ClassCode, Integer> caps = new EnumMap<>(ClassCode.class);
+        for (String field : json.fieldNames()) {
+            caps.put(JsonObject.enumOf(StringNode.valueOf(field), json.at(field), ClassCode.class), json.gold(field));
+        }
+        return caps;
+    }
+    private static EconomyRule.StreakTier streakTier(JsonNode node, String path) {
+        JsonObject json = JsonObject.of(node, path);
+        return json.with(() -> new EconomyRule.StreakTier(json.integer("minStreak", 1, 18), json.gold("gold")), "minStreak", "gold");
+    }
+    private static EconomyRule.FreeRoll freeRoll(JsonObject json) {
+        return json.with(() -> new EconomyRule.FreeRoll(json.integer("minLossStreak", 1, 18)), "minLossStreak");
+    }
     private static LocalizedName name(JsonObject owner) {
         JsonObject json = JsonObject.of(owner.required("name"), owner.at("name"));
         return json.with(() -> new LocalizedName(

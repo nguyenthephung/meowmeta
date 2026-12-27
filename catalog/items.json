@@ -131,6 +131,7 @@
     "classPool": "RICH",
     "price": 4,
     "shopEligible": true,
+    "onSaleEligible": false,
     "sellRefundPermille": 1000,
     "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }],
     "starSlots": [

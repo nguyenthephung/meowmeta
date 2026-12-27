@@ -29,10 +29,10 @@ class CreateRunIntegrationTest extends GameServerIntegrationTest {
     private GameCatalog catalog;
     static Stream<Arguments> f01StarterAnchors() {
         return Stream.of(
-                Arguments.of("CHAOS", "CHAOS_POTTY_BAG", 11, anchors("POP_CAT", 6, 2, "HONEYCOMB_SANDAL", 7, 2)),
-                Arguments.of("RICH", "RICH_CASH_SUITCASE", 12, anchors("BELUGA", 6, 2, "FOUR_LEAF_CLOVER", 7, 2)),
-                Arguments.of("EMO", "EMO_TEAR_POUCH", 11, anchors("BANANA_CAT", 6, 2, "MEDICAL_MASK", 7, 2)),
-                Arguments.of("TECH", "TECH_CHARGER_BACKPACK", 11,
+                Arguments.of("CHAOS", "CHAOS_POTTY_BAG", 7, anchors("POP_CAT", 6, 2, "HONEYCOMB_SANDAL", 7, 2)),
+                Arguments.of("RICH", "RICH_CASH_SUITCASE", 8, anchors("BELUGA", 6, 2, "FOUR_LEAF_CLOVER", 7, 2)),
+                Arguments.of("EMO", "EMO_TEAR_POUCH", 7, anchors("BANANA_CAT", 6, 2, "MEDICAL_MASK", 7, 2)),
+                Arguments.of("TECH", "TECH_CHARGER_BACKPACK", 7,
                         anchors("FEATHER_DUSTER", 6, 2, "HUH_CAT", 7, 2, "DRIED_FISH", 7, 3)));
     }
     @ParameterizedTest
@@ -50,6 +50,8 @@ class CreateRunIntegrationTest extends GameServerIntegrationTest {
         assertThat(run.get("hearts").asInt()).isEqualTo(5);
         assertThat(run.get("trophies").asInt()).isEqualTo(0);
         assertThat(run.get("gold").asInt()).isEqualTo(gold);
+        assertThat(run.get("economy").toString()).isEqualTo("{\"winStreak\":0,\"lossStreak\":0,\"lastIncome\":{\"base\":7,\"interest\":0,\"streak\":0}}");
+        assertThat(run.get("shop").get("freeRolls").asInt()).isZero();
         assertThat(run.get("status").asString()).isEqualTo("IN_PROGRESS");
         assertThat(run.get("phase").asString()).isEqualTo("SHOP");
         JsonNode backpack = run.get("backpack");
@@ -84,7 +86,7 @@ class CreateRunIntegrationTest extends GameServerIntegrationTest {
     }
     @Test
     void q2_gdd2_5_gdd5_1_theCashSuitcaseHoldingBothRichStartersPaysOneGoldAtShopStartOfRoundOne() {
-        assertThat(json(get("/api/runs/" + createRun("RICH"))).get("gold").asInt()).isEqualTo(11 + 1);
+        assertThat(json(get("/api/runs/" + createRun("RICH"))).get("gold").asInt()).isEqualTo(7 + 1);
     }
     @Test
     void gdd7_1_chaosStarterBuildStatsComeFromTheEngine() {

@@ -105,7 +105,7 @@ class ShopGoldEffectsTest {
         Effect chanceGold = new Effect(new Trigger.ShopStart(), List.of(new Condition.Chance(new Permille(500))), Optional.empty(),
                 List.of(new Action.Gold(1)));
         Item gambler = new Item(piggy.code(), piggy.name(), piggy.tags(), piggy.rarity(), piggy.classPool(), piggy.price(),
-                piggy.shopEligible(), piggy.sellRefund(), piggy.cells(), piggy.starSlots(), piggy.cooldown(), piggy.staminaCost(),
+                piggy.shopEligible(), piggy.onSaleEligible(), piggy.sellRefund(), piggy.cells(), piggy.starSlots(), piggy.cooldown(), piggy.staminaCost(),
                 piggy.critBonus(), List.of(chanceGold));
         Loadout loadout = loadout(List.of(STARTER_AT_ORIGIN), new PlacedItem(new InstanceId("gambler1"), gambler, Rotation.R0, new Cell(0, 0)));
         assertThatThrownBy(() -> ShopGoldEffects.shopStart(loadout)).isInstanceOf(UnsupportedOperationException.class);

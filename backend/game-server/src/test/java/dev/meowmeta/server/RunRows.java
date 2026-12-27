@@ -37,6 +37,18 @@ public final class RunRows {
         jdbc.sql("UPDATE runs SET trophies = ? WHERE run_id = ?").params(trophies, runId).update();
         return this;
     }
+    public RunRows freeRolls(int freeRolls) {
+        jdbc.sql("UPDATE runs SET free_rolls = ? WHERE run_id = ?").params(freeRolls, runId).update();
+        return this;
+    }
+    public RunRows streaks(int winStreak, int lossStreak) {
+        jdbc.sql("UPDATE runs SET win_streak = ?, loss_streak = ? WHERE run_id = ?").params(winStreak, lossStreak, runId).update();
+        return this;
+    }
+    public RunRows lastBot(String botCode) {
+        jdbc.sql("UPDATE runs SET last_bot_code = ? WHERE run_id = ?").params(botCode, runId).update();
+        return this;
+    }
     public RunRows seed(long seed) {
         jdbc.sql("UPDATE runs SET run_seed = ? WHERE run_id = ?").params(seed, runId).update();
         return this;

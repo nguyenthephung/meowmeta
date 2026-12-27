@@ -78,8 +78,12 @@ class ShopRollerTest {
                 draws.next();
                 int saleDraw = draws.below(1_000);
                 assertThat(clover.get(slot).itemCode()).isEqualTo(base.get(slot).itemCode());
-                assertThat(base.get(slot).onSale()).isEqualTo(saleDraw < 100);
-                assertThat(clover.get(slot).onSale()).isEqualTo(saleDraw < 200);
+                boolean eligible = onSaleEligible(base.get(slot).itemCode());
+                assertThat(base.get(slot).onSale()).isEqualTo(eligible && saleDraw < 100);
+                assertThat(clover.get(slot).onSale()).isEqualTo(eligible && saleDraw < 200);
+                if (!eligible) {
+                    continue;
+                }
                 baseOnSale += base.get(slot).onSale() ? 1 : 0;
                 cloverOnSale += clover.get(slot).onSale() ? 1 : 0;
                 slots++;
@@ -89,10 +93,10 @@ class ShopRollerTest {
         assertThat(1_000 * cloverOnSale / slots).as("On Sale permille with one clover").isBetween(190, 210);
     }
     @Test
-    void gdd2_5_shopRoll_theOnSaleThresholdIsCappedAtOneThousandSoEverySlotIsOnSale() {
+    void gdd2_5_shopRoll_theOnSaleThresholdIsCappedAtOneThousandSoEveryOnSaleEligibleSlotIsOnSale() {
         for (long seed = 0; seed < SEEDS; seed++) {
             assertThat(ROLLER.open(ClassCode.RICH, Round.FIRST, new RunSeed(seed), new Permille(950)))
-                    .allSatisfy(offer -> assertThat(offer.onSale()).isTrue());
+                    .allSatisfy(offer -> assertThat(offer.onSale()).isEqualTo(onSaleEligible(offer.itemCode())));
         }
     }
     @Test
@@ -101,7 +105,8 @@ class ShopRollerTest {
         Round round = new Round(3);
         List<ShopSlot> before = unreserved(ROLLER.open(ClassCode.RICH, round, seed, NO_BONUS));
         List<ShopSlot> rolled = ROLLER.roll(ClassCode.RICH, round, seed, 1, before, new Permille(900));
-        assertThat(rolled).allSatisfy(slot -> assertThat(slot.offer().orElseThrow().onSale()).isTrue());
+        assertThat(rolled).allSatisfy(slot -> assertThat(slot.offer().orElseThrow().onSale())
+                .isEqualTo(onSaleEligible(slot.offer().orElseThrow().itemCode())));
     }
     @Test
     void gdd2_5_emptyRarityBucketsAreDroppedAndTheRestKeepTheirWeights() {
@@ -154,6 +159,32 @@ class ShopRollerTest {
     void gdd2_5_aStoredOfferIsRepricedFromTheCatalog() {
         assertThat(ROLLER.offer(new ItemCode("EL_GATO"), true)).isEqualTo(new ShopOffer(new ItemCode("EL_GATO"), Rarity.EPIC, 4, true));
         assertThat(ROLLER.offer(new ItemCode("BELT_POUCH"), false)).isEqualTo(new ShopOffer(new ItemCode("BELT_POUCH"), Rarity.COMMON, 3, false));
+    }
+    @Test
+    void t0b_gdd2_5_q3_piggyBankIsNeverOnSaleOverTenThousandSeededRollsEvenAtTheFullOnSaleBonus() {
+        ItemCode piggyBank = new ItemCode("PIGGY_BANK");
+        List<ShopSlot> everySlot = IntStream.range(0, ShopRoller.SLOT_COUNT).mapToObj(ShopSlot::bought).toList();
+        RunSeed seed = new RunSeed(20_260_105L);
+        int piggyOffers = 0;
+        int otherOffers = 0;
+        for (int roll = 1; roll <= MEASURED_ROLLS; roll++) {
+            for (ShopSlot slot : ROLLER.roll(ClassCode.RICH, Round.FIRST, seed, roll, everySlot, new Permille(1_000))) {
+                ShopOffer offer = slot.offer().orElseThrow();
+                if (offer.itemCode().equals(piggyBank)) {
+                    piggyOffers++;
+                    assertThat(offer.onSale()).as("roll " + roll).isFalse();
+                    assertThat(offer.price()).isEqualTo(4);
+                } else {
+                    otherOffers++;
+                    assertThat(offer.onSale()).as(offer.itemCode() + " at roll " + roll).isTrue();
+                }
+            }
+        }
+        assertThat(piggyOffers).isPositive();
+        assertThat(otherOffers).isPositive();
+    }
+    private static boolean onSaleEligible(ItemCode code) {
+        return CATALOG.item(code).map(Item::onSaleEligible).orElse(true);
     }
     private static List<ShopSlot> unreserved(List<ShopOffer> offers) {
         return IntStream.range(0, offers.size()).mapToObj(index -> ShopSlot.offering(index, offers.get(index))).toList();

@@ -16,6 +16,7 @@ public record Item(
         ClassPool classPool,
         int price,
         boolean shopEligible,
+        boolean onSaleEligible,
         Permille sellRefund,
         Polyomino cells,
         List<StarSlot> starSlots,

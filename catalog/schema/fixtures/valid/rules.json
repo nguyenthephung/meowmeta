@@ -1,5 +1,14 @@
 {
   "foodCombo": { "speedBonusPermille": 100 },
   "heroHp": { "base": 35, "perRound": 12 },
-  "fatigue": { "startTick": 180 }
+  "fatigue": { "startTick": 180 },
+  "economy": {
+    "roundGold": { "base": 6, "roundCap": 5 },
+    "interest": { "goldPerStep": 5, "cap": 3, "classCap": { "RICH": 5 } },
+    "streakGold": [
+      { "minStreak": 2, "gold": 1 },
+      { "minStreak": 4, "gold": 2 }
+    ],
+    "freeRoll": { "minLossStreak": 3 }
+  }
 }

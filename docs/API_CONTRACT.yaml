@@ -149,7 +149,8 @@ paths:
     post:
       tags: [Shop]
       operationId: rollShop
-      summary: Re-roll every unreserved shop slot for 2 gold.
+      summary: Re-roll every unreserved shop slot, free while shop.freeRolls > 0, otherwise for shop.rollCost gold.
+      description: While shop.freeRolls > 0 a roll costs 0 gold and decrements freeRolls; at freeRolls 0 it costs rollCost (2) and returns 422 NOT_ENOUGH_GOLD when gold < rollCost. The k-th roll of the Round (k from 1, free and paid rolls counted together) uses subSeed(1, round, k) (GDD 1.2, 2.5).
       parameters:
         - $ref: '#/components/parameters/RunIdPath'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -718,7 +719,7 @@ components:
 
     RunState:
       type: object
-      required: [runId, classCode, round, hearts, trophies, gold, status, phase, backpack, shop, buildStats]
+      required: [runId, classCode, round, hearts, trophies, gold, economy, status, phase, backpack, shop, buildStats]
       properties:
         runId:
           $ref: '#/components/schemas/RunId'
@@ -738,6 +739,8 @@ components:
           maximum: 18
         gold:
           $ref: '#/components/schemas/Gold'
+        economy:
+          $ref: '#/components/schemas/RunEconomy'
         status:
           $ref: '#/components/schemas/RunStatus'
         phase:
@@ -755,6 +758,37 @@ components:
           $ref: '#/components/schemas/ShopState'
         buildStats:
           $ref: '#/components/schemas/BuildStats'
+      additionalProperties: false
+    RunEconomy:
+      description: GDD 1.2 streaks and round income. A WIN adds 1 to winStreak and sets lossStreak to 0, a LOSS does the reverse, a DRAW sets both to 0, so at most one is non-zero.
+      type: object
+      required: [winStreak, lossStreak, lastIncome]
+      properties:
+        winStreak:
+          type: integer
+          minimum: 0
+          maximum: 18
+        lossStreak:
+          type: integer
+          minimum: 0
+          maximum: 18
+        lastIncome:
+          $ref: '#/components/schemas/RoundIncome'
+      additionalProperties: false
+    RoundIncome:
+      description: Gold credited when the run entered its current Round, before SHOP_START. Round 1 is base 7, interest 0, streak 0. SHOP_START gold (for example RICH_CASH_SUITCASE) is not part of it.
+      type: object
+      required: [base, interest, streak]
+      properties:
+        base:
+          description: 6 + min(round, 5) (catalog/rules.json economy.roundGold).
+          $ref: '#/components/schemas/Gold'
+        interest:
+          description: min(floor(G / 5), 3), cap 5 for RICH, where G is the gold held once the previous Round's battle result was applied (economy.interest).
+          $ref: '#/components/schemas/Gold'
+        streak:
+          description: 1 for a win or loss streak of 2-3, 2 for 4 or more, else 0 (economy.streakGold).
+          $ref: '#/components/schemas/Gold'
       additionalProperties: false
     BuildStats:
       description: GDD 7.1 Live Build Stats Bar. Computed by battle-engine from the grid layout only (stars, bags, food combo), ignoring statuses, crit and accuracy. The client only displays these values and shows the stamina bar red when staminaUseMilliPerSec > staminaRegenMilliPerSec.
@@ -858,7 +892,7 @@ components:
       maximum: 4
     ShopState:
       type: object
-      required: [slots, rollCost]
+      required: [slots, rollCost, freeRolls]
       properties:
         slots:
           type: array
@@ -867,7 +901,13 @@ components:
           items:
             $ref: '#/components/schemas/ShopSlot'
         rollCost:
+          description: Gold a roll costs when freeRolls is 0.
           $ref: '#/components/schemas/Gold'
+        freeRolls:
+          description: Free rolls left this Round. Set to 1 on entering a Round when economy.lossStreak >= 3, otherwise 0; never carried over (GDD 1.2).
+          type: integer
+          minimum: 0
+          maximum: 1
       additionalProperties: false
     ShopSlot:
       type: object

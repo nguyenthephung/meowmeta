@@ -27,7 +27,7 @@ public final class ShopRoller {
     private static final int BASE_SALE_CHANCE_PERMILLE = 100;
     private static final int SALE_PRICE_PERMILLE = 500;
     private static final int PERMILLE = 1_000;
-    private record Listing(ItemCode code, Rarity rarity, int price, boolean shopEligible, ClassPool classPool) {
+    private record Listing(ItemCode code, Rarity rarity, int price, boolean shopEligible, boolean onSaleEligible, ClassPool classPool) {
         boolean offeredTo(ClassCode classCode) {
             return shopEligible && (classPool == ClassPool.ALL || classPool.name().equals(classCode.name()));
         }
@@ -53,7 +53,7 @@ public final class ShopRoller {
 
     /**
      * Reserved slots keep their offer; every other slot, in slotIndex order, draws from
-     * {@code SeededRng(subSeed(1, round, seedIndex))}. {@code onSaleBonus} is the grid's GDD 2.5 {@code SHOP_ROLL} total.
+     * {@code SeededRng(subSeed(1, round, seedIndex))}, where {@code seedIndex} counts the Round's free and paid rolls. {@code onSaleBonus} is the grid's GDD 2.5 {@code SHOP_ROLL} total.
      */
     public List<ShopSlot> roll(ClassCode classCode, Round round, RunSeed seed, int seedIndex, List<ShopSlot> slots, Permille onSaleBonus) {
         Draws draws = draws(classCode, round, seed, seedIndex, onSaleBonus);
@@ -82,12 +82,12 @@ public final class ShopRoller {
             this.totalWeight = weights.values().stream().mapToInt(Integer::intValue).sum();
         }
 
-        /** GDD 2.5: three draws per slot, rarity, then entry, then On Sale. */
+        /** GDD 2.5: three draws per slot, rarity, then entry, then On Sale; an entry that is not onSaleEligible still makes the third. */
         private ShopOffer next() {
             List<Listing> bucket = buckets.get(pickRarity(weights, rng.below(totalWeight)));
             Listing listing = bucket.get(rng.below(bucket.size()));
-            boolean onSale = rng.below(PERMILLE) < saleThreshold;
-            return offer(listing, onSale);
+            boolean saleDraw = rng.below(PERMILLE) < saleThreshold;
+            return offer(listing, saleDraw && listing.onSaleEligible());
         }
     }
 
@@ -157,9 +157,9 @@ public final class ShopRoller {
         return new int[] {10, 22, 30, 25, 13};
     }
     private static Listing listing(Item item) {
-        return new Listing(item.code(), item.rarity(), item.price(), item.shopEligible(), item.classPool());
+        return new Listing(item.code(), item.rarity(), item.price(), item.shopEligible(), item.onSaleEligible(), item.classPool());
     }
     private static Listing listing(Bag bag) {
-        return new Listing(bag.code(), bag.rarity(), bag.price(), bag.shopEligible(), bag.classPool());
+        return new Listing(bag.code(), bag.rarity(), bag.price(), bag.shopEligible(), true, bag.classPool());
     }
 }

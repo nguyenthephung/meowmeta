@@ -24,12 +24,20 @@
 
 ### 1.2. Cấu trúc 1 Round (2 Pha)
 1. **Shop Phase (Mua sắm, Xếp Balo 2D & Ghép Công Thức):**
-   - Nhận Vàng đầu Round: `10 + min(Round, 6)` Vàng (`11g` ở Round 1 → tối đa `16g` từ Round 6+, **Vàng dư được cộng dồn** sang Round sau giống Backpack Battles, kích thích chiến thuật tích tiền của hệ Tư Bản!).
+   - **Thu nhập Round:** `base + interest + streak` Vàng, số lấy từ `economy` trong `catalog/rules.json` (`catalog/schema/rules.schema.json`). **Vàng dư được cộng dồn** sang Round sau giống Backpack Battles.
+     - `base = 6 + min(Round, 5)` (`roundGold`): `7g` ở Round 1, tối đa `11g` từ Round 5.
+     - `interest = min(floor(G / 5), cap)` (`interest`): `+1g` mỗi `5g` đang giữ, `cap = 3`, riêng Class `RICH` `cap = 5` (`classCap`). Ví dụ `14g → +2`, `15g → +3`, `40g → +3`, `RICH` `40g → +5`.
+     - `streak` (`streakGold`): chuỗi Thắng hoặc chuỗi Thua dài `2–3` trận → `+1g`, `≥ 4` trận → `+2g`, dưới `2` → `0`.
+     - **Thời điểm tính (chốt T0b):** Thu nhập cộng đúng 1 lần, khi Run sang Round mới (`round += 1`, `docs/STATECHART.md` mục 1), trước `SHOP_START` của Round đó. `G` là Vàng Run giữ ngay sau khi ghi kết quả trận của Round trước: Vàng còn lại khi rời Shop, đã gồm Vàng của `SHOP_END` (mục 2.5). Trận, Auto-Craft, chọn Subclass và Victory choice không đổi Vàng, nên `G` không đổi từ lúc ghi kết quả tới lúc cộng. Vàng của `SHOP_START` (ví dụ Vali Tiền Mặt) cộng sau thu nhập, nên không nằm trong `G` của chính Round đó.
+     - Round 1: `base = 7`, `interest = 0`, `streak = 0` (chưa có trận). Run kết thúc ở Round 18 (hoặc Victory / Game Over) thì không cộng thu nhập.
+     - `RunState.economy.lastIncome` ghi `base`, `interest`, `streak` của lần cộng gần nhất (`docs/API_CONTRACT.yaml`).
+   - **Chuỗi Thắng / Thua (chốt T0b):** `RunState.economy.winStreak` / `lossStreak` cập nhật cùng lúc với Cúp và Tim (mục 1.1). `WIN`: `winStreak += 1`, `lossStreak = 0`. `LOSS`: `lossStreak += 1`, `winStreak = 0`. **`DRAW` cắt mọi chuỗi:** `winStreak = 0` và `lossStreak = 0`, nên Round sau có `streak = 0` và không có Roll miễn phí từ chuỗi. Vì vậy tối đa 1 trong 2 bộ đếm khác `0`. Ví dụ `W W → +1`, `W W W W → +2`, `W W D → 0`, `L L L → +1` kèm Roll miễn phí.
+   - **Roll miễn phí:** Mỗi lần sang Round mới, `shop.freeRolls` đặt bằng `1` nếu `lossStreak ≥ 3` (`freeRoll.minLossStreak`), ngược lại `0`. Không cộng dồn: lượt chưa dùng mất khi sang Round sau.
    - Shop có **5 ô hiển thị** (kèm tỉ lệ xuất hiện **Giảm giá 50% — On Sale** ở 10% mỗi ô, cộng thêm bonus `SHOP_ROLL` như `Cỏ 4 Lá`, mục 2.5).
-   - Thao tác: Mua đồ kéo thẳng vào **Balo 2D** hoặc **Storage Box (Hộp chứa tạm)**, Xoay 90° (`R` / chuột phải), Roll Shop (`2g`), Khóa ô (**Reserve**, `0g`), Bán đồ (hoàn **50% giá gốc**, làm tròn xuống; Túi mở rộng cũng bán được nếu đang trống).
+   - Thao tác: Mua đồ kéo thẳng vào **Balo 2D** hoặc **Storage Box (Hộp chứa tạm)**, Xoay 90° (`R` / chuột phải), Roll Shop (`0g` và `freeRolls -= 1` khi `freeRolls > 0`, ngược lại `2g`), Khóa ô (**Reserve**, `0g`), Bán đồ (hoàn **50% giá gốc**, làm tròn xuống; Túi mở rộng cũng bán được nếu đang trống).
    - **Chọn Subclass (Round 5):** Đầu Round 5 (`subclassPickRound` trong `catalog/rules.json`), Shop tặng miễn phí lựa chọn **1 trong 3 Thánh Vật Chuyển Chức (Subclass Relic)** độc quyền theo Class của bạn.
 2. **Battle Phase (Chiến đấu Real-Time Deterministic Tick):**
-   - Bấm **FIGHT!** → Server lưu **Ghost Snapshot** của Balo hiện tại, ghép với 1 Ghost người chơi khác cùng Round (hoặc **Bot Ghost Fallback** theo Round khi cold-start).
+   - Bấm **FIGHT!** → Server lưu **Ghost Snapshot** của Balo hiện tại, ghép với 1 Ghost người chơi khác cùng Round, ưu tiên Ghost lệch Cúp `≤ 1` (hoặc **Bot Fallback** theo bậc Round khi cold-start), mục 1.3.
    - Chạy mô phỏng trên `battle-engine` (Pure Java 21, `100ms/tick`, tối đa `600 ticks = 60s`), trả về `BattleEvent[]` và `CombatStatsSummary` để Angular diễn hoạt mượt mà ở tốc độ `1x / 2x / 4x` hoặc **Skip**.
    - Sau trận: Toàn bộ các cặp đồ đang kích hoạt **tia nối Vàng kim** sẽ tự động **Dung hợp (Craft)** thành món mới trong Balo (nếu thiếu ô tự đẩy ra Storage Box).
 
@@ -37,10 +45,15 @@
 - **Seed của Run:** Khi tạo Run, server sinh 1 `runSeed` 64-bit và lưu cùng Run. Mọi ngẫu nhiên phía server của Run (Shop, ghép đối thủ, trận đấu) dẫn xuất từ `runSeed`, nên cùng `runSeed` và cùng chuỗi thao tác luôn cho cùng kết quả.
 - **Seed con:** `subSeed(domain, round, n)` = lần rút đầu tiên của `SeededRng(runSeed XOR tag)` (mục 6.1), với `tag = domain × 2^48 + round × 2^32 + n` và `0 ≤ n < 2^32`. `domain`: `1` = Shop (mục 2.5), `2` = ghép đối thủ, `3` = trận đấu.
 - **`battleSeed`:** `subSeed(3, round, 0)`.
-- **Ghost snapshot:** Lúc FIGHT, sau `SHOP_END` (mục 2.5), server lưu ghost snapshot của Run: Class, Round, các Túi và món đang nằm trong lưới. Storage Box không tham chiến nên không có trong snapshot.
-- **Ghép đối thủ:** Ứng viên là các ghost cùng Round thuộc Run khác, sắp theo thứ tự lưu (cũ trước). Không bao giờ ghép với ghost của chính Run đó. Gọi `draw` là lần rút đầu tiên của `SeededRng(subSeed(2, round, 0))`:
-  - Có `n ≥ 1` ứng viên: chọn ứng viên thứ `draw mod n` (`opponent.kind = GHOST`).
-  - Không có ứng viên: **BOT** (`opponent.kind = BOT`). Class của BOT là phần tử thứ `draw mod 4` của `ClassCode` (`CHAOS, RICH, EMO, TECH`). Balo BOT gồm `STARTER_BACKPACK` tại `(x=2, y=2)`, Túi Class tại `(x=6, y=2)` và đồ khởi đầu xếp theo luật ở mục 2.1. Max HP của BOT theo Round (mục 1.1).
+- **Ghost snapshot:** Lúc FIGHT, sau `SHOP_END` (mục 2.5), server lưu ghost snapshot của Run: Class, Round, số Cúp của Run lúc FIGHT (trước khi ghi kết quả trận này), các Túi và món đang nằm trong lưới. Storage Box không tham chiến nên không có trong snapshot.
+- **Ghép đối thủ (chốt T0b):** Ứng viên là các ghost cùng Round thuộc Run khác, sắp theo thứ tự lưu (cũ trước). Không bao giờ ghép với ghost của chính Run đó. Gọi `T` là số Cúp của Run lúc FIGHT và `draw` là lần rút đầu tiên của `SeededRng(subSeed(2, round, 0))`; mỗi trận chỉ rút `draw` 1 lần và dùng cho đúng 1 trong 3 bước dưới, theo thứ tự:
+  1. Ứng viên gần Cúp là các ứng viên có `abs(Cúp ghost − T) ≤ 1`. Có `n ≥ 1` ứng viên gần Cúp: chọn ứng viên gần Cúp thứ `draw mod n` (`opponent.kind = GHOST`).
+  2. Không có ứng viên gần Cúp nhưng có `n ≥ 1` ứng viên: chọn ứng viên thứ `draw mod n` (`opponent.kind = GHOST`).
+  3. Không có ứng viên: **BOT** (`opponent.kind = BOT`), xem dưới.
+- **Bot Fallback (chốt T0b):** BOT dùng 1 mẫu trong `catalog/bots.json` (`catalog/schema/bot.schema.json`) có `tier` của Round: `EARLY` Round 1–4, `MID` 5–10, `LATE` 11–18.
+  - Mẫu dự tuyển: các mẫu của bậc đó theo thứ tự trong `bots.json`, bỏ mẫu mà Run vừa gặp ở trận ngay trước nếu trận đó là BOT. Trận ngay trước là GHOST, hoặc đây là trận đầu của Run, thì không bỏ mẫu nào.
+  - Chọn mẫu dự tuyển thứ `draw mod m` (`m` = số mẫu dự tuyển). Class của BOT là `classCode` của mẫu; Balo BOT là đúng các Túi và món của mẫu (anchor, góc xoay). Max HP của BOT theo Round (mục 1.1).
+  - `bots.json` hiện có đúng 1 mẫu cho mỗi cặp Class × bậc. Vì vậy "khác mẫu trận trước" nghĩa là khác **Class** khi 2 trận BOT liền nhau cùng bậc: còn `m = 3` mẫu, là 3 Class khác Class của BOT trận trước. Khi trận trước thuộc bậc khác (ví dụ Round 4 → Round 5), mẫu trận trước không nằm trong bậc mới nên `m = 4` và BOT có thể cùng Class với BOT trận trước. Run lưu mã mẫu BOT của trận ngay trước (trống nếu trận đó là GHOST hoặc Run chưa đánh trận nào).
 
 ---
 
@@ -103,16 +116,17 @@
 ### 2.5. Kinh tế Shop
 - **Pool:** món (`catalog/items.json`) và Túi (`catalog/bags.json`) có `shopEligible: true` và `classPool` là `ALL` hoặc Class của Run.
 - **Bucket độ hiếm rỗng:** Bucket độ hiếm không còn món nào trong Pool bị bỏ; tỉ lệ được chia lại trên các bucket còn món theo trọng số của bảng mục 2.4. Ví dụ bộ MVP không có món `LEGENDARY`, nên Round 5–7 rút `COMMON` : `RARE` : `EPIC` = `35 : 35 : 22` trên tổng `92`.
-- **Seed Shop:** Lần mở Shop đầu Round dùng `SeededRng(subSeed(1, round, 0))` (mục 1.3); lần Roll trả tiền thứ `k` trong Round dùng `SeededRng(subSeed(1, round, k))`. Các ô được roll lại xử lý theo `slotIndex` tăng dần, mỗi ô rút 3 lần theo thứ tự:
+- **Roll:** Khi `shop.freeRolls > 0`, Roll trừ `0g` và giảm `freeRolls` đi `1`; khi `freeRolls = 0`, Roll trừ `rollCost` (`2g`), thiếu Vàng trả `422 NOT_ENOUGH_GOLD` và giữ nguyên state. Cách `freeRolls` được đặt ở đầu Round nằm ở mục 1.2.
+- **Seed Shop:** Lần mở Shop đầu Round dùng `SeededRng(subSeed(1, round, 0))` (mục 1.3); lần Roll thứ `k` trong Round (`k` đếm từ `1`, gộp cả Roll miễn phí và Roll trả tiền) dùng `SeededRng(subSeed(1, round, k))`. Roll miễn phí chỉ đổi giá, không đổi seed hay thứ tự rút. Các ô được roll lại xử lý theo `slotIndex` tăng dần, mỗi ô rút 3 lần theo thứ tự:
   1. Độ hiếm: `draw mod W`, với `W` = tổng trọng số các bucket còn món, duyệt bucket theo thứ tự `Rarity`.
   2. Món: `draw mod m` trên `m` món của bucket đó theo thứ tự catalog (`items.json` rồi `bags.json`).
-  3. On Sale khi `draw mod 1000 < min(1000, 100 + onSaleBonus)` (10% mỗi ô khi `onSaleBonus = 0`, mục 1.2).
+  3. On Sale khi `draw mod 1000 < min(1000, 100 + onSaleBonus)` (10% mỗi ô khi `onSaleBonus = 0`, mục 1.2) và món có `onSaleEligible` khác `false` (`catalog/schema/item.schema.json`, mặc định `true`). Món `onSaleEligible: false` (`PIGGY_BANK`, Q3 Phase 5) vẫn rút lần thứ 3 này để giữ thứ tự rút, nhưng luôn có `onSale: false` và bán đúng giá catalog.
 - **Tăng tỉ lệ On Sale (`SHOP_ROLL`):** Mỗi lần Shop roll (lần mở Shop đầu Round và mỗi lần Roll trả tiền), `onSaleBonus` = tổng `permille` của mọi action `ON_SALE_CHANCE_BONUS` trong effect `SHOP_ROLL` có condition đạt, của các món và Túi đang nằm trong lưới lúc roll. Bonus cộng tuyến tính theo điểm phần trăm, chặn ở `1000`, và áp như nhau cho mọi ô được roll lại trong lần đó; ô Reserve không được roll lại nên giữ nguyên `onSale`. Mỗi ô vẫn rút đúng 3 lần như trên, nên thứ tự rút và kết quả độ hiếm / món không đổi; chỉ ngưỡng On Sale đổi. Ví dụ: `1` `Cỏ 4 Lá` (`permille 100`) đưa ngưỡng lên `200` (`20%` mỗi ô); `2` cái lên `300`.
 - **Giá On Sale:** `floor(price × 500 / 1000)`. `ShopOffer.price` là giá phải trả.
 - **Bán:** hoàn `floor(price × sellRefundPermille / 1000)` trên giá gốc `price` trong catalog (mục 2.3), mặc định `sellRefundPermille = 500`; Túi không khai báo trường này nên hoàn theo mặc định. Mua lúc On Sale không đổi tiền hoàn.
 - **Ô đã mua:** để trống tới lần Roll hoặc Round sau. Mua ô đang Reserve thì bỏ Reserve của ô đó.
 - **Reserve:** ô Reserve giữ nguyên món qua Roll và qua Round. Reserve ô trống trả `422 SHOP_SLOT_EMPTY` và giữ nguyên state. Vì vậy không ô nào vừa Reserve vừa trống.
-- **`SHOP_START`:** chạy mỗi lần mở Shop của một Round, sau khi cộng Vàng Round (mục 1.2).
+- **`SHOP_START`:** chạy mỗi lần mở Shop của một Round, sau khi cộng thu nhập Round (`base + interest + streak`, mục 1.2).
 - **`SHOP_END`:** chạy lúc FIGHT, trước khi chụp ghost snapshot (mục 1.3).
 - `SHOP_START`, `SHOP_END`, `SHOP_ROLL` và action `GOLD`, `ON_SALE_CHANCE_BONUS` chỉ chạy cho món và Túi trong lưới (Storage Box không tạo vàng, mục 2.1). Condition xét như mục 6.3.
 
@@ -267,7 +281,7 @@ Tất cả các phép tính sử dụng **số nguyên cố định (fixed-point
 | 45 | **Bàn Phím Cơ** | `2×1` | `6g` | `RARE` | `TECH` | Vũ khí/Mèo ở `★` tăng `+2` dmg; khi bị đánh 4 lần, bắn `5` dmg phản đòn. |
 | 46 | **Chuột Gaming RGB** | `1×1` | `5g` | `RARE` | `TECH` | Tăng `+15%` tỉ lệ Crit và `+10%` tốc độ cho món ở ô `★`. |
 | 47 | **Pin Dự Phòng 20000mAh** | `1×2` | `6g` | `RARE` | `TECH` | Mỗi `3.0s` sạc `+0.8 Stamina` và cộng `+1` sát thương cho món ở ô `★`. |
-| 48 | **Heo Đất Tiết Kiệm** | `2×1` | `4g` | `COMMON` | `RICH` | Đầu mỗi Shop Phase tặng `+1g` (+1g nữa nếu ở ô `★` có 2 món). Bán lại hoàn `100%` giá. |
+| 48 | **Heo Đất Tiết Kiệm** | `2×1` | `4g` | `COMMON` | `RICH` | Đầu mỗi Shop Phase tặng `+1g` (+1g nữa nếu ở ô `★` có 2 món). Bán lại hoàn `100%` giá. Không bao giờ On Sale (`onSaleEligible: false`, mục 2.5), nên không mua `2g` bán `4g` được. |
 | 49 | **Cỏ 4 Lá** | `1×1` | `4g` | `COMMON` | `RICH` | Tag `ACCESSORY`, không có Cooldown, không có ô `★`. Đầu trận tặng `2 Luck`; khi nằm trong lưới, mỗi ô Shop được roll có thêm `+10` điểm phần trăm tỉ lệ On Sale (`SHOP_ROLL` → `ON_SALE_CHANCE_BONUS 100`: `10%` → `20%`, mục 2.5). Đồ khởi đầu của `RICH`. |
 | 50 | **Loa Kẹo Kéo** | `2×2` | `8g` | `EPIC` | `CHAOS` | Mỗi `3.5s` gây `3` dmg xuyên giáp và áp `2 Blind` lên địch. |
 | 51 | **Đá Ruby Cháy** | `1×1` | `5g` | `RARE` | `ALL` | Cạnh Vũ khí: đánh trúng áp `1 Burn`. Cạnh Giáp: mỗi `4s` hồi `3 HP`. |
@@ -459,7 +473,7 @@ Mục này chốt cách engine chạy các Trigger, Condition và Action mà 26 
 ## Phần 7: Giao diện Angular 21, Quy chuẩn Đồ họa & Kiến trúc Kỹ thuật
 
 ### 7.1. Màn hình Chơi chính Angular 21 (Backpack Battles UX)
-- **HUD Top Bar:** Tim (`icon-heart`, `5/5`), Cúp (`icon-trophy`, `0/10` hoặc `Survival 11–18`), Round, Class & Subclass badge, Vàng hiện có (`icon-gold`), nút `1x / 2x / 4x`, nút **Skip**, nút Âm thanh (SFX), nút **Công thức (Recipe Book)**, và nút **Toàn màn hình** ở đầu phải thanh.
+- **HUD Top Bar:** Tim (`icon-heart`, `5/5`), Cúp (`icon-trophy`, `0/10` hoặc `Survival 11–18`), Round, Class & Subclass badge, Vàng hiện có (`icon-gold`) kèm chip thu nhập Round (`base` / `interest` / `streak` từ `RunState.economy.lastIncome`, mục 1.2), nút `1x / 2x / 4x`, nút **Skip**, nút Âm thanh (SFX), nút **Công thức (Recipe Book)**, và nút **Toàn màn hình** ở đầu phải thanh.
   - **Công thức (Recipe Book):** mở bảng giấy da liệt kê mọi công thức của `catalog/recipes.json` (6 ở v0.1, 26 từ Phase 5), mỗi dòng gồm món chính + món phụ → món đích kèm tên. Chỉ mở được ở Shop Phase, không mở được ở Battle. Đóng bằng nút Đóng, `Esc` hoặc click ra ngoài bảng. Bảng chỉ đọc catalog, không đổi state Run.
   - **Toàn màn hình:** nút `data-testid="fullscreen-button"` bật / tắt chế độ toàn màn hình của trình duyệt, `aria-pressed` theo trạng thái hiện tại. Không đổi state Run.
 - **Center Dual-Arena:**
@@ -493,7 +507,7 @@ Mục này chốt cách engine chạy các Trigger, Condition và Action mà 26 
     - **Overlay Auto-Craft:** Hiện sau Combat Log khi `crafted` không rỗng. Mỗi dòng ghi tên món đích (`name` trong catalog của `resultItemCode`) và nơi đặt theo `placedIn` (`GRID` = Balo, `STORAGE` = Storage Box).
     - **Sau trận:** Luồng màn hình từ FIGHT tới Shop Round mới, Victory hoặc Game Over nằm ở `docs/STATECHART.md` mục 5.
     - **Màn kết thúc trước Phase 5:** Victory modal không có nút Survival (`docs/STATECHART.md` mục 1). Victory modal và Game Over summary cùng ghi Round, Cúp, Tim, Class lấy từ `RunState`, và cùng có nút "Run mới" về màn chọn Class.
-- **Shop Dock (Phía dưới):** 5 ô Shop (hiện badge `-50% SALE`, nút **Reserve** khóa ô), khu vực **Bán đồ (Sell)** hiện giá hoàn 50%, nút **Roll (`2g`)** và nút **FIGHT!**.
+- **Shop Dock (Phía dưới):** 5 ô Shop (hiện badge `-50% SALE`, nút **Reserve** khóa ô), khu vực **Bán đồ (Sell)** hiện giá hoàn 50%, nút **Roll** (`2g`, hoặc "Miễn phí" kèm số `shop.freeRolls` khi `freeRolls > 0`, mục 1.2) và nút **FIGHT!**.
 
 ### 7.2. Quy chuẩn Đồ họa 0 đồng (`tools/pixelize.py`)
 - Ảnh gốc sinh từ AI lưu vào `raw-assets/` (gitignored), chạy `tools/pixelize.py` xuất ra `frontend/public/assets/sprites/`.

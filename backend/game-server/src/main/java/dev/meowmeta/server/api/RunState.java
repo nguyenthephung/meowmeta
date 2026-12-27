@@ -14,6 +14,7 @@ public record RunState(
         int hearts,
         int trophies,
         int gold,
+        Economy economy,
         String status,
         String phase,
         Backpack backpack,
@@ -21,6 +22,7 @@ public record RunState(
         BuildStats buildStats) {
     public RunState {
         Objects.requireNonNull(runId, "runId");
+        Objects.requireNonNull(economy, "economy");
         Objects.requireNonNull(backpack, "backpack");
         Objects.requireNonNull(shop, "shop");
         Objects.requireNonNull(buildStats, "buildStats");
@@ -53,7 +55,15 @@ public record RunState(
     }
     public record RecipeLink(String recipeCode, String primaryInstanceId, String secondaryInstanceId, String color, boolean locked) {
     }
-    public record ShopState(List<ShopSlot> slots, int rollCost) {
+    /** {@code RunEconomy}. */
+    public record Economy(int winStreak, int lossStreak, RoundIncome lastIncome) {
+        public Economy {
+            Objects.requireNonNull(lastIncome, "lastIncome");
+        }
+    }
+    public record RoundIncome(int base, int interest, int streak) {
+    }
+    public record ShopState(List<ShopSlot> slots, int rollCost, int freeRolls) {
         public ShopState {
             slots = List.copyOf(slots);
         }

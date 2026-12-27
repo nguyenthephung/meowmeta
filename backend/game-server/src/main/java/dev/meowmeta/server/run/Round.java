@@ -17,10 +17,6 @@ public record Round(int value) {
     public Round next() {
         return new Round(value + 1);
     }
-    /** GDD 1.2: {@code 10 + min(round, 6)} gold at the start of the round. */
-    public int roundGold() {
-        return 10 + Math.min(value, 6);
-    }
     /** GDD 1.1: Max HP of every hero in this round, from the {@code catalog/rules.json} curve. */
     public Hp heroMaxHp(HeroHpCurve curve) {
         return curve.maxHp(value);

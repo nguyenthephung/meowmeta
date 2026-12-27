@@ -34,7 +34,7 @@ public class RunService {
      * and the GDD 2.5 opening shop.
      */
     public RunState create(ClassCode classCode) {
-        Run fresh = Run.start(RunId.random(), new RunSeed(seeds.nextLong()), classCode);
+        Run fresh = Run.start(RunId.random(), new RunSeed(seeds.nextLong()), classCode, catalog.catalog().rules().economy());
         StarterLayout.Starter starter = StarterLayout.of(catalog, catalog.heroClass(classCode), OwnedPiece::newInstanceId);
         Loadout starterGrid = Loadout.of(classCode, fresh.round().heroMaxHp(catalog.catalog().rules().heroHp()), starter.bags(), starter.items());
         Run run = fresh.withGold(fresh.gold() + ShopGoldEffects.shopStart(starterGrid));

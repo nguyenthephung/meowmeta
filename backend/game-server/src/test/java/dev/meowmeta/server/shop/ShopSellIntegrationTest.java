@@ -8,7 +8,7 @@ import tools.jackson.databind.JsonNode;
 
 class ShopSellIntegrationTest extends GameServerIntegrationTest {
     private static final String SELL = "shop/sell";
-    private static final int RICH_ROUND_1_GOLD = 11 + 1;
+    private static final int RICH_ROUND_1_GOLD = 7 + 1;
 
     @Test
     void t3_gdd2_5_sellingAFiveGoldGridItemRefundsTwoGold() {
@@ -39,7 +39,7 @@ class ShopSellIntegrationTest extends GameServerIntegrationTest {
 
         JsonNode sold = mutateOk(runId, SELL, sell(rows(runId).id("leather1")));
 
-        assertThat(sold.get("gold").asInt()).isEqualTo(11 + 4 * 500 / 1_000);
+        assertThat(sold.get("gold").asInt()).isEqualTo(7 + 4 * 500 / 1_000);
         assertThat(codes(sold.get("backpack").get("bags"), "bagCode")).doesNotContain("LEATHER_POUCH");
     }
 

@@ -31,7 +31,9 @@ Setup: only `cd frontend && npm start` (no backend needed).
 
 ## F-01 Choose a class and enter Round 1 (Phase 3)
 1. On the class screen, pick each of the 4 classes in a fresh run.
-2. Expect HUD `5/5` hearts, `0/10` trophies, Round `1`, and `11` gold for `CHAOS`, `EMO` and `TECH`. `RICH` shows `12` gold: `11` plus `+1g` from `RICH_CASH_SUITCASE`, which holds 2 starter items at `SHOP_START` of Round 1 (GDD 2.5, 5.1).
+2. Expect HUD `5/5` hearts, `0/10` trophies, Round `1`, and `7` gold for `CHAOS`, `EMO` and `TECH` (income base `6 + min(1, 5)`, GDD 1.2). `RICH` shows `8` gold: `7` plus `+1g` from `RICH_CASH_SUITCASE`, which holds 2 starter items at `SHOP_START` of Round 1 (GDD 2.5, 5.1).
+   - Expect `data-testid="income-breakdown"` in the HUD with `data-base="7"`, `data-interest="0"` and `data-streak="0"` for every class, equal to `economy.lastIncome` of `GET /api/runs/{runId}`; the Vali `+1g` of `RICH` is not part of it.
+   - Expect `data-testid="roll-button"` with `data-free-rolls="0"` and a `2g` cost.
 3. Expect `STARTER_BACKPACK` at `(2,2)`, the class bag at `(6,2)`, and the starter items at `0°` on these anchors `(x, y)` (GDD 2.1 starter layout rule):
    - `CHAOS`: `POP_CAT` `(6,2)`, `HONEYCOMB_SANDAL` `(7,2)`.
    - `RICH`: `BELUGA` `(6,2)` and `FOUR_LEAF_CLOVER` `(7,2)`, both in the class bag `RICH_CASH_SUITCASE`.
@@ -65,7 +67,10 @@ Setup: only `cd frontend && npm start` (no backend needed).
 
 ## F-05 Sell, roll, reserve (Phase 3)
 1. Sell an item; expect `floor(price × sellRefundPermille / 1000)` refunded, using the item's catalog `price` (not the On Sale price paid) and its `sellRefundPermille` (default `500`, GDD 2.5). A `5g` item at the default refunds half rounded down, `2g`; `PIGGY_BANK` (`1000`) refunds its full `4g`.
-2. Reserve a slot and roll; expect `-2` gold and the reserved slot unchanged.
+2. Reserve a slot and roll with `shop.freeRolls` `0`; expect `-2` gold and the reserved slot unchanged.
+3. Free roll (GDD 1.2, 2.5): in a fresh `CHAOS` run (its class bag deals no damage), move every grid item to the Storage Box, then FIGHT, Skip and close the Combat Log until 3 battles in a row end in `LOSS` (start a new run if one is not a `LOSS`).
+   - Expect in the Round 4 Shop `roll-button` with `data-free-rolls="1"` and the label "Miễn phí", and `income-breakdown` `data-streak="1"`.
+   - Roll; expect gold unchanged, `data-free-rolls="0"` and `shop.freeRolls` `0` in the reply. Roll again; expect `-2` gold.
 
 ## F-06 Fight and watch the replay (Phase 4)
 Rules: GDD 6.2 "State Hero trong Replay", GDD 7.1 Battle Phase, STATECHART section 5. "The reply" is the `201` body of `POST /api/runs/{runId}/battles`, read with `browser_network_requests`.
@@ -86,7 +91,7 @@ Rules: GDD 6.2 "State Hero trong Replay", GDD 7.1 Battle Phase, STATECHART secti
 7. Read the Combat Log Breakdown shown after the replay.
    - Expect one row per entry of `summary.left` and `summary.right`, in that order, with damage, Block and healing equal to `damageDealt`, `blockGained` and `hpHealed`.
 8. Close the Combat Log (no gold recipe line, so `crafted` is empty).
-   - Expect the Shop of the next Round with Round, gold, hearts and trophies equal to `GET /api/runs/{runId}`.
+   - Expect the Shop of the next Round with Round, gold, hearts and trophies equal to `GET /api/runs/{runId}`, and `income-breakdown` `data-base`, `data-interest`, `data-streak` equal to its `economy.lastIncome`.
 9. Press FIGHT again and reload the page while the replay plays.
    - Expect the Shop of the Round after that, from the server `RunState`, with no replay, Combat Log or craft overlay shown.
 

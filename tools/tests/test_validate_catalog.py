@@ -58,19 +58,23 @@ def test_decimal_cooldown_is_rejected(tmp_path: Path) -> None:
     assert any("is not of type 'integer'" in finding.message for finding in findings)
 
 
-def test_rules_declare_a3_food_combo_of_100_permille_plus_hero_hp_and_fatigue() -> None:
+def test_rules_declare_a3_food_combo_of_100_permille_plus_hero_hp_fatigue_and_economy() -> None:
     rules = validate_catalog.load_json(validate_catalog.CATALOG_DIR / "rules.json")
     assert rules["foodCombo"] == {"speedBonusPermille": 100}
-    assert set(rules) == {"foodCombo", "heroHp", "fatigue"}
+    assert set(rules) == {"foodCombo", "heroHp", "fatigue", "economy"}
+
+
+def test_t0b_rules_without_economy_are_rejected(tmp_path: Path) -> None:
+    rules = validate_catalog.load_json(validate_catalog.CATALOG_DIR / "rules.json")
+    del rules["economy"]
+    (tmp_path / "rules.json").write_text(json.dumps(rules), encoding="utf-8")
+    _, findings = validate_catalog.validate([tmp_path])
+    assert [finding.location for finding in findings] == ["$"]
 
 
 @pytest.mark.parametrize("bonus", [0, 100.5])
 def test_food_combo_bonus_must_be_positive_integer_permille(tmp_path: Path, bonus: float) -> None:
-    rules = {
-        "foodCombo": {"speedBonusPermille": bonus},
-        "heroHp": {"base": 35, "perRound": 12},
-        "fatigue": {"startTick": 180},
-    }
+    rules = validate_catalog.load_json(validate_catalog.CATALOG_DIR / "rules.json") | {"foodCombo": {"speedBonusPermille": bonus}}
     (tmp_path / "rules.json").write_text(json.dumps(rules), encoding="utf-8")
     _, findings = validate_catalog.validate([tmp_path])
     assert [finding.location for finding in findings] == ["$.foodCombo.speedBonusPermille"]

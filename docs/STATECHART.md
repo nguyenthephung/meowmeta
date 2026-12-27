@@ -7,7 +7,7 @@ State names match `RunStatus` / `RunPhase` in `docs/API_CONTRACT.yaml`. Rules co
 ```mermaid
 stateDiagram-v2
     [*] --> ClassSelect
-    ClassSelect --> Shop: POST /api/runs {classCode}
+    ClassSelect --> Shop: POST /api/runs {classCode}, round 1, gold = income base 7, streaks 0, freeRolls 0, then SHOP_START
     state "Shop (phase SHOP)" as Shop
     state "Battle (POST /battles, synchronous)" as Battle
     state "PostBattleCraft (D2 auto-craft)" as PostBattleCraft
@@ -18,7 +18,7 @@ stateDiagram-v2
     state "GameOver (status GAME_OVER)" as GameOver
 
     Shop --> Battle: FIGHT
-    Battle --> PostBattleCraft: BattleEnded
+    Battle --> PostBattleCraft: BattleEnded, trophies, hearts and streaks updated
     PostBattleCraft --> RoundResult
     state RoundResult <<choice>>
     RoundResult --> GameOver: hearts == 0 and status IN_PROGRESS
@@ -26,17 +26,19 @@ stateDiagram-v2
     RoundResult --> Victory: before Phase 5, trophies == 10 and status IN_PROGRESS, phase ENDED
     RoundResult --> VictoryChoice: from Phase 5, trophies == 10 and status IN_PROGRESS
     RoundResult --> Victory: status SURVIVAL and (round == 18 or hearts == 0)
-    RoundResult --> SubclassSelect: from Phase 5, next round == 5 and no subclass
-    RoundResult --> Shop: otherwise (round < 18), round += 1, gold += 10 + min(round, 6)
-    SubclassSelect --> Shop: POST /subclass (1 of 3 relics)
+    RoundResult --> SubclassSelect: from Phase 5, next round == 5 and no subclass, round += 1, credit round income
+    RoundResult --> Shop: otherwise (round < 18), round += 1, credit round income, then SHOP_START
+    SubclassSelect --> Shop: POST /subclass (1 of 3 relics), then SHOP_START
     VictoryChoice --> Victory: STOP
     VictoryChoice --> Survival: SURVIVAL
-    Survival --> Shop: round += 1
+    Survival --> Shop: round += 1, credit round income, then SHOP_START
     Victory --> [*]
     GameOver --> [*]
 ```
 
-- Win `+1` trophy, loss `-1` heart, draw changes nothing (GDD 1.1).
+- Win `+1` trophy, loss `-1` heart, draw changes neither (GDD 1.1).
+- Streaks are updated with trophies and hearts, at `BattleEnded` (GDD 1.2): `WIN` sets `winStreak += 1`, `lossStreak = 0`; `LOSS` sets `lossStreak += 1`, `winStreak = 0`; `DRAW` sets both to `0`.
+- "Credit round income" (GDD 1.2) happens exactly once per new Round, on the transition that does `round += 1`, and before that Round's `SHOP_START`. In one step the server reads `G` = current gold, adds `base = 6 + min(round, 5)` (new round), `interest = min(floor(G / 5), 3)` (`5` for `RICH`) and `streak` (`+1` for a streak of `2–3`, `+2` for `4+`), stores the three parts in `economy.lastIncome`, and sets `shop.freeRolls` to `1` if `lossStreak >= 3`, else `0`. Nothing between `SHOP_END` of the previous Shop and this step changes gold: battle, auto-craft, subclass pick and victory choice leave it alone. So `G` is the gold held when the battle result is recorded, `SHOP_END` gold included, and `SHOP_START` gold of the new Round comes after interest. Round 1 (run creation) credits `base = 7` only. A run that ends (`VICTORY` or `GAME_OVER`) credits nothing.
 - In every phase, a standard run (`status IN_PROGRESS`) that finishes Round 18 with `hearts > 0` and `trophies < 10` ends with `status GAME_OVER`, `phase ENDED` (GDD 1.1). Every Round-18 result therefore leaves through an explicit branch, so `otherwise` only fires with `round < 18`.
 - N2: once Victory is reached at 10 trophies, Survival can only end in `VICTORY`, never `GAME_OVER`.
 - Survival rounds reuse the same `Shop → Battle → PostBattleCraft` loop with `status = SURVIVAL`.

@@ -11,11 +11,11 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import tools.jackson.databind.JsonNode;
 class RoundAdvanceIntegrationTest extends BattleIntegrationTest {
-    private static final int ROUND_2_GOLD = 12;
+    private static final int ROUND_2_BASE = 8;
     @Autowired
     private ShopRoller roller;
     @Test
-    void t4_stm1_gdd1_2_round2GoldIsTheLeftoverGoldPlusTwelveWithoutShopGoldEffects() {
+    void t0b_stm1_gdd1_2_round2GoldIsTheLeftoverGoldPlusBaseEightAndInterestOnTheLeftover() {
         String runId = createRun("CHAOS");
         rows(runId).gold(5);
         fightOk(runId);
@@ -23,33 +23,43 @@ class RoundAdvanceIntegrationTest extends BattleIntegrationTest {
         assertThat(after.get("round").asInt()).isEqualTo(2);
         assertThat(after.get("phase").asString()).isEqualTo("SHOP");
         assertThat(after.get("status").asString()).isEqualTo("IN_PROGRESS");
-        assertThat(after.get("gold").asInt()).isEqualTo(5 + ROUND_2_GOLD);
+        assertThat(after.get("gold").asInt()).isEqualTo(5 + ROUND_2_BASE + 1);
+        JsonNode lastIncome = after.get("economy").get("lastIncome");
+        assertThat(List.of(lastIncome.get("base").asInt(), lastIncome.get("interest").asInt(), lastIncome.get("streak").asInt()))
+                .containsExactly(ROUND_2_BASE, 1, 0);
+        assertThat(after.get("shop").get("freeRolls").asInt()).isZero();
+        JsonNode economy = after.get("economy");
+        assertThat(economy.get("winStreak").asInt() + economy.get("lossStreak").asInt()).isLessThanOrEqualTo(1);
     }
     @Test
-    void t4_gdd2_5_aRichRunAddsBelugaShopEndAndPiggyBankAndCashSuitcaseShopStartGoldButNothingFromItsStorageBox() {
+    void t4_t0b_gdd2_5_aRichRunAddsBelugaShopEndAndPiggyBankAndCashSuitcaseShopStartGoldButNothingFromItsStorageBox() {
         String runId = createRun("RICH");
-        rows(runId).gold(5)
+        rows(runId).gold(3)
                 .gridItem("piggy001", "PIGGY_BANK", 4, 4, 0)
                 .storedItem("piggy002", "PIGGY_BANK")
                 .storedItem("beluga02", "BELUGA");
         assertThat(run(runId).get("backpack").get("recipeLinks")).isEmpty();
         fightOk(runId);
         int belugaShopEnd = 1;
+        int interestOnFourHeld = 0;
         int piggyBankShopStart = 1;
         int cashSuitcaseWithBelugaAndCloverShopStart = 1;
-        assertThat(run(runId).get("gold").asInt())
-                .isEqualTo(5 + belugaShopEnd + ROUND_2_GOLD + piggyBankShopStart + cashSuitcaseWithBelugaAndCloverShopStart);
+        JsonNode after = run(runId);
+        assertThat(after.get("gold").asInt()).isEqualTo(
+                3 + belugaShopEnd + ROUND_2_BASE + interestOnFourHeld + piggyBankShopStart + cashSuitcaseWithBelugaAndCloverShopStart);
+        assertThat(after.get("economy").get("lastIncome").get("interest").asInt()).isEqualTo(interestOnFourHeld);
     }
     @Test
-    void t4_gdd2_5_shopEndRunsBeforeTheAutoCraftAndShopStartRunsOnTheCraftedBackpack() {
+    void t4_t0b_gdd2_5_shopEndRunsBeforeTheAutoCraftAndInterestAndShopStartRunsOnTheCraftedBackpack() {
         String runId = createRun("RICH");
-        rows(runId).gold(5).withoutItems()
+        rows(runId).gold(4).withoutItems()
                 .gridItem("beluga01", "BELUGA", 2, 2, 0)
                 .gridItem("piggy001", "PIGGY_BANK", 3, 2, 0);
         fightOk(runId);
         int belugaShopEnd = 1;
+        int interestOnFiveHeld = 1;
         int tycoonBelugaShopStart = 3;
-        assertThat(run(runId).get("gold").asInt()).isEqualTo(5 + belugaShopEnd + ROUND_2_GOLD + tycoonBelugaShopStart);
+        assertThat(run(runId).get("gold").asInt()).isEqualTo(4 + belugaShopEnd + ROUND_2_BASE + interestOnFiveHeld + tycoonBelugaShopStart);
     }
     @Test
     void t4_gdd2_5_theNewRoundShopKeepsTheReservedSlotAndRedrawsTheOthersFromSubSeedShopRound2Zero() {
@@ -73,6 +83,6 @@ class RoundAdvanceIntegrationTest extends BattleIntegrationTest {
             assertThat(slot.get("offer").get("price").asInt()).isEqualTo(expected.price());
             assertThat(slot.get("offer").get("onSale").asBoolean()).isEqualTo(expected.onSale());
         }
-        assertThat(jdbc.sql("SELECT paid_rolls FROM runs WHERE run_id = ?::uuid").param(runId).query(Integer.class).single()).isZero();
+        assertThat(jdbc.sql("SELECT shop_rolls FROM runs WHERE run_id = ?::uuid").param(runId).query(Integer.class).single()).isZero();
     }
 }

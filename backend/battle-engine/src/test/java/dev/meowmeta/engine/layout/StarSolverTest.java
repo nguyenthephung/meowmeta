@@ -83,7 +83,7 @@ class StarSolverTest {
     }
 
     private static Item lShaped(Item base, List<Tag> tags) {
-        return new Item(base.code(), base.name(), tags, base.rarity(), base.classPool(), base.price(), base.shopEligible(),
+        return new Item(base.code(), base.name(), tags, base.rarity(), base.classPool(), base.price(), base.shopEligible(), base.onSaleEligible(),
                 base.sellRefund(), new Polyomino(List.of(new Cell(0, 0), new Cell(1, 0), new Cell(0, 1))), List.of(),
                 base.cooldown(), base.staminaCost(), base.critBonus(), base.effects());
     }

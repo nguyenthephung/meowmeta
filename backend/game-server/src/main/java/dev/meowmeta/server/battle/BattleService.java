@@ -53,9 +53,10 @@ class BattleService {
         BattleEnded ended = battleEnded(events);
         BattleOutcome outcome = BattleOutcome.forLeftSide(ended.winner());
         PostBattleCraft.Crafted crafted = craft.craft(atFight.with(afterShopEnd));
-        RunSnapshot after = switch (RoundProgression.afterBattle(afterShopEnd, outcome)) {
-            case RoundProgression.RoundResult.NextRound next -> openShop(crafted.snapshot().with(next.run()));
-            case RoundProgression.RoundResult.RunEnded runEnded -> crafted.snapshot().with(runEnded.run());
+        RunSnapshot after = switch (RoundProgression.afterBattle(afterShopEnd, outcome, catalog.catalog().rules().economy())) {
+            case RoundProgression.RoundResult.NextRound next ->
+                    openShop(crafted.snapshot().with(next.run().withLastBot(opponent.botTemplate())));
+            case RoundProgression.RoundResult.RunEnded runEnded -> crafted.snapshot().with(runEnded.run().withLastBot(opponent.botTemplate()));
         };
         runs.save(after);
         BattleId battleId = BattleId.random();

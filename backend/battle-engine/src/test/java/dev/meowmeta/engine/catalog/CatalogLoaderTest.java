@@ -20,6 +20,7 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.MethodSource;
 
 class CatalogLoaderTest {
+    private static final String ECONOMY = "'economy':{'roundGold':{'base':6,'roundCap':5},'interest':{'goldPerStep':5,'cap':3,'classCap':{'RICH':5}},'streakGold':[{'minStreak':2,'gold':1},{'minStreak':4,'gold':2}],'freeRoll':{'minLossStreak':3}}";
     private static Catalog mvp;
 
     @BeforeAll
@@ -49,13 +50,38 @@ class CatalogLoaderTest {
     @Test
     void gdd1_1_gdd6_1_rulesParseTheHeroHpCurveAndTheFatigueStartTick() {
         Rules rules = CatalogLoader.parseRules(CatalogFiles.json(
-                "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':35,'perRound':12},'fatigue':{'startTick':185}}"));
+                "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':35,'perRound':12},'fatigue':{'startTick':185}," + ECONOMY + "}"));
         assertThat(rules).isEqualTo(new Rules(
-                new FoodComboRule(new Permille(100)), new HeroHpCurve(35, 12), new FatigueRule(new Tick(185))));
+                new FoodComboRule(new Permille(100)), new HeroHpCurve(35, 12), new FatigueRule(new Tick(185)), EconomyRuleTest.GDD));
+    }
+    @Test
+    void gdd1_2_realRulesDeclareTheT0bEconomy() {
+        assertThat(mvp.rules().economy()).isEqualTo(EconomyRuleTest.GDD);
+    }
+    @ParameterizedTest
+    @CsvSource(delimiter = '|', value = {
+        "{'roundGold':{'base':6,'roundCap':5},'interest':{'goldPerStep':5,'cap':3},'streakGold':[{'minStreak':2,'gold':1}]}|freeRoll",
+        "{'roundGold':{'base':6,'roundCap':5},'interest':{'goldPerStep':0,'cap':3},'streakGold':[{'minStreak':2,'gold':1}],'freeRoll':{'minLossStreak':3}}|$.economy.interest.goldPerStep",
+        "{'roundGold':{'base':6,'roundCap':5},'interest':{'goldPerStep':5,'cap':3,'classCap':{'BOSS':5}},'streakGold':[{'minStreak':2,'gold':1}],'freeRoll':{'minLossStreak':3}}|BOSS",
+        "{'roundGold':{'base':6,'roundCap':5},'interest':{'goldPerStep':5,'cap':3},'streakGold':[],'freeRoll':{'minLossStreak':3}}|$.economy.streakGold",
+        "{'roundGold':{'base':6,'roundCap':5},'interest':{'goldPerStep':5,'cap':3},'streakGold':[{'minStreak':4,'gold':2},{'minStreak':2,'gold':1}],'freeRoll':{'minLossStreak':3}}|minStreak",
+    })
+    void rulesSchema_invalidEconomyIsRejected(String economy, String messageFragment) {
+        assertThatThrownBy(() -> CatalogLoader.parseRules(CatalogFiles.json(
+                "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':35,'perRound':12},'fatigue':{'startTick':180},'economy':"
+                        + economy + "}")))
+                .isInstanceOf(CatalogException.class)
+                .hasMessageContaining(messageFragment);
+    }
+    @Test
+    void gdd2_5_q3_piggyBankIsNeverOnSaleWhileOtherItemsDefaultToOnSaleEligible() {
+        assertThat(item("PIGGY_BANK").onSaleEligible()).isFalse();
+        assertThat(item("POP_CAT").onSaleEligible()).isTrue();
     }
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
         "{'foodCombo':{'speedBonusPermille':100},'fatigue':{'startTick':180}}|heroHp",
+        "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':35,'perRound':12},'fatigue':{'startTick':180}}|economy",
         "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':35,'perRound':12}}|fatigue",
         "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':35,'perRound':501},'fatigue':{'startTick':180}}|$.heroHp.perRound",
         "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':0,'perRound':12},'fatigue':{'startTick':180}}|$.heroHp.base",

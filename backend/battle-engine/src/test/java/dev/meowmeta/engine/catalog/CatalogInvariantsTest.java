@@ -101,7 +101,10 @@ class CatalogInvariantsTest {
                 CatalogLoader.parseBags(CatalogFiles.json("[" + String.join(",", bags) + "]")),
                 CatalogLoader.parseRecipes(CatalogFiles.json(recipes)),
                 CatalogLoader.parseClasses(CatalogFiles.json(classes)),
-                CatalogLoader.parseRules(CatalogFiles.json("{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':35,'perRound':12},'fatigue':{'startTick':180}}")));
+                CatalogLoader.parseRules(CatalogFiles.json(
+                        "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':35,'perRound':12},'fatigue':{'startTick':180},'economy':"
+                                + "{'roundGold':{'base':6,'roundCap':5},'interest':{'goldPerStep':5,'cap':3},"
+                                + "'streakGold':[{'minStreak':2,'gold':1}],'freeRoll':{'minLossStreak':3}}}")));
     }
 
     private static String bag(String code, boolean shopEligible, boolean sellable) {
