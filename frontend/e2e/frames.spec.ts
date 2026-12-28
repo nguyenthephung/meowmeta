@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { collectErrorsWithImages } from './support/page-errors';
 interface Frame {
   readonly file: string;
   readonly slice: string;
@@ -92,22 +93,6 @@ async function expectPageTileOutside(page: Page, scene: Locator): Promise<void> 
   );
   expect(outsideIsBare).toBe(true);
 }
-function collectErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(`console: ${message.text()}`);
-  });
-  page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
-  page.on('response', (response) => {
-    if (response.request().resourceType() === 'image' && response.status() >= 400) {
-      errors.push(`image ${response.status()}: ${response.url()}`);
-    }
-  });
-  page.on('requestfailed', (request) => {
-    if (request.resourceType() === 'image') errors.push(`image failed: ${request.url()}`);
-  });
-  return errors;
-}
 async function startRun(page: Page): Promise<void> {
   await page.goto('/');
   await page.locator('button[data-class-code="CHAOS"]').click();
@@ -137,7 +122,7 @@ async function expectMarketScene(page: Page, scene: Locator): Promise<void> {
 test('the Shop draws its blocks with the drawn frames on the market backdrop and leaves the Balo grid unfilled', async ({
   page,
 }) => {
-  const errors = collectErrors(page);
+  const errors = collectErrorsWithImages(page);
   await startRun(page);
   const scene = page.getByTestId('shop-screen');
   await expectMarketScene(page, scene);
@@ -181,7 +166,7 @@ test('the Shop draws its blocks with the drawn frames on the market backdrop and
   expect(errors).toEqual([]);
 });
 test('the Battle and Combat Log sit on arena-bg with a well middle strip', async ({ page }) => {
-  const errors = collectErrors(page);
+  const errors = collectErrorsWithImages(page);
   await startRun(page);
   await page.getByTestId('fight-button').click();
   const arena = page.getByTestId('arena-screen');

@@ -2,6 +2,7 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { trackImageLoads } from './support/image-loads';
+import { collectErrorsWithImages } from './support/page-errors';
 const VIETNAMESE_SAMPLE = 'Tổ Lái Trầm Cảm Chế Đạo Tư Bản Ớt Chỉ Thiên';
 const STALL_SLOT = { width: 128, height: 160 } as const;
 const RUN_PATH = /\/api\/runs\/[0-9a-f-]{36}$/;
@@ -9,22 +10,6 @@ const SOURCE_ROOT = join(__dirname, '..', 'src');
 const RETIRED_GLYPHS = ['●', '♥', '🏆'] as const;
 type ButtonSet = 'fight' | 'gold' | 'wood' | 'blue';
 type ButtonState = 'idle' | 'hover' | 'pressed';
-function collectErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(`console: ${message.text()}`);
-  });
-  page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
-  page.on('response', (response) => {
-    if (response.request().resourceType() === 'image' && response.status() >= 400) {
-      errors.push(`image ${response.status()}: ${response.url()}`);
-    }
-  });
-  page.on('requestfailed', (request) => {
-    if (request.resourceType() === 'image') errors.push(`image failed: ${request.url()}`);
-  });
-  return errors;
-}
 async function startRun(page: Page): Promise<void> {
   await page.goto('/');
   await page.locator('button[data-class-code="CHAOS"]').click();
@@ -137,7 +122,7 @@ function blurOf(layer: string): number {
   return Math.abs(Number.parseFloat(lengths[2] ?? '0'));
 }
 test('VT323 loads with its Vietnamese subset and dresses FIGHT!', async ({ page }) => {
-  const errors = collectErrors(page);
+  const errors = collectErrorsWithImages(page);
   await startRun(page);
   const fonts = await page.evaluate(async (sample) => {
     await document.fonts.ready;
@@ -164,7 +149,7 @@ test('VT323 loads with its Vietnamese subset and dresses FIGHT!', async ({ page 
 test('every stall slot is 128×160 on its rarity cloth and the HUD counters use icons', async ({
   page,
 }) => {
-  const errors = collectErrors(page);
+  const errors = collectErrorsWithImages(page);
   await startRun(page);
   const slots = page.getByTestId('shop-dock').locator('article[data-item-code]');
   await expect(slots).not.toHaveCount(0);
@@ -190,7 +175,7 @@ test('every stall slot is 128×160 on its rarity cloth and the HUD counters use 
   expect(errors).toEqual([]);
 });
 test('a sale offer carries the carton -50% sign and strikes its list price', async ({ page }) => {
-  const errors = collectErrors(page);
+  const errors = collectErrorsWithImages(page);
   const expectImagesLoaded = trackImageLoads(page);
   await startRun(page);
   await expectImagesLoaded();
@@ -220,7 +205,7 @@ test('a sale offer carries the carton -50% sign and strikes its list price', asy
 test('the sell basket swaps to sell-basket-active while a held item is over it', async ({
   page,
 }) => {
-  const errors = collectErrors(page);
+  const errors = collectErrorsWithImages(page);
   await startRun(page);
   const sell = page.getByTestId('sell-zone');
   const basket = async () =>
@@ -252,7 +237,7 @@ test('the sell basket swaps to sell-basket-active while a held item is over it',
 test('Shop buttons draw idle, hover and pressed images, and toggles switch set when on', async ({
   page,
 }) => {
-  const errors = collectErrors(page);
+  const errors = collectErrorsWithImages(page);
   await startRun(page);
   await expectButtonStates(page, page.getByTestId('fight-button'), 'fight', 'fight');
   const reserve = page.getByTestId('reserve-button').first();
@@ -269,7 +254,7 @@ test('Shop buttons draw idle, hover and pressed images, and toggles switch set w
   expect(errors).toEqual([]);
 });
 test('Battle buttons draw their sets and a disabled button uses btn-disabled', async ({ page }) => {
-  const errors = collectErrors(page);
+  const errors = collectErrorsWithImages(page);
   await startRun(page);
   await page.getByTestId('fight-button').click();
   await expect(page.getByTestId('arena-strip')).toBeVisible();

@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test, type Locator, type Page } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
+import { collectErrorsWithImages } from './support/page-errors';
 
 const VIEWPORTS = [
   { width: 1280, height: 720 },
@@ -19,23 +20,6 @@ interface Rect {
   readonly bottom: number;
   readonly width: number;
   readonly height: number;
-}
-
-function collectErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(`console: ${message.text()}`);
-  });
-  page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
-  page.on('response', (response) => {
-    if (response.request().resourceType() === 'image' && response.status() >= 400) {
-      errors.push(`image ${response.status()}: ${response.url()}`);
-    }
-  });
-  page.on('requestfailed', (request) => {
-    if (request.resourceType() === 'image') errors.push(`image failed: ${request.url()}`);
-  });
-  return errors;
 }
 
 async function rectOf(locator: Locator): Promise<Rect> {
@@ -64,7 +48,7 @@ for (const viewport of VIEWPORTS) {
   test(`the Battle shows two breathing class heroes beside the Hero panels at ${viewport.width}×${viewport.height}`, async ({
     page,
   }) => {
-    const errors = collectErrors(page);
+    const errors = collectErrorsWithImages(page);
     await page.setViewportSize(viewport);
     await page.goto('/');
     const classIcon = page.locator('button[data-class-code="TECH"] img');

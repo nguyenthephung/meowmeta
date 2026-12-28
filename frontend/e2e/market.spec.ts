@@ -17,6 +17,7 @@ import {
 import { isBroke, type ShopkeeperMood } from '../src/app/shop/market/shopkeeper';
 import { assertFlatAncestors } from './support/flat-plane';
 import { openFixtureRun, runOf, type FixtureRun } from './support/run-flow';
+import { collectErrorsWithImages } from './support/page-errors';
 const VIEWPORTS = [
   { width: 1280, height: 720 },
   { width: 1440, height: 900 },
@@ -59,22 +60,6 @@ declare global {
   interface Window {
     coinPaths: { first: string; last: string }[];
   }
-}
-function collectErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(`console: ${message.text()}`);
-  });
-  page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
-  page.on('response', (response) => {
-    if (response.request().resourceType() === 'image' && response.status() >= 400) {
-      errors.push(`image ${response.status()}: ${response.url()}`);
-    }
-  });
-  page.on('requestfailed', (request) => {
-    if (request.resourceType() === 'image') errors.push(`image failed: ${request.url()}`);
-  });
-  return errors;
 }
 function posted(page: Page, path: RegExp): Promise<Response> {
   return page.waitForResponse(
@@ -254,7 +239,7 @@ for (const viewport of VIEWPORTS) {
   test(`at ${viewport.width}×${viewport.height} the stall fits the viewport and cats sit in the cage`, async ({
     page,
   }) => {
-    const errors = collectErrors(page);
+    const errors = collectErrorsWithImages(page);
     await page.setViewportSize(viewport);
     const run = await startRun(page);
     const catalog = await catalogOf(page);
@@ -296,7 +281,7 @@ for (const viewport of VIEWPORTS) {
   });
 }
 test('the cage still shows when no offer is a cat, and fills with five cats', async ({ page }) => {
-  const errors = collectErrors(page);
+  const errors = collectErrorsWithImages(page);
   await startRun(page);
   const catalog = await catalogOf(page);
   const items = [...catalog.items.values()];
@@ -334,7 +319,7 @@ test('the cage still shows when no offer is a cat, and fills with five cats', as
 });
 test.describe('the rope rolls', () => {
   test('a click costs 2g and rerolls every slot but the reserved one', async ({ page }) => {
-    const errors = collectErrors(page);
+    const errors = collectErrorsWithImages(page);
     await startRun(page);
     const reserved = posted(page, /\/shop\/reserve$/);
     await page.getByTestId('shop-slot-0').getByTestId('reserve-button').click();
@@ -353,7 +338,7 @@ test.describe('the rope rolls', () => {
   test('pulling 30px rolls on release, pulling 10px springs back without a request', async ({
     page,
   }) => {
-    const errors = collectErrors(page);
+    const errors = collectErrorsWithImages(page);
     const run = await startRun(page);
     const requests = rollRequests(page);
     await pullRope(page, 10);
@@ -369,7 +354,7 @@ test.describe('the rope rolls', () => {
     expect(errors).toEqual([]);
   });
   test('below 2g with no free roll the rope is grey and sends nothing', async ({ page }) => {
-    const errors = collectErrors(page);
+    const errors = collectErrorsWithImages(page);
     await startRun(page);
     await rewriteRun(page, (run) => {
       run['gold'] = 1;
@@ -390,7 +375,7 @@ test.describe('the rope rolls', () => {
     expect(errors).toEqual([]);
   });
   test('Enter on the focused rope rolls too', async ({ page }) => {
-    const errors = collectErrors(page);
+    const errors = collectErrorsWithImages(page);
     const run = await startRun(page);
     await page.getByTestId('roll-button').focus();
     const rolled = posted(page, ROLL_PATH);
@@ -404,7 +389,7 @@ test.describe('with motion', () => {
   test('the tarp opens the stall, sweeps on a roll under the reserved item, and the cord stretches to 32px', async ({
     page,
   }) => {
-    const errors = collectErrors(page);
+    const errors = collectErrorsWithImages(page);
     await openFixtureRun(page, TARP_FIXTURE);
     await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
     const tarp = page.getByTestId('roll-tarp');
@@ -453,7 +438,7 @@ test.describe('with motion', () => {
   test('a buy flies coins from the HUD into the money tin and a sale flies them back out', async ({
     page,
   }) => {
-    const errors = collectErrors(page);
+    const errors = collectErrorsWithImages(page);
     await page.addInitScript(installCoinProbe);
     const run = await startRun(page);
     const catalog = await catalogOf(page);
@@ -497,7 +482,7 @@ test.describe('with motion', () => {
 test('the chalkboard chalks the F-05 refund while a held item is over the basket', async ({
   page,
 }) => {
-  const errors = collectErrors(page);
+  const errors = collectErrorsWithImages(page);
   const run = await startRun(page);
   const catalog = await catalogOf(page);
   const placed = run.backpack.items.find(
@@ -522,15 +507,16 @@ test('the chalkboard chalks the F-05 refund while a held item is over the basket
   expect(errors).toEqual([]);
 });
 test('every drag and drop target sits on a flat plane', async ({ page }) => {
-  const errors = collectErrors(page);
-  const run = await startRun(page);
+  const errors = collectErrorsWithImages(page);
+  await openCornerFixture(page);
   for (const testId of ['backpack-grid', 'storage-box', 'sell-zone', 'roll-button']) {
     await assertFlatAncestors(page.getByTestId(testId));
   }
   await assertFlatAncestors(page.locator('[data-testid^="shop-slot-"]'));
-  const offer = run.shop.slots.find((slot) => slot.offer !== undefined);
-  if (offer === undefined) throw new Error('the Round 1 stall is empty');
-  const from = await centreOf(page.getByTestId(`shop-slot-${offer.slotIndex}`));
+  const { slotIndex, itemCode } = CORNER_FIXTURE_OFFERS['market-mat'];
+  const slot = page.getByTestId(`shop-slot-${slotIndex}`);
+  await expect(slot).toHaveAttribute('data-item-code', itemCode);
+  const from = await centreOf(slot);
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
   await page.mouse.move(from.x, from.y - 200, { steps: 4 });
@@ -562,7 +548,7 @@ for (const area of ['market-mat', 'market-cage'] as const) {
   test(`a 1×1 item dragged from ${area} lands on each corner of STARTER_BACKPACK`, async ({
     page,
   }) => {
-    const errors = collectErrors(page);
+    const errors = collectErrorsWithImages(page);
     const { slotIndex, itemCode } = CORNER_FIXTURE_OFFERS[area];
     expect(pieceOf(await catalogOf(page), itemCode).cells).toHaveLength(1);
     const probe = await openCornerFixture(page);
@@ -596,7 +582,7 @@ test.describe('with prefers-reduced-motion: reduce', () => {
   test('no tarp sweeps, the cord does not stretch, and nothing animates after 1s idle', async ({
     page,
   }) => {
-    const errors = collectErrors(page);
+    const errors = collectErrorsWithImages(page);
     const run = await startRun(page);
     expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(
       true,
@@ -623,7 +609,7 @@ test.describe('Dì Tư Mèo (T4b)', () => {
   test('a buy makes her happy (wow for EPIC+), the bubble is polite, lets clicks through and clears after 2400ms', async ({
     page,
   }) => {
-    const errors = collectErrors(page);
+    const errors = collectErrorsWithImages(page);
     const { run, slotIndex } = await runOffering(page, (piece) => piece.kind === 'ITEM');
     const offer = run.shop.slots[slotIndex].offer;
     if (offer === undefined) throw new Error('the found slot is empty');
@@ -647,7 +633,7 @@ test.describe('Dì Tư Mèo (T4b)', () => {
   test('an unpaid offer dragged onto open cells snaps back unbought and she scolds', async ({
     page,
   }) => {
-    const errors = collectErrors(page);
+    const errors = collectErrorsWithImages(page);
     await startRun(page);
     await rewriteRun(page, (run) => {
       run['gold'] = 1;
@@ -676,7 +662,7 @@ test.describe('Dì Tư Mèo (T4b)', () => {
     expect(errors).toEqual([]);
   });
   test('the rope pulled without the gold for a Roll makes her angry', async ({ page }) => {
-    const errors = collectErrors(page);
+    const errors = collectErrorsWithImages(page);
     await startRun(page);
     await rewriteRun(page, (run) => {
       run['gold'] = 1;
@@ -693,7 +679,7 @@ test.describe('Dì Tư Mèo (T4b)', () => {
     page,
   }) => {
     test.setTimeout(60_000);
-    const errors = collectErrors(page);
+    const errors = collectErrorsWithImages(page);
     let run = await startRun(page);
     const catalog = await catalogOf(page);
     for (let step = 0; step < 16 && !isBroke(run); step++) {
@@ -720,7 +706,7 @@ test.describe('Dì Tư Mèo (T4b)', () => {
   test('selling a 2g-refund item makes her shrug, selling one above 2g makes her happy', async ({
     page,
   }) => {
-    const errors = collectErrors(page);
+    const errors = collectErrorsWithImages(page);
     const { slotIndex } = await runOffering(
       page,
       (piece) => piece.kind === 'ITEM' && sellRefund(piece) > CHEAP_REFUND_GOLD,
@@ -750,7 +736,7 @@ test.describe('Dì Tư Mèo (T4b)', () => {
     expect(errors).toEqual([]);
   });
   test('a Reserve makes her happy and the Roll after it makes her sweep', async ({ page }) => {
-    const errors = collectErrors(page);
+    const errors = collectErrorsWithImages(page);
     await startRun(page);
     const reserved = posted(page, /\/shop\/reserve$/);
     await page.getByTestId('shop-slot-0').getByTestId('reserve-button').click();
@@ -765,7 +751,7 @@ test.describe('Dì Tư Mèo (T4b)', () => {
   test('hovering a Bird Eye Chili offer in a CHAOS run whispers the owned Pop Cat', async ({
     page,
   }) => {
-    const errors = collectErrors(page);
+    const errors = collectErrorsWithImages(page);
     await startRun(page, 'CHAOS');
     await rewriteRun(page, (run) => {
       const shop = run['shop'] as { slots: { offer?: { itemCode: string } }[] };
@@ -779,7 +765,7 @@ test.describe('Dì Tư Mèo (T4b)', () => {
     expect(errors).toEqual([]);
   });
   test('after 20s without input she dozes off, and the next move wakes her', async ({ page }) => {
-    const errors = collectErrors(page);
+    const errors = collectErrorsWithImages(page);
     await page.clock.install();
     await startRun(page);
     await expectMood(page, 'idle');
@@ -790,7 +776,7 @@ test.describe('Dì Tư Mèo (T4b)', () => {
     expect(errors).toEqual([]);
   });
   test('buying a cat leaves Đã có chủ in its cage compartment', async ({ page }) => {
-    const errors = collectErrors(page);
+    const errors = collectErrorsWithImages(page);
     const { slotIndex } = await runOffering(page, isCat);
     const cage = page.getByTestId('market-cage');
     await expect(cage.getByTestId(`shop-slot-${slotIndex}`)).toHaveCount(1);
@@ -806,7 +792,7 @@ test.describe('Dì Tư Mèo (T4b)', () => {
     test('she breathes in steps, cats bob out of phase, nudge 2px and meow on hover, and the door swings when one is lifted', async ({
       page,
     }) => {
-      const errors = collectErrors(page);
+      const errors = collectErrorsWithImages(page);
       await startRun(page);
       const catalog = await catalogOf(page);
       const cats = [...catalog.items.values()].filter(isCat).map(({ code }) => code);
@@ -859,7 +845,7 @@ test.describe('Dì Tư Mèo (T4b)', () => {
   test('with prefers-reduced-motion: reduce she and the cats hold still, her mood still changes, and nothing animates after 1s', async ({
     page,
   }) => {
-    const errors = collectErrors(page);
+    const errors = collectErrorsWithImages(page);
     await startRun(page);
     const catalog = await catalogOf(page);
     const cats = [...catalog.items.values()].filter(isCat).map(({ code }) => code);
