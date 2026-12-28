@@ -2,6 +2,7 @@ package dev.meowmeta.server.run;
 import dev.meowmeta.engine.battle.BattleRules;
 import dev.meowmeta.engine.battle.BuildStats;
 import dev.meowmeta.engine.battle.Loadout;
+import dev.meowmeta.engine.catalog.SubclassCode;
 import dev.meowmeta.engine.craft.RecipeCrafter;
 import dev.meowmeta.engine.craft.RecipeLine;
 import dev.meowmeta.engine.craft.StorageBox;
@@ -38,6 +39,7 @@ public class RunStateMapper {
         return new RunState(
                 run.runId().toString(),
                 run.classCode().name(),
+                run.subclass().map(SubclassCode::value).orElse(null),
                 run.round().value(),
                 run.hearts(),
                 run.trophies(),
@@ -45,6 +47,7 @@ public class RunStateMapper {
                 economy(run.economy()),
                 run.status().name(),
                 run.phase().name(),
+                run.phase() == RunPhase.SUBCLASS_SELECT ? subclassOffer(run) : null,
                 new RunState.Backpack(
                         bags.stream().map(RunStateMapper::bagPlacement).toList(),
                         items.stream().map(RunStateMapper::itemPlacement).toList(),
@@ -55,6 +58,12 @@ public class RunStateMapper {
                 new RunState.BuildStats(stats.dpsMilli(), stats.staminaUseMilliPerSec(), stats.staminaRegenMilliPerSec()));
     }
 
+    private List<String> subclassOffer(Run run) {
+        return catalog.catalog().subclasses().stream()
+                .filter(subclass -> subclass.classCode() == run.classCode())
+                .map(subclass -> subclass.code().value())
+                .toList();
+    }
     /** D2 lines of the snapshot's grid with its locks, as the post-battle craft would see them now. */
     public List<RecipeLine> recipeLines(RunSnapshot snapshot) {
         RunInventory inventory = new RunInventory(catalog, snapshot.inventory());

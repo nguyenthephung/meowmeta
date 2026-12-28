@@ -1,4 +1,5 @@
 package dev.meowmeta.server.battle;
+import dev.meowmeta.server.api.PublicReplay;
 import dev.meowmeta.server.run.RunId;
 import dev.meowmeta.server.web.ApiProblem;
 import dev.meowmeta.server.web.ErrorCode;
@@ -6,7 +7,6 @@ import dev.meowmeta.server.web.IdempotencyKey;
 import dev.meowmeta.server.web.RunMutations;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.Map;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -31,9 +31,9 @@ class BattleController {
         return mutations.create(runId, key, request, Map.of(), () -> battles.fight(runId));
     }
     @GetMapping("/api/battles/{battleId}/replay")
-    ResponseEntity<String> replay(@PathVariable BattleId battleId) {
-        String replay = replays.find(battleId)
+    PublicReplay replay(@PathVariable BattleId battleId) {
+        return replays.find(battleId)
+                .map(PublicReplay::of)
                 .orElseThrow(() -> new ApiProblem(ErrorCode.NOT_FOUND, "battle " + battleId + " does not exist"));
-        return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(replay);
     }
 }

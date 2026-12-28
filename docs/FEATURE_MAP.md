@@ -148,7 +148,7 @@ Rules: GDD 1.2 "Chọn Subclass", GDD 2.1 "Đặt Relic", STATECHART sections 1 
 
 ## F-10 Victory choice and Survival (Phase 5)
 Rules: GDD 1.1 "Victory choice" and "Survival", N2, STATECHART sections 1 and 5. Fixture setup above.
-1. Create a fixture run `{ classCode: "CHAOS", round: 10, trophies: 9, hearts: 5, subclassCode: "DRIFT_KING" }` and open it. FIGHT, Skip and close the Combat Log each Round until the trophies reach `10` (or the run ends; then start again).
+1. Create a fixture run `{ classCode: "CHAOS", round: 10, trophies: 10, hearts: 5, subclassCode: "DRIFT_KING" }` (created in `VICTORY_CHOICE` of Round 10) and open it.
    - Expect the Victory choice modal with "Dừng ăn mừng" and "Survival", `phase` `VICTORY_CHOICE` and `status` `IN_PROGRESS` in `GET /api/runs/{runId}`, and the same Round as the winning battle. Reload; expect the same modal.
 2. Press "Survival".
    - Expect the Shop of the next Round (Round `11` when the win came in Round 10), `status` `SURVIVAL`, the income credited in `income-breakdown`, and the HUD trophy slot reading `Survival {round}/18`.

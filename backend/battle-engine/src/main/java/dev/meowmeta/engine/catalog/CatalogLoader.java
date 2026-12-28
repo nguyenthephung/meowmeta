@@ -96,8 +96,9 @@ public final class CatalogLoader {
                 foodCombo(JsonObject.of(json.required("foodCombo"), json.at("foodCombo"))),
                 heroHp(JsonObject.of(json.required("heroHp"), json.at("heroHp"))),
                 fatigue(JsonObject.of(json.required("fatigue"), json.at("fatigue"))),
+                json.integer("subclassPickRound", 2, 10),
                 economy(JsonObject.of(json.required("economy"), json.at("economy")))),
-                "foodCombo", "heroHp", "fatigue", "economy");
+                "foodCombo", "heroHp", "fatigue", "subclassPickRound", "economy");
     }
 
     private static JsonNode read(Path file) {

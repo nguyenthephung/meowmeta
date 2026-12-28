@@ -16,6 +16,7 @@ import dev.meowmeta.server.catalog.GameCatalog;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 import java.util.function.Supplier;
 /**
  * GDD 2.1 starting backpack: {@code STARTER_BACKPACK} at (2,2), the class bag at (6,2), then each starter item at 0°
@@ -49,16 +50,22 @@ public final class StarterLayout {
                 .toList();
     }
     private static PlacedItem firstFit(Layout layout, List<PlacedBag> scanOrder, Item item, InstanceId id) {
+        Cell anchor = firstFreeAnchor(layout, scanOrder, item)
+                .orElseThrow(() -> new IllegalStateException("starter item " + item.code() + " fits in neither starting bag"));
+        return new PlacedItem(id, item, Rotation.R0, anchor);
+    }
+    /** GDD 2.1 scan: bag by bag in {@code scanOrder}, the smallest (y, x) anchor where the item at 0° covers only free cells of that bag. */
+    static Optional<Cell> firstFreeAnchor(Layout layout, List<PlacedBag> scanOrder, Item item) {
         for (PlacedBag bag : scanOrder) {
             List<Cell> bagCells = bag.placement().cells();
             for (Cell anchor : bagCells.stream().sorted(Cell.ROW_MAJOR).toList()) {
                 Placement placement = new Placement(item.cells(), Rotation.R0, anchor);
                 if (bagCells.containsAll(placement.cells()) && layout.fits(placement)) {
-                    return new PlacedItem(id, item, Rotation.R0, anchor);
+                    return Optional.of(anchor);
                 }
             }
         }
-        throw new IllegalStateException("starter item " + item.code() + " fits in neither starting bag");
+        return Optional.empty();
     }
     private static Backpack openBags(List<PlacedBag> bags) {
         Backpack backpack = Backpack.empty();

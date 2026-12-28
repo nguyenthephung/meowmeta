@@ -68,18 +68,20 @@ def test_t1_damage_bonus_per_gold_held_excludes_per_star_match(tmp_path: Path, p
     assert bool(findings) is rejected
 
 
-def test_rules_declare_a3_food_combo_of_100_permille_plus_hero_hp_fatigue_and_economy() -> None:
+def test_rules_declare_a3_food_combo_of_100_permille_plus_hero_hp_fatigue_subclass_pick_round_5_and_economy() -> None:
     rules = validate_catalog.load_json(validate_catalog.CATALOG_DIR / "rules.json")
     assert rules["foodCombo"] == {"speedBonusPermille": 100}
-    assert set(rules) == {"foodCombo", "heroHp", "fatigue", "economy"}
+    assert rules["subclassPickRound"] == 5
+    assert set(rules) == {"foodCombo", "heroHp", "fatigue", "subclassPickRound", "economy"}
 
 
-def test_t0b_rules_without_economy_are_rejected(tmp_path: Path) -> None:
+@pytest.mark.parametrize("missing_key", ["economy", "subclassPickRound"])
+def test_rules_without_required_key_are_rejected(tmp_path: Path, missing_key: str) -> None:
     rules = validate_catalog.load_json(validate_catalog.CATALOG_DIR / "rules.json")
-    del rules["economy"]
+    del rules[missing_key]
     (tmp_path / "rules.json").write_text(json.dumps(rules), encoding="utf-8")
     _, findings = validate_catalog.validate([tmp_path])
-    assert [finding.location for finding in findings] == ["$"]
+    assert [(finding.location, finding.message) for finding in findings] == [("$", f"'{missing_key}' is a required property")]
 
 
 @pytest.mark.parametrize("bonus", [0, 100.5])

@@ -69,9 +69,23 @@ class CatalogLoaderTest {
     @Test
     void gdd1_1_gdd6_1_rulesParseTheHeroHpCurveAndTheFatigueStartTick() {
         Rules rules = CatalogLoader.parseRules(CatalogFiles.json(
-                "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':35,'perRound':12},'fatigue':{'startTick':185}," + ECONOMY + "}"));
+                "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':35,'perRound':12},'fatigue':{'startTick':185},'subclassPickRound':6,"
+                        + ECONOMY + "}"));
         assertThat(rules).isEqualTo(new Rules(
-                new FoodComboRule(new Permille(100)), new HeroHpCurve(35, 12), new FatigueRule(new Tick(185)), EconomyRuleTest.GDD));
+                new FoodComboRule(new Permille(100)), new HeroHpCurve(35, 12), new FatigueRule(new Tick(185)), 6, EconomyRuleTest.GDD));
+    }
+    @Test
+    void gdd1_2_realRulesPickTheSubclassInRoundFive() {
+        assertThat(catalog.rules().subclassPickRound()).isEqualTo(5);
+    }
+    @ParameterizedTest
+    @CsvSource({"1", "11"})
+    void rulesSchema_subclassPickRoundOutsideTwoToTenIsRejected(int round) {
+        assertThatThrownBy(() -> CatalogLoader.parseRules(CatalogFiles.json(
+                "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':35,'perRound':12},'fatigue':{'startTick':180},'subclassPickRound':"
+                        + round + "," + ECONOMY + "}")))
+                .isInstanceOf(CatalogException.class)
+                .hasMessageContaining("$.subclassPickRound");
     }
     @Test
     void gdd1_2_realRulesDeclareTheT0bEconomy() {
@@ -87,7 +101,7 @@ class CatalogLoaderTest {
     })
     void rulesSchema_invalidEconomyIsRejected(String economy, String messageFragment) {
         assertThatThrownBy(() -> CatalogLoader.parseRules(CatalogFiles.json(
-                "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':35,'perRound':12},'fatigue':{'startTick':180},'economy':"
+                "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':35,'perRound':12},'fatigue':{'startTick':180},'subclassPickRound':5,'economy':"
                         + economy + "}")))
                 .isInstanceOf(CatalogException.class)
                 .hasMessageContaining(messageFragment);
@@ -100,7 +114,8 @@ class CatalogLoaderTest {
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
         "{'foodCombo':{'speedBonusPermille':100},'fatigue':{'startTick':180}}|heroHp",
-        "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':35,'perRound':12},'fatigue':{'startTick':180}}|economy",
+        "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':35,'perRound':12},'fatigue':{'startTick':180},'subclassPickRound':5}|economy",
+        "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':35,'perRound':12},'fatigue':{'startTick':180}}|subclassPickRound",
         "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':35,'perRound':12}}|fatigue",
         "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':35,'perRound':501},'fatigue':{'startTick':180}}|$.heroHp.perRound",
         "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':0,'perRound':12},'fatigue':{'startTick':180}}|$.heroHp.base",

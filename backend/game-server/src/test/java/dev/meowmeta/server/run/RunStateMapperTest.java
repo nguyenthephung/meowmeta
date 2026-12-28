@@ -31,7 +31,7 @@ class RunStateMapperTest {
     }
     private static RunSnapshot popCatNextToChili() {
         Run run = new Run(RunId.random(), new RunSeed(1L), ClassCode.CHAOS, Round.FIRST, 5, 0, 7, RunStatus.IN_PROGRESS, RunPhase.SHOP,
-                RunEconomy.START, 0, 0, Optional.empty());
+                RunEconomy.START, 0, 0, Optional.empty(), Optional.empty());
         List<OwnedPiece> inventory = List.of(
                 grid("backpak1", OwnedPiece.Kind.BAG, "STARTER_BACKPACK", 2, 2),
                 grid("popcat01", OwnedPiece.Kind.ITEM, "POP_CAT", 2, 2),

@@ -15,7 +15,6 @@ import dev.meowmeta.server.run.RunId;
 import dev.meowmeta.server.run.RunSeed;
 import dev.meowmeta.server.run.RunService;
 import dev.meowmeta.server.run.RunSnapshot;
-import dev.meowmeta.server.shop.ShopRoller;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.json.JsonMapper;
@@ -27,18 +26,16 @@ class BattleService {
     private final GhostRepository ghosts;
     private final GhostMatchmaker matchmaker;
     private final PostBattleCraft craft;
-    private final ShopRoller roller;
     private final ReplayRepository replays;
     private final JsonMapper json;
     BattleService(GameCatalog catalog, RunService runs, LoadoutMapper loadouts, GhostRepository ghosts, GhostMatchmaker matchmaker,
-            PostBattleCraft craft, ShopRoller roller, ReplayRepository replays, JsonMapper json) {
+            PostBattleCraft craft, ReplayRepository replays, JsonMapper json) {
         this.catalog = catalog;
         this.runs = runs;
         this.loadouts = loadouts;
         this.ghosts = ghosts;
         this.matchmaker = matchmaker;
         this.craft = craft;
-        this.roller = roller;
         this.replays = replays;
         this.json = json;
     }
@@ -55,10 +52,13 @@ class BattleService {
         BattleEnded ended = battleEnded(events);
         BattleOutcome outcome = BattleOutcome.forLeftSide(ended.winner());
         PostBattleCraft.Crafted crafted = craft.craft(fighting);
-        RunSnapshot after = switch (RoundProgression.afterBattle(afterShopEnd, outcome, catalog.catalog().rules().economy())) {
-            case RoundProgression.RoundResult.NextRound next ->
-                    openShop(crafted.snapshot().with(next.run().withLastBot(opponent.botTemplate())));
-            case RoundProgression.RoundResult.RunEnded runEnded -> crafted.snapshot().with(runEnded.run().withLastBot(opponent.botTemplate()));
+        RoundProgression.RoundResult result = RoundProgression.afterBattle(afterShopEnd, outcome, catalog.catalog().rules());
+        RunSnapshot recorded = crafted.snapshot().with(result.run().withLastBot(opponent.botTemplate()));
+        RunSnapshot after = switch (result) {
+            case RoundProgression.RoundResult.NextRound next -> runs.openShop(recorded);
+            case RoundProgression.RoundResult.SubclassSelect select -> recorded;
+            case RoundProgression.RoundResult.VictoryChoice choice -> recorded;
+            case RoundProgression.RoundResult.RunEnded runEnded -> recorded;
         };
         runs.save(after);
         BattleId battleId = BattleId.random();
@@ -78,13 +78,6 @@ class BattleService {
         String replayJson = json.writeValueAsString(replay);
         replays.insert(battleId, runId, run.round(), replayJson);
         return replayJson;
-    }
-    private RunSnapshot openShop(RunSnapshot nextRound) {
-        Run run = nextRound.run();
-        Loadout player = loadouts.player(nextRound);
-        int shopStart = ShopGoldEffects.shopStart(player);
-        return nextRound.with(run.withGold(run.gold() + shopStart))
-                .withShop(roller.reopen(run.classCode(), run.round(), run.seed(), nextRound.shop(), ShopGoldEffects.onSaleBonus(player)));
     }
     private static BattleEnded battleEnded(List<BattleEvent> events) {
         if (events.getLast() instanceof BattleEnded ended) {

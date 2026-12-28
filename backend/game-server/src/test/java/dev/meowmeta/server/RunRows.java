@@ -37,6 +37,27 @@ public final class RunRows {
         jdbc.sql("UPDATE runs SET trophies = ? WHERE run_id = ?").params(trophies, runId).update();
         return this;
     }
+    public RunRows phase(String phase) {
+        jdbc.sql("UPDATE runs SET phase = ? WHERE run_id = ?").params(phase, runId).update();
+        return this;
+    }
+    /** STATECHART 1 {@code RoundResult -> SubclassSelect} of a fresh run: Round {@code round}, no subclass yet. */
+    public RunRows subclassSelect(int round) {
+        return round(round).phase("SUBCLASS_SELECT");
+    }
+    /** STATECHART 1 {@code RoundResult -> VictoryChoice}: 10 trophies in {@code round}, still {@code IN_PROGRESS}. */
+    public RunRows victoryChoice(int round) {
+        jdbc.sql("UPDATE runs SET round = ?, trophies = 10, phase = 'VICTORY_CHOICE' WHERE run_id = ?").params(round, runId).update();
+        return this;
+    }
+    public RunRows survival(int round, int trophies) {
+        jdbc.sql("UPDATE runs SET round = ?, trophies = ?, status = 'SURVIVAL' WHERE run_id = ?").params(round, trophies, runId).update();
+        return this;
+    }
+    public RunRows subclass(String subclassCode) {
+        jdbc.sql("UPDATE runs SET subclass_code = ? WHERE run_id = ?").params(subclassCode, runId).update();
+        return this;
+    }
     public RunRows freeRolls(int freeRolls) {
         jdbc.sql("UPDATE runs SET free_rolls = ? WHERE run_id = ?").params(freeRolls, runId).update();
         return this;
