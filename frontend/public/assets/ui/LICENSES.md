@@ -64,6 +64,8 @@ Every PNG in this directory uses only the Endesga 32 palette.
 | `market/string-lights-on.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
 | `market/bubble.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
 | `market/bubble-tail.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `market/cage-door.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `market/fish-bowl.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
 | `status/*.png`, `icon-log-book.png`, `icon-crossed-swords.png` | 496 pixel art icons for medieval/fantasy RPG, Henrique Lazarini (7Soul1), https://opengameart.org/content/496-pixel-art-icons-for-medievalfantasy-rpg | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 Icon picks (source file in the 496-icon pack):
 | Output | Source |

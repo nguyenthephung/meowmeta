@@ -150,9 +150,19 @@ MARKET_T4_MANIFEST: tuple[Asset, ...] = (
     market("bubble", (24, 24), Fill.FRAMED, NineSlice(8)),
     market("bubble-tail", (16, 12)),
 )
+MARKET_T4B_MANIFEST: tuple[Asset, ...] = (
+    market("cage-door", (48, 112)),
+    market("fish-bowl", (32, 24)),
+)
+SHOPKEEPER_MOODS = ("happy", "wow", "sweep", "whisper", "sad", "angry", "sleepy", "shrug")
+SHOPKEEPER_IDLE = "market/shopkeeper-idle.png"
 MARKET_GEMINI_MANIFEST: tuple[Asset, ...] = (
     Asset("market/market-bg-far.png", (1312, 736), Fill.OPAQUE, None, Source.GEMINI),
     Asset("market/market-bg-mid.png", (1312, 736), Fill.TRANSPARENT, None, Source.GEMINI),
+    *(
+        Asset(f"market/shopkeeper-{mood}.png", (192, 192), Fill.TRANSPARENT, None, Source.GEMINI)
+        for mood in ("idle", *SHOPKEEPER_MOODS)
+    ),
 )
 MARKET_OUTLINED = (
     "market/cage-sign.png",
@@ -164,6 +174,8 @@ MARKET_OUTLINED = (
     "market/sell-basket-active.png",
     "market/money-tin.png",
     "market/roll-tassel.png",
+    "market/cage-door.png",
+    "market/fish-bowl.png",
 )
 MANIFEST = (
     *T1_MANIFEST,
@@ -171,6 +183,7 @@ MANIFEST = (
     *T3B_MANIFEST,
     *POLISH_MANIFEST,
     *MARKET_T4_MANIFEST,
+    *MARKET_T4B_MANIFEST,
     *MARKET_GEMINI_MANIFEST,
 )
 CODE_DRAWN = tuple(asset for asset in MANIFEST if asset.source is Source.CODE)
@@ -522,6 +535,66 @@ def test_market_mid_layer_leaves_the_play_area_clear(asset: Asset) -> None:
     view_x, view_y = MARKET_VIEW_ORIGIN
     clear = load(asset).crop((view_x + left, view_y + top, view_x + right, view_y + bottom))
     assert alphas(clear) == {0}
+
+
+def colours(image: Image.Image) -> set[Rgb]:
+    return {pixel[:3] for pixel in image.getdata() if pixel[3] == 255}
+
+
+def test_cage_door_is_drawn_from_the_cage_bamboo_and_lashing() -> None:
+    cage = colours(load(named("market/cage-frame.png"))) | colours(load(named("market/cage-bars.png")))
+    door = colours(load(named("market/cage-door.png")))
+    assert door <= cage, f"cage-door colours not in cage-frame/cage-bars: {sorted(door - cage)}"
+
+
+SHOPKEEPER_CHAIR_LEG_ROW = 188
+SHOPKEEPER_CHAIR_ROWS = range(184, SHOPKEEPER_CHAIR_LEG_ROW + 1)
+SHOPKEEPER_MAX_CHAIR_SHIFT_PX = 2
+
+
+def shopkeepers_against_idle() -> list[object]:
+    skip = pytest.mark.skip(reason="Gemini image not generated and approved yet (Asset Manifest A)")
+    idle_missing = awaiting_approval(named(SHOPKEEPER_IDLE))
+    return [
+        pytest.param(asset, id=asset.path, marks=[skip] if idle_missing or awaiting_approval(asset) else [])
+        for asset in (named(f"market/shopkeeper-{mood}.png") for mood in SHOPKEEPER_MOODS)
+    ]
+
+
+def lowest_opaque_row(image: Image.Image) -> int:
+    return max(y for y in range(image.height) for x in range(image.width) if image.getpixel((x, y))[3] == 255)
+
+
+def chair_centre_x2(image: Image.Image) -> int:
+    xs = [x for y in SHOPKEEPER_CHAIR_ROWS for x in range(image.width) if image.getpixel((x, y))[3] == 255]
+    assert xs, "no chair legs in the bottom rows"
+    return min(xs) + max(xs)
+
+
+@pytest.mark.parametrize("asset", present([a for a in MANIFEST if a.path.startswith("market/shopkeeper-")]))
+def test_shopkeeper_chair_legs_stand_on_row_188(asset: Asset) -> None:
+    assert lowest_opaque_row(load(asset)) == SHOPKEEPER_CHAIR_LEG_ROW
+
+
+def test_chair_checks_measure_the_stool_legs_not_the_body() -> None:
+    def seated(leg_left: int) -> Image.Image:
+        image = Image.new("RGBA", (192, 192), (0, 0, 0, 0))
+        for y in range(60, 170):
+            for x in range(8, 184):
+                image.putpixel((x, y), (*OUTLINE, 255))
+        for y in range(170, SHOPKEEPER_CHAIR_LEG_ROW + 1):
+            for x in (leg_left, leg_left + 1, leg_left + 40, leg_left + 41):
+                image.putpixel((x, y), (*OUTLINE, 255))
+        return image
+
+    assert lowest_opaque_row(seated(70)) == SHOPKEEPER_CHAIR_LEG_ROW
+    assert chair_centre_x2(seated(73)) - chair_centre_x2(seated(70)) == 6
+
+
+@pytest.mark.parametrize("asset", shopkeepers_against_idle())
+def test_shopkeeper_chair_stays_within_2px_of_idle(asset: Asset) -> None:
+    shift_x2 = abs(chair_centre_x2(load(asset)) - chair_centre_x2(load(named(SHOPKEEPER_IDLE))))
+    assert shift_x2 <= 2 * SHOPKEEPER_MAX_CHAIR_SHIFT_PX, f"chair centre moved {shift_x2 / 2}px from idle"
 
 
 @pytest.mark.parametrize("path", (*OUTLINED_ICONS, *FX_SPRITES, *CURSORS, *MARKET_OUTLINED))

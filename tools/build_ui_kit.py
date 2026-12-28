@@ -967,6 +967,13 @@ def bamboo(lit_to_shaded: int, along: int, seed: int) -> Hex:
     return colour
 
 
+CAGE_POLE_PX = 7
+
+
+def bamboo_pole(across: int, along: int, seed: int) -> Hex:
+    return OUTLINE if across in (0, CAGE_POLE_PX - 1) else bamboo(across, along, seed)
+
+
 def bamboo_rim(edge: Edge, depth: int, along: int) -> Hex | None:
     if depth in (0, 6):
         return OUTLINE
@@ -981,15 +988,17 @@ def lashing(i: int, j: int) -> Hex:
     return (BARK, PEACH, TAN)[(i + j) % 3]
 
 
-def cage_frame() -> Image.Image:
-    last = 47
-    studs = {
+def corner_lashings(width: int, height: int) -> dict[tuple[int, int], Hex]:
+    return {
         (x, y): lashing(i, j)
         for i in range(1, 7)
         for j in range(1, 7)
-        for x, y in ((i, j), (last - i, j), (i, last - j), (last - i, last - j))
+        for x, y in ((i, j), (width - 1 - i, j), (i, height - 1 - j), (width - 1 - i, height - 1 - j))
     }
-    return nine_slice(16, bamboo_rim, lambda x, y: None, studs)
+
+
+def cage_frame() -> Image.Image:
+    return nine_slice(16, bamboo_rim, lambda x, y: None, corner_lashings(48, 48))
 
 
 CAGE_BAR_LEFT = 5
@@ -997,11 +1006,7 @@ CAGE_BAR_LEFT = 5
 
 def cage_bar_pixel(x: int, y: int) -> Hex | None:
     across = x - CAGE_BAR_LEFT
-    if across in (0, 6):
-        return OUTLINE
-    if 1 <= across <= 5:
-        return bamboo(across, y + 12, 143)
-    return None
+    return bamboo_pole(across, y + 12, 143) if 0 <= across < CAGE_POLE_PX else None
 
 
 def cage_bars() -> Image.Image:
@@ -1614,6 +1619,140 @@ def bubble_tail() -> Image.Image:
     return paint((16, 12), bubble_tail_pixel)
 
 
+CAGE_DOOR_SIZE = (48, 112)
+CAGE_DOOR_BAR_LEFTS = (14, 27)
+CAGE_DOOR_RAIL_TOP = 53
+CAGE_DOOR_HINGE_TOPS = (17, 91)
+CAGE_DOOR_LATCH_TOP = 54
+CAGE_DOOR_CORNERS = corner_lashings(*CAGE_DOOR_SIZE)
+
+
+def twine_wrap(depth: int, y: int, top: int) -> Hex | None:
+    if not 1 <= depth <= 5 or not top - 1 <= y <= top + 4:
+        return None
+    if y in (top - 1, top + 4):
+        return OUTLINE
+    return (BARK, PEACH, TAN)[(depth + y) % 3]
+
+
+def cage_door_stile_wrap(edge: Edge, depth: int, y: int) -> Hex | None:
+    tops = CAGE_DOOR_HINGE_TOPS if edge is Edge.LEFT else (CAGE_DOOR_LATCH_TOP,) if edge is Edge.RIGHT else ()
+    return next((colour for top in tops if (colour := twine_wrap(depth, y, top)) is not None), None)
+
+
+def cage_door_pixel(x: int, y: int) -> Hex | None:
+    width, height = CAGE_DOOR_SIZE
+    corner = min(x, width - 1 - x) + min(y, height - 1 - y)
+    if corner < 2:
+        return None
+    if corner == 2:
+        return OUTLINE
+    if (x, y) in CAGE_DOOR_CORNERS:
+        return CAGE_DOOR_CORNERS[(x, y)]
+    edge, depth, along = nearest_edge(x, y, width, height)
+    if depth < CAGE_POLE_PX:
+        return cage_door_stile_wrap(edge, depth, y) or bamboo_rim(edge, depth, along)
+    rail_across = y - CAGE_DOOR_RAIL_TOP
+    bar_left = next((left for left in CAGE_DOOR_BAR_LEFTS if 0 <= x - left < CAGE_POLE_PX), None)
+    on_rail = 0 <= rail_across < CAGE_POLE_PX
+    if on_rail and bar_left is not None:
+        i, j = x - bar_left, rail_across
+        return OUTLINE if CAGE_POLE_PX - 1 in (i, j) or 0 in (i, j) else lashing(i, j)
+    if on_rail:
+        return bamboo_pole(rail_across, x + 4, 147)
+    if bar_left is not None:
+        return bamboo_pole(x - bar_left, y + 12, 143)
+    return None
+
+
+def cage_door() -> Image.Image:
+    return paint(CAGE_DOOR_SIZE, cage_door_pixel)
+
+
+BOWL_SIZE = (32, 24)
+BOWL_CX2 = 31
+BOWL_RIM_CY2 = 23
+BOWL_RIM_RX2, BOWL_RIM_RY2 = 27, 5
+BOWL_MOUTH_RX2, BOWL_MOUTH_RY2 = 23, 3
+BOWL_BODY_RY2 = 19
+BOWL_FOOT_ROW, BOWL_FOOT_RX2 = 21, 9
+BOWL_BAND_ROW = 15
+BOWL_DOT_ROW = 17
+CERAMIC_BANDS = ((-15, WHITE), (9, SILVER), (21, STEEL), (32, IRON_LIGHT))
+DRIED_FISH = (
+    "......BBB...........",
+    "...PPPPPPPPPP....BBB",
+    ".PSSSSSSSSSSSTT.BBB.",
+    "PKSSSSTTTTTTTTTCBB..",
+    ".SSTTTCTCTCTCCCCBB..",
+    "..TTCCCCCCCCCC..BBB.",
+    "......BB.........BBB",
+)
+FISH_TAIL = (
+    "B...B",
+    "BB.BB",
+    ".BCB.",
+    "..C..",
+)
+DRIED_FISH_LEGEND: Mapping[str, Hex] = {"P": PEACH, "S": SAND, "T": TAN, "C": COPPER, "B": BARK, "K": OUTLINE}
+BOWL_FISH = ((FISH_TAIL, 5, 6), (DRIED_FISH, 10, 4))
+
+
+def bowl_shape(x: int, y: int) -> str | None:
+    dx2, dy2 = 2 * x - BOWL_CX2, 2 * y - BOWL_RIM_CY2
+    if in_half_px_ellipse(dx2, dy2, BOWL_MOUTH_RX2, BOWL_MOUTH_RY2):
+        return "mouth"
+    if in_half_px_ellipse(dx2, dy2, BOWL_RIM_RX2, BOWL_RIM_RY2):
+        return "back-lip" if dy2 < 0 else "front-lip"
+    if dy2 > 0 and in_half_px_ellipse(dx2, dy2, BOWL_RIM_RX2, BOWL_BODY_RY2):
+        return "body"
+    if y == BOWL_FOOT_ROW and abs(dx2) <= BOWL_FOOT_RX2:
+        return "foot"
+    return None
+
+
+def ceramic(x: int, y: int) -> Hex:
+    dx2 = 2 * x - BOWL_CX2
+    if y == BOWL_BAND_ROW:
+        return AZURE if dx2 < 9 else NAVY
+    if y == BOWL_DOT_ROW and x % 4 == 1:
+        return RED if dx2 < 9 else CRIMSON
+    return darker(banded(dx2, CERAMIC_BANDS)) if y == BOWL_FOOT_ROW - 1 else banded(dx2, CERAMIC_BANDS)
+
+
+def dried_fish_at(x: int, y: int) -> Hex | None:
+    for art, left, top in reversed(BOWL_FISH):
+        ax, ay = x - left, y - top
+        if 0 <= ay < len(art) and 0 <= ax < len(art[ay]) and art[ay][ax] != ".":
+            return DRIED_FISH_LEGEND[art[ay][ax]]
+    return None
+
+
+def fish_bowl_pixel(x: int, y: int) -> Hex | None:
+    part = bowl_shape(x, y)
+    match part:
+        case "front-lip":
+            return WHITE
+        case "body":
+            return ceramic(x, y)
+        case "foot":
+            return IRON_LIGHT if 2 * x - BOWL_CX2 < 0 else IRON
+    fish = dried_fish_at(x, y)
+    if fish is not None:
+        return fish
+    match part:
+        case "mouth":
+            return BARK if noise(x, y, 181) < 90 else PLUM
+        case "back-lip":
+            return SILVER
+        case _:
+            return None
+
+
+def fish_bowl() -> Image.Image:
+    return outlined(BOWL_SIZE, fish_bowl_pixel)
+
+
 MARKET_DRAWN: Mapping[str, Callable[[], Image.Image]] = {
     "mat-tile": mat_tile,
     "mat-frame": mat_frame,
@@ -1636,6 +1775,8 @@ MARKET_DRAWN: Mapping[str, Callable[[], Image.Image]] = {
     **{name: (lambda look=look: string_lights(look)) for name, look in BULB_LOOKS.items()},
     "bubble": bubble,
     "bubble-tail": bubble_tail,
+    "cage-door": cage_door,
+    "fish-bowl": fish_bowl,
 }
 
 
