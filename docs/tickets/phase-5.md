@@ -376,8 +376,8 @@ Tiêu chí pass:
 
 Tiêu chí pass:
 - [ ] User đã duyệt đủ 9 file `shopkeeper-*`, mỗi file `192×192`; `test_ui_kit.py` xanh cho 9 file này và 2 file T4b vẽ bằng code, gồm kiểm chân ghế ở `y = 188` và tâm ghế lệch `≤ 2px` so với ảnh idle.
-- [ ] Vitest `shopkeeperReaction`: bảng 1 dòng mỗi event ra đúng `mood`; event ưu tiên cao thay event thấp; cùng input → cùng câu.
-- [ ] Vitest `recipeHint`: có `POP_CAT` trong Balo, offer `BIRD_EYE_CHILI` → gợi ý `POP_CAT`; món trong Storage Box cũng tính; offer không thuộc công thức nào → không gợi ý.
+- [x] Vitest `shopkeeperReaction`: bảng 1 dòng mỗi event ra đúng `mood`; event ưu tiên cao thay event thấp; cùng input → cùng câu.
+- [x] Vitest `recipeHint`: có `POP_CAT` trong Balo, offer `BIRD_EYE_CHILI` → gợi ý `POP_CAT`; món trong Storage Box cũng tính; offer không thuộc công thức nào → không gợi ý.
 - [ ] Playwright: mua → `data-mood="happy"` (`wow` nếu `EPIC+`), Roll → `sweep`, bán → `happy` (`shrug` nếu hoàn `≤ 2g`), kéo món khi thiếu vàng → `angry`, vàng không đủ Roll lẫn món rẻ nhất → `sad` kèm câu "hết tiền"; hover `BIRD_EYE_CHILI` trong Run `CHAOS` → `whisper` và bong bóng nhắc `Pop Cat`.
 - [ ] Playwright: bong bóng có `aria-live="polite"` và không chặn click (`elementFromPoint` ở tâm bong bóng trả phần tử bên dưới).
 - [ ] `prefers-reduced-motion: reduce`: Dì Tư và mèo không chuyển động, mood vẫn đổi; sau `1s` không thao tác `document.getAnimations().length === 0`.
