@@ -1753,6 +1753,127 @@ def fish_bowl() -> Image.Image:
     return outlined(BOWL_SIZE, fish_bowl_pixel)
 
 
+CRATE_RARITIES = ("epic", "legendary", "godly")
+CRATE_LID_SIZE = (128, 136)
+CRATE_FACE = (1, 1, 126, 126)
+CRATE_LIP_BOTTOM = 134
+CRATE_PLANK_GAPS = (32, 64, 96)
+CRATE_BATTENS = ((10, 21), (105, 116))
+CRATE_BRACE_FROM, CRATE_BRACE_TO = (6, 104), (121, 22)
+CRATE_BRACE_HALF = 6
+CRATE_HINGES = ((14, 29), (98, 113))
+CRATE_HINGE_KNUCKLE = (SILVER, STEEL, IRON_LIGHT, IRON)
+CRATE_HINGE_BOTTOM = 27
+CRATE_HASP = (56, 71, 117)
+CRATE_NAILS = (
+    *((x, y) for x in (4, 122) for y in (13, 18, 108, 113)),
+    *((x, 110) for x in (15, 47, 79, 111)),
+    (13, 96),
+    (113, 29),
+)
+
+
+def brace_centre_row(x: int) -> int:
+    (x0, y0), (x1, y1) = CRATE_BRACE_FROM, CRATE_BRACE_TO
+    return y0 + (x - x0) * (y1 - y0) // (x1 - x0)
+
+
+def crate_plank(x: int, y: int) -> Hex:
+    if x in CRATE_PLANK_GAPS:
+        return PLUM
+    left = max((gap for gap in CRATE_PLANK_GAPS if gap < x), default=CRATE_FACE[0] - 1) + 1
+    across = x - left
+    if across == 0:
+        return SAND
+    if x + 1 in CRATE_PLANK_GAPS or x == CRATE_FACE[2]:
+        return BARK
+    return plank_grain(y, across % 8, 183 + left)
+
+
+def crate_batten(tint: RarityTint, x: int, y: int, top: int, bottom: int) -> Hex:
+    worn = noise(x % 64, y, 185) < 28
+    if y == top:
+        return PEACH if worn else tint.light
+    if y == bottom:
+        return BARK if worn else tint.shade
+    if worn:
+        return plank_grain(x, (y - top) % 7, 187)
+    return tint.light if (x + y) % 11 == 0 and noise(x, y, 189) < 90 else tint.base
+
+
+def crate_hinge(x: int, y: int) -> Hex | None:
+    for left, right in CRATE_HINGES:
+        if not left <= x <= right:
+            continue
+        if y - CRATE_FACE[1] < len(CRATE_HINGE_KNUCKLE):
+            return CRATE_HINGE_KNUCKLE[y - CRATE_FACE[1]] if (x - left) % 5 else IRON_DARK
+        taper = (y - CRATE_FACE[1]) // 4
+        if y > CRATE_HINGE_BOTTOM or not left + taper // 2 <= x <= right - taper // 2:
+            return None
+        if (x - (left + right) // 2) ** 2 + (y - 12) ** 2 <= 2 or (x - (left + right) // 2) ** 2 + (y - 21) ** 2 <= 2:
+            return SILVER
+        return STEEL if x == left + taper // 2 else IRON if x == right - taper // 2 else IRON_LIGHT
+    return None
+
+
+def crate_hasp(x: int, y: int) -> Hex | None:
+    left, right, top = CRATE_HASP
+    if not left <= x <= right or not top <= y <= CRATE_LIP_BOTTOM:
+        return None
+    if y > CRATE_FACE[3] and left + 4 <= x <= right - 4 and y >= CRATE_FACE[3] + 3:
+        return IRON_DARK if left + 6 <= x <= right - 6 and y <= CRATE_LIP_BOTTOM - 2 else IRON
+    if y > CRATE_FACE[3] + 2:
+        return None
+    if y == top:
+        return SILVER
+    if (x, y) in ((left + 2, top + 3), (right - 2, top + 3)):
+        return WHITE
+    return IRON if y >= CRATE_FACE[3] else STEEL if x == left else IRON_LIGHT
+
+
+def crate_lid_pixel(tint: RarityTint) -> ColourAt:
+    left, top, right, face_bottom = CRATE_FACE
+
+    def colour_at(x: int, y: int) -> Hex | None:
+        if not left <= x <= right or not top <= y <= CRATE_LIP_BOTTOM:
+            return None
+        if min(x - left, right - x) + min(y - top, CRATE_LIP_BOTTOM - y) < 2:
+            return None
+        nail = nail_at(x, y, CRATE_NAILS)
+        if nail is not None:
+            return nail
+        for part in (crate_hinge, crate_hasp):
+            colour = part(x, y)
+            if colour is not None:
+                return colour
+        if y > face_bottom:
+            if y == face_bottom + 1 or x in CRATE_PLANK_GAPS:
+                return PLUM
+            return darker(plank_grain(x, (y - face_bottom) % 7, 191))
+        for batten_top, batten_bottom in CRATE_BATTENS:
+            if batten_top <= y <= batten_bottom:
+                return crate_batten(tint, x, y, batten_top, batten_bottom)
+            if y == batten_bottom + 1:
+                return PLUM
+        across = y - brace_centre_row(x)
+        between = CRATE_BATTENS[0][1] < y < CRATE_BATTENS[1][0]
+        if between and abs(across) <= CRATE_BRACE_HALF:
+            if across == -CRATE_BRACE_HALF:
+                return SAND
+            if across == CRATE_BRACE_HALF:
+                return BARK
+            return plank_grain(x, across + CRATE_BRACE_HALF, 193)
+        if between and across == CRATE_BRACE_HALF + 1:
+            return PLUM
+        return crate_plank(x, y)
+
+    return colour_at
+
+
+def crate_lid(tint: RarityTint) -> Image.Image:
+    return outlined(CRATE_LID_SIZE, crate_lid_pixel(tint))
+
+
 MARKET_DRAWN: Mapping[str, Callable[[], Image.Image]] = {
     "mat-tile": mat_tile,
     "mat-frame": mat_frame,
@@ -1777,7 +1898,46 @@ MARKET_DRAWN: Mapping[str, Callable[[], Image.Image]] = {
     "bubble-tail": bubble_tail,
     "cage-door": cage_door,
     "fish-bowl": fish_bowl,
+    **{f"crate-lid-{rarity}": (lambda tint=RARITY_TINTS[rarity]: crate_lid(tint)) for rarity in CRATE_RARITIES},
 }
+
+
+SHARE_HUB = (9, 16)
+SHARE_LEAVES = ((23, 7), (23, 25))
+SHARE_NODE_RADIUS2 = 22
+SHARE_LINK_HALF2 = 2
+
+
+def share_link(x: int, y: int) -> Hex | None:
+    hx, hy = SHARE_HUB
+    for lx, ly in SHARE_LEAVES:
+        sx, sy, px, py = lx - hx, ly - hy, x - hx, y - hy
+        length2 = sx * sx + sy * sy
+        cross = px * sy - py * sx
+        if 0 <= px * sx + py * sy <= length2 and cross * cross <= SHARE_LINK_HALF2 * length2:
+            return SILVER if cross * sy * sx <= 0 else STEEL
+    return None
+
+
+def share_node(x: int, y: int) -> Hex | None:
+    for cx, cy in (SHARE_HUB, *SHARE_LEAVES):
+        dx, dy = x - cx, y - cy
+        if dx * dx + dy * dy > SHARE_NODE_RADIUS2:
+            continue
+        if (dx, dy) in ((-2, -2), (-1, -2), (-2, -1)):
+            return WHITE
+        if dx + dy <= -3:
+            return CYAN
+        return NAVY if dx + dy >= 3 else AZURE
+    return None
+
+
+def share_pixel(x: int, y: int) -> Hex | None:
+    return share_node(x, y) or share_link(x, y)
+
+
+def icon_share() -> Image.Image:
+    return outlined((ICON_PX, ICON_PX), share_pixel)
 
 
 DRAWN: Mapping[str, Callable[[], Image.Image]] = {
@@ -1798,6 +1958,7 @@ DRAWN: Mapping[str, Callable[[], Image.Image]] = {
     "icon-heart": lambda: outlined_icon(16, HEART, HEART_LEGEND),
     "icon-trophy": lambda: outlined_icon(16, TROPHY, TROPHY_LEGEND),
     "icon-craft": lambda: outlined_icon(32, HAMMER_AND_ANVIL, CRAFT_LEGEND),
+    "icon-share": icon_share,
     "fx-projectile": lambda: outlined_icon(16, PROJECTILE, FX_LEGEND),
     "fx-impact": lambda: outlined_icon(32, IMPACT_SPARK, FX_LEGEND),
     "cursor-default": lambda: pixel_art(CURSOR_PX, ARROW, ARROW_LEGEND, (0, 0)),

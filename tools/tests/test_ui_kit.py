@@ -95,7 +95,7 @@ T1_MANIFEST: tuple[Asset, ...] = (
 BUTTON_SETS = ("fight", "gold", "wood", "blue")
 BUTTON_STATES = ("idle", "hover", "pressed")
 RARITIES = ("common", "rare", "epic", "legendary", "godly", "unique")
-OUTLINED_ICONS = ("icon-gold.png", "icon-heart.png", "icon-trophy.png", "icon-craft.png")
+OUTLINED_ICONS = ("icon-gold.png", "icon-heart.png", "icon-trophy.png", "icon-craft.png", "icon-share.png")
 FX_SPRITES = ("fx-projectile.png", "fx-impact.png")
 
 
@@ -119,6 +119,7 @@ CURSORS = ("cursor-default.png", "cursor-grab.png")
 POLISH_MANIFEST: tuple[Asset, ...] = tuple(
     Asset(path, (32, 32), Fill.TRANSPARENT, None, Source.CODE) for path in CURSORS
 )
+SHARE_MANIFEST: tuple[Asset, ...] = (Asset("icon-share.png", (32, 32), Fill.TRANSPARENT, None, Source.CODE),)
 
 
 def market(name: str, size: tuple[int, int], fill: Fill = Fill.TRANSPARENT, slicing: Slicing = None) -> Asset:
@@ -154,6 +155,8 @@ MARKET_T4B_MANIFEST: tuple[Asset, ...] = (
     market("cage-door", (48, 112)),
     market("fish-bowl", (32, 24)),
 )
+CRATE_RARITIES = ("epic", "legendary", "godly")
+MARKET_T5_MANIFEST: tuple[Asset, ...] = tuple(market(f"crate-lid-{rarity}", (128, 136)) for rarity in CRATE_RARITIES)
 SHOPKEEPER_MOODS = ("happy", "wow", "sweep", "whisper", "sad", "angry", "sleepy", "shrug")
 SHOPKEEPER_IDLE = "market/shopkeeper-idle.png"
 MARKET_GEMINI_MANIFEST: tuple[Asset, ...] = (
@@ -176,14 +179,17 @@ MARKET_OUTLINED = (
     "market/roll-tassel.png",
     "market/cage-door.png",
     "market/fish-bowl.png",
+    *(f"market/crate-lid-{rarity}.png" for rarity in CRATE_RARITIES),
 )
 MANIFEST = (
     *T1_MANIFEST,
     *T2_MANIFEST,
     *T3B_MANIFEST,
     *POLISH_MANIFEST,
+    *SHARE_MANIFEST,
     *MARKET_T4_MANIFEST,
     *MARKET_T4B_MANIFEST,
+    *MARKET_T5_MANIFEST,
     *MARKET_GEMINI_MANIFEST,
 )
 CODE_DRAWN = tuple(asset for asset in MANIFEST if asset.source is Source.CODE)
@@ -523,6 +529,24 @@ def test_string_lights_on_are_brighter_than_off() -> None:
         return sum(luminance(p[:3]) for p in load(named(f"market/{name}.png")).getdata() if p[3] == 255)
 
     assert total_luma("string-lights-on") > total_luma("string-lights-off")
+
+
+def crate_lid(rarity: str) -> Image.Image:
+    return load(named(f"market/crate-lid-{rarity}.png"))
+
+
+@pytest.mark.parametrize("rarity", CRATE_RARITIES)
+def test_crate_lid_is_marked_with_its_own_rarity_token_only(rarity: str) -> None:
+    tokens = rarity_tokens()
+    painted = colours(crate_lid(rarity))
+    assert tokens[rarity] in painted
+    assert not painted & {tokens[other] for other in CRATE_RARITIES if other != rarity}
+
+
+def test_crate_lids_differ_only_in_colour() -> None:
+    lids = [crate_lid(rarity) for rarity in CRATE_RARITIES]
+    assert len({lid.getchannel("A").tobytes() for lid in lids}) == 1
+    assert len({lid.tobytes() for lid in lids}) == len(lids)
 
 
 MARKET_VIEW_ORIGIN = (16, 8)
