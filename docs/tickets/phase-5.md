@@ -367,7 +367,7 @@ Tiêu chí pass:
 - [x] Playwright: món cầm đè thúng Thu mua thì `sell-chalkboard` hiện đúng số hoàn của F-05; mua 1 món thì xu bay tới `money-tin`.
 - [x] `assertFlatAncestors` xanh trên cả 6 nhóm mục tiêu; kéo 1 món từ chiếu và 1 con mèo từ lồng thả vào 4 ô góc của `STARTER_BACKPACK`: server đặt đúng ô đã nhắm (4/4 mỗi nguồn).
 - [x] `prefers-reduced-motion: reduce`: không bạt quét, dây không giãn; sau `1s` không thao tác `document.getAnimations().length === 0`.
-- [ ] Playwright F-01 → F-08 xanh, `0` console/page error (không có `404` ảnh); `npm run e2e` xanh.
+- [x] Playwright F-01 → F-08 xanh, `0` console/page error (không có `404` ảnh); `npm run e2e` xanh.
 - [ ] Ảnh chụp Shop ở `1280×720` và `1440×900` (lồng đầy, lồng trống, giữa lúc bạt quét) gửi user duyệt.
 - [x] Điểm đồng bộ: `./scripts/verify.sh < /dev/null` exit 0.
 
@@ -395,7 +395,7 @@ Tiêu chí pass:
 - [x] Playwright: mua → `data-mood="happy"` (`wow` nếu `EPIC+`), Roll → `sweep`, bán → `happy` (`shrug` nếu hoàn `≤ 2g`), kéo món khi thiếu vàng → `angry`, vàng không đủ Roll lẫn món rẻ nhất → `sad` kèm câu "hết tiền"; hover `BIRD_EYE_CHILI` trong Run `CHAOS` → `whisper` và bong bóng nhắc `Pop Cat`.
 - [x] Playwright: bong bóng có `aria-live="polite"` và không chặn click (`elementFromPoint` ở tâm bong bóng trả phần tử bên dưới).
 - [x] `prefers-reduced-motion: reduce`: Dì Tư và mèo không chuyển động, mood vẫn đổi; sau `1s` không thao tác `document.getAnimations().length === 0`.
-- [ ] `assertFlatAncestors` vẫn xanh; Playwright F-01 → F-08 xanh, `0` console/page error; `npm run e2e` xanh.
+- [x] `assertFlatAncestors` vẫn xanh; Playwright F-01 → F-08 xanh, `0` console/page error; `npm run e2e` xanh.
 - [ ] Ảnh chụp 9 mood và lồng (đầy, trống) gửi user duyệt.
 - [x] Điểm đồng bộ: `./scripts/verify.sh < /dev/null` exit 0.
 
@@ -426,7 +426,7 @@ Tiêu chí pass:
 - [x] Sổ Công Thức ở profile trình duyệt mới hiện `???` cho mọi món đích; sau F-07 dòng `Pop Cat Phun Lửa` hiện tên, và Dì Tư mách nước `BIRD_EYE_CHILI` nói tên "Pop Cat Phun Lửa".
 - [x] `prefers-reduced-motion: reduce`: không nắp, không nghiêng, parallax `0`; sau `1s` không thao tác `document.getAnimations().length === 0`; state và kết quả F-07 giống chế độ thường.
 - [x] Battle: trong lúc rung Crit, offset `arena-bg` = `round(0.5 × offset Balo)` (đọc computed style ở 3 frame).
-- [ ] ESLint `meow/*` xanh (không timer, `effect()` hay Web Animations API trong `app/arena/`).
+- [x] ESLint `meow/*` xanh (không timer, `effect()` hay Web Animations API trong `app/arena/`).
 - [ ] Playwright F-01 → F-08 xanh, `0` console/page error; `npm run e2e` xanh 3 lần liên tiếp; ảnh chụp hoặc đoạn quay ngắn của nắp thùng, nghiêng, Tiến hóa gửi user duyệt.
 - [x] Điểm đồng bộ: `./scripts/verify.sh < /dev/null` exit 0.
 
