@@ -54,7 +54,6 @@ public final class StarterLayout {
                 .orElseThrow(() -> new IllegalStateException("starter item " + item.code() + " fits in neither starting bag"));
         return new PlacedItem(id, item, Rotation.R0, anchor);
     }
-    /** GDD 2.1 scan: bag by bag in {@code scanOrder}, the smallest (y, x) anchor where the item at 0° covers only free cells of that bag. */
     static Optional<Cell> firstFreeAnchor(Layout layout, List<PlacedBag> scanOrder, Item item) {
         for (PlacedBag bag : scanOrder) {
             List<Cell> bagCells = bag.placement().cells();

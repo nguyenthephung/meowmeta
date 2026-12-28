@@ -31,7 +31,6 @@ public final class LayoutFixtures {
     public static Bag bag(String code) {
         return CATALOG.bags().stream().filter(bag -> bag.code().value().equals(code)).findFirst().orElseThrow();
     }
-    /** A catalog item with {@code extra} effects after its own, for DSL cases no catalog entry covers. */
     public static Item withExtraEffects(String code, Effect... extra) {
         Item base = item(code);
         return new Item(base.code(), base.name(), base.tags(), base.rarity(), base.classPool(), base.price(), base.shopEligible(),

@@ -23,11 +23,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/**
- * BALANCE_NOTES 3: every ordered pair of distinct classes fights {@link #SEEDS_PER_PAIR} seeded battles per measured Round,
- * each side using the first {@code bots.json} template of its class for the Round's {@link BotTier}. At the Subclass Rounds each
- * Subclass also fights the other classes with its relic in place of its class template's relic.
- */
 final class BalanceSimulation {
     static final List<Integer> ROUNDS = List.of(1, 5, 10, 15);
     static final List<Integer> SUBCLASS_ROUNDS = List.of(5, 10);
@@ -61,7 +56,6 @@ final class BalanceSimulation {
             return pairs.stream().mapToInt(PairResult::maxTicks).max().orElseThrow();
         }
 
-        /** Win rate of {@code hero} against {@code rival} over both seat orders combined; draws count as non-wins. */
         int winPermille(ClassCode hero, ClassCode rival) {
             int wins = 0;
             int battles = 0;
@@ -84,7 +78,6 @@ final class BalanceSimulation {
         }
     }
 
-    /** One Subclass's wins against the same-tier templates of the other three classes, both seat orders, draws as non-wins. */
     record SubclassResult(int round, Subclass subclass, int battles, int wins, Map<ClassCode, Integer> winsByRival) {
         SubclassResult {
             winsByRival = Map.copyOf(winsByRival);
@@ -139,7 +132,6 @@ final class BalanceSimulation {
         return results;
     }
 
-    /** Seed of battle {@code index} of the ordered pair: first draw of {@code SeededRng(round x 2^32 + pairIndex x 2^16 + index)}. */
     static long subSeed(int round, int pairIndex, int index) {
         long tag = ((long) round << 32) + ((long) pairIndex << 16) + index;
         return new SeededRng(tag).next();

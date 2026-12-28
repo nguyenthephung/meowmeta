@@ -58,7 +58,6 @@ public record Run(
             throw new IllegalArgumentException("phase ENDED goes with status VICTORY or GAME_OVER: " + status + ", " + phase);
         }
     }
-    /** GDD 1.2 and STATECHART 1: Round 1 of a fresh run in the Shop Phase, credited base income only. */
     public static Run start(RunId runId, RunSeed seed, ClassCode classCode, EconomyRule economy) {
         RoundIncome income = new RoundIncome(economy.baseGold(Round.FIRST.value()), 0, 0);
         return new Run(runId, seed, classCode, Round.FIRST, STARTING_HEARTS, 0, income.total(), RunStatus.IN_PROGRESS, RunPhase.SHOP,
@@ -75,7 +74,6 @@ public record Run(
         return new Run(runId, seed, classCode, round, hearts, trophies, gold, status, phase, economy, shopRolls, freeRolls, lastBot,
                 Optional.of(picked));
     }
-    /** STATECHART 1 {@code SubclassSelect -> Shop}: the pick and phase SHOP together, before {@code SHOP_START}. */
     public Run afterSubclassPick(SubclassCode picked) {
         if (phase != RunPhase.SUBCLASS_SELECT) {
             throw new IllegalStateException("run " + runId + " picks a subclass only in SUBCLASS_SELECT, not " + phase);
@@ -87,7 +85,6 @@ public record Run(
         return new Run(runId, seed, classCode, round, hearts, trophies, gold, status, changedPhase, economy, shopRolls, freeRolls, lastBot,
                 subclass);
     }
-    /** GDD 2.5: 0 gold while a free roll is left, otherwise {@code rollCost}. */
     public int rollPrice(int rollCost) {
         return freeRolls > 0 ? 0 : rollCost;
     }

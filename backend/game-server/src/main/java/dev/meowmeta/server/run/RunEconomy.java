@@ -13,7 +13,6 @@ public record RunEconomy(int winStreak, int lossStreak, RoundIncome lastIncome) 
             throw new IllegalArgumentException("a run cannot be on a win and a loss streak: " + winStreak + "/" + lossStreak);
         }
     }
-    /** GDD 1.2: WIN extends the win streak, LOSS the loss streak, DRAW cuts both. */
     public RunEconomy after(BattleOutcome outcome) {
         return switch (outcome) {
             case WIN -> new RunEconomy(winStreak + 1, 0, lastIncome);

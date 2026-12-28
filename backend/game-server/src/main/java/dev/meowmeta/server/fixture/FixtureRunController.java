@@ -24,7 +24,6 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RestController;
-/** {@code createFixtureRun} in {@code docs/API_CONTRACT.yaml}; registered only under the Spring profile {@code e2e} (Q8). */
 @Profile("e2e")
 @RestController
 class FixtureRunController {
@@ -53,10 +52,6 @@ class FixtureRunController {
                 RunStatus.IN_PROGRESS, victoryChoice ? RunPhase.VICTORY_CHOICE : RunPhase.SHOP, RunEconomy.START.credited(income), 0, 0,
                 Optional.empty(), body.subclass()));
     }
-    /**
-     * A Shop fixture has fought {@code round - 1} battles; a Victory choice fixture has also fought the battle of {@code round},
-     * which must come before Round 18 (GDD 1.1). The subclass is picked exactly from {@code subclassPickRound} on (GDD 1.2).
-     */
     private void requireReachable(CreateFixtureRunRequest body, Round round, boolean victoryChoice) {
         int battlesFought = victoryChoice ? round.value() : round.value() - 1;
         int results = body.trophies() + (Run.STARTING_HEARTS - body.hearts());

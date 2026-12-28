@@ -10,7 +10,6 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -19,6 +18,7 @@ import org.redisson.api.RedissonClient;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.yaml.snakeyaml.Yaml;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 class BattleReplayIntegrationTest extends BattleIntegrationTest {
     @Autowired
     private RedissonClient redisson;
@@ -83,13 +83,10 @@ class BattleReplayIntegrationTest extends BattleIntegrationTest {
                 });
     }
 
-    @SuppressWarnings("unchecked")
     private static Set<String> publicReplayContractFields() {
         try (InputStream contract = Files.newInputStream(Path.of("../../docs/API_CONTRACT.yaml"))) {
-            Map<String, Object> root = new Yaml().load(contract);
-            Map<String, Object> schemas = (Map<String, Object>) ((Map<String, Object>) root.get("components")).get("schemas");
-            Map<String, Object> publicReplay = (Map<String, Object>) schemas.get("PublicReplay");
-            return ((Map<String, Object>) publicReplay.get("properties")).keySet();
+            JsonNode document = JsonMapper.builder().build().valueToTree(new Yaml().load(contract));
+            return Set.copyOf(document.at("/components/schemas/PublicReplay/properties").propertyNames());
         } catch (IOException e) {
             throw new UncheckedIOException(e);
         }

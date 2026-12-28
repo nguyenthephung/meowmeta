@@ -31,20 +31,12 @@ public class RunService {
         this.runs = runs;
         this.mapper = mapper;
     }
-    /**
-     * STATECHART 1 {@code ClassSelect -> Shop}: Round 1 with the GDD 2.1 starter layout, its GDD 2.5 {@code SHOP_START} gold
-     * and the GDD 2.5 opening shop.
-     */
     public RunState create(ClassCode classCode) {
         return begin(Run.start(RunId.random(), new RunSeed(seeds.nextLong()), classCode, catalog.catalog().rules().economy()));
     }
     public RunSeed newSeed() {
         return new RunSeed(seeds.nextLong());
     }
-    /**
-     * Stores a new run with the GDD 2.1 starter layout, plus the relic of its subclass placed by the relic rule, then runs
-     * {@code SHOP_START} and opens the shop of its Round with {@code subSeed(1, round, 0)}.
-     */
     public RunState begin(Run fresh) {
         StarterLayout.Starter starter = StarterLayout.of(catalog, catalog.heroClass(fresh.classCode()), OwnedPiece::newInstanceId);
         List<OwnedPiece> starterPieces = new ArrayList<>();
@@ -62,14 +54,12 @@ public class RunService {
         runs.insert(new RunSnapshot(run, inventory.pieces(), slots, Set.of()));
         return get(run.runId());
     }
-    /** GDD 1.2: {@code SHOP_START} on the current grid, then the Round's shop from {@code subSeed(1, round, 0)}, reserved slots kept. */
     public RunSnapshot openShop(RunSnapshot entering) {
         Run run = entering.run();
         Loadout grid = inventory(entering).loadout(run.classCode(), run.round());
         return entering.with(run.withGold(run.gold() + ShopGoldEffects.shopStart(grid)))
                 .withShop(shop.reopen(run.classCode(), run.round(), run.seed(), entering.shop(), ShopGoldEffects.onSaleBonus(grid)));
     }
-    /** The subclasses of {@code classCode} in {@code catalog/subclasses.json} order (GDD 1.2 {@code subclassOffer}). */
     public List<Subclass> subclassOffer(ClassCode classCode) {
         return catalog.catalog().subclasses().stream().filter(subclass -> subclass.classCode() == classCode).toList();
     }

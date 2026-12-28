@@ -60,7 +60,6 @@ class GhostRepository {
     int count(Candidates candidates) {
         return jdbc.sql("SELECT count(*) " + candidates.from()).params(candidates.params()).query(Integer.class).single();
     }
-    /** The {@code index}-th candidate in stored order, oldest first. */
     GhostSnapshot candidate(Candidates candidates, int index) {
         record Stored(long ghostId, RunId runId, ClassCode classCode, int trophies, int gold) {
         }

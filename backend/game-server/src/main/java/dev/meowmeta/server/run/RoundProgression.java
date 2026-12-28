@@ -1,7 +1,6 @@
 package dev.meowmeta.server.run;
 import dev.meowmeta.engine.catalog.EconomyRule;
 import dev.meowmeta.engine.catalog.Rules;
-/** STATECHART 1 {@code RoundResult} branches, top to bottom, and the two {@code VictoryChoice} exits. */
 public final class RoundProgression {
     public sealed interface RoundResult {
         Run run();
@@ -30,7 +29,6 @@ public final class RoundProgression {
             case VICTORY, GAME_OVER -> throw new IllegalStateException("an ended run does not fight: run " + run.runId());
         };
     }
-    /** {@code VictoryChoice -> Victory} ({@code POST /victory-choice} STOP). */
     public static Run stop(Run run) {
         requireVictoryChoice(run);
         return ended(run, RunStatus.VICTORY);
@@ -58,7 +56,6 @@ public final class RoundProgression {
         }
         return new RoundResult.NextRound(next);
     }
-    /** N2: Survival ends in VICTORY after Round 18 or at 0 hearts. */
     private static RoundResult survivalRound(Run run, EconomyRule economy) {
         if (run.hearts() == 0 || run.round().isLast()) {
             return new RoundResult.RunEnded(ended(run, RunStatus.VICTORY));
@@ -70,7 +67,6 @@ public final class RoundProgression {
                 run.trophies() + outcome.trophiesWon(), run.gold(), run.status(), run.phase(), run.economy().after(outcome), run.shopRolls(),
                 run.freeRolls(), run.lastBot(), run.subclass());
     }
-    /** GDD 1.2: {@code round += 1} with the round income on the gold held now, in phase SHOP before {@code SHOP_START}. */
     private static Run enterNextRound(Run run, RunStatus status, EconomyRule economy) {
         Round next = run.round().next();
         RunEconomy streaks = run.economy();

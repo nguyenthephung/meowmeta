@@ -8,7 +8,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
-/** GDD 1.3 Bot Fallback: a {@code bots.json} template of the Round's tier, never the template of the run's previous BOT battle. */
 @Component
 class BotGhostFactory {
     record Bot(BotTemplate template, Loadout loadout) {

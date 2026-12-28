@@ -9,7 +9,6 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import org.springframework.stereotype.Component;
-/** GDD 1.3: one draw of {@code subSeed(2, round, 0)} picks a near-trophy ghost, else any same-Round ghost, else a BOT. */
 @Component
 class GhostMatchmaker {
     sealed interface Opponent {

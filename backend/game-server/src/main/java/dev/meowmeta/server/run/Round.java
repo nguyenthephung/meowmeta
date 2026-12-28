@@ -17,7 +17,6 @@ public record Round(int value) {
     public Round next() {
         return new Round(value + 1);
     }
-    /** GDD 1.1: Max HP of every hero in this round, from the {@code catalog/rules.json} curve. */
     public Hp heroMaxHp(HeroHpCurve curve) {
         return curve.maxHp(value);
     }

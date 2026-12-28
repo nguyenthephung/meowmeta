@@ -82,7 +82,6 @@ public final class ShopRoller {
             this.totalWeight = weights.values().stream().mapToInt(Integer::intValue).sum();
         }
 
-        /** GDD 2.5: three draws per slot, rarity, then entry, then On Sale; an entry that is not onSaleEligible still makes the third. */
         private ShopOffer next() {
             List<Listing> bucket = buckets.get(pickRarity(weights, rng.below(totalWeight)));
             Listing listing = bucket.get(rng.below(bucket.size()));
