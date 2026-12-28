@@ -351,3 +351,78 @@ def test_ui_mode_defaults_to_the_market_folder() -> None:
 def test_cli_rejects_mixed_or_incomplete_modes(tmp_path: Path, extra: list[str]) -> None:
     with pytest.raises(SystemExit):
         pixelize.main(["--input", "x.png", "--out", str(tmp_path), *extra])
+
+
+MAGENTA = (254, 1, 252, 255)
+
+
+def test_magenta_key_clears_the_key_and_magenta_tinted_overlays_only() -> None:
+    kept = [(104, 56, 108, 255), (181, 80, 136, 255), (200, 40, 40, 255), (255, 255, 255, 255), (20, 16, 37, 255)]
+    keyed = [MAGENTA, (255, 0, 255, 255), (255, 180, 255, 255), (172, 25, 182, 255)]
+    source = Image.new("RGBA", (len(kept) + len(keyed), 1))
+    source.putdata([*kept, *keyed])
+
+    out = list(pixelize.magenta_key(source).getdata())
+
+    assert out[: len(kept)] == kept
+    assert [pixel[3] for pixel in out[len(kept) :]] == [0] * len(keyed)
+
+
+def seated_on_magenta(prop: bool) -> Image.Image:
+    image = Image.new("RGBA", (400, 400), MAGENTA)
+    draw = ImageDraw.Draw(image)
+    draw.rectangle((150, 200, 250, 389), fill=(162, 38, 51, 255))
+    if prop:
+        draw.rectangle((0, 0, 80, 80), fill=(234, 212, 170, 255))
+    return image
+
+
+def test_ui_contain_source_box_keeps_the_seat_still_when_other_content_changes() -> None:
+    box = pixelize.SourceBox.parse("0,0,400,390")
+    art = ui_art("96x96", pixelize.Contain(baseline=92, source_box=box), pixelize.Cutout(pixelize.magenta_key))
+
+    plain = pixelize.pixelize_ui(seated_on_magenta(prop=False), art)
+    with_prop = pixelize.pixelize_ui(seated_on_magenta(prop=True), art)
+
+    seat = (0, 40, 96, 96)
+    assert plain.crop(seat).tobytes() == with_prop.crop(seat).tobytes()
+    assert opaque_bbox(plain)[3] - 1 == 92
+
+
+def test_ui_contain_source_box_must_lie_inside_the_image() -> None:
+    art = ui_art("32x32", pixelize.Contain(source_box=pixelize.SourceBox.parse("0,0,500,500")))
+    with pytest.raises(ValueError, match="outside the 300x500 input"):
+        pixelize.pixelize_ui(raw_art(), art)
+
+
+@pytest.mark.parametrize("text", ["0,0,10", "10,0,5,5", "0,5,5,5", "-1,0,5,5", "a,b,c,d"])
+def test_bad_source_box_is_rejected(text: str) -> None:
+    with pytest.raises(ValueError, match="left,top,right,bottom"):
+        pixelize.SourceBox.parse(text)
+
+
+def test_cli_magenta_key_writes_a_cutout(tmp_path: Path) -> None:
+    source = tmp_path / "raw.png"
+    seated_on_magenta(prop=True).save(source)
+    argv = ["--input", str(source), "--frame", "96x96", "--name", "shopkeeper-idle", "--fit", "contain"]
+
+    assert pixelize.main([*argv, "--source-box", "0,0,400,390", "--magenta-key", "--out", str(tmp_path)]) == 0
+
+    with Image.open(tmp_path / "shopkeeper-idle.png") as written:
+        image = written.convert("RGBA")
+    assert image.getpixel((0, 95))[3] == 0
+    assert {pixel[:3] for pixel in image.getdata() if opaque(pixel)} <= PALETTE
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        ["--fit", "contain", "--magenta-key", "--no-rembg"],
+        ["--fit", "cover", "--magenta-key", "--opaque"],
+        ["--fit", "cover", "--source-box", "0,0,10,10"],
+        ["--fit", "contain", "--source-box", "0,0,10"],
+    ],
+)
+def test_cli_rejects_contradictory_background_and_box_flags(tmp_path: Path, extra: list[str]) -> None:
+    with pytest.raises(SystemExit):
+        pixelize.main(["--input", "x.png", "--frame", "32x32", "--name", "market-bg", "--out", str(tmp_path), *extra])

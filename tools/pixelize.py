@@ -2,7 +2,9 @@
 item's W×H cells (64 px per cell), Endesga 32 palette, 1 px black outline.
 
 With --frame and --name it runs the UI art mode instead (GDD 7.2): any W×H pixel frame, cover or contain fit,
-optional --baseline, opaque or transparent, optional 1 px outline, Endesga 32 only."""
+optional --baseline and --source-box, opaque or transparent, optional 1 px outline, Endesga 32 only.
+
+--magenta-key removes a plain magenta backdrop by colour instead of rembg."""
 
 from __future__ import annotations
 
@@ -13,7 +15,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageChops
 
 CELL_PX = 64
 OUTLINE_PX = 1
@@ -25,6 +27,8 @@ ITEM_CODE = re.compile(r"^[A-Z][A-Z0-9_]*$")
 SIZE = re.compile(r"^([1-9])\s*[x×]\s*([1-9])$")
 FRAME = re.compile(r"^([1-9][0-9]*)\s*[x×]\s*([1-9][0-9]*)$")
 UI_NAME = re.compile(r"^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$")
+BOX = re.compile(r"^([0-9]+),([0-9]+),([0-9]+),([0-9]+)$")
+MAGENTA_KEY_MIN_EXCESS = 64
 REPO_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_OUT_DIR = REPO_ROOT / "frontend" / "public" / "assets" / "sprites"
 DEFAULT_UI_OUT_DIR = REPO_ROOT / "frontend" / "public" / "assets" / "ui" / "market"
@@ -78,6 +82,29 @@ class UiFrame:
 
 
 @dataclass(frozen=True)
+class SourceBox:
+    left: int
+    top: int
+    right: int
+    bottom: int
+
+    @classmethod
+    def parse(cls, text: str) -> "SourceBox":
+        match = BOX.match(text.strip())
+        if not match:
+            raise ValueError(f"source box must look like left,top,right,bottom in input pixels, got {text!r}")
+        left, top, right, bottom = (int(group) for group in match.groups())
+        if right <= left or bottom <= top:
+            raise ValueError(f"source box left,top,right,bottom must have right > left and bottom > top, got {text!r}")
+        return cls(left, top, right, bottom)
+
+    def crop(self, image: Image.Image) -> Image.Image:
+        if self.right > image.width or self.bottom > image.height:
+            raise ValueError(f"source box {self} reaches outside the {image.width}x{image.height} input")
+        return image.crop((self.left, self.top, self.right, self.bottom))
+
+
+@dataclass(frozen=True)
 class Cover:
     pass
 
@@ -85,6 +112,7 @@ class Cover:
 @dataclass(frozen=True)
 class Contain:
     baseline: int | None = None
+    source_box: SourceBox | None = None
 
 
 Fit = Cover | Contain
@@ -141,6 +169,13 @@ def rembg_remover(image: Image.Image) -> Image.Image:
     from rembg import remove
 
     return remove(image)
+
+
+def magenta_key(image: Image.Image) -> Image.Image:
+    red, green, blue, alpha = image.convert("RGBA").split()
+    magenta_excess = ImageChops.subtract(ImageChops.darker(red, blue), green)
+    keep = magenta_excess.point(lambda excess: 0 if excess >= MAGENTA_KEY_MIN_EXCESS else 255)
+    return Image.merge("RGBA", (red, green, blue, ImageChops.darker(alpha, keep)))
 
 
 def nearest_palette_color(rgb: tuple[int, int, int]) -> tuple[int, int, int]:
@@ -241,8 +276,11 @@ def cover_art(image: Image.Image, art: UiArt) -> Image.Image:
     return quantize(crop_centre(scaled, art.frame))
 
 
-def contain_art(image: Image.Image, art: UiArt, baseline: int | None) -> Image.Image:
-    piece = crop_to_content(quantize(fit_box(crop_to_content(image), art.contain_box)))
+def contain_art(image: Image.Image, art: UiArt, baseline: int | None, source_box: SourceBox | None) -> Image.Image:
+    if source_box is None:
+        piece = crop_to_content(quantize(fit_box(crop_to_content(image), art.contain_box)))
+    else:
+        piece = quantize(fit_box(source_box.crop(image), art.contain_box))
     canvas = Image.new("RGBA", (art.frame.width, art.frame.height), TRANSPARENT)
     left = (art.frame.width - piece.width) // 2
     if baseline is None:
@@ -260,8 +298,8 @@ def pixelize_ui(source: Image.Image, art: UiArt) -> Image.Image:
     match art.fit:
         case Cover():
             out = cover_art(image, art)
-        case Contain(baseline=baseline):
-            out = contain_art(image, art, baseline)
+        case Contain(baseline=baseline, source_box=source_box):
+            out = contain_art(image, art, baseline, source_box)
     return add_outline(out, UI_OUTLINE_RGBA) if art.outline else out
 
 
@@ -272,19 +310,31 @@ def parse_ui_art(parser: argparse.ArgumentParser, args: argparse.Namespace) -> U
         parser.error("UI art mode needs --frame, --name and --fit")
     if not UI_NAME.match(args.name):
         parser.error(f"--name must be lower-case words joined by '-', got {args.name!r}")
-    if args.fit == "cover" and args.baseline is not None:
-        parser.error("--baseline needs --fit contain")
-    fit: Fit = Cover() if args.fit == "cover" else Contain(args.baseline)
-    backdrop: Backdrop = Opaque() if args.opaque else Cutout(None if args.no_rembg else rembg_remover)
+    if args.fit == "cover" and (args.baseline is not None or args.source_box is not None):
+        parser.error("--baseline and --source-box need --fit contain")
+    if args.opaque and args.magenta_key:
+        parser.error("--magenta-key removes a background that --opaque keeps")
+    backdrop: Backdrop = Opaque() if args.opaque else Cutout(background_remover(parser, args))
     try:
+        source_box = None if args.source_box is None else SourceBox.parse(args.source_box)
+        fit: Fit = Cover() if args.fit == "cover" else Contain(args.baseline, source_box)
         return UiArt(UiFrame.parse(args.frame), fit, backdrop, args.outline)
     except ValueError as error:
         parser.error(str(error))
 
 
+def background_remover(parser: argparse.ArgumentParser, args: argparse.Namespace) -> BackgroundRemover | None:
+    if args.magenta_key and args.no_rembg:
+        parser.error("--magenta-key and --no-rembg are two different background choices")
+    if args.magenta_key:
+        return magenta_key
+    return None if args.no_rembg else rembg_remover
+
+
 def parse_sprite_size(parser: argparse.ArgumentParser, args: argparse.Namespace) -> SpriteSize:
-    if args.name is not None or args.fit is not None or args.baseline is not None or args.opaque or args.outline:
-        parser.error("--name, --fit, --baseline, --opaque and --outline belong to UI art mode (--frame)")
+    ui_only = (args.name, args.fit, args.baseline, args.source_box)
+    if any(value is not None for value in ui_only) or args.opaque or args.outline:
+        parser.error("--name, --fit, --baseline, --source-box, --opaque and --outline belong to UI art mode (--frame)")
     if args.code is None or args.size is None:
         parser.error("item sprite mode needs --code and --size")
     if not ITEM_CODE.match(args.code):
@@ -304,10 +354,14 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--name", help="UI art mode: output file name without .png, e.g. market-bg-far")
     parser.add_argument("--fit", choices=("cover", "contain"), help="UI art mode: fill the frame or fit inside it")
     parser.add_argument("--baseline", type=int, help="UI art mode, contain: row of the lowest opaque pixel")
+    parser.add_argument(
+        "--source-box", help="UI art mode, contain: fit this input rectangle left,top,right,bottom, not the content"
+    )
     parser.add_argument("--opaque", action="store_true", help="UI art mode, cover: keep the background, alpha 255")
     parser.add_argument("--outline", action="store_true", help="UI art mode: 1 px dark outline around the art")
     parser.add_argument("--out", type=Path, help="output directory")
     parser.add_argument("--no-rembg", action="store_true", help="input already has a transparent background")
+    parser.add_argument("--magenta-key", action="store_true", help="remove a plain magenta background by colour")
     args = parser.parse_args(argv)
 
     if args.frame is not None:
@@ -318,7 +372,7 @@ def main(argv: list[str] | None = None) -> int:
     else:
         size = parse_sprite_size(parser, args)
         with Image.open(args.input) as source:
-            image = pixelize(source, size, None if args.no_rembg else rembg_remover)
+            image = pixelize(source, size, background_remover(parser, args))
         out_dir, name = args.out or DEFAULT_OUT_DIR, args.code
     out_dir.mkdir(parents=True, exist_ok=True)
     target = out_dir / f"{name}.png"

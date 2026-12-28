@@ -70,6 +70,17 @@ Every PNG in this directory uses only the Endesga 32 palette.
 | `market/crate-lid-epic.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
 | `market/crate-lid-legendary.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
 | `market/crate-lid-godly.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `market/market-bg-far.png` | sinh bằng Google Gemini theo yêu cầu của user, chuẩn hóa bằng `tools/pixelize.py`, user duyệt | All rights reserved by the user |
+| `market/market-bg-mid.png` | sinh bằng Google Gemini theo yêu cầu của user, chuẩn hóa bằng `tools/pixelize.py`, user duyệt | All rights reserved by the user |
+| `market/shopkeeper-idle.png` | sinh bằng Google Gemini theo yêu cầu của user, chuẩn hóa bằng `tools/pixelize.py`, user duyệt | All rights reserved by the user |
+| `market/shopkeeper-happy.png` | sinh bằng Google Gemini theo yêu cầu của user, chuẩn hóa bằng `tools/pixelize.py`, user duyệt | All rights reserved by the user |
+| `market/shopkeeper-wow.png` | sinh bằng Google Gemini theo yêu cầu của user, chuẩn hóa bằng `tools/pixelize.py`, user duyệt | All rights reserved by the user |
+| `market/shopkeeper-sweep.png` | sinh bằng Google Gemini theo yêu cầu của user, chuẩn hóa bằng `tools/pixelize.py`, user duyệt | All rights reserved by the user |
+| `market/shopkeeper-whisper.png` | sinh bằng Google Gemini theo yêu cầu của user, chuẩn hóa bằng `tools/pixelize.py`, user duyệt | All rights reserved by the user |
+| `market/shopkeeper-sad.png` | sinh bằng Google Gemini theo yêu cầu của user, chuẩn hóa bằng `tools/pixelize.py`, user duyệt | All rights reserved by the user |
+| `market/shopkeeper-angry.png` | sinh bằng Google Gemini theo yêu cầu của user, chuẩn hóa bằng `tools/pixelize.py`, user duyệt | All rights reserved by the user |
+| `market/shopkeeper-sleepy.png` | sinh bằng Google Gemini theo yêu cầu của user, chuẩn hóa bằng `tools/pixelize.py`, user duyệt | All rights reserved by the user |
+| `market/shopkeeper-shrug.png` | sinh bằng Google Gemini theo yêu cầu của user, chuẩn hóa bằng `tools/pixelize.py`, user duyệt | All rights reserved by the user |
 | `status/*.png`, `icon-log-book.png`, `icon-crossed-swords.png` | 496 pixel art icons for medieval/fantasy RPG, Henrique Lazarini (7Soul1), https://opengameart.org/content/496-pixel-art-icons-for-medievalfantasy-rpg | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
 Icon picks (source file in the 496-icon pack):
 | Output | Source |

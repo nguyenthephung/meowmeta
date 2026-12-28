@@ -207,16 +207,8 @@ BRIGHTNESS_RAMPS: tuple[tuple[str, ...], ...] = (
 )
 
 
-def awaiting_approval(asset: Asset) -> bool:
-    return asset.source is Source.GEMINI and not (UI_DIR / asset.path).is_file()
-
-
-def present(assets: tuple[Asset, ...] | list[Asset]) -> list[object]:
-    skip = pytest.mark.skip(reason="Gemini image not generated and approved yet (Asset Manifest A)")
-    return [
-        pytest.param(asset, id=asset.path, marks=[skip] if awaiting_approval(asset) else [])
-        for asset in assets
-    ]
+def by_path(assets: tuple[Asset, ...] | list[Asset]) -> list[object]:
+    return [pytest.param(asset, id=asset.path) for asset in assets]
 
 
 def by_kind(*kinds: type) -> list[Asset]:
@@ -286,7 +278,7 @@ def test_build_maps_every_status() -> None:
     assert set(build_ui_kit.STATUS_ICONS) == set(status_types())
 
 
-@pytest.mark.parametrize("asset", present(MANIFEST))
+@pytest.mark.parametrize("asset", by_path(MANIFEST))
 def test_asset_is_rgba_png_of_manifest_size(asset: Asset) -> None:
     path = UI_DIR / asset.path
     assert path.is_file(), f"missing {path}"
@@ -295,12 +287,12 @@ def test_asset_is_rgba_png_of_manifest_size(asset: Asset) -> None:
         assert image.size == asset.size
 
 
-@pytest.mark.parametrize("asset", present(MANIFEST))
+@pytest.mark.parametrize("asset", by_path(MANIFEST))
 def test_asset_alpha_is_0_or_255(asset: Asset) -> None:
     assert alphas(load(asset)) <= {0, 255}
 
 
-@pytest.mark.parametrize("asset", present(MANIFEST))
+@pytest.mark.parametrize("asset", by_path(MANIFEST))
 def test_asset_matches_its_fill(asset: Asset) -> None:
     image = load(asset)
     match asset.fill:
@@ -416,7 +408,7 @@ def test_every_ui_asset_is_licensed(path: Path) -> None:
     assert any(name in line for line in licence_lines()), f"{name} has no line in LICENSES.md"
 
 
-@pytest.mark.parametrize("asset", present(MANIFEST))
+@pytest.mark.parametrize("asset", by_path(MANIFEST))
 def test_licence_line_names_its_source(asset: Asset) -> None:
     lines = [line for line in licence_lines() if f"`{asset.path}`" in line]
     assert any(asset.source.value in line for line in lines), f"{asset.path}: no line says {asset.source.value!r}"
@@ -553,7 +545,7 @@ MARKET_VIEW_ORIGIN = (16, 8)
 MARKET_MID_CLEAR = (16, 56, 1264, 720)
 
 
-@pytest.mark.parametrize("asset", present([named("market/market-bg-mid.png")]))
+@pytest.mark.parametrize("asset", by_path([named("market/market-bg-mid.png")]))
 def test_market_mid_layer_leaves_the_play_area_clear(asset: Asset) -> None:
     left, top, right, bottom = MARKET_MID_CLEAR
     view_x, view_y = MARKET_VIEW_ORIGIN
@@ -576,15 +568,6 @@ SHOPKEEPER_CHAIR_ROWS = range(184, SHOPKEEPER_CHAIR_LEG_ROW + 1)
 SHOPKEEPER_MAX_CHAIR_SHIFT_PX = 2
 
 
-def shopkeepers_against_idle() -> list[object]:
-    skip = pytest.mark.skip(reason="Gemini image not generated and approved yet (Asset Manifest A)")
-    idle_missing = awaiting_approval(named(SHOPKEEPER_IDLE))
-    return [
-        pytest.param(asset, id=asset.path, marks=[skip] if idle_missing or awaiting_approval(asset) else [])
-        for asset in (named(f"market/shopkeeper-{mood}.png") for mood in SHOPKEEPER_MOODS)
-    ]
-
-
 def lowest_opaque_row(image: Image.Image) -> int:
     return max(y for y in range(image.height) for x in range(image.width) if image.getpixel((x, y))[3] == 255)
 
@@ -595,7 +578,7 @@ def chair_centre_x2(image: Image.Image) -> int:
     return min(xs) + max(xs)
 
 
-@pytest.mark.parametrize("asset", present([a for a in MANIFEST if a.path.startswith("market/shopkeeper-")]))
+@pytest.mark.parametrize("asset", by_path([a for a in MANIFEST if a.path.startswith("market/shopkeeper-")]))
 def test_shopkeeper_chair_legs_stand_on_row_188(asset: Asset) -> None:
     assert lowest_opaque_row(load(asset)) == SHOPKEEPER_CHAIR_LEG_ROW
 
@@ -615,7 +598,7 @@ def test_chair_checks_measure_the_stool_legs_not_the_body() -> None:
     assert chair_centre_x2(seated(73)) - chair_centre_x2(seated(70)) == 6
 
 
-@pytest.mark.parametrize("asset", shopkeepers_against_idle())
+@pytest.mark.parametrize("asset", by_path([named(f"market/shopkeeper-{mood}.png") for mood in SHOPKEEPER_MOODS]))
 def test_shopkeeper_chair_stays_within_2px_of_idle(asset: Asset) -> None:
     shift_x2 = abs(chair_centre_x2(load(asset)) - chair_centre_x2(load(named(SHOPKEEPER_IDLE))))
     assert shift_x2 <= 2 * SHOPKEEPER_MAX_CHAIR_SHIFT_PX, f"chair centre moved {shift_x2 / 2}px from idle"

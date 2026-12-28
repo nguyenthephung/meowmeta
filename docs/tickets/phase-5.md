@@ -172,6 +172,18 @@ Luật riêng cho 9 file `shopkeeper-*`: cùng khung `192×192`, nhân vật chi
 - `shopkeeper-idle`: `Full-body chubby tabby cat street vendor "Dì Tư", wearing a Vietnamese conical hat (nón lá) and a purple áo bà ba, sitting on a small red plastic stool, facing left, holding a bamboo hand fan, friendly expression. Plain solid magenta background, character centered, whole stool visible.`
 - 8 mood còn lại: tải `shopkeeper-idle` đã duyệt lên, prompt `Same character, same pose, same stool position and size, only change the face and arms: <mô tả mood ở bảng trên>. Plain solid magenta background.`
 
+#### Lệnh chuẩn hóa ảnh Gemini
+
+Chạy từ gốc repo. Ảnh gốc (`raw-assets/market/`, gitignored) đều là RGBA nhưng alpha `255` ở mọi pixel, nên không dùng `--no-rembg`. Nền magenta xóa bằng `--magenta-key` (pixel có `min(R, B) − G ≥ 64` thành trong suốt), không dùng `rembg` vì `rembg` để lại viền và lỗ magenta (giữa chân ghế, dưới cánh tay). 9 ảnh `shopkeeper-*` cùng một lệnh: `--source-box 0,156,1728,2088` là cùng một khung trên ảnh gốc `1728×2304` (đáy là hàng chân ghế cuối `y = 2087`), nên ghế không lệch giữa các mood; nhân vật ra khoảng `148×178` kể cả viền. Trong `shopkeeper-sweep`, tấm bạt vượt khỏi khung này nên bị cắt ở mép trên và mép trái.
+
+```sh
+tools/.venv/bin/python tools/pixelize.py --input raw-assets/market/market-bg-far.png --frame 1312x736 --name market-bg-far --fit cover --opaque
+tools/.venv/bin/python tools/pixelize.py --input raw-assets/market/market-bg-mid.png --frame 1312x736 --name market-bg-mid --fit cover --magenta-key
+for mood in idle happy wow sweep whisper sad angry sleepy shrug; do
+  tools/.venv/bin/python tools/pixelize.py --input "raw-assets/market/shopkeeper-$mood.png" --frame 192x192 --name "shopkeeper-$mood" --fit contain --baseline 188 --source-box 0,156,1728,2088 --magenta-key --outline
+done
+```
+
 ### B. `tools/build_ui_kit.py` vẽ bằng code (36 file)
 
 `engine-dev` vẽ từng pixel, có chất liệu thật (sợi cói đan, đốt tre, lạt buộc, sợi thừng xoắn, vân carton, nhôm lon móp, đinh gỗ, bụi phấn), không tô phẳng; chạy lại script ra đúng từng byte. `tools/tests/test_ui_kit.py` thêm 1 dòng manifest cho mỗi file (kích thước, đục / trong suốt, cắt lát). `ui/LICENSES.md` ghi "vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta". Chữ trên mọi bảng / thẻ là HTML (`VT323`), không vẽ vào ảnh.
