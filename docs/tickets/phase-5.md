@@ -227,7 +227,7 @@ Tổng: T4 `28` file, T4b `2`, T5 `3`, T3 `1`, T6 `2`. File cũ bị thay (`ui/b
 - SFX (gồm tiếng giật dây, bạt phần phật, xu rơi vào lon, mèo kêu): tổng hợp bằng Web Audio (oscillator, noise buffer, envelope), không có file âm thanh.
 - Sprite 80 món, 12 Relic, 9 Túi, 4 icon Class, 4 nhân vật: đã có.
 
-## [ ] T0a: Balance Simulator, nhịp trận & sửa lỗi khởi đầu Class
+## [x] T0a: Balance Simulator, nhịp trận & sửa lỗi khởi đầu Class
 - **Subagent:** `architect` (GDD 1.1, 2.1, 3.2, 5.x, 6.1 Bước 5; STATECHART 3; FEATURE_MAP F-01; `catalog/schema/`), rồi `engine-dev`
 - **Bị chặn bởi:** Phase 5 `[ACTIVE]`
 - **Song song:** không
@@ -248,9 +248,9 @@ Tiêu chí pass:
 - [x] Test game-server: Run `RICH` mới có `Beluga` `(6,2)` mang action `DAMAGE` và `FOUR_LEAF_CLOVER` `(7,2)`; Vali tặng `+1g` ở `SHOP_START` Round 1; `Cỏ 4 Lá` trong lưới làm tỉ lệ On Sale đo trên `10 000` lần roll có seed tăng đúng như GDD 2.5 mới.
 - [x] 6 property `jqwik` xanh; 4 golden đã sinh lại, diff có giải thích.
 - [x] `./scripts/verify.sh < /dev/null` exit 0.
-- [ ] Playwright F-01 (anchor và vàng `RICH` mới) và F-06 (HP đầu trận = `maxHp` mới), `0` console/page error.
+- [x] Playwright F-01 (anchor và vàng `RICH` mới) và F-06 (HP đầu trận = `maxHp` mới), `0` console/page error.
 
-## [ ] T0b: Kinh tế Lãi / Chuỗi, Bot theo bậc, ghép theo Cúp, vá Heo Đất
+## [x] T0b: Kinh tế Lãi / Chuỗi, Bot theo bậc, ghép theo Cúp, vá Heo Đất
 - **Subagent:** `architect` (GDD 1.2, 1.3, 2.5; `docs/API_CONTRACT.yaml`; STATECHART 1; FEATURE_MAP F-01, F-05), rồi `engine-dev` (game-server, Flyway), rồi `ui-dev` (HUD)
 - **Bị chặn bởi:** T0a
 - **Song song:** không (đổi hợp đồng, sinh lại `app/api/generated/`)
@@ -270,9 +270,9 @@ Tiêu chí pass:
 - [x] Ghép đối thủ: 3 ghost cùng Round Cúp `{0, 3, 5}`, Run `4` Cúp → chỉ chọn trong `{3, 5}`; không ghost trong khoảng → mọi ghost cùng Round; không ghost → BOT; 20 trận BOT liên tiếp không có 2 trận liền nhau cùng mẫu.
 - [x] Flyway `V4` chạy trên Testcontainers từ state `V3` có dữ liệu.
 - [x] `./scripts/verify.sh < /dev/null` exit 0 (gồm kiểm `app/api/generated/` khớp `gen:api`).
-- [ ] Playwright F-01 (`7` vàng Round 1; `RICH` `8` vì Vali), F-05, F-08 xanh, `0` console/page error; `income-breakdown` khớp `economy.lastIncome` của `GET /api/runs/{runId}` sau 1 trận.
+- [x] Playwright F-01 (`7` vàng Round 1; `RICH` `8` vì Vali), F-05, F-08 xanh, `0` console/page error; `income-breakdown` khớp `economy.lastIncome` của `GET /api/runs/{runId}` sau 1 trận.
 
-## [ ] T1: Trọn 46 món gốc + 8 Túi, Effect DSL đầy đủ
+## [x] T1: Trọn 46 món gốc + 8 Túi, Effect DSL đầy đủ
 - **Subagent:** `architect` (GDD 6.3 từ "bộ MVP" thành đủ bộ, Phụ lục A, `catalog/schema/effect.schema.json` nếu cần), rồi `engine-dev`
 - **Bị chặn bởi:** T0b
 - **Song song:** T4, T4b hoặc T5 (lane Backend)
@@ -292,9 +292,9 @@ Tiêu chí pass:
 - [x] `BalanceKpiTest` xanh với `bots.json` mới; 4 golden replay giống từng byte (`git diff --stat` thư mục `golden/` rỗng).
 - [x] Shop Round 5–7 rút được món `LEGENDARY` (bucket không còn rỗng); test chia lại trọng số GDD 2.5 cập nhật.
 - [x] Vitest `app/catalog`: chữ hiệu ứng của mọi món catalog không rỗng và không rơi vào nhánh dự phòng.
-- [ ] Điểm đồng bộ: `./scripts/verify.sh < /dev/null` exit 0; Playwright F-02, F-04, F-08 xanh; Tooltip của `NYAN_CAT`, `KEYBOARD_CAT`, `HOLY_CONICAL_HAT` hiện đủ dòng hiệu ứng.
+- [x] Điểm đồng bộ: `./scripts/verify.sh < /dev/null` exit 0; Playwright F-02, F-04, F-08 xanh; Tooltip của `NYAN_CAT`, `KEYBOARD_CAT`, `HOLY_CONICAL_HAT` hiện đủ dòng hiệu ứng.
 
-## [ ] T2: 26 công thức + 12 Subclass Relic (nội dung và cơ chế)
+## [x] T2: 26 công thức + 12 Subclass Relic (nội dung và cơ chế)
 - **Subagent:** `architect` (GDD 3.1–3.4, 5.6, 6.1 Bước 4–5 bỏ ca đặc biệt *Abyssal Cry* / *Fatigue Monarch* để chuyển thành data; `catalog/schema/{effect,subclass}.schema.json` gồm sửa `description` "Round 8 picks"; `catalog/subclasses.json`), rồi `engine-dev`
 - **Bị chặn bởi:** T1
 - **Song song:** T4, T4b hoặc T5 (lane Backend)
@@ -313,9 +313,9 @@ Tiêu chí pass:
 - [x] Grep `Abyssal Cry` / `ABYSSAL_CRY` / `FATIGUE_MONARCH` trong `engine/` ra `0` dòng (hành vi đến từ data).
 - [x] `BalanceKpiTest` xanh (`docs/BALANCE_NOTES.md` mục 3): Round 1, 5, 10 giữ KPI thời lượng, `DRAW` và oẳn tù tì của T0a; KPI Subclass ở Round 5 và Round 10: mỗi Subclass thắng nhiều nhất 2 trong 3 Class kia, và 3 Subclass cùng Class có tỉ lệ thắng gộp chênh nhau không quá 15 điểm; Round 15 chỉ assert `DRAW < 5%` và mọi trận kết thúc trong `600` tick, ma trận Round 15 chỉ ghi vào `kpi.md` (mất cân bằng đã biết, BALANCE_NOTES mục 3 và 5.3).
 - [x] 6 property `jqwik` xanh trên toàn catalog; 4 golden cũ giống từng byte; 2 golden mới đã commit.
-- [ ] Điểm đồng bộ: `./scripts/verify.sh < /dev/null` exit 0; Playwright F-04 (tia nối với công thức mới), F-07, F-08 xanh.
+- [x] Điểm đồng bộ: `./scripts/verify.sh < /dev/null` exit 0; Playwright F-04 (tia nối với công thức mới), F-07, F-08 xanh.
 
-## [ ] T3: Luồng Run Phase 5: chọn Subclass, Victory choice, Survival, Share Replay Link
+## [x] T3: Luồng Run Phase 5: chọn Subclass, Victory choice, Survival, Share Replay Link
 - **Subagent:** `architect` (STATECHART 1 và 5 bỏ nhánh "before Phase 5"; API contract: `subclassOffer`, `summary` của `POST /subclass` sang Round 5, reply replay công khai không có `runId`, fixture profile `e2e`; `rules.json` `subclassPickRound: 5`; FEATURE_MAP F-09, F-10, thêm F-11 "Mở link replay"; GDD 1.1, 1.2, 7.1), rồi `engine-dev` (game-server), rồi `ui-dev`
 - **Bị chặn bởi:** T2, T5
 - **Song song:** không
@@ -328,14 +328,14 @@ Tiêu chí pass:
   2. `feat(frontend): add subclass and victory modals, survival HUD and share replay link`
 
 Tiêu chí pass:
-- [ ] Testcontainers: `SUBCLASS_SELECT` đúng 1 lần ở Round 5; offer = 3 Subclass của Class; mã ngoài offer → `422 SUBCLASS_NOT_OFFERED`, state giữ nguyên; mutation Shop / Grid trong pha này bị từ chối theo mã của hợp đồng; gửi lại cùng `Idempotency-Key` trả cùng reply.
-- [ ] Relic nằm ở anchor theo luật GDD 2.1 (ca Túi Class trống, ca chỉ còn chỗ ở `STARTER_BACKPACK`, ca vào Storage Box, ca hết chỗ theo chữ architect).
-- [ ] Property test trên chuỗi kết quả ngẫu nhiên: khi Run đã qua `VICTORY_CHOICE` và chọn Survival thì trạng thái cuối luôn là `VICTORY`, không bao giờ `GAME_OVER`; dừng đúng ở Round 18 hoặc khi hết Tim.
-- [ ] Body `GET /api/battles/{battleId}/replay` không có `runId` (test hợp đồng); id không tồn tại → `404` problem.
-- [ ] Ở profile mặc định, `POST /api/test-fixtures/runs` trả `404` và context không có bean fixture (test).
-- [ ] Grep `UnsupportedOperationException` trong `server/run/` ra `0` dòng.
-- [ ] `./scripts/verify.sh < /dev/null` exit 0.
-- [ ] Playwright F-01 → F-11 xanh, `0` console/page error; mở link replay trong context trình duyệt mới phát đủ tới `BattleEnded`.
+- [x] Testcontainers: `SUBCLASS_SELECT` đúng 1 lần ở Round 5; offer = 3 Subclass của Class; mã ngoài offer → `422 SUBCLASS_NOT_OFFERED`, state giữ nguyên; mutation Shop / Grid trong pha này bị từ chối theo mã của hợp đồng; gửi lại cùng `Idempotency-Key` trả cùng reply.
+- [x] Relic nằm ở anchor theo luật GDD 2.1 (ca Túi Class trống, ca chỉ còn chỗ ở `STARTER_BACKPACK`, ca vào Storage Box, ca hết chỗ theo chữ architect).
+- [x] Property test trên chuỗi kết quả ngẫu nhiên: khi Run đã qua `VICTORY_CHOICE` và chọn Survival thì trạng thái cuối luôn là `VICTORY`, không bao giờ `GAME_OVER`; dừng đúng ở Round 18 hoặc khi hết Tim.
+- [x] Body `GET /api/battles/{battleId}/replay` không có `runId` (test hợp đồng); id không tồn tại → `404` problem.
+- [x] Ở profile mặc định, `POST /api/test-fixtures/runs` trả `404` và context không có bean fixture (test).
+- [x] Grep `UnsupportedOperationException` trong `server/run/` ra `0` dòng.
+- [x] `./scripts/verify.sh < /dev/null` exit 0.
+- [x] Playwright F-01 → F-11 xanh, `0` console/page error; mở link replay trong context trình duyệt mới phát đủ tới `BattleEnded`.
 
 ## [ ] T4: Sạp Chợ Cóc: chiếu, lồng, dây giật bạt Roll, lon tiền, bảng phấn Thu mua
 - **Subagent:** `architect` (GDD 7.1 "Shop Dock" → "Sạp Chợ Cóc", 7.1.1 UI kit và Game Feel Shop (Roll bằng dây, đích xu bay là lon tiền), 7.2; FEATURE_MAP F-02, F-05 đổi chữ "ô Bán" thành "thúng Thu mua", "nút Roll" thành "dây giật bạt"), rồi `engine-dev` (`tools/`), rồi `ui-dev`
@@ -358,18 +358,18 @@ Tiêu chí pass:
 
 Tiêu chí pass:
 - [x] `pytest tools/tests/test_pixelize.py` xanh: chế độ ảnh UI ra đúng khung, chỉ Endesga 32, alpha `0`/`255`, cùng input ra cùng byte; các test chế độ sprite món hiện có giữ nguyên và vẫn xanh.
-- [ ] User đã duyệt `market-bg-far` và `market-bg-mid`; 2 file đúng `1312×736`, `test_ui_kit.py` có dòng manifest cho chúng; lệnh `pixelize.py` đã dùng có trong báo cáo.
+- [x] User đã duyệt `market-bg-far` và `market-bg-mid`; 2 file đúng `1312×736`, `test_ui_kit.py` có dòng manifest cho chúng; lệnh `pixelize.py` đã dùng có trong báo cáo.
 - [x] `pytest tools/tests/test_ui_kit.py` xanh: 28 file T4 đúng kích thước, chỉ Endesga 32, alpha `0`/`255`, cắt lát đúng manifest, dựng lại giống từng byte, mỗi file có 1 dòng `LICENSES.md`.
 - [x] Vitest `marketLayout`: duyệt mọi tổ hợp 5 offer với footprint {`1×1`, `1×2`, `2×1`, `2×2`, `1×3`} × {CAT, không CAT}: offer `CAT` luôn trong lồng, thứ tự theo `slotIndex`, không ô nào chồng nhau kể cả sau lệch `±4px`, mọi ô nằm trong dải `y 512–712` và `x 0–1280`; cùng `round` → cùng lệch.
 - [x] Vitest `ropePull`: `dy = 0` (click) → `fires`; `dy = 23` → không; `dy = 24` → `fires`; `dy = 80` → `stretchPx = 32`.
-- [ ] Playwright ở `1280×720` và `1440×900`: mọi phần tử sạp nằm trong viewport, `scrollWidth <= clientWidth`; slot có offer tag `CAT` nằm trong `market-cage`.
-- [ ] Playwright Roll: click dây trừ `2g` và đổi 5 offer (trừ ô Reserve) giống nút cũ; kéo dây `30px` rồi thả cũng Roll; kéo `10px` rồi thả không gửi request; khi vàng `< 2` và không có Roll miễn phí, giật dây không gửi request; món Reserve vẫn hiện trong lúc bạt quét.
-- [ ] Playwright: món cầm đè thúng Thu mua thì `sell-chalkboard` hiện đúng số hoàn của F-05; mua 1 món thì xu bay tới `money-tin`.
-- [ ] `assertFlatAncestors` xanh trên cả 6 nhóm mục tiêu; kéo 1 món từ chiếu và 1 con mèo từ lồng thả vào 4 ô góc của `STARTER_BACKPACK`: server đặt đúng ô đã nhắm (4/4 mỗi nguồn).
-- [ ] `prefers-reduced-motion: reduce`: không bạt quét, dây không giãn; sau `1s` không thao tác `document.getAnimations().length === 0`.
+- [x] Playwright ở `1280×720` và `1440×900`: mọi phần tử sạp nằm trong viewport, `scrollWidth <= clientWidth`; slot có offer tag `CAT` nằm trong `market-cage`.
+- [x] Playwright Roll: click dây trừ `2g` và đổi 5 offer (trừ ô Reserve) giống nút cũ; kéo dây `30px` rồi thả cũng Roll; kéo `10px` rồi thả không gửi request; khi vàng `< 2` và không có Roll miễn phí, giật dây không gửi request; món Reserve vẫn hiện trong lúc bạt quét.
+- [x] Playwright: món cầm đè thúng Thu mua thì `sell-chalkboard` hiện đúng số hoàn của F-05; mua 1 món thì xu bay tới `money-tin`.
+- [x] `assertFlatAncestors` xanh trên cả 6 nhóm mục tiêu; kéo 1 món từ chiếu và 1 con mèo từ lồng thả vào 4 ô góc của `STARTER_BACKPACK`: server đặt đúng ô đã nhắm (4/4 mỗi nguồn).
+- [x] `prefers-reduced-motion: reduce`: không bạt quét, dây không giãn; sau `1s` không thao tác `document.getAnimations().length === 0`.
 - [ ] Playwright F-01 → F-08 xanh, `0` console/page error (không có `404` ảnh); `npm run e2e` xanh.
 - [ ] Ảnh chụp Shop ở `1280×720` và `1440×900` (lồng đầy, lồng trống, giữa lúc bạt quét) gửi user duyệt.
-- [ ] Điểm đồng bộ: `./scripts/verify.sh < /dev/null` exit 0.
+- [x] Điểm đồng bộ: `./scripts/verify.sh < /dev/null` exit 0.
 
 ## [ ] T4b: Dì Tư Mèo sống động & lồng mèo có hồn
 - **Subagent:** `architect` (GDD 7.1.1: Dì Tư, bảng mood, lồng mèo; FEATURE_MAP thêm bước kiểm mood vào F-02, F-05), rồi `engine-dev` (`tools/`), rồi `ui-dev`
@@ -389,15 +389,15 @@ Tiêu chí pass:
   2. `feat(frontend): bring the meme-cat cage to life`
 
 Tiêu chí pass:
-- [ ] User đã duyệt đủ 9 file `shopkeeper-*`, mỗi file `192×192`; `test_ui_kit.py` xanh cho 9 file này và 2 file T4b vẽ bằng code, gồm kiểm chân ghế ở `y = 188` và tâm ghế lệch `≤ 2px` so với ảnh idle.
+- [x] User đã duyệt đủ 9 file `shopkeeper-*`, mỗi file `192×192`; `test_ui_kit.py` xanh cho 9 file này và 2 file T4b vẽ bằng code, gồm kiểm chân ghế ở `y = 188` và tâm ghế lệch `≤ 2px` so với ảnh idle.
 - [x] Vitest `shopkeeperReaction`: bảng 1 dòng mỗi event ra đúng `mood`; event ưu tiên cao thay event thấp; cùng input → cùng câu.
 - [x] Vitest `recipeHint`: có `POP_CAT` trong Balo, offer `BIRD_EYE_CHILI` → gợi ý `POP_CAT`; món trong Storage Box cũng tính; offer không thuộc công thức nào → không gợi ý.
-- [ ] Playwright: mua → `data-mood="happy"` (`wow` nếu `EPIC+`), Roll → `sweep`, bán → `happy` (`shrug` nếu hoàn `≤ 2g`), kéo món khi thiếu vàng → `angry`, vàng không đủ Roll lẫn món rẻ nhất → `sad` kèm câu "hết tiền"; hover `BIRD_EYE_CHILI` trong Run `CHAOS` → `whisper` và bong bóng nhắc `Pop Cat`.
-- [ ] Playwright: bong bóng có `aria-live="polite"` và không chặn click (`elementFromPoint` ở tâm bong bóng trả phần tử bên dưới).
-- [ ] `prefers-reduced-motion: reduce`: Dì Tư và mèo không chuyển động, mood vẫn đổi; sau `1s` không thao tác `document.getAnimations().length === 0`.
+- [x] Playwright: mua → `data-mood="happy"` (`wow` nếu `EPIC+`), Roll → `sweep`, bán → `happy` (`shrug` nếu hoàn `≤ 2g`), kéo món khi thiếu vàng → `angry`, vàng không đủ Roll lẫn món rẻ nhất → `sad` kèm câu "hết tiền"; hover `BIRD_EYE_CHILI` trong Run `CHAOS` → `whisper` và bong bóng nhắc `Pop Cat`.
+- [x] Playwright: bong bóng có `aria-live="polite"` và không chặn click (`elementFromPoint` ở tâm bong bóng trả phần tử bên dưới).
+- [x] `prefers-reduced-motion: reduce`: Dì Tư và mèo không chuyển động, mood vẫn đổi; sau `1s` không thao tác `document.getAnimations().length === 0`.
 - [ ] `assertFlatAncestors` vẫn xanh; Playwright F-01 → F-08 xanh, `0` console/page error; `npm run e2e` xanh.
 - [ ] Ảnh chụp 9 mood và lồng (đầy, trống) gửi user duyệt.
-- [ ] Điểm đồng bộ: `./scripts/verify.sh < /dev/null` exit 0.
+- [x] Điểm đồng bộ: `./scripts/verify.sh < /dev/null` exit 0.
 
 ## [ ] T5: Lớp 2.5D & Tactile UI, Tiến hóa Auto-Craft, Sổ Công Thức `???`
 - **Subagent:** `architect` (GDD 7.1 Battle "Game Feel", 7.1.1 Game Feel: luật R1–R6, nhịp Auto-Craft mới, Sổ Công Thức `???`), rồi `engine-dev` (`tools/`), rồi `ui-dev`
@@ -418,17 +418,17 @@ Tiêu chí pass:
   2. `feat(frontend): add the auto-craft evolution and hide undiscovered recipes in the recipe book`
 
 Tiêu chí pass:
-- [ ] `test_ui_kit.py` xanh cho 3 file `crate-lid-*`.
-- [ ] Vitest: offset parallax luôn là số nguyên trong `±16` / `±8`; timeline Tiến hóa `≤ 1200ms` / `≤ 800ms`; parse `discoveredRecipes` (JSON hỏng → rỗng, mã lạ bị bỏ); hệ số rung `0.5 / 1.0 / 1.25` cho pixel nguyên.
-- [ ] Playwright: đưa con trỏ tới 4 góc màn Shop thì transform của `market-bg-far` đổi, còn `getBoundingClientRect` của lưới trùng mốc ban đầu (lệch `0px`) ở cả 4 góc; `assertFlatAncestors` xanh.
-- [ ] Quét thả: khi parallax đang lệch tối đa, mua 1 món `1×1` thả lần lượt vào 12 ô của `STARTER_BACKPACK`: server đặt đúng 12/12.
-- [ ] Món hiếm: có nắp ngay sau Roll và nắp rời DOM trong `≤ 400ms`; `pointerdown` ở `50ms` sau Roll nhấc được món ngay (món cầm hiện trong frame kế).
-- [ ] Sổ Công Thức ở profile trình duyệt mới hiện `???` cho mọi món đích; sau F-07 dòng `Pop Cat Phun Lửa` hiện tên, và Dì Tư mách nước `BIRD_EYE_CHILI` nói tên "Pop Cat Phun Lửa".
-- [ ] `prefers-reduced-motion: reduce`: không nắp, không nghiêng, parallax `0`; sau `1s` không thao tác `document.getAnimations().length === 0`; state và kết quả F-07 giống chế độ thường.
-- [ ] Battle: trong lúc rung Crit, offset `arena-bg` = `round(0.5 × offset Balo)` (đọc computed style ở 3 frame).
+- [x] `test_ui_kit.py` xanh cho 3 file `crate-lid-*`.
+- [x] Vitest: offset parallax luôn là số nguyên trong `±16` / `±8`; timeline Tiến hóa `≤ 1200ms` / `≤ 800ms`; parse `discoveredRecipes` (JSON hỏng → rỗng, mã lạ bị bỏ); hệ số rung `0.5 / 1.0 / 1.25` cho pixel nguyên.
+- [x] Playwright: đưa con trỏ tới 4 góc màn Shop thì transform của `market-bg-far` đổi, còn `getBoundingClientRect` của lưới trùng mốc ban đầu (lệch `0px`) ở cả 4 góc; `assertFlatAncestors` xanh.
+- [x] Quét thả: khi parallax đang lệch tối đa, mua 1 món `1×1` thả lần lượt vào 12 ô của `STARTER_BACKPACK`: server đặt đúng 12/12.
+- [x] Món hiếm: có nắp ngay sau Roll và nắp rời DOM trong `≤ 400ms`; `pointerdown` ở `50ms` sau Roll nhấc được món ngay (món cầm hiện trong frame kế).
+- [x] Sổ Công Thức ở profile trình duyệt mới hiện `???` cho mọi món đích; sau F-07 dòng `Pop Cat Phun Lửa` hiện tên, và Dì Tư mách nước `BIRD_EYE_CHILI` nói tên "Pop Cat Phun Lửa".
+- [x] `prefers-reduced-motion: reduce`: không nắp, không nghiêng, parallax `0`; sau `1s` không thao tác `document.getAnimations().length === 0`; state và kết quả F-07 giống chế độ thường.
+- [x] Battle: trong lúc rung Crit, offset `arena-bg` = `round(0.5 × offset Balo)` (đọc computed style ở 3 frame).
 - [ ] ESLint `meow/*` xanh (không timer, `effect()` hay Web Animations API trong `app/arena/`).
 - [ ] Playwright F-01 → F-08 xanh, `0` console/page error; `npm run e2e` xanh 3 lần liên tiếp; ảnh chụp hoặc đoạn quay ngắn của nắp thùng, nghiêng, Tiến hóa gửi user duyệt.
-- [ ] Điểm đồng bộ: `./scripts/verify.sh < /dev/null` exit 0.
+- [x] Điểm đồng bộ: `./scripts/verify.sh < /dev/null` exit 0.
 
 ## [ ] T6: Procedural Canvas VFX, Web Audio SFX nối chuỗi, đòn kết liễu slow-mo
 - **Subagent:** `architect` (GDD 7.1 "Nhịp phát" + "Game Feel Battle", 7.1.1 "Lớp FX" cho phép Canvas đúng 1 chỗ; STATECHART 5 thêm trạng thái `Finisher`; `effect.schema.json`: `DamageAction.visual` tùy chọn `LASER` / `LIGHTNING`, engine đọc rồi bỏ qua), rồi `engine-dev` (schema, data món công nghệ, parser engine, icon SFX), rồi `ui-dev`
