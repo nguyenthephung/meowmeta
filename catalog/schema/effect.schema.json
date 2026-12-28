@@ -443,7 +443,7 @@
         "perGoldHeld": { "properties": { "perStarMatch": { "const": false } } },
         "perStatusStacks": {
           "properties": { "perStarMatch": { "const": false } },
-          "not": { "required": ["perGoldHeld"] }
+          "not": { "properties": { "perGoldHeld": {} }, "required": ["perGoldHeld"] }
         }
       },
       "additionalProperties": false
