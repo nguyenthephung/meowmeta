@@ -340,7 +340,11 @@
         "max": { "$ref": "common.schema.json#/$defs/Amount" },
         "delivery": { "enum": ["MELEE", "RANGED"] },
         "ignoreBlockPermille": { "$ref": "common.schema.json#/$defs/Chance" },
-        "cannotMiss": { "type": "boolean", "default": false }
+        "cannotMiss": { "type": "boolean", "default": false },
+        "visual": {
+          "description": "Client-only beam drawn by the replay Canvas VFX from the item to the defender's Hero panel for 3 ticks (GDD 7.1 \"Canvas VFX\"). battle-engine parses and ignores it; it never changes BattleEvent[]. Absent: the delivery's default look (lunge or projectile).",
+          "enum": ["LASER", "LIGHTNING"]
+        }
       },
       "required": ["type", "min", "max", "delivery"],
       "additionalProperties": false

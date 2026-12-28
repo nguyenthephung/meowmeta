@@ -189,6 +189,8 @@ stateDiagram-v2
     state "Halted (contract-breaking reply, section 2)" as Halted
     state "Playing (100ms per tick at 1x, 50ms at 2x, 25ms at 4x)" as Playing
     state "Hitstop (clock held 60ms real time per crit)" as Hitstop
+    state "Finisher (last 3 ticks of a won battle, 200ms real time per tick)" as Finisher
+    state "NewRunConfirm (in-page dialog, Shop input locked)" as NewRunConfirm
     state "Ended (state of BattleEnded leftFinal and rightFinal)" as Ended
     state "CombatLog (Combat Log Breakdown from summary)" as CombatLog
     state CraftCheck <<choice>>
@@ -201,6 +203,9 @@ stateDiagram-v2
     state "GameOver summary (status GAME_OVER)" as GameOver
 
     [*] --> Shop
+    Shop --> NewRunConfirm: New run button, no request
+    NewRunConfirm --> Shop: Stay, Esc or click outside, run kept
+    NewRunConfirm --> ClassSelect: Abandon run
     Shop --> Fighting: FIGHT with Idempotency-Key
     Fighting --> Shop: 409/422, other HTTP error, or network failure, rolled back to the last server RunState
     Fighting --> Halted: reply breaks docs/API_CONTRACT.yaml
@@ -208,6 +213,10 @@ stateDiagram-v2
     Playing --> Playing: 1x / 2x / 4x, current tick kept
     Playing --> Hitstop: clock reaches a tick with AttackResolved isCrit true
     Hitstop --> Playing: 60ms per crit of that tick elapsed
+    Playing --> Finisher: clock reaches tick max(1, totalTicks - 2), winner LEFT or RIGHT, no reduced motion
+    Finisher --> Finisher: crit holds the clock 60ms, speed change kept
+    Finisher --> Ended: clock passes totalTicks
+    Finisher --> Ended: Skip
     Playing --> Ended: clock passes totalTicks
     Playing --> Ended: Skip
     Hitstop --> Ended: Skip, remaining hitstop dropped
@@ -237,6 +246,8 @@ stateDiagram-v2
 
 - A FIGHT failure follows section 2: a `409`/`422`, other HTTP error or network failure rolls the Shop back to the last server `RunState`; a reply that breaks `docs/API_CONTRACT.yaml` halts the client.
 - Playback timing is GDD 7.1 "Nhịp phát": hitstop is `60ms` real time per `AttackResolved` with `isCrit: true` at every speed, and Skip jumps to the `BattleEnded` state without hitstop. Only `BattleReplayScheduler` drives the clock (N3).
+- `Finisher` is GDD 7.1 "Đòn kết liễu" (Q9, Phase 5 T6): when `BattleEnded.winner` is `LEFT` or `RIGHT`, ticks `max(1, totalTicks − 2) .. totalTicks` play at `200ms` real time each at every speed, crit hitstop still adds `60ms`. A `DRAW`, Skip or `prefers-reduced-motion: reduce` never enters it. It changes only the clock; events, hero state and `leftFinal` / `rightFinal` are unchanged.
+- `NewRunConfirm` is GDD 7.1 "Ván mới" (QU9): the HUD button sends no request; only "Bỏ Run" leaves for the class screen, where picking a class sends `POST /api/runs`. The end screens' new-run button goes to the class screen without this dialog, because the run is already `ENDED`.
 - `CraftOverlay` is entered only when `BattleReplay.crafted` is not empty.
 - `POST /battles` advances the run on the server before it replies, so a reload anywhere from `Fighting` to `CraftOverlay` opens straight from the current `RunState`: the replay, Combat Log and overlay are not shown again. A reload on `Victory` or `GameOver` shows the same screen.
 - `RunCheck` covers every `phase` of section 1. A reload on `SubclassModal` or `VictoryChoiceModal` opens the same modal from `RunState`, so both are reached either after a battle or straight from a reload.

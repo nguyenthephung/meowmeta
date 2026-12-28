@@ -443,16 +443,16 @@ Tiêu chí pass:
 ## Lô U: sửa UI/UX (U0–U5), rồi T6, T6b, U6
 ### Câu hỏi mở cho user
 Mỗi câu có mặc định đề xuất. Ticket nào cần câu nào thì chỉ bắt đầu khi câu đó đã được trả lời, hoặc user chấp nhận mặc định.
-- [ ] **QU1 — Màu ô Balo:** yêu cầu `#262b44`, GDD 7.1.1 ghi ô mở `#3A2A1E`. Mặc định: đổi sang `#262b44`, sửa GDD 7.1.1 trong diff U2.
-- [ ] **QU2 — Màn 1920×1080:** GDD 7.1 cố định khung `1280×720` hiển thị `1:1` canh giữa; phóng `1.5×` làm nhòe pixel art. Mặc định: phóng theo bội số nguyên (`1×` ở 1920×1080, phần dư là `page-bg-tile`); Playwright chỉ kiểm không tràn và không cuộn ở 1920×1080.
-- [ ] **QU3 — Nhãn "ĐÁNH!":** đổi chữ hiển thị, giữ `data-testid="fight-button"` nên F-01 → F-11 không phải viết lại. Mặc định: đồng ý.
-- [ ] **QU4 — Cỡ chữ tối thiểu 16px:** U0 đo cỡ chữ hiện có và kiểm xem font hiện tại (`--font-display` / `--font-body` trong `styles.css`) có đủ dấu tiếng Việt không. Mặc định: giữ font nếu đủ dấu, gom về 3 cỡ 16/20/28px.
-- [ ] **QU5 — U2 đổi bố cục làm vỡ tiêu chí T4/T5 gắn tọa độ:** dải `marketLayout` `y 512–712`, biên parallax, `assertFlatAncestors`, test vừa khung sạp. Mặc định: U2 sửa các con số đó trong GDD và test cùng diff; luật R1 (mặt phẳng thao tác phẳng) giữ nguyên.
-- [ ] **QU6 — `fx` cho "84 món" hay "mọi món có kích hoạt":** món PASSIVE và Relic không có trigger thì không có đòn để vẽ. Mặc định: cả 84 món đều có `fx`; món không kích hoạt chỉ dùng `fx` khi được mua, đặt vào Balo và trên Tooltip.
-- [ ] **QU7 — Đường nối synergy (U3):** GDD đã có kề ★ và tia công thức (F-04). Mặc định: U3 chỉ làm rõ 2 loại tia đã có, không thêm luật mới.
-- [ ] **QU8 — B09 bảng xanh và lon:** GDD định nghĩa `sell-chalkboard` là bảng hiện số hoàn và `money-tin` là đích của xu bay, nên đây là thiết kế có chủ ý. Mặc định: giữ cả hai, thêm nhãn "Thu mua" / "Lon tiền" và Tooltip.
-- [ ] **QU9 — Xác nhận "Run mới":** flow nào trong FEATURE_MAP bấm thẳng "Run mới" phải thêm bước xác nhận. Mặc định: thêm hộp xác nhận ngay trong trang, sửa FEATURE_MAP trong diff U1.
-- [ ] **QU10 — Phạm vi ROADMAP:** lô U và U6 nằm trong "Game Feel" của Phase 5. Mặc định: đồng ý; U6 chỉ ra báo cáo.
+- [x] **QU1 — Màu ô Balo:** yêu cầu `#262b44`, GDD 7.1.1 ghi ô mở `#3A2A1E`. Mặc định: đổi sang `#262b44`, sửa GDD 7.1.1 trong diff U2. User chấp nhận mặc định.
+- [x] **QU2 — Màn 1920×1080:** GDD 7.1 cố định khung `1280×720` hiển thị `1:1` canh giữa; phóng `1.5×` làm nhòe pixel art. Mặc định: phóng theo bội số nguyên (`1×` ở 1920×1080, phần dư là `page-bg-tile`); Playwright chỉ kiểm không tràn và không cuộn ở 1920×1080. User chấp nhận mặc định.
+- [x] **QU3 — Nhãn "ĐÁNH!":** đổi chữ hiển thị, giữ `data-testid="fight-button"` nên F-01 → F-11 không phải viết lại. Mặc định: đồng ý. User chấp nhận mặc định.
+- [x] **QU4 — Cỡ chữ tối thiểu 16px:** U0 đo cỡ chữ hiện có và kiểm xem font hiện tại (`--font-display` / `--font-body` trong `styles.css`) có đủ dấu tiếng Việt không. Mặc định: giữ font nếu đủ dấu, gom về 3 cỡ 16/20/28px. User chấp nhận mặc định.
+- [x] **QU5 — U2 đổi bố cục làm vỡ tiêu chí T4/T5 gắn tọa độ:** dải `marketLayout` `y 512–712`, biên parallax, `assertFlatAncestors`, test vừa khung sạp. Mặc định: U2 sửa các con số đó trong GDD và test cùng diff; luật R1 (mặt phẳng thao tác phẳng) giữ nguyên. User chấp nhận mặc định.
+- [x] **QU6 — `fx` cho "84 món" hay "mọi món có kích hoạt":** món PASSIVE và Relic không có trigger thì không có đòn để vẽ. Mặc định: cả 84 món đều có `fx`; món không kích hoạt chỉ dùng `fx` khi được mua, đặt vào Balo và trên Tooltip. User chấp nhận mặc định.
+- [x] **QU7 — Đường nối synergy (U3):** GDD đã có kề ★ và tia công thức (F-04). Mặc định: U3 chỉ làm rõ 2 loại tia đã có, không thêm luật mới. User chấp nhận mặc định.
+- [x] **QU8 — B09 bảng xanh và lon:** GDD định nghĩa `sell-chalkboard` là bảng hiện số hoàn và `money-tin` là đích của xu bay, nên đây là thiết kế có chủ ý. Mặc định: giữ cả hai, thêm nhãn "Thu mua" / "Lon tiền" và Tooltip. User chấp nhận mặc định.
+- [x] **QU9 — Xác nhận "Run mới":** flow nào trong FEATURE_MAP bấm thẳng "Run mới" phải thêm bước xác nhận. Mặc định: thêm hộp xác nhận ngay trong trang, sửa FEATURE_MAP trong diff U1. User chấp nhận mặc định.
+- [x] **QU10 — Phạm vi ROADMAP:** lô U và U6 nằm trong "Game Feel" của Phase 5. Mặc định: đồng ý; U6 chỉ ra báo cáo. User chấp nhận mặc định.
 ### Quy trình lô U (tiết kiệm token, user chốt)
 - **Gom phiên:**
   - Architect chạy **1 lần** cho cả lô: chốt QU1–QU10 rồi sửa GDD, FEATURE_MAP và schema cho U1–U5, T6, T6b.

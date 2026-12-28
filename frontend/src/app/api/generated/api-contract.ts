@@ -1041,6 +1041,11 @@ export interface components {
             ignoreBlockPermille?: components["schemas"]["Chance"];
             /** @default false */
             cannotMiss?: boolean;
+            /**
+             * @description Client-only beam drawn by the replay Canvas VFX from the item to the defender's Hero panel for 3 ticks (GDD 7.1 "Canvas VFX"). battle-engine parses and ignores it; it never changes BattleEvent[]. Absent: the delivery's default look (lunge or projectile).
+             * @enum {unknown}
+             */
+            visual?: "LASER" | "LIGHTNING";
         };
         /** @description Adds stacks to the owning hero; never reduced or negated. Emits StatusChanged, nothing when 0. perGoldHeld: the gain is stacks x floor(goldHeld / perGoldHeld), goldHeld being the owning side's Loadout gold (GDD 1.3), then capped at maxStacks. */
         GainStatusAction: {
@@ -1288,6 +1293,33 @@ export interface components {
             actions: components["schemas"]["Action"][];
         };
         Effects: components["schemas"]["Effect"][];
+        /**
+         * @description One of the 32 Endesga 32 colours, lowercase #rrggbb, in the order of ENDESGA_32 in tools/pixelize.py.
+         * @enum {unknown}
+         */
+        EndesgaColor: "#be4a2f" | "#d77643" | "#ead4aa" | "#e4a672" | "#b86f50" | "#733e39" | "#3e2731" | "#a22633" | "#e43b44" | "#f77622" | "#feae34" | "#fee761" | "#63c74d" | "#3e8948" | "#265c42" | "#193c3e" | "#124e89" | "#0099db" | "#2ce8f5" | "#ffffff" | "#c0cbdc" | "#8b9bb4" | "#5a6988" | "#3a4466" | "#262b44" | "#181425" | "#ff0044" | "#68386c" | "#b55088" | "#f6757a" | "#e8b796" | "#c28569";
+        /** @description One synthesized Web Audio voice. NOISE uses pitchHz as the band-pass centre of a noise buffer. durationMs is real time and does not scale with replay speed. */
+        FxVoice: {
+            /** @enum {unknown} */
+            wave: "SINE" | "SQUARE" | "SAWTOOTH" | "TRIANGLE" | "NOISE";
+            pitchHz: number;
+            durationMs: number;
+        };
+        /** @description Client-only look and sound of the item (GDD 7.1 "fx theo từng món", values per item in GDD Phụ lục D). battle-engine and game-server ignore it. Optional in the schema; tools/validate_catalog.py requires it on every item from Phase 5 T6b and enforces: no two items share all of style, color, size and voice; two items with the same style differ in at least 2 of color, size, voice. */
+        Fx: {
+            /**
+             * @description Preset painter. SWING arc, STAB thrust, SLAM overhead smash, THROW lobbed object, SHOT straight projectile, BEAM continuous ray, WAVE expanding rings, BURST radial blast, RAIN drops falling from above, BUBBLE rising bubbles that pop, SPARKLE glints on the owner's panel, SHIELD plates gathering on the owner's panel.
+             * @enum {unknown}
+             */
+            style: "SWING" | "STAB" | "SLAM" | "THROW" | "SHOT" | "BEAM" | "WAVE" | "BURST" | "RAIN" | "BUBBLE" | "SPARKLE" | "SHIELD";
+            color: components["schemas"]["EndesgaColor"];
+            /**
+             * @description Particle budget and scale of the preset: SMALL up to 8 particles at scale 1, MEDIUM up to 16 at scale 2, LARGE up to 24 at scale 3 (integer pixels).
+             * @enum {unknown}
+             */
+            size: "SMALL" | "MEDIUM" | "LARGE";
+            voice: components["schemas"]["FxVoice"];
+        };
         Item: {
             code: components["schemas"]["ItemCode"];
             name: components["schemas"]["LocalizedName"];
@@ -1314,6 +1346,7 @@ export interface components {
             staminaCostMilli?: number;
             critBonusPermille?: components["schemas"]["Chance"];
             effects: components["schemas"]["Effects"];
+            fx?: components["schemas"]["Fx"];
         };
         /**
          * catalog/items.json

@@ -7,6 +7,8 @@ An agent may report UI work done only after walking every flow of the `[ACTIVE]`
 - Every "Expect" line observed in the live page, not inferred from code.
 - Evidence attached in the report: final screenshot path plus the console summary. Screenshots are not committed.
 
+**Names in the flows (Phase 5 lô U):** "FIGHT" is the button `data-testid="fight-button"`, labelled "ĐÁNH!" since U1 (QU3); "Run mới" is `data-testid="new-run-button"`, labelled "Ván mới" since U4. Since U4 every on-screen label follows the table of GDD 7.1.1 "Chữ UI tiếng Việt" (Skip → "Bỏ qua", Open Log → "Nhật ký trận", ...); the flows keep the GDD concept names and every `data-testid` is unchanged.
+
 **Setup unless stated otherwise:** `docker compose up -d`, `cd backend && ./gradlew :game-server:bootRun` (export the same `MEOWMETA_PG_PORT`/`MEOWMETA_REDIS_PORT` to both if the default ports are taken), `cd frontend && npm start`, viewport `1280×720`, open `http://localhost:4200`.
 
 | ID | Flow | Phase |
@@ -43,8 +45,9 @@ Setup: only `cd frontend && npm start` (no backend needed).
    - `EMO`: `BANANA_CAT` `(6,2)`, `MEDICAL_MASK` `(7,2)`.
    - `TECH`: `FEATHER_DUSTER` `(6,2)`, `HUH_CAT` `(7,2)`, `DRIED_FISH` `(7,3)`.
 4. Expect every starter item drawn as its pixel sprite `assets/sprites/<CODE>.png` at `0°` with a hard pixel drop-shadow, no rarity border and no colour block with a name, both bags drawn as pocket tiles (`assets/ui/pocket-tile*.png`, the class variant for the class bag) with Bag Mode off (GDD 7.1.1), and no image request failing with `404`.
-5. Resize the viewport to `1280×720`, then to `1440×900`.
-   - Expect at both sizes `document.documentElement.scrollWidth <= document.documentElement.clientWidth`, and the whole `576×448` grid, every Top bar button, the Stamina bar and the Sell zone inside the viewport (`getBoundingClientRect`).
+5. Resize the viewport to `1280×720`, then to `1440×900`, then (since Phase 5 lô U, QU2) to `1920×1080`.
+   - At `1920×1080` expect the `1280×720` game frame shown at `1:1` (integer scale `1`, GDD 7.1.1 "Màn lớn hơn khung"), centred, with `page-bg-tile` around it.
+   - Expect at every size `document.documentElement.scrollWidth <= document.documentElement.clientWidth`, and the whole `576×448` grid, every Top bar button, the Stamina bar and the Sell zone inside the viewport (`getBoundingClientRect`).
    - Expect `fullscreen-button` as the rightmost Top bar button with `aria-pressed="false"`, and the computed `cursor` of `body` using `assets/ui/cursor-default.png` with hotspot `0 0`.
 
 ## F-02 Buy, place, rotate, auto-swap, snap-back (Phase 3)
@@ -93,7 +96,7 @@ Since Phase 5 T4 (GDD 7.1 "Sạp Chợ Cóc"): the Sell zone is the thúng Thu m
 ## F-06 Fight and watch the replay (Phase 4)
 Rules: GDD 6.2 "State Hero trong Replay", GDD 7.1 Battle Phase, STATECHART section 5. "The reply" is the `201` body of `POST /api/runs/{runId}/battles`, read with `browser_network_requests`.
 1. In a fresh Round 1 run, press FIGHT.
-   - Expect the Battle screen in the GDD 7.1 face-off layout: only the open cells of both backpacks, left and right on the arena background (`assets/ui/arena-bg.png`), with no empty dark grid frame; a middle strip with `Open Log`, Round / trophies / hearts and `1x/2x/4x/Skip`; two parchment Hero panels, each under a name ribbon, showing Health, Stamina and Block plus a Buffs row and a Debuffs row of status icons with stack counts.
+   - Expect the Battle screen in the GDD 7.1 face-off layout: only the open cells of both backpacks, left and right on the arena background (`assets/ui/arena-bg.png`), with no empty dark grid frame; the control bar `battle-controls` with `Open Log`, Round / trophies / hearts and `1x/2x/4x/Skip` (since U5 entirely at `y < 120`, and both class heroes facing each other with their centres in `x 400–880`; before U5 a middle strip); two parchment Hero panels, each under a name ribbon, showing Health, Stamina and Block plus a Buffs row and a Debuffs row of status icons with stack counts.
    - Expect the opponent kind and class equal to the reply's `opponent`, and HP starting at `maxHp` of `BattleStarted`.
    - Expect at `1280×720` every element of the Battle screen inside the viewport (`getBoundingClientRect`) and `document.documentElement.scrollWidth <= document.documentElement.clientWidth`.
 2. At `1x`, watch the first item with `cooldownMs` that fires.
@@ -125,6 +128,10 @@ Rules: GDD 6.2 "State Hero trong Replay", GDD 7.1 Battle Phase, STATECHART secti
 
 ## F-08 Full run (Phase 4)
 Scripted check (Q1): with the Setup stack running, `cd frontend && npm run e2e` plays one full run and passes. The Playwright MCP walk below is still required for the console evidence.
+0. Since Phase 5 U1 (QU9, GDD 7.1 "Ván mới", STATECHART section 5 `NewRunConfirm`): in the Shop of a fresh run, press `new-run-button` in the HUD.
+   - Expect the in-page dialog `new-run-confirm` with focus on `new-run-cancel`, and no request in `browser_network_requests`.
+   - Press `new-run-cancel`; expect the dialog closed, the same Shop, and `GET /api/runs/{runId}` unchanged. Press `new-run-button` then `Esc`; expect the same.
+   - Press `new-run-button` then `new-run-accept`; expect the class screen and still no `POST /api/runs` until a class is picked. Pick a class and continue with step 1 in that run.
 1. In a fresh run, each Round press FIGHT, press Skip, close the Combat Log and any craft overlay, until the run ends.
    - Since Phase 5 T3: on entering Round 5 expect the Subclass modal (F-09); pick the first card and go on.
    - At `10` trophies before Round 18 expect the Victory choice modal (F-10); press "Dừng ăn mừng" and expect the Victory modal. Expect the Victory modal directly at `10` trophies in Round 18, or the Game Over summary at `0` hearts or after Round `18`.
@@ -132,8 +139,8 @@ Scripted check (Q1): with the Setup stack running, `cd frontend && npm run e2e` 
    - Expect Round, trophies, hearts and class equal to `GET /api/runs/{runId}`, and no Survival button on the Victory modal.
 3. Reload the page.
    - Expect the same end screen.
-4. Press "Run mới".
-   - Expect the class screen, and picking a class starts Round 1 as in F-01.
+4. Press "Run mới" (`new-run-button` on the end screen).
+   - Expect the class screen directly, with no confirmation dialog (the run is already `ENDED`), and picking a class starts Round 1 as in F-01.
 
 ## F-09 Round 5 Subclass pick (Phase 5)
 Rules: GDD 1.2 "Chọn Subclass", GDD 2.1 "Đặt Relic", STATECHART sections 1 and 5. Fixture setup above.
