@@ -15,6 +15,20 @@ export const CHAOS_ROUND_1_FIRST_ROLL = {
   chili: { slotIndex: 1, itemCode: 'BIRD_EYE_CHILI' },
 } as const satisfies Record<string, PinnedOffer>;
 
+export const RICH_GODFATHER_ROUND_6: FixtureRun = {
+  classCode: 'RICH',
+  round: 6,
+  trophies: 2,
+  hearts: 5,
+  subclassCode: 'GODFATHER',
+};
+export const CHAOS_VICTORY_CHOICE_ROUND_10: FixtureRun = {
+  classCode: 'CHAOS',
+  round: 10,
+  trophies: 10,
+  hearts: 5,
+  subclassCode: 'DRIFT_KING',
+};
 export const TECH_ROUND_1: FixtureRun = { classCode: 'TECH', round: 1, trophies: 0, hearts: 5 };
 export const TECH_ROUND_1_SHOP = {
   driedFish: { slotIndex: 1, itemCode: 'DRIED_FISH' },

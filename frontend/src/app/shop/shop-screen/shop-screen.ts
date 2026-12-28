@@ -157,7 +157,7 @@ export class ShopScreen {
   protected readonly holdingBag = computed(() => this.drag().kind === 'HOLDING_BAG');
   protected readonly reducedMotion = inject(REDUCED_MOTION);
   protected readonly bannerPhase = EVOLUTION.FIRST_CRAFT.banner;
-  protected readonly canFight = computed(() => this.store.canFight() && !this.holding());
+  protected readonly canFight = this.store.canFight;
   protected readonly arena = computed(() => {
     const battle = this.store.battle();
     const catalog = this.store.catalog();

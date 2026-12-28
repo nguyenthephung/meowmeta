@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 import { MAX_HEARTS, MAX_ROUND, TROPHY_GOAL } from '../src/app/api/contract-limits';
 import { parseRunState, type RunState } from '../src/app/api/run-state';
-import { fightToNextScreen, readRun } from './support/run-flow';
+import { CHAOS_ROUND_1 } from './support/fixtures';
+import { collectErrors, fightToNextScreen, openFixtureRun, readRun } from './support/run-flow';
 const START_CLASS = 'CHAOS';
 const END_SCREEN = { VICTORY: 'victory-modal', GAME_OVER: 'game-over-summary' } as const;
 const ROUND_ONE_GOLD = 7;
@@ -54,6 +55,44 @@ async function expectEndScreen(page: Page, run: RunState): Promise<void> {
   await expect(page.getByText(/survival/i)).toHaveCount(0);
   await expect(page.getByTestId('fight-button')).toHaveCount(0);
 }
+test('the HUD Ván mới asks first, Ở lại and Esc keep the run, Bỏ Run leaves without POST /api/runs', async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  const run = await openFixtureRun(page, CHAOS_ROUND_1);
+  await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
+  const posts: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() !== 'GET')
+      posts.push(`${request.method()} ${new URL(request.url()).pathname}`);
+  });
+  const newRun = page.getByTestId('new-run-button');
+  const dialog = page.getByRole('alertdialog');
+  await expect(newRun).toHaveText('Ván mới');
+  await newRun.click();
+  await expect(dialog).toHaveAttribute('data-testid', 'new-run-confirm');
+  await expect(dialog).toContainText('Bỏ Run hiện tại? Tiến độ Round 1 sẽ mất.');
+  await expect(page.getByTestId('new-run-cancel')).toBeFocused();
+  await page.getByTestId('new-run-cancel').click();
+  await expect(dialog).toHaveCount(0);
+  await newRun.click();
+  await expect(dialog).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await newRun.click();
+  await expect(dialog).toBeVisible();
+  await page.mouse.click(4, 4);
+  await expect(dialog).toHaveCount(0);
+  await expect(page).toHaveURL(`/runs/${run.runId}`);
+  expect(await readRun(page, run.runId)).toEqual(run);
+  await newRun.click();
+  await expect(dialog).toBeVisible();
+  await page.getByTestId('new-run-accept').click();
+  await expect(page).toHaveURL('/');
+  await expect(page.locator('button[data-class-code]')).toHaveCount(4);
+  expect(posts).toEqual([]);
+  expect(errors).toEqual([]);
+});
 test('plays one run from the class screen to its end screen and starts a new run', async ({
   page,
 }) => {

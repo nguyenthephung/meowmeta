@@ -37,7 +37,6 @@
     [class.z-20]="slot.reserved"
     [class.cursor-pixel-grab]="slot.offer !== undefined"
     [class.touch-none]="slot.offer !== undefined"
-    [class.opacity-40]="slot.held"
     [style.left.px]="slot.left"
     [style.top.px]="slot.top"
     [attr.aria-label]="slot.offer?.name ?? 'Đã bán'"
@@ -53,6 +52,7 @@
     <div
       class="skin pointer-events-none absolute inset-0"
       [class.card-lift]="!slot.tilts3d"
+      [class.opacity-40]="slot.held"
       [style.transform]="slot.lift"
       [attr.data-tilt]="slot.tilts3d ? '3d' : null"
       aria-hidden="true"

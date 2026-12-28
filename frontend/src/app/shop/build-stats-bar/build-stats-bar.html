@@ -1,21 +1,20 @@
 <section
-  class="ml-2 flex items-center gap-3 border-l-2 border-plum pl-3 font-display text-base text-tan"
+  class="ml-1 flex shrink-0 items-center gap-2 border-l-2 border-plum pl-2 font-display text-base whitespace-nowrap text-peach"
   aria-label="Live Build Stats"
   data-testid="build-stats"
 >
-  <span data-testid="stat-dps"
-    >DPS ước tính <strong class="text-lg font-normal text-ember">{{ dps() }}</strong></span
+  <span data-testid="stat-dps" title="DPS ước tính"
+    >DPS <strong class="text-lg font-normal text-ember">{{ dps() }}</strong></span
   >
-  <span data-testid="stat-stamina-use"
-    >Stamina dùng/s
-    <strong class="text-lg font-normal text-parchment">{{ staminaUse() }}</strong></span
+  <span>Stamina</span>
+  <span data-testid="stat-stamina-use" title="Stamina dùng mỗi giây"
+    >dùng <strong class="text-lg font-normal text-parchment">{{ staminaUse() }}</strong></span
   >
-  <span data-testid="stat-stamina-regen"
-    >Stamina hồi/s
-    <strong class="text-lg font-normal text-parchment">{{ staminaRegen() }}</strong></span
+  <span data-testid="stat-stamina-regen" title="Stamina hồi mỗi giây"
+    >hồi <strong class="text-lg font-normal text-parchment">{{ staminaRegen() }}</strong>/s</span
   >
   <div
-    class="pixel-well h-4 w-28 overflow-hidden"
+    class="pixel-well h-4 w-12 overflow-hidden"
     role="meter"
     aria-label="Stamina dùng so với hồi"
     aria-valuemin="0"

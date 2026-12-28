@@ -1,26 +1,26 @@
 <header
-  class="pixel-panel flex h-11 shrink-0 items-center gap-2 px-1 font-display text-parchment"
+  class="pixel-panel flex h-11 shrink-0 items-center gap-1 px-1 font-display whitespace-nowrap text-parchment"
   aria-label="HUD"
 >
   <span
-    class="pixel-well flex h-7 items-center px-2 text-lg tracking-wide text-ember"
+    class="pixel-well flex h-7 shrink-0 items-center px-2 text-lg text-ember"
     data-testid="hud-class"
   >
     {{ heroClass().name.vi }} · {{ run().classCode }}
   </span>
   @if (subclassName(); as subclassName) {
     <span
-      class="pixel-well flex h-7 max-w-40 items-center truncate px-2 text-lg text-butter"
+      class="pixel-well h-7 max-w-28 shrink-0 truncate px-2 text-lg leading-6 text-butter"
       data-testid="hud-subclass"
       [attr.title]="subclassName"
       >{{ subclassName }}</span
     >
   }
-  <span class="pixel-well flex h-7 items-center px-2 text-lg" data-testid="hud-round"
+  <span class="pixel-well flex h-7 shrink-0 items-center px-2 text-lg" data-testid="hud-round"
     >Round {{ run().round }}</span
   >
   <span
-    class="pixel-well flex h-7 items-center gap-1 px-2 text-lg"
+    class="pixel-well flex h-7 shrink-0 items-center gap-1 px-2 text-lg"
     data-testid="hud-hearts"
     [attr.aria-label]="'Tim ' + run().hearts + '/' + maxHearts"
   >
@@ -28,7 +28,7 @@
     {{ run().hearts }}/{{ maxHearts }}
   </span>
   <span
-    class="pixel-well flex h-7 items-center gap-1 px-2 text-lg"
+    class="pixel-well flex h-7 shrink-0 items-center gap-1 px-2 text-lg"
     data-testid="hud-trophies"
     [attr.aria-label]="trophies().label"
   >
@@ -36,7 +36,7 @@
     {{ trophies().text }}
   </span>
   <span
-    class="pixel-well flex h-7 items-center gap-1 px-2 text-lg text-ember"
+    class="pixel-well flex h-7 shrink-0 items-center gap-1 px-2 text-lg leading-6 text-ember"
     data-testid="hud-gold"
     [attr.aria-label]="'Vàng ' + run().gold"
     [attr.data-value]="run().gold"
@@ -59,7 +59,7 @@
   </span>
   @let income = run().economy.lastIncome;
   <span
-    class="pixel-well flex h-7 items-center gap-1 px-2 text-base whitespace-nowrap text-tan"
+    class="pixel-well flex h-7 shrink-0 items-center gap-1 px-2 text-base text-peach"
     data-testid="income-breakdown"
     [attr.data-base]="income.base"
     [attr.data-interest]="income.interest"
@@ -74,16 +74,24 @@
   <ng-content />
   <button
     type="button"
-    class="btn-pixel ml-auto h-8 px-3 text-lg"
+    class="btn-pixel ml-auto h-8 shrink-0 px-2 text-lg"
     data-testid="recipe-book-button"
     (click)="openRecipeBook.emit()"
   >
     Công thức
   </button>
-  <a class="btn-pixel btn-ember h-8 px-3 text-lg" routerLink="/">Run mới</a>
   <button
     type="button"
-    class="btn-pixel h-8 w-8"
+    class="btn-pixel h-8 shrink-0 px-2 text-base"
+    aria-haspopup="dialog"
+    data-testid="new-run-button"
+    (click)="confirmingNewRun.set(true)"
+  >
+    Ván mới
+  </button>
+  <button
+    type="button"
+    class="btn-pixel h-8 w-8 shrink-0"
     [attr.aria-pressed]="fullscreen()"
     [attr.aria-label]="fullscreen() ? fullscreenLabel.on : fullscreenLabel.off"
     [attr.title]="fullscreenRefusal() ?? (fullscreen() ? fullscreenLabel.on : fullscreenLabel.off)"
@@ -98,3 +106,10 @@
     ></span>
   </button>
 </header>
+@if (confirmingNewRun()) {
+  <mm-new-run-confirm
+    [round]="run().round"
+    (stay)="confirmingNewRun.set(false)"
+    (abandon)="abandonRun()"
+  />
+}

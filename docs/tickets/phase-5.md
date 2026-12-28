@@ -510,7 +510,7 @@ Tiêu chí pass:
 - [x] Mỗi lỗi B01–B16 có trạng thái "đã tái hiện" kèm `file:dòng`, hoặc "chưa tái hiện"; không lỗi nào ghi "đã sửa" ở bước này.
 - [x] Có ảnh "trước" của Shop, kéo thả, Battle ở cả 2 độ phân giải.
 - [x] Mọi câu QU1–QU10 mà U1–U5 cần đã có câu trả lời, hoặc user chấp nhận mặc định.
-## [ ] U1: Lỗi Critical (B01, B02, B03, B05, B13)
+## [x] U1: Lỗi Critical (B01, B02, B03, B05, B13)
 - **Subagent:** `architect` (GDD 7.1 HUD, nút; FEATURE_MAP thêm bước xác nhận "Run mới"), rồi `ui-dev`
 - **Bị chặn bởi:** U0
 - **Làm gì:**
@@ -521,10 +521,12 @@ Tiêu chí pass:
   - "Run mới" làm chìm, có xác nhận ngay trong trang.
 - **Commit:** `fix(frontend): fix HUD overflow, sell warning contrast, cage layering and primary button emphasis`
 Tiêu chí pass:
-- [ ] Viết `e2e/ui-scan.spec.ts` theo "Quy trình lô U"; spec đỏ trên HEAD trước U1 (B01, B02, B13) và xanh sau U1.
-- [ ] `elementFromPoint` ở tâm bảng "Mèo đi vắng" trả đúng bảng đó.
-- [ ] "Run mới" không gửi `POST /api/runs` khi chưa xác nhận; Hủy giữ nguyên Run hiện tại.
-- [ ] Test theo tầng của ticket xanh (xem "Quy trình lô U"), `e2e/ui-scan.spec.ts` xanh.
+- [x] Viết `e2e/ui-scan.spec.ts` theo "Quy trình lô U"; spec đỏ trên HEAD trước U1 (B01, B02, B13) và xanh sau U1.
+- [x] Kiểm tương phản `≥ 4.5:1` bật theo danh sách selector theo ticket trong `e2e/ui-scan.spec.ts`, không dùng `test.skip` (user chọn A + B). U1 kiểm HUD, thúng Thu mua (B02), lồng trống, ĐÁNH!, Ván mới và mọi nút `btn-wood`. U2 thêm sạp (giá, `-50%`, THU MUA, ★), U3 thêm Tooltip và preview, U4 thêm toàn bộ chữ (B17), U5 thêm Hero panel và thanh Battle. B02 chỉ ghi "đã sửa" khi phần kiểm của U1 xanh.
+- [x] `btn-wood` (idle/hover/pressed) và nền chip thu nhập, DPS, Stamina đạt `≥ 4.5:1` với chữ của chúng; `tools/tests/test_ui_kit.py` kiểm `btn-wood`.
+- [x] `elementFromPoint` ở tâm bảng "Mèo đi vắng" trả đúng bảng đó.
+- [x] "Run mới" không gửi `POST /api/runs` khi chưa xác nhận; Hủy giữ nguyên Run hiện tại.
+- [x] Test theo tầng của ticket xanh (xem "Quy trình lô U"), `e2e/ui-scan.spec.ts` xanh.
 ## [ ] U2: Bố cục màn Shop (B06, B07, B08, B09, B14 phần nút)
 - **Subagent:** `architect` (GDD 7.1, 7.1.1 màu và bố cục, QU1/QU5/QU8), rồi `engine-dev` (`tools/` nếu phải vẽ lại UI kit), rồi `ui-dev`
 - **Bị chặn bởi:** U1
@@ -583,6 +585,7 @@ Tiêu chí pass:
 Tiêu chí pass:
 - [ ] Playwright: thanh điều khiển nằm hoàn toàn ở `y < 120`; tâm 2 nhân vật nằm trong dải giữa `x 400–880`; ô Balo ở Battle lớn hơn ảnh "trước" của U0.
 - [ ] Test replay hiện có (Skip, `4x`, `longtask`) vẫn xanh.
+- [ ] Kiểm tương phản của `e2e/ui-scan.spec.ts` chạy trên toàn trang, không còn danh sách selector theo ticket.
 - [ ] Test theo tầng của ticket xanh, `e2e/ui-scan.spec.ts` xanh, kèm ảnh trước/sau.
 ## [ ] T6: Procedural Canvas VFX, Web Audio SFX nối chuỗi, đòn kết liễu slow-mo
 - **Subagent:** `architect` (GDD 7.1 "Nhịp phát" + "Game Feel Battle", 7.1.1 "Lớp FX" cho phép Canvas đúng 1 chỗ; STATECHART 5 thêm trạng thái `Finisher`; `effect.schema.json`: `DamageAction.visual` tùy chọn `LASER` / `LIGHTNING`, engine đọc rồi bỏ qua), rồi `engine-dev` (schema, data món công nghệ, parser engine, icon SFX), rồi `ui-dev`

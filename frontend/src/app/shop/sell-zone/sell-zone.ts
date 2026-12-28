@@ -3,8 +3,8 @@ import type { SellPreview } from '../interaction/drag-scene';
 
 const TONE: Readonly<Record<SellPreview['kind'], string>> = {
   REFUND: 'text-ember',
-  NOT_SELLABLE: 'text-danger',
-  NOT_OWNED: 'text-blush',
+  NOT_SELLABLE: 'text-blush',
+  NOT_OWNED: 'text-parchment',
   IDLE: 'text-tan',
 };
 

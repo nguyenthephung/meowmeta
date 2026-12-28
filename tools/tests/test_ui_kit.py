@@ -457,6 +457,32 @@ def test_hover_is_one_palette_step_brighter_than_idle(button: str) -> None:
             assert after[:3] == expected, f"{(x, y)}: idle {before[:3]} -> hover {after[:3]}, want {expected}"
 
 
+BUTTON_LABEL: Rgb = rgb("ead4aa")
+WCAG_AA_TEXT_CONTRAST = 4.5
+NINE_SLICE_BORDER_PX = 16
+
+
+def relative_luminance(colour: Rgb) -> float:
+    def linear(channel: int) -> float:
+        c = channel / 255
+        return c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+
+    r, g, b = (linear(channel) for channel in colour)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def contrast_ratio(a: Rgb, b: Rgb) -> float:
+    light, dark = sorted((relative_luminance(a), relative_luminance(b)), reverse=True)
+    return (light + 0.05) / (dark + 0.05)
+
+
+@pytest.mark.parametrize("state", BUTTON_STATES)
+def test_wood_button_label_meets_wcag_aa_on_the_nine_slice_middle(state: str) -> None:
+    face = face_colour(load(named(f"btn-wood-{state}.png")), NINE_SLICE_BORDER_PX)
+    ratio = contrast_ratio(BUTTON_LABEL, face)
+    assert ratio >= WCAG_AA_TEXT_CONTRAST, f"#ead4aa on {face} is {ratio:.2f}:1"
+
+
 def opaque_rows(image: Image.Image, x: int) -> list[int]:
     return [y for y in range(image.height) if image.getpixel((x, y))[3] == 255]
 

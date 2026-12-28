@@ -313,6 +313,24 @@ test('the cage still shows when no offer is a cat, and fills with five cats', as
   }
   expect(errors).toEqual([]);
 });
+test('the Mèo đi vắng sign paints above the cage bars', async ({ page }) => {
+  const errors = collectErrorsWithImages(page);
+  await openChaosFixture(page);
+  const sign = page.getByTestId('market-cage').getByTestId('cage-empty-sign');
+  await expect(sign).toHaveText('Mèo đi vắng');
+  const topmost = await sign.evaluate((element) => {
+    const cage = element.closest('[data-testid="market-cage"]');
+    if (cage === null) throw new Error('the sign sits outside market-cage');
+    const decor = [...cage.querySelectorAll<HTMLElement>('*')];
+    for (const part of decor) part.style.pointerEvents = 'auto';
+    const box = element.getBoundingClientRect();
+    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2);
+    for (const part of decor) part.style.pointerEvents = '';
+    return hit === element ? 'cage-empty-sign' : (hit?.className ?? 'nothing');
+  });
+  expect(topmost).toBe('cage-empty-sign');
+  expect(errors).toEqual([]);
+});
 test.describe('the rope rolls', () => {
   test('a click costs 2g and rerolls every slot but the reserved one', async ({ page }) => {
     const errors = collectErrorsWithImages(page);

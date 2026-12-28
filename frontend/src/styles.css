@@ -80,7 +80,7 @@
   border-image: var(--btn-idle, url('/assets/ui/btn-wood-idle.png')) 16 fill / 16px round;
   image-rendering: pixelated;
   color: var(--btn-ink, var(--color-parchment));
-  text-shadow: 1px 1px 0 var(--btn-ink-shadow, var(--color-plum));
+  text-shadow: var(--btn-text-shadow, 1px 1px 0 var(--btn-ink-shadow, var(--color-plum)));
   font-family: var(--font-display);
   font-synthesis-weight: none;
   line-height: 1;
@@ -122,7 +122,10 @@
   --btn-hover: url('/assets/ui/btn-fight-hover.png');
   --btn-pressed: url('/assets/ui/btn-fight-pressed.png');
   --btn-ink: var(--color-parchment);
-  --btn-ink-shadow: var(--color-crimson);
+  --btn-text-shadow:
+    2px 0 0 var(--color-night), -2px 0 0 var(--color-night), 0 2px 0 var(--color-night),
+    0 -2px 0 var(--color-night);
+  outline: 2px solid var(--color-ember);
 }
 @utility btn-blue {
   --btn-idle: url('/assets/ui/btn-blue-idle.png');

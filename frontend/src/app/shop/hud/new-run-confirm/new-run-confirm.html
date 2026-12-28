@@ -1,0 +1,38 @@
+<div
+  class="fixed inset-0 z-[70] flex items-center justify-center bg-night/70"
+  data-testid="new-run-backdrop"
+  tabindex="-1"
+  (click)="stayWhenOutside($event)"
+  (keydown.escape)="stay.emit()"
+>
+  <section
+    class="pixel-panel flex w-[440px] flex-col items-center gap-4 px-4 py-3 font-display text-parchment"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="new-run-confirm-text"
+    data-testid="new-run-confirm"
+  >
+    <p id="new-run-confirm-text" class="text-center text-xl">
+      Bỏ Run hiện tại? Tiến độ Round {{ round() }} sẽ mất.
+    </p>
+    <div class="flex gap-3">
+      <button
+        #cancel
+        type="button"
+        class="btn-pixel h-9 px-4 text-xl"
+        data-testid="new-run-cancel"
+        (click)="stay.emit()"
+      >
+        Ở lại
+      </button>
+      <button
+        type="button"
+        class="btn-pixel h-9 px-4 text-xl"
+        data-testid="new-run-accept"
+        (click)="abandon.emit()"
+      >
+        Bỏ Run
+      </button>
+    </div>
+  </section>
+</div>

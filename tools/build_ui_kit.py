@@ -508,7 +508,7 @@ DULL_RIVET: Mapping[str, Hex] = {"H": STEEL, "E": IRON_LIGHT, "C": IRON, "B": IR
 BUTTON_MATERIALS: Mapping[str, ButtonMaterial] = {
     "fight": ButtonMaterial(GRAPE, CRIMSON, RED, BLUSH, BLUSH, CRIMSON, BLUSH, GOLD_RIVET, hammered_enamel),
     "gold": ButtonMaterial(RUST, ORANGE, EMBER, BUTTER, BUTTER, ORANGE, BUTTER, RUBY_RIVET, polished_gold),
-    "wood": ButtonMaterial(PLUM, BARK, COPPER, SAND, PARCHMENT, BARK, SAND, GOLD_RIVET, planked_wood),
+    "wood": ButtonMaterial(IRON_DARK, IRON_DARK, PLUM, BARK, COPPER, IRON_DARK, PLUM, GOLD_RIVET, planked_wood),
     "blue": ButtonMaterial(IRON_DARK, NAVY, AZURE, CYAN, SILVER, NAVY, CYAN, STEEL_RIVET, cut_sapphire),
 }
 DISABLED_MATERIAL = ButtonMaterial(IRON_DARK, IRON, IRON_LIGHT, STEEL, STEEL, IRON, STEEL, DULL_RIVET, worn_iron)

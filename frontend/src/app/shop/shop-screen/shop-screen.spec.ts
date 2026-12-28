@@ -548,9 +548,9 @@ describe('ShopScreen', () => {
       );
       await settle();
     }
-    it('enables FIGHT! in phase SHOP and posts it with an Idempotency-Key and no body', async () => {
+    it('enables ĐÁNH! in phase SHOP and posts it with an Idempotency-Key and no body', async () => {
       const root = await openRun(richRoundOne);
-      expect(fightButton(root)?.textContent?.trim()).toBe('FIGHT!');
+      expect(fightButton(root)?.textContent?.trim()).toBe('ĐÁNH!');
       expect(fightButton(root)?.disabled).toBe(false);
       fightButton(root)?.click();
       const request = await vi.waitFor(() =>
@@ -561,7 +561,7 @@ describe('ShopScreen', () => {
       request.flush(battleReply(), created);
       await settle();
     });
-    it('disables FIGHT! while a mutation is pending and outside phase SHOP', async () => {
+    it('disables ĐÁNH! while a mutation is pending and outside phase SHOP', async () => {
       const root = await openRun(richRoundOne);
       root.querySelector<HTMLButtonElement>('[data-testid="roll-button"]')?.click();
       await settle();

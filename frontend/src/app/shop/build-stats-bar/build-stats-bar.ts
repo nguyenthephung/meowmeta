@@ -16,6 +16,7 @@ export function formatPerSecond(milli: number): string {
   selector: 'mm-build-stats-bar',
   templateUrl: './build-stats-bar.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'shrink-0' },
 })
 export class BuildStatsBar {
   readonly stats = input.required<BuildStats>();

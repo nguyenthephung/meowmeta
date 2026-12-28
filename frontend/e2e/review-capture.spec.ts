@@ -1,5 +1,10 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { CHAOS_ROUND_1, CHAOS_ROUND_1_SHOP, pinnedSlot } from './support/fixtures';
+import {
+  CHAOS_ROUND_1,
+  CHAOS_ROUND_1_SHOP,
+  CHAOS_VICTORY_CHOICE_ROUND_10,
+  pinnedSlot,
+} from './support/fixtures';
 import { collectErrorsWithImages } from './support/page-errors';
 import { openFixtureRun } from './support/run-flow';
 
@@ -9,13 +14,6 @@ const VIEWPORTS = [
   { width: 1920, height: 1080 },
 ] as const;
 const MID_BATTLE_TICK = 30;
-const VICTORY_CHOICE_FIXTURE = {
-  classCode: 'CHAOS',
-  round: 10,
-  trophies: 10,
-  hearts: 5,
-  subclassCode: 'DRIFT_KING',
-} as const;
 
 interface Point {
   readonly x: number;
@@ -87,7 +85,7 @@ test.describe('review capture', () => {
 
       test('the end screen', async ({ page }) => {
         const errors = collectErrorsWithImages(page);
-        await openFixtureRun(page, VICTORY_CHOICE_FIXTURE);
+        await openFixtureRun(page, CHAOS_VICTORY_CHOICE_ROUND_10);
         await page.getByTestId('victory-stop').click();
         await expect(page.getByTestId('victory-modal')).toBeVisible();
         await settle(page);
