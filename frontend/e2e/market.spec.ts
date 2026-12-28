@@ -16,7 +16,7 @@ import {
 } from '../src/app/catalog/catalog-parser';
 import { isBroke, type ShopkeeperMood } from '../src/app/shop/market/shopkeeper';
 import { assertFlatAncestors } from './support/flat-plane';
-import { runOf } from './support/run-flow';
+import { openFixtureRun, runOf, type FixtureRun } from './support/run-flow';
 const VIEWPORTS = [
   { width: 1280, height: 720 },
   { width: 1440, height: 900 },
@@ -44,7 +44,11 @@ const TALK_MS = 2400;
 const IDLE_MS = 20_000;
 const CENTRE_OF_STARTER_BACKPACK: GridPoint = { x: 3, y: 3 };
 const CHEAP_REFUND_GOLD = 2;
-const SINGLE_CELL_CAT_CLASS: ClassCode = 'TECH';
+const CORNER_FIXTURE: FixtureRun = { classCode: 'TECH', round: 1, trophies: 0, hearts: 5 };
+const CORNER_FIXTURE_OFFERS: Record<Area, { slotIndex: number; itemCode: string }> = {
+  'market-mat': { slotIndex: 1, itemCode: 'DRIED_FISH' },
+  'market-cage': { slotIndex: 4, itemCode: 'HUH_CAT' },
+};
 interface Point {
   readonly x: number;
   readonly y: number;
@@ -547,62 +551,42 @@ async function starterCorners(page: Page, run: RunState): Promise<GridPoint[]> {
     { x: right, y: bottom },
   ];
 }
-async function singleCellOffer(page: Page, area: Area): Promise<RunState> {
-  for (let attempt = 0; attempt < MAX_RUNS_FOR_AN_OFFER; attempt++) {
-    const run = await startRun(page, area === 'market-cage' ? SINGLE_CELL_CAT_CLASS : 'CHAOS');
-    const catalog = await catalogOf(page);
-    const found = run.shop.slots.some(({ offer }) => {
-      if (offer === undefined || offer.price > run.gold) return false;
-      const piece = pieceOf(catalog, offer.itemCode);
-      return (
-        piece.kind === 'ITEM' &&
-        piece.cells.length === 1 &&
-        isCat(piece) === (area === 'market-cage')
-      );
-    });
-    if (found) return run;
-  }
-  throw new Error(`no fresh run offered an affordable 1×1 item in ${area}`);
+async function openCornerFixture(page: Page): Promise<RunState> {
+  const run = await openFixtureRun(page, CORNER_FIXTURE);
+  await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
+  return run;
 }
 for (const area of ['market-mat', 'market-cage'] as const) {
   test(`a 1×1 item dragged from ${area} lands on each corner of STARTER_BACKPACK`, async ({
     page,
   }) => {
-    test.setTimeout(180_000);
     const errors = collectErrors(page);
-    const probe = await singleCellOffer(page, area);
-    const corners = await starterCorners(page, probe);
-    let landed = 0;
-    for (const corner of corners) {
-      const run = landed === 0 ? probe : await singleCellOffer(page, area);
-      const catalog = await catalogOf(page);
-      const offer = run.shop.slots.find(({ offer: candidate }) => {
-        if (candidate === undefined || candidate.price > run.gold) return false;
-        const piece = pieceOf(catalog, candidate.itemCode);
-        return (
-          piece.kind === 'ITEM' &&
-          piece.cells.length === 1 &&
-          isCat(piece) === (area === 'market-cage')
-        );
-      });
-      if (offer?.offer === undefined) throw new Error('the probed offer left the stall');
-      const slot = page.getByTestId(area).getByTestId(`shop-slot-${offer.slotIndex}`);
-      await expect(slot).toHaveCount(1);
+    const { slotIndex, itemCode } = CORNER_FIXTURE_OFFERS[area];
+    expect(pieceOf(await catalogOf(page), itemCode).cells).toHaveLength(1);
+    const probe = await openCornerFixture(page);
+    for (const [index, corner] of (await starterCorners(page, probe)).entries()) {
+      const run = index === 0 ? probe : await openCornerFixture(page);
+      const offer = run.shop.slots[slotIndex].offer;
+      expect(offer?.itemCode).toBe(itemCode);
+      expect(offer?.price).toBeLessThanOrEqual(run.gold);
+      const slot = page.getByTestId(area).getByTestId(`shop-slot-${slotIndex}`);
+      await expect(slot).toHaveAttribute('data-item-code', itemCode);
       const bought = posted(page, /\/shop\/buy$/);
       await drag(page, await centreOf(slot), await cellCentre(page, corner));
       const response = await bought;
-      const destination = response.request().postDataJSON().destination;
-      expect(destination).toEqual({ type: 'GRID', anchor: corner, rotation: 0 });
+      expect(response.request().postDataJSON().destination).toEqual({
+        type: 'GRID',
+        anchor: corner,
+        rotation: 0,
+      });
       const after = await runOf(response);
       expect(
         after.backpack.items.some(
-          ({ itemCode, anchor }) =>
-            itemCode === offer.offer?.itemCode && anchor.x === corner.x && anchor.y === corner.y,
+          (item) =>
+            item.itemCode === itemCode && item.anchor.x === corner.x && item.anchor.y === corner.y,
         ),
       ).toBe(true);
-      landed++;
     }
-    expect(landed).toBe(4);
     expect(errors).toEqual([]);
   });
 }
