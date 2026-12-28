@@ -63,6 +63,36 @@ ts.run('meow/no-arena-effect', meow.rules['no-arena-effect'], {
   ],
 });
 
+ts.run('meow/no-arena-web-animations', meow.rules['no-arena-web-animations'], {
+  valid: [
+    'scheduler.onTick(tick => render(tick));',
+    'animate(frames);',
+    'const animate = el.animate;',
+    'el[animate](frames);',
+  ],
+  invalid: [
+    {
+      code: "el['animate'](frames);",
+      errors: [{ messageId: 'webAnimation', data: { name: 'animate' } }],
+    },
+    {
+      code: 'el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 60 });',
+      errors: [{ messageId: 'webAnimation', data: { name: 'animate' } }],
+    },
+    {
+      code: 'host.nativeElement?.animate(frames, 120);',
+      errors: [{ messageId: 'webAnimation', data: { name: 'animate' } }],
+    },
+    {
+      code: 'document.getAnimations().forEach(a => a.cancel());',
+      errors: [{ messageId: 'webAnimation', data: { name: 'getAnimations' } }],
+    },
+    {
+      code: 'el.getAnimations({ subtree: true });',
+      errors: [{ messageId: 'webAnimation', data: { name: 'getAnimations' } }],
+    },
+  ],
+});
 ts.run('meow/no-justification-comments', meow.rules['no-justification-comments'], {
   valid: [
     '// Pointer capture is required by Safari for pointermove outside the element.\nconst a = 1;',

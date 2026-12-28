@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { trackImageLoads } from './support/image-loads';
 const VIETNAMESE_SAMPLE = 'Tổ Lái Trầm Cảm Chế Đạo Tư Bản Ớt Chỉ Thiên';
 const STALL_SLOT = { width: 128, height: 160 } as const;
 const RUN_PATH = /\/api\/runs\/[0-9a-f-]{36}$/;
@@ -190,7 +191,9 @@ test('every stall slot is 128×160 on its rarity cloth and the HUD counters use 
 });
 test('a sale offer carries the carton -50% sign and strikes its list price', async ({ page }) => {
   const errors = collectErrors(page);
+  const expectImagesLoaded = trackImageLoads(page);
   await startRun(page);
+  await expectImagesLoaded();
   await page.route(RUN_PATH, async (route) => {
     if (route.request().method() !== 'GET') return route.fallback();
     const response = await route.fetch();

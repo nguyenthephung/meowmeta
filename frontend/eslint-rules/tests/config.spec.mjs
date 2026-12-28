@@ -25,6 +25,18 @@ describe('eslint.config.js scoping', () => {
     expect(await ruleIds(EFFECT, 'src/app/shop/toast.ts')).toEqual([]);
   });
 
+  it('bans the Web Animations API inside arena/ only', async () => {
+    const animate = 'el.animate([{ opacity: 0 }, { opacity: 1 }], 60);\n';
+    const getAnimations = 'document.getAnimations();\n';
+    expect(await ruleIds(animate, 'src/app/arena/hud/hp-bar.ts')).toEqual([
+      'meow/no-arena-web-animations',
+    ]);
+    expect(await ruleIds(getAnimations, 'src/app/arena/replay/battle-replay-scheduler.ts')).toEqual(
+      ['meow/no-arena-web-animations'],
+    );
+    expect(await ruleIds(animate, 'src/app/shop/fx/shop-fx.ts')).toEqual([]);
+    expect(await ruleIds(getAnimations, 'src/app/shop/fx/shop-fx.ts')).toEqual([]);
+  });
   it('lets only the replay scheduler use requestAnimationFrame (N3)', async () => {
     expect(await ruleIds(RAF, 'src/app/arena/replay/battle-replay-scheduler.ts')).toEqual([]);
     expect(await ruleIds(TIMER, 'src/app/arena/replay/battle-replay-scheduler.ts')).toEqual([

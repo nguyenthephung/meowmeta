@@ -60,6 +60,7 @@ module.exports = defineConfig([
     rules: {
       'meow/no-arena-timers': 'error',
       'meow/no-arena-effect': 'error',
+      'meow/no-arena-web-animations': 'error',
     },
   },
   {
