@@ -36,6 +36,7 @@ export class RollRope {
   readonly shop = input.required<ShopState>();
   readonly gold = input.required<number>();
   readonly roll = output();
+  readonly refused = output();
   private readonly reduced = inject(REDUCED_MOTION);
   private readonly skin = viewChild.required<ElementRef<HTMLElement>>('skin');
   private readonly pull = signal<Pull | undefined>(undefined);
@@ -87,6 +88,7 @@ export class RollRope {
       this.roll.emit();
       return;
     }
+    this.refused.emit();
     if (this.reduced()) return;
     this.skin().nativeElement.animate([...ROPE_JERK.keyframes], {
       duration: ROPE_JERK.durationMs,

@@ -1,0 +1,23 @@
+<p
+  class="absolute bottom-[172px] left-0 w-max max-w-56 font-display text-lg leading-[18px] text-plum"
+  aria-live="polite"
+  data-testid="shopkeeper-bubble"
+>
+  @if (line(); as line) {
+    <span class="shopkeeper-bubble block px-2 py-1">{{ line }}</span>
+    <img
+      class="pixelated absolute top-full left-16 -mt-0.5 max-w-none"
+      src="assets/ui/market/bubble-tail.png"
+      alt=""
+      width="16"
+      height="12"
+    />
+  }
+</p>
+<img
+  class="shopkeeper-breathe pixelated block max-w-none origin-bottom"
+  [src]="src()"
+  alt="Dì Tư Mèo"
+  width="192"
+  height="192"
+/>

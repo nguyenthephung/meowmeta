@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 import type { MarketRect } from '../market-layout';
+
 @Component({
   selector: 'mm-market-cage',
   templateUrl: './market-cage.html',
@@ -17,4 +18,6 @@ import type { MarketRect } from '../market-layout';
 })
 export class MarketCage {
   readonly rect = input.required<MarketRect>();
+  readonly empty = input.required<boolean>();
+  readonly doorOpen = input.required<boolean>();
 }

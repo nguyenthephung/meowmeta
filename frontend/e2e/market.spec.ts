@@ -14,6 +14,7 @@ import {
   type CatalogPiece,
   type GameCatalog,
 } from '../src/app/catalog/catalog-parser';
+import { isBroke, type ShopkeeperMood } from '../src/app/shop/market/shopkeeper';
 import { assertFlatAncestors } from './support/flat-plane';
 const VIEWPORTS = [
   { width: 1280, height: 720 },
@@ -34,9 +35,14 @@ const STALL_PARTS = [
   'sell-zone',
   'sell-chalkboard',
   'money-tin',
+  'shopkeeper',
   'fight-button',
 ] as const;
 const MAX_RUNS_FOR_AN_OFFER = 12;
+const TALK_MS = 2400;
+const IDLE_MS = 20_000;
+const CENTRE_OF_STARTER_BACKPACK: GridPoint = { x: 3, y: 3 };
+const CHEAP_REFUND_GOLD = 2;
 interface Point {
   readonly x: number;
   readonly y: number;
@@ -161,9 +167,44 @@ function stallCodes(run: RunState): (string | undefined)[] {
 async function expectSlotsShow(page: Page, run: RunState): Promise<void> {
   for (const { slotIndex, offer } of run.shop.slots) {
     const slot = page.getByTestId(`shop-slot-${slotIndex}`);
-    if (offer === undefined) await expect(slot.getByTestId('slot-sold')).toHaveText('ĐÃ BÁN');
-    else await expect(slot).toHaveAttribute('data-item-code', offer.itemCode);
+    if (offer === undefined) {
+      const sign = (await areaOfSlot(page, slotIndex)) === 'market-cage' ? 'Đã có chủ' : 'ĐÃ BÁN';
+      await expect(slot.getByTestId('slot-sold')).toHaveText(sign);
+    } else await expect(slot).toHaveAttribute('data-item-code', offer.itemCode);
   }
+}
+async function expectMood(page: Page, mood: ShopkeeperMood, timeout?: number): Promise<void> {
+  await expect(page.getByTestId('shopkeeper')).toHaveAttribute('data-mood', mood, { timeout });
+}
+function bubbleOf(page: Page): Locator {
+  return page.getByTestId('shopkeeper-bubble');
+}
+async function buyIntoStorage(page: Page, slotIndex: number): Promise<RunState> {
+  const bought = posted(page, /\/shop\/buy$/);
+  await drag(
+    page,
+    await centreOf(page.getByTestId(`shop-slot-${slotIndex}`)),
+    await centreOf(page.getByTestId('storage-box')),
+  );
+  return runOf(await bought);
+}
+function isRare(rarity: string): boolean {
+  return ['EPIC', 'LEGENDARY', 'GODLY', 'UNIQUE'].includes(rarity);
+}
+async function runOffering(
+  page: Page,
+  fits: (piece: CatalogPiece) => boolean,
+): Promise<{ run: RunState; slotIndex: number }> {
+  for (let attempt = 0; attempt < MAX_RUNS_FOR_AN_OFFER; attempt++) {
+    const run = await startRun(page);
+    const catalog = await catalogOf(page);
+    const slot = run.shop.slots.find(
+      ({ offer }) =>
+        offer !== undefined && offer.price <= run.gold && fits(pieceOf(catalog, offer.itemCode)),
+    );
+    if (slot !== undefined) return { run, slotIndex: slot.slotIndex };
+  }
+  throw new Error(`no fresh run offered a matching item in ${MAX_RUNS_FOR_AN_OFFER} tries`);
 }
 async function snap(page: Page, name: string): Promise<void> {
   await page.screenshot({ path: test.info().outputPath(`${name}.png`) });
@@ -273,6 +314,14 @@ test('the cage still shows when no offer is a cat, and fills with five cats', as
       const cage = page.getByTestId('market-cage');
       await expect(cage).toBeVisible();
       await expect(cage.locator('[data-slot]')).toHaveCount(name === 'cage-full' ? 5 : 0);
+      const empty = cage.getByTestId('cage-empty');
+      if (name === 'cage-empty') {
+        await expect(empty).toHaveText('Mèo đi vắng');
+        await expect(empty.getByTestId('cage-fish-bowl')).toHaveAttribute(
+          'src',
+          'assets/ui/market/fish-bowl.png',
+        );
+      } else await expect(empty).toHaveCount(0);
       expect((await cage.boundingBox())?.width).toBeGreaterThanOrEqual(128);
       await snap(page, `${name}-${viewport.width}x${viewport.height}`);
       await page.unrouteAll();
@@ -578,6 +627,275 @@ test.describe('with prefers-reduced-motion: reduce', () => {
     expect((await runOf(await rolled)).gold).toBe(run.gold - ROLL_COST);
     await expect(tarp).toHaveAttribute('data-state', 'IDLE');
     await expect(tarp.locator('.tarp-sheet')).toHaveCount(0);
+    await expectMood(page, 'sweep');
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(1_000);
+    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    expect(errors).toEqual([]);
+  });
+});
+
+test.describe('Dì Tư Mèo (T4b)', () => {
+  test('a buy makes her happy (wow for EPIC+), the bubble is polite, lets clicks through and clears after 2400ms', async ({
+    page,
+  }) => {
+    const errors = collectErrors(page);
+    const { run, slotIndex } = await runOffering(page, (piece) => piece.kind === 'ITEM');
+    const offer = run.shop.slots[slotIndex].offer;
+    if (offer === undefined) throw new Error('the found slot is empty');
+    const bubble = bubbleOf(page);
+    await expect(bubble).toHaveAttribute('aria-live', 'polite');
+    const after = await buyIntoStorage(page, slotIndex);
+    const mood = isBroke(after) ? 'sad' : isRare(offer.rarity) ? 'wow' : 'happy';
+    await expectMood(page, mood);
+    await expect(bubble).not.toHaveText('');
+    expect(
+      await bubble.evaluate((element) => {
+        const box = element.getBoundingClientRect();
+        const under = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+        return under !== null && !element.contains(under);
+      }),
+    ).toBe(true);
+    await expectMood(page, 'idle', TALK_MS + 1_000);
+    await expect(bubble).toHaveText('');
+    expect(errors).toEqual([]);
+  });
+  test('an unpaid offer dragged onto open cells snaps back unbought and she scolds', async ({
+    page,
+  }) => {
+    const errors = collectErrors(page);
+    await startRun(page);
+    await rewriteRun(page, (run) => {
+      run['gold'] = 1;
+      const shop = run['shop'] as {
+        freeRolls: number;
+        slots: { offer?: { itemCode: string; price: number } }[];
+      };
+      shop.freeRolls = 0;
+      const first = shop.slots.find((slot) => slot.offer !== undefined)?.offer;
+      if (first === undefined) throw new Error('the Round 1 stall is empty');
+      first.itemCode = 'DRIED_FISH';
+      first.price = 3;
+    });
+    const offer = page.locator('[data-item-code="DRIED_FISH"][data-slot]').first();
+    const buys: Request[] = [];
+    page.on('request', (request) => {
+      if (request.method() === 'POST') buys.push(request);
+    });
+    await drag(page, await centreOf(offer), await cellCentre(page, CENTRE_OF_STARTER_BACKPACK));
+    await expectMood(page, 'angry');
+    await expect(bubbleOf(page)).toContainText('Ê, chưa trả tiền nha!');
+    await page.waitForTimeout(QUIET_MS);
+    expect(buys).toHaveLength(0);
+    await expectGold(page, 1);
+    await expect(page.getByTestId('held-piece')).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+  test('the rope pulled without the gold for a Roll makes her angry', async ({ page }) => {
+    const errors = collectErrors(page);
+    await startRun(page);
+    await rewriteRun(page, (run) => {
+      run['gold'] = 1;
+      (run['shop'] as { freeRolls: number }).freeRolls = 0;
+    });
+    await page.getByTestId('roll-button').click();
+    await expectMood(page, 'angry');
+    expect(errors).toEqual([]);
+  });
+  test('right after the last Roll or buy that leaves no Roll and no offer affordable she is sad', async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    const errors = collectErrors(page);
+    let run = await startRun(page);
+    const catalog = await catalogOf(page);
+    for (let step = 0; step < 16 && !isBroke(run); step++) {
+      if (run.shop.freeRolls > 0 || run.gold >= run.shop.rollCost) {
+        const rolled = posted(page, ROLL_PATH);
+        await page.getByTestId('roll-button').click();
+        run = await runOf(await rolled);
+        continue;
+      }
+      const cheapest = run.shop.slots.find(
+        ({ offer }) =>
+          offer !== undefined &&
+          offer.price <= run.gold &&
+          pieceOf(catalog, offer.itemCode).kind === 'ITEM',
+      );
+      if (cheapest === undefined) throw new Error('only a bag is affordable; cannot spend down');
+      run = await buyIntoStorage(page, cheapest.slotIndex);
+    }
+    expect(isBroke(run)).toBe(true);
+    await expectMood(page, 'sad');
+    await expect(bubbleOf(page)).toContainText('Hết tiền rồi hả con?');
+    expect(errors).toEqual([]);
+  });
+  test('selling a 2g-refund item makes her shrug, selling one above 2g makes her happy', async ({
+    page,
+  }) => {
+    const errors = collectErrors(page);
+    const { slotIndex } = await runOffering(
+      page,
+      (piece) => piece.kind === 'ITEM' && sellRefund(piece) > CHEAP_REFUND_GOLD,
+    );
+    const catalog = await catalogOf(page);
+    const popCat = pieceOf(catalog, 'POP_CAT');
+    expect(sellRefund(popCat)).toBeLessThanOrEqual(CHEAP_REFUND_GOLD);
+    const soldCheap = posted(page, /\/shop\/sell$/);
+    await drag(
+      page,
+      await cellCentre(page, POP_CAT_ANCHOR),
+      await centreOf(page.getByTestId('sell-zone')),
+    );
+    expect((await soldCheap).status()).toBe(200);
+    await expectMood(page, 'shrug');
+    await expect(bubbleOf(page)).toContainText('Đồ này dì mua cho vui thôi');
+    await buyIntoStorage(page, slotIndex);
+    await expectMood(page, 'idle', TALK_MS + 1_000);
+    const sold = posted(page, /\/shop\/sell$/);
+    await drag(
+      page,
+      await centreOf(page.getByTestId('storage-box').getByTestId('stored-entry').first()),
+      await centreOf(page.getByTestId('sell-zone')),
+    );
+    expect((await sold).status()).toBe(200);
+    await expectMood(page, 'happy');
+    expect(errors).toEqual([]);
+  });
+  test('a Reserve makes her happy and the Roll after it makes her sweep', async ({ page }) => {
+    const errors = collectErrors(page);
+    await startRun(page);
+    const reserved = posted(page, /\/shop\/reserve$/);
+    await page.getByTestId('shop-slot-0').getByTestId('reserve-button').click();
+    await expectMood(page, 'happy');
+    await reserved;
+    const rolled = posted(page, ROLL_PATH);
+    await page.getByTestId('roll-button').click();
+    await expectMood(page, 'sweep');
+    await rolled;
+    expect(errors).toEqual([]);
+  });
+  test('hovering a Bird Eye Chili offer in a CHAOS run whispers the owned Pop Cat', async ({
+    page,
+  }) => {
+    const errors = collectErrors(page);
+    await startRun(page, 'CHAOS');
+    await rewriteRun(page, (run) => {
+      const shop = run['shop'] as { slots: { offer?: { itemCode: string } }[] };
+      const offer = shop.slots.find((slot) => slot.offer !== undefined)?.offer;
+      if (offer === undefined) throw new Error('the Round 1 stall is empty');
+      offer.itemCode = 'BIRD_EYE_CHILI';
+    });
+    await page.locator('[data-item-code="BIRD_EYE_CHILI"][data-slot]').first().hover();
+    await expectMood(page, 'whisper');
+    await expect(bubbleOf(page)).toContainText('Pop Cat');
+    expect(errors).toEqual([]);
+  });
+  test('after 20s without input she dozes off, and the next move wakes her', async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.clock.install();
+    await startRun(page);
+    await expectMood(page, 'idle');
+    await page.clock.fastForward(IDLE_MS);
+    await expectMood(page, 'sleepy');
+    await page.mouse.move(10, 10);
+    await expectMood(page, 'idle');
+    expect(errors).toEqual([]);
+  });
+  test('buying a cat leaves Đã có chủ in its cage compartment', async ({ page }) => {
+    const errors = collectErrors(page);
+    const { slotIndex } = await runOffering(page, isCat);
+    const cage = page.getByTestId('market-cage');
+    await expect(cage.getByTestId(`shop-slot-${slotIndex}`)).toHaveCount(1);
+    await buyIntoStorage(page, slotIndex);
+    await expect(cage.getByTestId(`shop-slot-${slotIndex}`).getByTestId('slot-sold')).toHaveText(
+      'Đã có chủ',
+    );
+    await expect(cage.getByTestId('cage-empty')).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+  test.describe('with motion', () => {
+    test.use({ reducedMotion: 'no-preference' });
+    test('she breathes in steps, cats bob out of phase, nudge 2px and meow on hover, and the door swings when one is lifted', async ({
+      page,
+    }) => {
+      const errors = collectErrors(page);
+      await startRun(page);
+      const catalog = await catalogOf(page);
+      const cats = [...catalog.items.values()].filter(isCat).map(({ code }) => code);
+      await rewriteRun(page, (run) => {
+        const shop = run['shop'] as { slots: { offer?: { itemCode: string } }[] };
+        shop.slots.forEach((slot, index) => {
+          if (slot.offer !== undefined) slot.offer.itemCode = cats[index % cats.length];
+        });
+      });
+      const breath = await page
+        .getByTestId('shopkeeper')
+        .locator('img[alt="Dì Tư Mèo"]')
+        .evaluate((sprite) => {
+          const style = getComputedStyle(sprite);
+          return { name: style.animationName, timing: style.animationTimingFunction };
+        });
+      expect(breath.name).toBe('shopkeeper-breathe');
+      expect(breath.timing).toContain('steps');
+      const cage = page.getByTestId('market-cage');
+      const bobs = await cage.getByTestId('slot-figure').evaluateAll((figures) =>
+        figures.map((figure) => {
+          const style = getComputedStyle(figure);
+          return { name: style.animationName, delay: style.animationDelay };
+        }),
+      );
+      expect(bobs.length).toBeGreaterThan(1);
+      expect(bobs.every(({ name }) => name === 'cat-bob')).toBe(true);
+      expect(new Set(bobs.map(({ delay }) => delay)).size).toBe(bobs.length);
+      const cat = cage.locator('[data-slot][data-item-code]').first();
+      await cat.hover();
+      await expect(cat.getByTestId('cat-meow')).toHaveText('meo?');
+      await expect
+        .poll(() => cat.locator('.skin').evaluate((skin) => getComputedStyle(skin).transform))
+        .toBe('matrix(1, 0, 0, 1, 0, 2)');
+      const door = cage.getByTestId('cage-door');
+      await expect(door).toHaveAttribute('data-door', 'SHUT');
+      const from = await centreOf(cat);
+      await page.mouse.move(from.x, from.y);
+      await page.mouse.down();
+      await page.mouse.move(from.x, from.y - 200, { steps: 4 });
+      await expect(door).toHaveAttribute('data-door', 'OPEN');
+      expect(await door.evaluate((element) => element.getAnimations().length)).toBeGreaterThan(0);
+      await assertFlatAncestors(page.locator('[data-testid^="shop-slot-"]'));
+      await page.mouse.move(from.x, from.y, { steps: 4 });
+      await page.mouse.up();
+      await expect(door).toHaveAttribute('data-door', 'SHUT');
+      expect(errors).toEqual([]);
+    });
+  });
+  test('with prefers-reduced-motion: reduce she and the cats hold still, her mood still changes, and nothing animates after 1s', async ({
+    page,
+  }) => {
+    const errors = collectErrors(page);
+    await startRun(page);
+    const catalog = await catalogOf(page);
+    const cats = [...catalog.items.values()].filter(isCat).map(({ code }) => code);
+    await rewriteRun(page, (run) => {
+      const shop = run['shop'] as { slots: { offer?: { itemCode: string } }[] };
+      shop.slots.forEach((slot, index) => {
+        if (slot.offer !== undefined) slot.offer.itemCode = cats[index % cats.length];
+      });
+    });
+    expect(
+      await page
+        .getByTestId('shopkeeper')
+        .locator('img[alt="Dì Tư Mèo"]')
+        .evaluate((sprite) => getComputedStyle(sprite).animationName),
+    ).toBe('none');
+    const bobs = await page
+      .getByTestId('market-cage')
+      .getByTestId('slot-figure')
+      .evaluateAll((figures) => figures.map((figure) => getComputedStyle(figure).animationName));
+    expect(bobs.length).toBeGreaterThan(0);
+    expect(bobs.every((name) => name === 'none')).toBe(true);
+    await page.getByTestId('shop-slot-0').getByTestId('reserve-button').click();
+    await expectMood(page, 'happy');
     await page.mouse.move(0, 0);
     await page.waitForTimeout(1_000);
     expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);

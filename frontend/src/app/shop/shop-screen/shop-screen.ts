@@ -15,7 +15,7 @@ import { RouterLink } from '@angular/router';
 import { isRunId, type RunId } from '../../api/contract';
 import { ArenaScreen } from '../../arena/arena-screen/arena-screen';
 import { REDUCED_MOTION } from '../../motion/reduced-motion';
-import type { RunCommand } from '../../api/run-command';
+import type { RunCommand, ShopSlotIndex } from '../../api/run-command';
 import { GameOverSummary } from '../../run-end/game-over-summary/game-over-summary';
 import { runEnding } from '../../run-end/run-end-view';
 import { VictoryModal } from '../../run-end/victory-modal/victory-modal';
@@ -48,12 +48,16 @@ import {
   type ClientPoint,
 } from '../interaction/pointer-drag';
 import { isRotateKey } from '../interaction/rotation-keys';
+import { pieceDef } from '../board';
 import { CELL_PX, RARITY_BORDER, spriteBox } from '../piece-style';
 import { RunStore, type StateCommit } from '../run-store';
 import { MarketFloor, type SlotGrab, type SlotReserve } from '../market/market-floor/market-floor';
 import { STALL_HEIGHT, STALL_TOP } from '../market/market-layout';
 import { MoneyTin } from '../market/money-tin/money-tin';
+import { recipeHint } from '../market/recipe-hint';
 import { RollRope } from '../market/roll-rope/roll-rope';
+import { commandEvent, isBroke, type ShopkeeperEvent } from '../market/shopkeeper';
+import { Shopkeeper } from '../market/shopkeeper/shopkeeper';
 import { SellZone } from '../sell-zone/sell-zone';
 import { RecipeBook } from '../recipe-book/recipe-book';
 import { HALTED_TEXT, dragNoticeText, failureText, type DragNotice } from '../shop-notice';
@@ -88,6 +92,7 @@ function isHolding(state: DragState): boolean {
     RollRope,
     MoneyTin,
     SellZone,
+    Shopkeeper,
     RouterLink,
     ArenaScreen,
     VictoryModal,
@@ -121,6 +126,7 @@ export class ShopScreen {
   private readonly fx = new ShopFx();
   private readonly heldTilt = viewChild<ElementRef<HTMLElement>>('heldTilt');
   private readonly heldTurn = viewChild<ElementRef<HTMLElement>>('heldTurn');
+  private readonly shopkeeper = viewChild(Shopkeeper);
   protected readonly recipeBookOpen = signal(false);
   protected readonly rolls = signal(0);
   protected readonly stall = { top: STALL_TOP, height: STALL_HEIGHT } as const;
@@ -241,6 +247,25 @@ export class ShopScreen {
   protected roll(): void {
     this.send({ kind: 'ROLL' });
   }
+  protected refuseRoll(): void {
+    this.cue({ kind: 'ROLL_REFUSED' });
+  }
+  protected browse(slotIndex: ShopSlotIndex): void {
+    const screen = this.screen();
+    const offer = screen?.run.shop.slots.find((slot) => slot.slotIndex === slotIndex)?.offer;
+    if (screen === undefined || offer === undefined) return;
+    const { items, storage } = screen.run.backpack;
+    const owned = [
+      ...items.map(({ itemCode }) => itemCode),
+      ...storage.map(({ itemCode }) => itemCode),
+    ];
+    const ingredient = recipeHint(offer.itemCode, owned, screen.catalog.recipes);
+    if (ingredient === undefined) return;
+    this.cue({
+      kind: 'RECIPE_HINT',
+      ingredientName: pieceDef(screen.catalog, ingredient).name.vi,
+    });
+  }
 
   protected reserve({ slotIndex, reserved }: SlotReserve): void {
     this.send({ kind: 'RESERVE', body: { slotIndex, reserved } });
@@ -328,7 +353,11 @@ export class ShopScreen {
     const next = transition(held, event, board);
     this.take(next);
     const feedback = event.type === 'RELEASE' ? dropFeedback(held, next.effect) : undefined;
-    if (feedback !== undefined) this.fx.dropped(feedback);
+    if (feedback === undefined) return;
+    this.fx.dropped(feedback);
+    if (feedback.kind === 'RETURNED' && feedback.reason === 'NOT_ENOUGH_GOLD') {
+      this.cue({ kind: 'NOT_ENOUGH_GOLD' });
+    }
   }
 
   private serverCommitted(commit: StateCommit): void {
@@ -337,8 +366,11 @@ export class ShopScreen {
     if (change.kind === 'ANSWERED') this.celebrate(commit);
   }
 
-  private celebrate({ command, before, confirmed }: StateCommit): void {
+  private celebrate({ command, before, after, confirmed }: StateCommit): void {
     const gained = confirmed.after.gold - confirmed.before.gold;
+    if ((command.kind === 'BUY' || command.kind === 'ROLL') && isBroke(after.run)) {
+      this.cue({ kind: 'BROKE' });
+    }
     switch (command.kind) {
       case 'BUY':
         this.fx.bought(-gained);
@@ -386,6 +418,12 @@ export class ShopScreen {
 
   private send(command: RunCommand): void {
     this.notice.set(undefined);
+    const board = this.screen()?.board;
+    const event = board === undefined ? undefined : commandEvent(command, board);
     this.store.dispatch(command);
+    if (event !== undefined) this.cue(event);
+  }
+  private cue(event: ShopkeeperEvent): void {
+    this.shopkeeper()?.react(event);
   }
 }

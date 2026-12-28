@@ -57,13 +57,18 @@ interface OfferView {
 }
 interface SlotView {
   readonly slotIndex: ShopSlotIndex;
+  readonly area: MarketArea;
   readonly left: number;
   readonly top: number;
   readonly reserved: boolean;
   readonly held: boolean;
   readonly lift: string | null;
+  readonly meowing: boolean;
+  readonly bobDelay: string | null;
   readonly offer: OfferView | undefined;
 }
+const CAT_NUDGE = 'translateY(2px)';
+const CAT_BOB_PHASE_MS = 160;
 function tagsOf(piece: CatalogPiece): readonly Tag[] {
   return piece.kind === 'ITEM' ? piece.tags : [];
 }
@@ -97,6 +102,7 @@ export class MarketFloor {
   readonly holding = input(false);
   readonly grab = output<SlotGrab>();
   readonly reserve = output<SlotReserve>();
+  readonly browse = output<ShopSlotIndex>();
   private readonly reduced = inject(REDUCED_MOTION);
   private readonly hover = signal<CardHover | undefined>(undefined);
   private readonly lifted = computed(() => {
@@ -129,6 +135,10 @@ export class MarketFloor {
   protected readonly tarp = computed(() => ({ ...this.stall(), top: 0 }));
   protected readonly matSlots = computed(() => this.slotsIn('MAT'));
   protected readonly cageSlots = computed(() => this.slotsIn('CAGE'));
+  protected readonly cageDoorOpen = computed(() => {
+    const held = this.heldSlot();
+    return this.layout().cells.some(({ slotIndex, area }) => area === 'CAGE' && slotIndex === held);
+  });
   protected readonly tooltip = computed(() => {
     const hover = this.hover();
     if (hover === undefined || this.holding()) return undefined;
@@ -145,8 +155,13 @@ export class MarketFloor {
       this.grab.emit({ slotIndex: slot.slotIndex, event });
     }
   }
-  protected onHover(slotIndex: ShopSlotIndex, card: Element, event: PointerEvent): void {
-    this.hover.set({ slotIndex, anchor: anchorOf(card), tilt: tiltOver(card, event) });
+  protected onHover(slot: SlotView, card: Element, event: PointerEvent): void {
+    this.hover.set({
+      slotIndex: slot.slotIndex,
+      anchor: anchorOf(card),
+      tilt: tiltOver(card, event),
+    });
+    if (slot.offer !== undefined && !this.holding()) this.browse.emit(slot.slotIndex);
   }
   protected onTilt(slotIndex: ShopSlotIndex, card: Element, event: PointerEvent): void {
     const hover = this.hover();
@@ -167,14 +182,20 @@ export class MarketFloor {
     const slot = this.shop().slots.find(({ slotIndex }) => slotIndex === cell.slotIndex);
     if (slot === undefined)
       throw new Error(`the stall lays out slot ${cell.slotIndex}, which the Shop lacks`);
-    const lifted = this.lifted();
+    const liftedSlot = this.lifted();
+    const lifted = liftedSlot?.slotIndex === cell.slotIndex ? liftedSlot : undefined;
+    const caged = cell.area === 'CAGE';
+    const hovered = this.hover()?.slotIndex === cell.slotIndex && !this.holding();
     return {
       slotIndex: cell.slotIndex,
+      area: cell.area,
       left: cell.left - area.left - AREA_FRAME,
       top: cell.top - area.top - AREA_FRAME,
       reserved: slot.reserved,
       held: cell.slotIndex === this.heldSlot(),
-      lift: lifted?.slotIndex === cell.slotIndex ? cardHoverTransform(lifted.tilt) : null,
+      lift: lifted === undefined ? null : caged ? CAT_NUDGE : cardHoverTransform(lifted.tilt),
+      meowing: caged && hovered && slot.offer !== undefined,
+      bobDelay: caged ? `${-cell.slotIndex * CAT_BOB_PHASE_MS}ms` : null,
       offer:
         cell.kind === 'SOLD' || slot.offer === undefined
           ? undefined

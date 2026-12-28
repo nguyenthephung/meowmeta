@@ -328,6 +328,98 @@ describe('ShopScreen', () => {
       '+2g chuỗi',
     ]);
   });
+  describe('Dì Tư Mèo', () => {
+    const mood = (root: HTMLElement) =>
+      root.querySelector('[data-testid="shopkeeper"]')?.getAttribute('data-mood');
+    const broke = { ...richRoundOne, gold: 1 };
+    afterEach(() => {
+      Reflect.deleteProperty(document, 'elementsFromPoint');
+    });
+    it('greets a fresh Round with Hàng mới về nè! in a polite live bubble', async () => {
+      const root = await openRun(richRoundOne);
+      expect(mood(root)).toBe('idle');
+      expect(
+        root.querySelector('[data-testid="shopkeeper"] img[alt="Dì Tư Mèo"]')?.getAttribute('src'),
+      ).toBe('assets/ui/market/shopkeeper-idle.png');
+      const bubble = root.querySelector('[data-testid="shopkeeper-bubble"]');
+      expect(bubble?.getAttribute('aria-live')).toBe('polite');
+      expect(text(root, 'shopkeeper-bubble')).toContain('Hàng mới về nè!');
+    });
+    it('comforts a loss streak on opening the stall', async () => {
+      const root = await openRun({
+        ...richRoundOne,
+        economy: { winStreak: 0, lossStreak: 2, lastIncome: { base: 7, interest: 0, streak: 1 } },
+      });
+      expect(mood(root)).toBe('sad');
+    });
+    it('tells a player who can pay neither a Roll nor any offer that the money is gone', async () => {
+      const root = await openRun(broke);
+      expect(mood(root)).toBe('sad');
+      expect(text(root, 'shopkeeper-bubble')).toContain('Hết tiền rồi hả con?');
+    });
+    it('gets angry at an unpaid offer snapped back onto the stall', async () => {
+      const root = await openRun(broke);
+      stubElementsFromPoint(root);
+      pointer(slotOf(root, 0), 'pointerdown', OUTSIDE);
+      pointer(document, 'pointerup', over({ x: 3, y: 3 }));
+      await settle();
+      TestBed.inject(HttpTestingController).expectNone({ method: 'POST' });
+      expect(mood(root)).toBe('angry');
+      expect(text(root, 'shopkeeper-bubble')).toContain('Ê, chưa trả tiền nha!');
+    });
+    it('gets angry at the rope pulled without the gold for a Roll', async () => {
+      const root = await openRun(broke);
+      root.querySelector<HTMLButtonElement>('[data-testid="roll-button"]')?.click();
+      await settle();
+      expect(mood(root)).toBe('angry');
+    });
+    it('is happy on a Reserve, then sweeps on the Roll', async () => {
+      const root = await openRun(richRoundOne);
+      slotOf(root, 2).querySelector<HTMLButtonElement>('[data-testid="reserve-button"]')?.click();
+      await settle();
+      expect(mood(root)).toBe('happy');
+      root.querySelector<HTMLButtonElement>('[data-testid="roll-button"]')?.click();
+      await settle();
+      expect(mood(root)).toBe('sweep');
+    });
+    it('whispers the owned Beluga when the Piggy Bank offer is hovered', async () => {
+      const root = await openRun(richRoundOne);
+      slotOf(root, 0).dispatchEvent(new PointerEvent('pointerenter'));
+      await settle();
+      expect(mood(root)).toBe('whisper');
+      expect(text(root, 'shopkeeper-bubble')).toContain('Beluga');
+    });
+    it('keeps quiet when the hovered offer pairs with nothing owned', async () => {
+      const root = await openRun(richRoundOne);
+      slotOf(root, 3).dispatchEvent(new PointerEvent('pointerenter'));
+      await settle();
+      expect(mood(root)).toBe('idle');
+    });
+  });
+  it('shows the fish bowl and Mèo đi vắng in a cage with no cat', async () => {
+    const root = await openRun({
+      ...richRoundOne,
+      shop: {
+        ...richRoundOne.shop,
+        slots: richRoundOne.shop.slots.map((slot) =>
+          slot.slotIndex === 4 ? { slotIndex: 4, reserved: false } : slot,
+        ),
+      },
+    });
+    const empty = root.querySelector<HTMLElement>(
+      '[data-testid="market-cage"] [data-testid="cage-empty"]',
+    );
+    expect(empty?.textContent.trim()).toBe('Mèo đi vắng');
+    expect(empty?.querySelector('img')?.getAttribute('src')).toBe('assets/ui/market/fish-bowl.png');
+    expect(root.querySelector('[data-testid="cage-door"]')?.getAttribute('data-door')).toBe('SHUT');
+  });
+  it('opens the cage door while a cat is held out of the cage', async () => {
+    const root = await openRun(richRoundOne);
+    expect(root.querySelector('[data-testid="cage-empty"]')).toBeNull();
+    pointer(slotOf(root, 4), 'pointerdown', OUTSIDE);
+    await settle();
+    expect(root.querySelector('[data-testid="cage-door"]')?.getAttribute('data-door')).toBe('OPEN');
+  });
   describe('the Roll button', () => {
     const rollButton = (root: HTMLElement) =>
       root.querySelector<HTMLButtonElement>('[data-testid="roll-button"]');

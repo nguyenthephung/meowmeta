@@ -1,0 +1,204 @@
+import type { RunId } from '../../api/contract';
+import type { RunCommand } from '../../api/run-command';
+import { instanceId, realCatalog } from '../../../testing/catalog-fixture';
+import {
+  CHAOS_OFFERS,
+  RUN_ID,
+  chaosRun,
+  type RunDocumentPatch,
+} from '../../../testing/run-fixture';
+import {
+  commandEvent,
+  greetingEvent,
+  isBroke,
+  shopkeeperReaction,
+  type LineKey,
+  type ShopkeeperEvent,
+  type ShopkeeperMood,
+} from './shopkeeper';
+import { SHOPKEEPER_LINES, shopkeeperLine } from './shopkeeper-lines';
+
+const NOTHING_SHOWING = { showing: undefined };
+
+type Offer = NonNullable<RunDocumentPatch['offers']>[number];
+
+function firstOffer(offer: Offer): readonly Offer[] {
+  return [offer, ...CHAOS_OFFERS.slice(1)];
+}
+
+function cue(kind: Exclude<LineKey, 'RECIPE_HINT'>): ShopkeeperEvent {
+  return { kind };
+}
+
+const HINT: ShopkeeperEvent = { kind: 'RECIPE_HINT', ingredientName: 'Pop Cat' };
+
+function eventOf(kind: LineKey): ShopkeeperEvent {
+  return kind === 'RECIPE_HINT' ? HINT : cue(kind);
+}
+
+describe('shopkeeperReaction', () => {
+  it.each<[LineKey, ShopkeeperMood]>([
+    ['NOT_ENOUGH_GOLD', 'angry'],
+    ['ROLL_REFUSED', 'angry'],
+    ['BROKE', 'sad'],
+    ['BUY_RARE', 'wow'],
+    ['BUY', 'happy'],
+    ['ROLL', 'sweep'],
+    ['ROLL_FREE', 'happy'],
+    ['SELL', 'happy'],
+    ['SELL_CHEAP', 'shrug'],
+    ['RESERVE', 'happy'],
+    ['RECIPE_HINT', 'whisper'],
+    ['STREAK_LOSS', 'sad'],
+    ['STREAK_WIN', 'happy'],
+    ['INTEREST', 'happy'],
+    ['SHOP_OPEN', 'idle'],
+    ['IDLE', 'sleepy'],
+  ])('%s shows %s under its own line key', (kind, mood) => {
+    expect(shopkeeperReaction(eventOf(kind), NOTHING_SHOWING)).toEqual({ mood, lineKey: kind });
+  });
+
+  it('lets a higher priority event replace the one showing', () => {
+    expect(shopkeeperReaction(cue('BROKE'), { showing: 'BUY' })).toEqual({
+      mood: 'sad',
+      lineKey: 'BROKE',
+    });
+    expect(shopkeeperReaction(cue('NOT_ENOUGH_GOLD'), { showing: 'BROKE' })?.mood).toBe('angry');
+    expect(shopkeeperReaction(HINT, { showing: 'SHOP_OPEN' })?.mood).toBe('whisper');
+  });
+
+  it('drops a lower priority event while a higher one shows', () => {
+    expect(shopkeeperReaction(cue('BUY'), { showing: 'BROKE' })).toBeUndefined();
+    expect(shopkeeperReaction(HINT, { showing: 'ROLL' })).toBeUndefined();
+    expect(shopkeeperReaction(cue('IDLE'), { showing: 'SHOP_OPEN' })).toBeUndefined();
+  });
+
+  it('lets the newer of two equal priority events win', () => {
+    expect(shopkeeperReaction(cue('ROLL'), { showing: 'BUY' })?.mood).toBe('sweep');
+    expect(shopkeeperReaction(cue('ROLL_REFUSED'), { showing: 'NOT_ENOUGH_GOLD' })?.lineKey).toBe(
+      'ROLL_REFUSED',
+    );
+  });
+});
+
+describe('greetingEvent', () => {
+  const economy = (winStreak: number, lossStreak: number, interest: number) =>
+    chaosRun({ economy: { winStreak, lossStreak, lastIncome: { base: 7, interest, streak: 0 } } })
+      .economy;
+
+  it('picks STREAK_LOSS, then STREAK_WIN, then INTEREST, then SHOP_OPEN', () => {
+    expect(greetingEvent(economy(0, 2, 1))).toEqual(cue('STREAK_LOSS'));
+    expect(greetingEvent(economy(3, 0, 1))).toEqual(cue('STREAK_WIN'));
+    expect(greetingEvent(economy(1, 0, 1))).toEqual(cue('INTEREST'));
+    expect(greetingEvent(economy(1, 1, 0))).toEqual(cue('SHOP_OPEN'));
+  });
+});
+
+describe('isBroke', () => {
+  const broke = (patch: RunDocumentPatch) => isBroke(chaosRun(patch));
+
+  it('is broke below rollCost with no free roll and every offer above the gold', () => {
+    expect(broke({ gold: 1 })).toBe(true);
+    expect(
+      broke({ gold: 0, offers: [undefined, undefined, undefined, undefined, undefined] }),
+    ).toBe(true);
+  });
+
+  it('is not broke with a free roll, enough for a Roll, or an offer it can pay', () => {
+    expect(broke({ gold: 1, freeRolls: 1 })).toBe(false);
+    expect(broke({ gold: 2 })).toBe(false);
+    expect(
+      broke({ gold: 1, offers: firstOffer({ code: 'RUBY_GEM', price: 1, onSale: true }) }),
+    ).toBe(false);
+  });
+});
+
+describe('commandEvent', () => {
+  const board = (patch: RunDocumentPatch = {}) => ({ run: chaosRun(patch), catalog: realCatalog });
+  const buy: RunCommand = { kind: 'BUY', body: { slotIndex: 0, destination: { type: 'STORAGE' } } };
+  const sell = (id: string): RunCommand => ({
+    kind: 'SELL',
+    body: { instanceId: instanceId(id) },
+  });
+
+  it('tells a COMMON or RARE buy from an EPIC+ one by the offer rarity', () => {
+    expect(commandEvent(buy, board())).toEqual(cue('BUY'));
+    expect(
+      commandEvent(
+        buy,
+        board({ offers: firstOffer({ code: 'DRIED_FISH', price: 3, rarity: 'RARE' }) }),
+      ),
+    ).toEqual(cue('BUY'));
+    for (const rarity of ['EPIC', 'LEGENDARY', 'GODLY', 'UNIQUE']) {
+      expect(
+        commandEvent(buy, board({ offers: firstOffer({ code: 'DRIED_FISH', price: 3, rarity }) })),
+      ).toEqual(cue('BUY_RARE'));
+    }
+  });
+
+  it('calls a sale refunding 2g or less cheap and one above 2g a plain sale', () => {
+    expect(commandEvent(sell('item0001'), board())).toEqual(cue('SELL_CHEAP'));
+    const piggy = board({ storage: [{ id: 'stor0001', code: 'PIGGY_BANK' }] });
+    expect(commandEvent(sell('stor0001'), piggy)).toEqual(cue('SELL'));
+  });
+
+  it('tells a paid Roll from a free one and reacts to turning Reserve on only', () => {
+    expect(commandEvent({ kind: 'ROLL' }, board())).toEqual(cue('ROLL'));
+    expect(commandEvent({ kind: 'ROLL' }, board({ freeRolls: 1 }))).toEqual(cue('ROLL_FREE'));
+    const reserve = (reserved: boolean): RunCommand => ({
+      kind: 'RESERVE',
+      body: { slotIndex: 1, reserved },
+    });
+    expect(commandEvent(reserve(true), board())).toEqual(cue('RESERVE'));
+    expect(commandEvent(reserve(false), board())).toBeUndefined();
+  });
+
+  it('has nothing to say about moving owned pieces', () => {
+    const store: RunCommand = {
+      kind: 'STORE_ITEM',
+      body: { itemInstanceId: instanceId('item0001') },
+    };
+    expect(commandEvent(store, board())).toBeUndefined();
+  });
+});
+
+describe('shopkeeperLine', () => {
+  const seed = (actionCount: number, runId: RunId = RUN_ID) => ({ runId, round: 3, actionCount });
+  const keys = Object.keys(SHOPKEEPER_LINES) as LineKey[];
+
+  it('gives the same line for the same run, round and action count', () => {
+    for (const kind of keys) {
+      expect(shopkeeperLine(eventOf(kind), seed(4))).toBe(shopkeeperLine(eventOf(kind), seed(4)));
+    }
+  });
+
+  it('has at least 2 lines per key and varies them over the action count', () => {
+    for (const kind of keys) {
+      expect(SHOPKEEPER_LINES[kind].length, kind).toBeGreaterThanOrEqual(2);
+      const said = new Set(
+        Array.from({ length: 32 }, (_, count) => shopkeeperLine(eventOf(kind), seed(count))),
+      );
+      expect(said.size, kind).toBeGreaterThan(1);
+    }
+  });
+
+  it.each<[LineKey, string]>([
+    ['NOT_ENOUGH_GOLD', 'Ê, chưa trả tiền nha!'],
+    ['BROKE', 'Hết tiền rồi hả con?'],
+    ['SELL_CHEAP', 'Đồ này dì mua cho vui thôi'],
+    ['SHOP_OPEN', 'Hàng mới về nè!'],
+    ['STREAK_LOSS', 'Hàng mới về nè!'],
+    ['STREAK_WIN', 'Hàng mới về nè!'],
+    ['INTEREST', 'Hàng mới về nè!'],
+    ['RECIPE_HINT', 'Pop Cat'],
+  ])('every %s line says "%s"', (kind, phrase) => {
+    for (let count = 0; count < 32; count++) {
+      expect(shopkeeperLine(eventOf(kind), seed(count))).toContain(phrase);
+    }
+  });
+
+  it('says the GDD recipe hint with the ingredient name', () => {
+    const said = Array.from({ length: 32 }, (_, count) => shopkeeperLine(HINT, seed(count)));
+    expect(said).toContain('Món này ghép với Pop Cat ra món ngon lắm nghen');
+  });
+});

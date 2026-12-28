@@ -20,7 +20,7 @@
       <ng-container *ngTemplateOutlet="stallSlot; context: { $implicit: slot }" />
     }
   </div>
-  <mm-market-cage [rect]="cage()">
+  <mm-market-cage [rect]="cage()" [empty]="cageSlots().length === 0" [doorOpen]="cageDoorOpen()">
     @for (slot of cageSlots(); track slot.slotIndex) {
       <ng-container *ngTemplateOutlet="stallSlot; context: { $implicit: slot }" />
     }
@@ -46,7 +46,7 @@
     [attr.data-item-code]="slot.offer?.code ?? null"
     [attr.data-reserved]="slot.reserved"
     (pointerdown)="onPointerDown(slot, $event)"
-    (pointerenter)="onHover(slot.slotIndex, card, $event)"
+    (pointerenter)="onHover(slot, card, $event)"
     (pointermove)="onTilt(slot.slotIndex, card, $event)"
     (pointerleave)="onLeave()"
   >
@@ -65,7 +65,12 @@
           data-testid="slot-cloth"
           [attr.data-rarity]="offer.rarity"
         />
-        <span class="absolute top-0 left-0 flex h-[128px] w-[128px] items-end justify-center">
+        <span
+          class="absolute top-0 left-0 flex h-[128px] w-[128px] items-end justify-center"
+          [class.cat-bob]="slot.area === 'CAGE'"
+          [style.animation-delay]="slot.bobDelay"
+          data-testid="slot-figure"
+        >
           <img
             class="pixelated max-w-none"
             [src]="offer.sprite.src"
@@ -80,6 +85,13 @@
             class="sale-sign absolute top-0 right-0 flex h-7 w-12 items-center justify-center text-lg"
             data-testid="slot-sale"
             >-50%</span
+          >
+        }
+        @if (slot.meowing) {
+          <span
+            class="shopkeeper-bubble absolute top-1 left-1 px-1 text-base leading-none text-plum"
+            data-testid="cat-meow"
+            >meo?</span
           >
         }
         @if (slot.reserved) {
@@ -99,7 +111,7 @@
         <span
           class="sold-out-sign absolute top-11 left-4 flex h-10 w-24 items-center justify-center text-xl text-plum"
           data-testid="slot-sold"
-          >ĐÃ BÁN</span
+          >{{ slot.area === 'CAGE' ? 'Đã có chủ' : 'ĐÃ BÁN' }}</span
         >
       }
     </div>

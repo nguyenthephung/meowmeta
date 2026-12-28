@@ -90,6 +90,7 @@
         </div>
         <mm-sell-zone class="absolute top-[410px] left-[612px]" [preview]="screen.scene.sell" />
         <mm-money-tin class="absolute top-[442px] left-[920px]" />
+        <mm-shopkeeper class="absolute top-[318px] left-[1044px] z-30" [run]="screen.run" />
         <div
           class="absolute left-0 w-[1280px]"
           [style.top.px]="stall.top"
@@ -105,12 +106,14 @@
             [holding]="holding()"
             (grab)="grabFromShop($event)"
             (reserve)="reserve($event)"
+            (browse)="browse($event)"
           />
           <mm-roll-rope
             class="absolute top-0 left-[944px]"
             [shop]="screen.run.shop"
             [gold]="screen.run.gold"
             (roll)="roll()"
+            (refused)="refuseRoll()"
           />
           <button
             type="button"
