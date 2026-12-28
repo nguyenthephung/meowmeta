@@ -334,6 +334,7 @@ function spanOf({ firstAdded, lastRemoved }: EvolutionProbe): number {
 }
 async function recipeBookResults(page: Page): Promise<Record<string, string>> {
   await page.getByTestId('recipe-book-button').click();
+  await expect(page.getByTestId('recipe-book')).toBeVisible();
   const results = await page
     .getByTestId('recipe-book-entry')
     .evaluateAll((entries) =>
@@ -345,6 +346,7 @@ async function recipeBookResults(page: Page): Promise<Record<string, string>> {
       ),
     );
   await page.getByTestId('recipe-book-close').click();
+  await expect(page.getByTestId('recipe-book')).toHaveCount(0);
   return results;
 }
 async function storedDiscoveries(page: Page): Promise<string | null> {
@@ -556,7 +558,9 @@ test.describe('with motion', () => {
     await expect(book).toHaveAttribute('data-pressed', '');
     await page.keyboard.up('Enter');
     await expect(book).not.toHaveAttribute('data-pressed', '');
+    await expect(page.getByTestId('recipe-book')).toBeVisible();
     await page.keyboard.press('Escape');
+    await expect(page.getByTestId('recipe-book')).toHaveCount(0);
     const rope = page.getByTestId('roll-button');
     const ropeCentre = await centreOf(rope);
     await page.mouse.move(ropeCentre.x, ropeCentre.y - 40);

@@ -45,6 +45,7 @@ const IDLE_MS = 20_000;
 const CENTRE_OF_STARTER_BACKPACK: GridPoint = { x: 3, y: 3 };
 const CHEAP_REFUND_GOLD = 2;
 const CORNER_FIXTURE: FixtureRun = { classCode: 'TECH', round: 1, trophies: 0, hearts: 5 };
+const TARP_FIXTURE: FixtureRun = { classCode: 'CHAOS', round: 1, trophies: 0, hearts: 5 };
 const CORNER_FIXTURE_OFFERS: Record<Area, { slotIndex: number; itemCode: string }> = {
   'market-mat': { slotIndex: 1, itemCode: 'DRIED_FISH' },
   'market-cage': { slotIndex: 4, itemCode: 'HUH_CAT' },
@@ -404,7 +405,8 @@ test.describe('with motion', () => {
     page,
   }) => {
     const errors = collectErrors(page);
-    await startRun(page);
+    await openFixtureRun(page, TARP_FIXTURE);
+    await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
     const tarp = page.getByTestId('roll-tarp');
     await expect(tarp).toHaveAttribute('data-state', 'IDLE');
     expect(
