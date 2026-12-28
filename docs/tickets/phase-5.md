@@ -6,7 +6,7 @@ Phạm vi theo `docs/ROADMAP.md` Phase 5: trọn 80 món (46 món gốc + 26 mó
 
 Không ticket nào đổi D1–D5, A1–A3, N1–N3 (Q5: chưa thêm decay debuff). Sprite của cả 80 món, 12 Relic và `STARTER_BACKPACK` đã có trong `sprites/` (97 file + `heroes/`), nên các ticket nội dung chỉ nạp `catalog/` và kiểm sprite, không vẽ thêm.
 
-Số ticket là 9, vượt khung 6–8 ban đầu: phần sạp Chợ Cóc user giao thêm không vừa 1 phiên nếu gộp chung với Dì Tư Mèo, nên tách T4 (sạp và Roll) và T4b (Dì Tư và lồng mèo). Muốn giữ 8 thì gộp T4b vào T5, đổi lại T5 sẽ quá nặng cho 1 phiên.
+Số ticket là 17. 9 ticket gốc (T0a–T6) đã vượt khung 6–8 ban đầu: phần sạp Chợ Cóc user giao thêm không vừa 1 phiên nếu gộp chung với Dì Tư Mèo, nên tách T4 (sạp và Roll) và T4b (Dì Tư và lồng mèo). Sau T5 user giao thêm **lô U** (U0–U6, 7 ticket) để sửa UI/UX theo 16 lỗi ở `docs/tickets/bugs-phase-5.md`, và T6b (`fx` theo từng món) để hoàn tất VFX/SFX. Lô U và T6b chạy nối tiếp theo "Quy trình lô U"; mọi ticket chỉ bắt đầu khi các câu hỏi ở "Câu hỏi mở cho user" mà ticket đó cần đã có câu trả lời.
 
 Viết tắt đường dẫn:
 - `engine/` = `backend/battle-engine/src/main/java/dev/meowmeta/engine/`, `engine-test/` = `backend/battle-engine/src/test/`
@@ -23,19 +23,29 @@ Viết tắt đường dẫn:
 | T4 | Sạp Chợ Cóc: chiếu, lồng, dây giật bạt Roll, lon tiền, bảng phấn Thu mua | `architect` → `engine-dev` (`tools/`) + `ui-dev` | Frontend | T0b; user đăng nhập Gemini và duyệt 2 ảnh nền | T1 hoặc T2 |
 | T4b | Dì Tư Mèo sống động & lồng mèo có hồn | `architect` → `engine-dev` (`tools/`) + `ui-dev` | Frontend | T4; user duyệt 9 ảnh Dì Tư | T1 hoặc T2 |
 | T5 | Lớp 2.5D & Tactile UI, Tiến hóa Auto-Craft, Sổ Công Thức `???` | `architect` → `engine-dev` (`tools/`) + `ui-dev` | Frontend | T4b | T1 hoặc T2 |
-| T6 | Procedural Canvas VFX, Web Audio SFX nối chuỗi, đòn kết liễu slow-mo | `architect` → `engine-dev` + `ui-dev` | Frontend (+ 1 trường catalog) | T3 | Không |
+| U0 | Phân tích: chơi trọn Run, chạy cổng, lập sổ lỗi `bugs-phase-5.md` | `qa-slop-hunter` → `architect` | Docs | T5 | Không |
+| U1 | Lỗi Critical: HUD tràn chữ, chữ thúng Thu mua, lớp lồng trống, nút FIGHT và "Run mới" | `architect` → `engine-dev` (`tools/`) + `ui-dev` | Frontend | U0 | Không |
+| U2 | Bố cục Shop: Balo làm tâm, Storage Box, sạp, màu ô, ký hiệu Rarity, Bag Mode | `architect` → `engine-dev` (`tools/`) + `ui-dev` | Frontend | U1 | Không |
+| U3 | Kéo thả: preview khớp ô, xanh / đỏ, bóng món nhấc, "Bán +Xg", Tooltip | `architect` → `ui-dev` | Frontend | U2 | Không |
+| U4 | HUD gọn, mọi chữ UI tiếng Việt trong 1 file, 1 font, tối đa 3 cỡ chữ | `architect` → `ui-dev` | Frontend | U3 | Không |
+| U5 | Màn Battle: thanh điều khiển lên trên, 2 mascot đối đầu giữa màn, Balo lớn hơn | `architect` → `ui-dev` | Frontend | U4 | Không |
+| T6 | Procedural Canvas VFX, Web Audio SFX nối chuỗi, đòn kết liễu slow-mo | `architect` → `engine-dev` + `ui-dev` | Frontend (+ 1 trường catalog) | T3, U5 | Không |
+| T6b | `fx` theo từng món: dữ liệu 84 món, preset VFX / SFX, trang xem trước | `architect` → `engine-dev` + `ui-dev` | Full-stack | T6 | Không |
+| U6 | Báo cáo asset dựa trên meme hoặc nhân vật có thật (chỉ báo cáo, không xóa) | `architect` | Docs | T6b | Không |
 
 Đồ thị phụ thuộc:
 
 ```
 T0a ──► T0b ──┬──► T1 ──► T2 ─────────┐            (lane Backend)
-              │                       ├──► T3 ──► T6 ──► Cổng Phase 5
-              └──► T4 ──► T4b ──► T5 ─┘            (lane Frontend)
+              │                       ├──► T3 ─────────────────────────────────────┐
+              └──► T4 ──► T4b ──► T5 ─┘                                            │
+                                  └──► U0 ──► U1 ──► U2 ──► U3 ──► U4 ──► U5 ──────┴──► T6 ──► T6b ──► U6 ──► Cổng Phase 5
 ```
 
 - T0a → T0b nối tiếp: T0b dùng `catalog/bots.json` và đường cong HP T0a chốt.
 - Sau T0b có 2 lane độc lập. Lane Backend: T1 → T2. Lane Frontend: T4 → T4b → T5. Bất kỳ ticket nào của lane này chạy song song được với bất kỳ ticket nào của lane kia. Cặp đề xuất: **T1 ∥ T4**, rồi **T2 ∥ T4b**; T5 chạy tiếp, song song với phần còn lại của T2 nếu T2 chưa xong.
 - T3 cần T2 (Relic có trong catalog) và T5 (lane Frontend rảnh, vì T3 sửa HUD, modal và route). T6 cần T3 vì T3 sửa màn Battle (route xem lại replay).
+- Lô U chạy nối tiếp, không song song: U0 sau T5 (cần màn Shop / Battle đã xong để chơi và chụp ảnh "trước"), rồi U1 → U2 → U3 → U4 → U5, mỗi ticket sửa đúng các file mà ticket trước vừa đổi. T6 cần thêm U5: U5 dời Balo, Hero panel và 2 nhân vật Class trên màn Battle, nên tọa độ Canvas VFX (điểm xuất phát hạt, đích tia Laser / Sét) chỉ chốt được sau U5. T6b cần T6 (registry painter, `app/audio/`, bảng màu `endesga32.ts`). U6 chạy cuối và chỉ ghi báo cáo.
 
 ## Song song trên 1 nhánh (không Git Worktree)
 
@@ -430,9 +440,126 @@ Tiêu chí pass:
 - [ ] Playwright F-01 → F-08 xanh, `0` console/page error; `npm run e2e` xanh 3 lần liên tiếp; ảnh chụp hoặc đoạn quay ngắn của nắp thùng, nghiêng, Tiến hóa gửi user duyệt.
 - [x] Điểm đồng bộ: `./scripts/verify.sh < /dev/null` exit 0.
 
+## Lô U: sửa UI/UX (U0–U5), rồi T6, T6b, U6
+### Câu hỏi mở cho user
+Mỗi câu có mặc định đề xuất. Ticket nào cần câu nào thì chỉ bắt đầu khi câu đó đã được trả lời, hoặc user chấp nhận mặc định.
+- [ ] **QU1 — Màu ô Balo:** yêu cầu `#262b44`, GDD 7.1.1 ghi ô mở `#3A2A1E`. Mặc định: đổi sang `#262b44`, sửa GDD 7.1.1 trong diff U2.
+- [ ] **QU2 — Màn 1920×1080:** GDD 7.1 cố định khung `1280×720` hiển thị `1:1` canh giữa; phóng `1.5×` làm nhòe pixel art. Mặc định: phóng theo bội số nguyên (`1×` ở 1920×1080, phần dư là `page-bg-tile`); Playwright chỉ kiểm không tràn và không cuộn ở 1920×1080.
+- [ ] **QU3 — Nhãn "ĐÁNH!":** đổi chữ hiển thị, giữ `data-testid="fight-button"` nên F-01 → F-11 không phải viết lại. Mặc định: đồng ý.
+- [ ] **QU4 — Cỡ chữ tối thiểu 16px:** U0 đo cỡ chữ hiện có và kiểm xem font hiện tại (`--font-display` / `--font-body` trong `styles.css`) có đủ dấu tiếng Việt không. Mặc định: giữ font nếu đủ dấu, gom về 3 cỡ 16/20/28px.
+- [ ] **QU5 — U2 đổi bố cục làm vỡ tiêu chí T4/T5 gắn tọa độ:** dải `marketLayout` `y 512–712`, biên parallax, `assertFlatAncestors`, test vừa khung sạp. Mặc định: U2 sửa các con số đó trong GDD và test cùng diff; luật R1 (mặt phẳng thao tác phẳng) giữ nguyên.
+- [ ] **QU6 — `fx` cho "84 món" hay "mọi món có kích hoạt":** món PASSIVE và Relic không có trigger thì không có đòn để vẽ. Mặc định: cả 84 món đều có `fx`; món không kích hoạt chỉ dùng `fx` khi được mua, đặt vào Balo và trên Tooltip.
+- [ ] **QU7 — Đường nối synergy (U3):** GDD đã có kề ★ và tia công thức (F-04). Mặc định: U3 chỉ làm rõ 2 loại tia đã có, không thêm luật mới.
+- [ ] **QU8 — B09 bảng xanh và lon:** GDD định nghĩa `sell-chalkboard` là bảng hiện số hoàn và `money-tin` là đích của xu bay, nên đây là thiết kế có chủ ý. Mặc định: giữ cả hai, thêm nhãn "Thu mua" / "Lon tiền" và Tooltip.
+- [ ] **QU9 — Xác nhận "Run mới":** flow nào trong FEATURE_MAP bấm thẳng "Run mới" phải thêm bước xác nhận. Mặc định: thêm hộp xác nhận ngay trong trang, sửa FEATURE_MAP trong diff U1.
+- [ ] **QU10 — Phạm vi ROADMAP:** lô U và U6 nằm trong "Game Feel" của Phase 5. Mặc định: đồng ý; U6 chỉ ra báo cáo.
+### Quy trình lô U
+- Nối tiếp U0 → U1 → U2 → U3 → U4 → U5 → T6 → T6b → U6, không song song, mỗi ticket theo thứ tự `architect` → `engine-dev` → `ui-dev`.
+- Cổng của mỗi ticket:
+  - test của ticket xanh;
+  - `perl -e 'alarm 1500; exec @ARGV' ./scripts/verify.sh --full < /dev/null` exit 0;
+  - `perl -e 'alarm 600; exec @ARGV' npx playwright test --timeout=20000` xanh, F-00 → F-11 có `0` console/page error;
+  - commit riêng, đánh `[x]`, cập nhật `docs/tickets/HANDOFF.md`.
+- Stack trên máy này dùng Postgres `15432`, Redis `16379`, backend `18181` (cổng `8080` và `5432` đã bị chiếm), proxy `/tmp/play/proxy.json`. Spec nào cần fixture thì chạy backend với `--spring.profiles.active=e2e`.
+- Ảnh trước/sau và đoạn quay ngắn lưu ở `raw-assets/review/<ticket>/`. Không dừng chờ duyệt giữa các ticket, không merge.
+- Chỉ dừng lại hỏi khi phải đổi luật gameplay, xóa asset, hoặc GDD mâu thuẫn với yêu cầu. Đổi UI mà GDD đang mô tả khác thì cập nhật GDD trong cùng diff.
+- Lỗi đọc từ ảnh tĩnh phải xác nhận nguyên nhân trong code trước khi sửa. Nếu đó là thiết kế có chủ ý thì ghi lý do vào `bugs-phase-5.md` và báo user.
+- Ràng buộc chung:
+  - art direction chợ Việt, mèo meme, pixel art, bảng Endesga 32; không glassmorphism, không gradient kiểu SaaS;
+  - vai trò màu: chữ `#ead4aa` trên nền `#3e2731`, tiền `#feae34`, hợp lệ `#63c74d`, nguy hiểm và CTA chính `#e43b44`;
+  - không `Math.random`; `requestAnimationFrame` chỉ ở `BattleReplayScheduler`; replay đúng khi Skip, tua và đổi tốc độ;
+  - kiểm ở cả `1280×720` và `1920×1080`.
+## [ ] U0: Phân tích lỗi
+- **Subagent:** `qa-slop-hunter` (chơi và đo), rồi `architect` (ghi sổ lỗi)
+- **Bị chặn bởi:** T5
+- **Làm gì:**
+  - Chơi trọn 1 Run Shop → Battle → kết thúc ở `1280×720` và `1920×1080`. Thử kéo thả, bán, Reserve, Bày lại, đổi tốc độ, Skip, Run mới, F5 giữa chừng.
+  - Chạy `verify.sh --full`, ghi lại console error, test fail và warning đáng chú ý (bundle budget `531 kB > 500 kB`).
+  - Điền `docs/tickets/bugs-phase-5.md` cho mỗi lỗi B01–B16, lỗi user ghi thêm và lỗi tự tìm: cách tái hiện, nguyên nhân gốc kèm `file:dòng`, cách sửa, test chống tái phát, trạng thái. Lỗi mới nhận ID kế tiếp và được xếp vào ticket phù hợp; lỗi làm hỏng luồng chơi xếp vào U1.
+  - Chụp ảnh "trước" vào `raw-assets/review/U0/`.
+- **Commit:** `docs(phase-5): record the UI/UX bug register from a full playthrough`
+Tiêu chí pass:
+- [ ] Mỗi lỗi B01–B16 có trạng thái "đã tái hiện" kèm `file:dòng`, hoặc "chưa tái hiện"; không lỗi nào ghi "đã sửa" ở bước này.
+- [ ] Có ảnh "trước" của Shop, kéo thả, Battle ở cả 2 độ phân giải.
+- [ ] Mọi câu QU1–QU10 mà U1–U5 cần đã có câu trả lời, hoặc user chấp nhận mặc định.
+## [ ] U1: Lỗi Critical (B01, B02, B03, B05, B13)
+- **Subagent:** `architect` (GDD 7.1 HUD, nút; FEATURE_MAP thêm bước xác nhận "Run mới"), rồi `ui-dev`
+- **Bị chặn bởi:** U0
+- **Làm gì:**
+  - HUD không rớt dòng, không tràn khung: "Tư Bản · RICH", "Round 6", khối DPS/Stamina, "18g", "2/10"; kiểm "Ông Trùm Bảo".
+  - Chữ "Chưa mua thì không bán được" đặt trên bảng nền tối.
+  - Bảng "Mèo đi vắng" nằm trên song lồng.
+  - "FIGHT!" đỏ `#e43b44` viền vàng `#feae34`, nhìn rõ là nút chính.
+  - "Run mới" làm chìm, có xác nhận ngay trong trang.
+- **Commit:** `fix(frontend): fix HUD overflow, sell warning contrast, cage layering and primary button emphasis`
+Tiêu chí pass:
+- [ ] Playwright ở `1280×720` và `1920×1080`: không phần tử chữ nào có `scrollWidth > clientWidth` hoặc tràn khung cha.
+- [ ] Tương phản chữ `≥ 4.5:1` (test tính theo màu chữ và màu nền thực tế).
+- [ ] `elementFromPoint` ở tâm bảng "Mèo đi vắng" trả đúng bảng đó.
+- [ ] "Run mới" không gửi `POST /api/runs` khi chưa xác nhận; Hủy giữ nguyên Run hiện tại.
+- [ ] Cổng lô U xanh.
+## [ ] U2: Bố cục màn Shop (B06, B07, B08, B09, B14 phần nút)
+- **Subagent:** `architect` (GDD 7.1, 7.1.1 màu và bố cục, QU1/QU5/QU8), rồi `engine-dev` (`tools/` nếu phải vẽ lại UI kit), rồi `ui-dev`
+- **Bị chặn bởi:** U1
+- **Làm gì:**
+  - Balo là tâm điểm, phóng to `1.6–1.8×`. Storage Box thu nhỏ, dùng chung cỡ ô với Balo. Thúng Thu mua nằm ngay dưới Storage Box.
+  - Hàng sạp ở dưới; "Bày lại" và "ĐÁNH!" cạnh nhau bên phải, "Bày lại" nhìn ra là nút.
+  - Chiếu phẳng và tối hơn. Phố chợ phủ tối, giảm bão hòa `30–40%`. Lồng trống thì giảm bão hòa.
+  - Rarity có thêm ký hiệu, không chỉ màu. Món trên sạp cho thấy hình dạng ô chiếm.
+  - Ô Balo đổi màu (QU1) để món tách khỏi nền.
+  - Bảng phấn và lon tiền có nhãn và Tooltip (QU8).
+  - "Bag Mode" đặt sát khung Balo, nhãn nói rõ trạng thái.
+- **Commit:** `feat(frontend): make the backpack the focal point of the Cho Coc shop`
+Tiêu chí pass:
+- [ ] Diện tích lưới Balo `≥ 1.6×` so với ảnh "trước" của U0; ô Storage Box cùng cỡ px với ô Balo.
+- [ ] Mỗi Rarity có ký hiệu riêng; Vitest kiểm 6 ký hiệu khác nhau.
+- [ ] Tương phản món trên ô Balo: mọi sprite ở catalog có màu trung bình lệch nền ô `≥ 3:1` (test Python hoặc Vitest).
+- [ ] Test T4/T5 gắn tọa độ được cập nhật theo GDD mới; `assertFlatAncestors` vẫn xanh.
+- [ ] Cổng lô U xanh, kèm ảnh trước/sau ở `raw-assets/review/U2/`.
+## [ ] U3: Phản hồi kéo thả (B04, B14 phần buff)
+- **Subagent:** `architect` (GDD 7.1.1 kéo thả, QU7), rồi `ui-dev`
+- **Bị chặn bởi:** U2
+- **Làm gì:**
+  - Khung preview khớp đúng các ô đích ở cả Balo lẫn Storage Box; xanh `#63c74d` nếu đặt được, đỏ `#e43b44` nếu không.
+  - Món đang nhấc có bóng đổ.
+  - Kéo món đã mua đè thúng Thu mua thì hiện "Bán +Xg".
+  - Làm rõ tia ★ và tia công thức đã có (QU7).
+  - Tooltip cho món (tên, chỉ số, hiệu ứng) và cho mọi buff/debuff.
+- **Commit:** `feat(frontend): snap the drag preview to target cells with valid and invalid states`
+Tiêu chí pass:
+- [ ] Vitest + Playwright: bounding box của preview trùng đúng các ô đích (lệch `0px`) ở 3 ca hợp lệ, chồng món, ra ngoài lưới, cả Balo lẫn Storage Box; màu xanh/đỏ đúng từng ca.
+- [ ] "Bán +Xg" chỉ hiện với món đã mua, số khớp số hoàn của F-05.
+- [ ] Mỗi icon buff/debuff trên Hero panel có Tooltip.
+- [ ] Cổng lô U xanh.
+## [ ] U4: HUD gọn, tiếng Việt, chữ (B10, B11)
+- **Subagent:** `architect` (GDD 7.1 HUD, QU4), rồi `ui-dev`
+- **Bị chặn bởi:** U3
+- **Làm gì:**
+  - HUD: Tim, Cúp, Round bên trái; vàng và thu nhập ở giữa; Công thức và menu bên phải.
+  - DPS và Stamina chuyển xuống cạnh Balo, mỗi chỉ số một nhãn.
+  - Mọi chữ UI sang tiếng Việt (Reserve, Storage Box, Bag Mode, Run mới, Open Log, Skip, Buffs, Debuffs, Stamina), gom về `app/i18n/strings.vi.ts`. Tên riêng và DPS giữ nguyên.
+  - Sửa "Không có" bị rơi về font thường, màu nhạt, và tìm mọi chỗ tương tự.
+- **Commit:** `feat(frontend): compact the HUD and move every UI string to one Vietnamese strings file`
+Tiêu chí pass:
+- [ ] Lint hoặc test mới báo lỗi khi có chữ UI viết cứng trong template ngoài file chuỗi (có danh sách ngoại lệ cho tên riêng).
+- [ ] Playwright: mọi phần tử chữ hiển thị dùng font đã chọn (`getComputedStyle().fontFamily`), cỡ `≥ 16px`, tối đa 3 cỡ khác nhau.
+- [ ] Cổng lô U xanh.
+## [ ] U5: Bố cục màn Battle (B12)
+- **Subagent:** `architect` (GDD 7.1 "Bố cục face-off", STATECHART 5 nếu đổi), rồi `ui-dev`
+- **Bị chặn bởi:** U4
+- **Làm gì:**
+  - Thanh điều khiển (log, tốc độ, Skip) lên mép trên, không chiếm giữa sân.
+  - 2 nhân vật Class đối mặt nhau ở giữa sân; 2 lưới Balo lớn hơn.
+  - Vạch cooldown giữ nguyên, giảm độ tối phủ lên món.
+  - Tọa độ chốt ở U5 được ghi vào GDD để T6 dùng.
+- **Commit:** `feat(frontend): move battle controls to the top and face the class heroes off in the centre`
+Tiêu chí pass:
+- [ ] Playwright: thanh điều khiển nằm hoàn toàn ở `y < 120`; tâm 2 nhân vật nằm trong dải giữa `x 400–880`; ô Balo ở Battle lớn hơn ảnh "trước" của U0.
+- [ ] Test replay hiện có (Skip, `4x`, `longtask`) vẫn xanh.
+- [ ] Cổng lô U xanh, kèm ảnh trước/sau.
 ## [ ] T6: Procedural Canvas VFX, Web Audio SFX nối chuỗi, đòn kết liễu slow-mo
 - **Subagent:** `architect` (GDD 7.1 "Nhịp phát" + "Game Feel Battle", 7.1.1 "Lớp FX" cho phép Canvas đúng 1 chỗ; STATECHART 5 thêm trạng thái `Finisher`; `effect.schema.json`: `DamageAction.visual` tùy chọn `LASER` / `LIGHTNING`, engine đọc rồi bỏ qua), rồi `engine-dev` (schema, data món công nghệ, parser engine, icon SFX), rồi `ui-dev`
-- **Bị chặn bởi:** T3
+- **Bị chặn bởi:** T3, U5. U5 dời Balo, Hero panel và nhân vật Class trên màn Battle; Canvas `1280×720` đọc các tọa độ này để đặt hạt và tia, nên làm T6 trước U5 thì phải đo lại mọi điểm neo. Gate của T6 trong lô U theo "Quy trình lô U" (thêm ảnh / clip vào `raw-assets/review/T6/` và cập nhật `docs/tickets/HANDOFF.md`).
 - **Song song:** không
 - **Làm gì:**
   - **Hook scheduler:** `BattleReplayScheduler` nhận `registerPainter(fn)`, gọi mọi painter đồng bộ sau khi cập nhật đồng hồ trong callback `requestAnimationFrame` duy nhất của nó, truyền `{ tick, msIntoTick, speed, skippedTo? }`. Không file nào khác gọi `requestAnimationFrame` (N3).
@@ -470,6 +597,35 @@ Tiêu chí pass:
 - [ ] `./scripts/verify.sh --full < /dev/null` exit 0.
 - [ ] Playwright F-00 → F-11 xanh, `0` console/page error; đoạn quay ngắn từng hệ VFX gửi user duyệt.
 
+## [ ] T6b: `fx` theo từng món (84 món)
+- **Subagent:** `architect` (`catalog/schema/{effect,item}.schema.json` thêm `fx`; bảng 84 món vào GDD, QU6), rồi `engine-dev` (data `items.json`, validator), rồi `ui-dev` (preset VFX/SFX, trang xem trước)
+- **Bị chặn bởi:** T6
+- **Làm gì:**
+  - `fx` gồm 4 phần:
+    - `style`: 1 trong 10–12 preset dựng sẵn (vung, đâm, ném, bắn đạn, tia, sóng, nổ, rơi từ trên…);
+    - `color`: màu Endesga 32;
+    - `size`;
+    - `voice`: dạng sóng, cao độ, độ dài.
+  - Thuần dữ liệu trong `items.json`, không viết code riêng cho từng món. Ví dụ Dép Tổ Ong đập "bốp", Pop Cat tiếng "pop" kèm bong bóng. Hiệu ứng theo hệ của T6 vẫn phủ thêm bên trên.
+  - Trang xem trước (chỉ ở dev/e2e) để user bấm từng món, xem và nghe.
+- **Commit:**
+  1. `feat(catalog): give every item an fx signature`
+  2. `feat(frontend): play per-item fx presets and add an fx preview page`
+Tiêu chí pass:
+- [ ] Validator và pytest: đủ 84 món có `fx` hợp lệ; không hai món nào trùng cả 4 phần; hai món cùng `style` phải khác nhau ít nhất 2 trong 3 phần còn lại.
+- [ ] Giới hạn hạt, voice và hiệu năng như T6 (`≤ 256` hạt, `≤ 6` voice mỗi frame, không `longtask > 50ms` ở `4x`).
+- [ ] Reduced-motion vẽ `0` hạt; Mute cho `0` lần `start()`.
+- [ ] Trang xem trước mở được mọi món; Playwright bấm 3 món mẫu thì có lệnh vẽ canvas và có `start()`.
+- [ ] Cổng lô U xanh.
+## [ ] U6: Rà bản quyền asset (chỉ báo cáo)
+- **Subagent:** `architect`
+- **Bị chặn bởi:** T6b
+- **Làm gì:**
+  - Liệt kê mọi asset dựa trên meme hoặc nhân vật có thật (Grumpy Cat, Nyan Cat, Pop Cat, Smudge…) cùng trạng thái license trong `ui/LICENSES.md`.
+  - Đề xuất mèo tự thiết kế để thay thế. Không xóa asset nào.
+- **Commit:** `docs(phase-5): report meme-based assets and propose original replacements`
+Tiêu chí pass:
+- [ ] `docs/tickets/asset-license-report.md` có 1 dòng cho mỗi sprite trong catalog: nguồn meme (nếu có), license, rủi ro, đề xuất thay thế.
 ## Cổng hoàn tất Phase 5
 - [ ] `./scripts/verify.sh --full < /dev/null` exit 0 trên `feat/phase-5`.
 - [ ] `qa-slop-hunter` đi F-00 → F-11 trên `feat/phase-5`: `0` console/page error, `0` finding chưa xử lý từ `comment-sicko` và unslop, kết luận READY TO MERGE.
