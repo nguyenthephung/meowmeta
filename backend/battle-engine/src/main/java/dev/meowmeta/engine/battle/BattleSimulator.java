@@ -2,7 +2,6 @@ package dev.meowmeta.engine.battle;
 
 import dev.meowmeta.engine.catalog.FatigueRule;
 import dev.meowmeta.engine.catalog.Permille;
-import dev.meowmeta.engine.catalog.Rules;
 import dev.meowmeta.engine.event.BattleEnded;
 import dev.meowmeta.engine.event.BattleEvent;
 import dev.meowmeta.engine.event.BattleStarted;
@@ -15,7 +14,6 @@ import dev.meowmeta.engine.event.Hp;
 import dev.meowmeta.engine.event.HeroInit;
 import dev.meowmeta.engine.event.Side;
 import dev.meowmeta.engine.event.Tick;
-import dev.meowmeta.engine.layout.FoodCombo;
 import dev.meowmeta.engine.rng.SeededRng;
 import dev.meowmeta.engine.summary.CombatStatsSummary;
 import java.util.ArrayList;
@@ -34,20 +32,19 @@ public final class BattleSimulator {
     private final List<BattleEvent> events = new ArrayList<>();
     private final TriggerDispatcher dispatcher;
 
-    private BattleSimulator(Rules rules, long seed, Loadout left, Loadout right) {
+    private BattleSimulator(BattleRules rules, long seed, Loadout left, Loadout right) {
         this.seed = seed;
-        this.fatigue = rules.fatigue();
+        this.fatigue = rules.rules().fatigue();
         this.rng = new SeededRng(seed);
-        FoodCombo foodCombo = new FoodCombo(rules.foodCombo());
         loadouts.put(Side.LEFT, left);
         loadouts.put(Side.RIGHT, right);
         for (Side side : Side.values()) {
-            sides.put(side, SideRuntime.of(side, loadouts.get(side), foodCombo));
+            sides.put(side, SideRuntime.of(side, loadouts.get(side), rules));
         }
         this.dispatcher = new TriggerDispatcher(sides, rng, events);
     }
 
-    public static List<BattleEvent> simulate(Rules rules, long seed, Loadout left, Loadout right) {
+    public static List<BattleEvent> simulate(BattleRules rules, long seed, Loadout left, Loadout right) {
         return new BattleSimulator(rules, seed, left, right).run();
     }
 
@@ -84,7 +81,7 @@ public final class BattleSimulator {
 
     private void tickStatuses(Tick tick, Side firstSide) {
         for (Side side : List.of(firstSide, firstSide.opponent())) {
-            StatusTicker.tick(tick, side, sides.get(side).hero(), events, 
+            StatusTicker.tick(tick, side, sides.get(side).hero(), sides.get(side.opponent())::enemyTickInterval, events, 
                     () -> dispatcher.blockDepleted(tick, side), () -> dispatcher.hpLowered(tick, side));
         }
     }
@@ -99,7 +96,8 @@ public final class BattleSimulator {
         int amount = fatigue.damageAt(tick);
         Map<Side, Integer> damage = new EnumMap<>(Side.class);
         for (Side side : Side.values()) {
-            damage.put(side, sides.get(side).hero().takePiercingDamage(amount));
+            SideRuntime runtime = sides.get(side);
+            damage.put(side, runtime.hero().takePiercingDamage(runtime.defense().fatigueDamage(amount)));
         }
         events.add(new FatigueTicked(tick, damage.get(Side.LEFT), damage.get(Side.RIGHT)));
         for (Side side : List.of(firstSide, firstSide.opponent())) {

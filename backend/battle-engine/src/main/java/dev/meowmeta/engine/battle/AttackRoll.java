@@ -17,6 +17,9 @@ public sealed interface AttackRoll {
     /** Adds flat damage such as EMPOWER to {@code rawDamage} before Crit (GDD 6.1); a miss stays a miss. */
     AttackRoll withFlatBonus(int bonus);
 
+    /** GDD 6.3 {@code DAMAGE_AMPLIFY}: {@code rawDamage x (1000 + amplify) / 1000}, rounded down, before Crit. */
+    AttackRoll amplified(Permille amplify);
+
     record Miss() implements AttackRoll {
         @Override
         public int rawDamage() {
@@ -35,6 +38,11 @@ public sealed interface AttackRoll {
 
         @Override
         public AttackRoll withFlatBonus(int bonus) {
+            return this;
+        }
+
+        @Override
+        public AttackRoll amplified(Permille amplify) {
             return this;
         }
     }
@@ -58,6 +66,11 @@ public sealed interface AttackRoll {
         @Override
         public AttackRoll withFlatBonus(int bonus) {
             return new Hit(Math.addExact(rawDamage, bonus), isCrit);
+        }
+
+        @Override
+        public AttackRoll amplified(Permille amplify) {
+            return new Hit(Math.toIntExact((long) rawDamage * (PERMILLE_SCALE + amplify.value()) / PERMILLE_SCALE), isCrit);
         }
     }
 }

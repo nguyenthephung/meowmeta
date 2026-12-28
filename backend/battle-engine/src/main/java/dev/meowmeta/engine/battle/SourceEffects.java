@@ -27,6 +27,12 @@ record SourceEffects(List<PassiveEffect> passives, List<TriggeredEffect> trigger
                 case Trigger.OnBlockDepletedFirst depleted -> triggered.add(triggered(source, index, effect));
                 case Trigger.OnHpBelow below -> triggered.add(triggered(source, index, effect));
                 case Trigger.OnFatigueStart fatigue -> triggered.add(triggered(source, index, effect));
+                case Trigger.AfterBattleStart start -> triggered.add(triggered(source, index, effect));
+                case Trigger.AtMs at -> triggered.add(triggered(source, index, effect));
+                case Trigger.OnCrit crit -> triggered.add(triggered(source, index, effect));
+                case Trigger.OnOwnItemTriggered own -> triggered.add(triggered(source, index, effect));
+                case Trigger.OnBlockGained gained -> triggered.add(triggered(source, index, effect));
+                case Trigger.OnEnemyStatusAtLeast reached -> triggered.add(triggered(source, index, effect));
                 case Trigger.ShopStart shop -> {
                 }
                 case Trigger.ShopEnd shop -> {

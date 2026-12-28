@@ -35,6 +35,7 @@ public final class CatalogLoader {
                 parseBags(read(catalogDir.resolve("bags.json"))),
                 parseRecipes(read(catalogDir.resolve("recipes.json"))),
                 parseClasses(read(catalogDir.resolve("classes.json"))),
+                parseSubclasses(read(catalogDir.resolve("subclasses.json"))),
                 parseRules(read(catalogDir.resolve("rules.json"))));
     }
     /** Parses {@code bots.json} against an already loaded catalog, which owns the bag and item codes it names. */
@@ -60,6 +61,7 @@ public final class CatalogLoader {
                 case "bags.json" -> parseBags(root);
                 case "recipes.json" -> parseRecipes(root);
                 case "classes.json" -> parseClasses(root);
+                case "subclasses.json" -> parseSubclasses(root);
                 case "rules.json" -> List.of(parseRules(root));
                 default -> throw new CatalogException(file.toString(), "not a catalog file");
             };
@@ -82,6 +84,10 @@ public final class CatalogLoader {
 
     static List<HeroClass> parseClasses(JsonNode root) {
         return JsonObject.listOf(root, ROOT, 0, UNBOUNDED, CatalogLoader::heroClass);
+    }
+
+    static List<Subclass> parseSubclasses(JsonNode root) {
+        return JsonObject.listOf(root, ROOT, 0, UNBOUNDED, CatalogLoader::subclass);
     }
 
     static Rules parseRules(JsonNode root) {
@@ -161,6 +167,16 @@ public final class CatalogLoader {
                 json.itemCode("starterBag"),
                 json.list("starterItems", 2, 3, (code, at) -> JsonObject.construct(at, () -> new ItemCode(JsonObject.textOf(code, at))))),
                 "code", "name", "starterBag", "starterItems");
+    }
+
+    private static Subclass subclass(JsonNode node, String path) {
+        JsonObject json = JsonObject.of(node, path);
+        return json.with(() -> new Subclass(
+                JsonObject.construct(json.at("code"), () -> new SubclassCode(json.text("code"))),
+                json.enumValue("classCode", ClassCode.class),
+                name(json),
+                json.itemCode("relic")),
+                "code", "classCode", "name", "relic");
     }
 
     private static BotTemplate botTemplate(JsonNode node, String path, Map<ItemCode, Item> items, Map<ItemCode, Bag> bags) {

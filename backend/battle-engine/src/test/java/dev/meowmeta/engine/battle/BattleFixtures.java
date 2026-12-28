@@ -56,16 +56,19 @@ final class BattleFixtures {
         return Loadout.of(ClassCode.EMO, new Hp(maxHp), List.of(), List.of());
     }
 
+    static final BattleRules RULES = BattleRules.of(LayoutFixtures.CATALOG);
+
     static List<BattleEvent> simulate(long seed, Loadout left, Loadout right) {
-        return BattleSimulator.simulate(LayoutFixtures.CATALOG.rules(), seed, left, right);
+        return BattleSimulator.simulate(RULES, seed, left, right);
     }
 
-    static List<BattleEvent> simulate(Rules rules, long seed, Loadout left, Loadout right) {
+    static List<BattleEvent> simulate(BattleRules rules, long seed, Loadout left, Loadout right) {
         return BattleSimulator.simulate(rules, seed, left, right);
     }
-    static Rules fatigueFrom(int startTick) {
+    static BattleRules fatigueFrom(int startTick) {
         Rules catalog = LayoutFixtures.CATALOG.rules();
-        return new Rules(catalog.foodCombo(), catalog.heroHp(), new FatigueRule(new Tick(startTick)), catalog.economy());
+        return new BattleRules(new Rules(catalog.foodCombo(), catalog.heroHp(), new FatigueRule(new Tick(startTick)), catalog.economy()),
+                RULES.craftedItems());
     }
     static SeededRng afterCoinToss(long seed) {
         SeededRng rng = new SeededRng(seed);

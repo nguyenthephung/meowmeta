@@ -86,6 +86,6 @@ class EffectInterpreterTest {
     }
 
     private static SideRuntime side(Loadout loadout) {
-        return SideRuntime.of(Side.LEFT, loadout, FOOD_COMBO);
+        return SideRuntime.of(Side.LEFT, loadout, BattleFixtures.RULES);
     }
 }

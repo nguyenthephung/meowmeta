@@ -74,7 +74,7 @@ class FullEffectDslTest {
 
     @Test
     void gdd63_onFatigueStartRunsAtTheStartTickBeforeThatTicksFatigueTicked() {
-        Effect block = effect(new Trigger.OnFatigueStart(), new Action.GainStatus(StatusType.BLOCK, 3));
+        Effect block = effect(new Trigger.OnFatigueStart(), new Action.GainStatus(StatusType.BLOCK, 3, Optional.empty()));
         Loadout left = loadout(HUGE_HP, item("mask0001", "MEDICAL_MASK", 0, 0, block));
 
         List<BattleEvent> events = simulate(fatigueFrom(5), LEFT_FIRST_SEED, left, empty(HUGE_HP));
@@ -88,8 +88,8 @@ class FullEffectDslTest {
 
     @Test
     void gdd63_hpBelowEnemyHasStatusAndEnemyDebuffCountReadHeroStateWhenChecked() {
-        SideRuntime own = SideRuntime.of(Side.LEFT, empty(10), FOOD_COMBO);
-        SideRuntime enemy = SideRuntime.of(Side.RIGHT, empty(10), FOOD_COMBO);
+        SideRuntime own = SideRuntime.of(Side.LEFT, empty(10), BattleFixtures.RULES);
+        SideRuntime enemy = SideRuntime.of(Side.RIGHT, empty(10), BattleFixtures.RULES);
         Source source = new Source.OfItem(placed("mask0001", "MEDICAL_MASK", 0, 0));
         EffectInstance.Key key = new EffectInstance.Key(source.id(), 0, Optional.empty());
         SeededRng rng = new SeededRng(1L);
@@ -176,7 +176,7 @@ class FullEffectDslTest {
 
     @Test
     void gdd63_stealStatusMovesOneBuffStackPerLoopFromTheEnemy() {
-        Effect haste = effect(new Trigger.BattleStart(), new Action.GainStatus(StatusType.HASTE, 2));
+        Effect haste = effect(new Trigger.BattleStart(), new Action.GainStatus(StatusType.HASTE, 2, Optional.empty()));
         Effect steal = effect(new Trigger.BattleStart(), new Action.StealStatus(3));
         Loadout left = loadout(HUGE_HP, item("mask0001", "MEDICAL_MASK", 0, 0, steal));
         Loadout right = loadout(HUGE_HP, item("mask0002", "MEDICAL_MASK", 0, 0, haste));
@@ -221,8 +221,8 @@ class FullEffectDslTest {
 
     @Test
     void gdd63_aSpeedModifierWithDurationOnlySpeedsTheTicksItCovers() {
-        Action.SpeedModifier timed = new Action.SpeedModifier(ModifierTarget.THIS_ITEM, new Permille(1_000), false, Optional.of(new Millis(500)));
-        Action.SpeedModifier lasting = new Action.SpeedModifier(ModifierTarget.THIS_ITEM, new Permille(1_000), false, Optional.empty());
+        Action.SpeedModifier timed = new Action.SpeedModifier(ModifierTarget.THIS_ITEM, List.of(), new Permille(1_000), false, Optional.of(new Millis(500)));
+        Action.SpeedModifier lasting = new Action.SpeedModifier(ModifierTarget.THIS_ITEM, List.of(), new Permille(1_000), false, Optional.empty());
 
         List<BattleEvent> withTimed = simulate(LEFT_FIRST_SEED,
                 loadout(HUGE_HP, item("duster01", "FEATHER_DUSTER", 0, 0, effect(new Trigger.BattleStart(), timed))), empty(HUGE_HP));
@@ -235,7 +235,7 @@ class FullEffectDslTest {
 
     @Test
     void gdd63_cannotMissStillDrawsAccuracyButAlwaysLands() {
-        Effect blind = effect(new Trigger.BattleStart(), new Action.GainStatus(StatusType.BLIND, 20));
+        Effect blind = effect(new Trigger.BattleStart(), new Action.GainStatus(StatusType.BLIND, 20, Optional.empty()));
         Effect sureShot = effect(new Trigger.EveryMs(EVERY_SECOND), new Action.Damage(1, 1, Delivery.RANGED, Optional.empty(), true));
         Loadout left = loadout(HUGE_HP, item("mask0001", "MEDICAL_MASK", 0, 0, blind, sureShot));
 
@@ -246,7 +246,7 @@ class FullEffectDslTest {
 
     @Test
     void gdd63_bagDamageRunsTheHitChainWithoutEmpowerAndIsCreditedToNoItem() {
-        Effect empower = effect(new Trigger.BattleStart(), new Action.GainStatus(StatusType.EMPOWER, 50));
+        Effect empower = effect(new Trigger.BattleStart(), new Action.GainStatus(StatusType.EMPOWER, 50, Optional.empty()));
         Effect shot = effect(new Trigger.EveryMs(EVERY_SECOND), new Action.Damage(2, 2, Delivery.MELEE, Optional.empty(), false));
         Loadout left = loadout(List.of(bagWith("LEATHER_POUCH", "pouch001", 0, 0, shot)), item("mask0001", "MEDICAL_MASK", 0, 0, empower));
 
@@ -289,7 +289,7 @@ class FullEffectDslTest {
     @Test
     void gdd1_3_damageBonusPerGoldHeldUsesTheLoadoutGold() {
         Effect perGold = effect(new Trigger.Passive(),
-                new Action.DamageBonus(ModifierTarget.THIS_ITEM, 2, new Action.DamageBonus.PerGoldHeld(10)));
+                new Action.DamageBonus(ModifierTarget.THIS_ITEM, List.of(), 2, new Action.DamageBonus.PerGoldHeld(10)));
         PlacedItem duster = item("duster01", "FEATHER_DUSTER", 0, 0, perGold);
 
         int poor = eventsOf(AttackResolved.class, simulate(LEFT_FIRST_SEED, loadout(HUGE_HP, duster), empty(HUGE_HP))).getFirst().rawDamage();
@@ -302,7 +302,7 @@ class FullEffectDslTest {
     @Test
     void a2_aStarTagModifierOnStarTargetsReachesOnlyTheGrantedTarget() {
         Effect weaponSpeed = new Effect(new Trigger.Passive(), List.of(), Optional.of(Tag.WEAPON),
-                List.of(new Action.SpeedModifier(ModifierTarget.STAR_TARGETS, new Permille(150), false, Optional.empty())));
+                List.of(new Action.SpeedModifier(ModifierTarget.STAR_TARGETS, List.of(), new Permille(150), false, Optional.empty())));
         Loadout left = loadout(HUGE_HP,
                 placed("duster01", "FEATHER_DUSTER", 0, 0),
                 item("gem00001", "RUBY_GEM", 1, 0, weaponSpeed),

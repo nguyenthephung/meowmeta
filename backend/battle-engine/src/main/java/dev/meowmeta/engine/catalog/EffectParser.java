@@ -3,6 +3,8 @@ package dev.meowmeta.engine.catalog;
 import static dev.meowmeta.engine.catalog.JsonObject.UNBOUNDED;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.OptionalInt;
 import tools.jackson.databind.JsonNode;
 
 final class EffectParser {
@@ -18,6 +20,9 @@ final class EffectParser {
     private static final String DURATION_MS = "durationMs";
     private static final String STATUSES = "statuses";
     private static final String PER_GOLD_HELD = "perGoldHeld";
+    private static final String MAX_STACKS = "maxStacks";
+    private static final String TARGET_TAGS = "targetTags";
+    private static final String PER_STATUS_STACKS = "perStatusStacks";
 
     private EffectParser() {
     }
@@ -50,6 +55,15 @@ final class EffectParser {
             case "ON_HP_BELOW" -> json.with(() -> new Trigger.OnHpBelow(json.chance(PERMILLE)), TYPE, PERMILLE);
             case "ON_BLOCK_DEPLETED_FIRST" -> json.with(Trigger.OnBlockDepletedFirst::new, TYPE);
             case "ON_FATIGUE_START" -> json.with(Trigger.OnFatigueStart::new, TYPE);
+            case "AFTER_BATTLE_START" -> json.with(Trigger.AfterBattleStart::new, TYPE);
+            case "AT_MS" -> json.with(() -> new Trigger.AtMs(json.millis("atMs")), TYPE, "atMs");
+            case "ON_CRIT" -> json.with(Trigger.OnCrit::new, TYPE);
+            case "ON_OWN_ITEM_TRIGGERED" -> json.with(
+                    () -> new Trigger.OnOwnItemTriggered(json.enumValue("scope", OwnItemScope.class)), TYPE, "scope");
+            case "ON_BLOCK_GAINED" -> json.with(() -> new Trigger.OnBlockGained(json.amount("per")), TYPE, "per");
+            case "ON_ENEMY_STATUS_AT_LEAST" -> json.with(
+                    () -> new Trigger.OnEnemyStatusAtLeast(json.enumValue(STATUS, StatusType.class), json.amount("atLeast")),
+                    TYPE, STATUS, "atLeast");
             case "SHOP_START" -> json.with(Trigger.ShopStart::new, TYPE);
             case "SHOP_END" -> json.with(Trigger.ShopEnd::new, TYPE);
             case "SHOP_ROLL" -> json.with(Trigger.ShopRoll::new, TYPE);
@@ -81,7 +95,8 @@ final class EffectParser {
                     json.optionalChance("ignoreBlockPermille"), json.bool("cannotMiss", false)),
                     TYPE, "min", "max", "delivery", "ignoreBlockPermille", "cannotMiss");
             case "GAIN_STATUS" -> json.with(
-                    () -> new Action.GainStatus(json.enumValue(STATUS, StatusType.class), json.amount(STACKS)), TYPE, STATUS, STACKS);
+                    () -> new Action.GainStatus(json.enumValue(STATUS, StatusType.class), json.amount(STACKS), gainPerGoldHeld(json)),
+                    TYPE, STATUS, STACKS, PER_GOLD_HELD, MAX_STACKS);
             case "APPLY_STATUS" -> json.with(
                     () -> new Action.ApplyStatus(json.enumValue(STATUS, StatusType.class), json.amount(STACKS)), TYPE, STATUS, STACKS);
             case "HEAL" -> json.with(() -> new Action.Heal(json.amount(AMOUNT)), TYPE, AMOUNT);
@@ -89,15 +104,15 @@ final class EffectParser {
             case "DRAIN_ENEMY_STAMINA" -> json.with(
                     () -> new Action.DrainEnemyStamina(json.milliStamina(MILLI_STAMINA)), TYPE, MILLI_STAMINA);
             case "SPEED_MODIFIER" -> json.with(() -> new Action.SpeedModifier(
-                    json.enumValue(TARGET, ModifierTarget.class), json.permille(PERMILLE),
+                    json.enumValue(TARGET, ModifierTarget.class), targetTags(json), json.permille(PERMILLE),
                     json.bool(PER_STAR_MATCH, false), json.optionalMillis(DURATION_MS)),
-                    TYPE, TARGET, PERMILLE, PER_STAR_MATCH, DURATION_MS);
+                    TYPE, TARGET, TARGET_TAGS, PERMILLE, PER_STAR_MATCH, DURATION_MS);
             case "CRIT_BONUS" -> json.with(() -> new Action.CritBonus(
                     json.enumValue(TARGET, ModifierTarget.class), json.chance(PERMILLE), json.bool(PER_STAR_MATCH, false)),
                     TYPE, TARGET, PERMILLE, PER_STAR_MATCH);
             case "DAMAGE_BONUS" -> json.with(() -> new Action.DamageBonus(
-                    json.enumValue(TARGET, ModifierTarget.class), json.amount(AMOUNT), damageBonusScaling(json)),
-                    TYPE, TARGET, AMOUNT, PER_STAR_MATCH, PER_GOLD_HELD);
+                    json.enumValue(TARGET, ModifierTarget.class), targetTags(json), json.amount(AMOUNT), damageBonusScaling(json)),
+                    TYPE, TARGET, TARGET_TAGS, AMOUNT, PER_STAR_MATCH, PER_GOLD_HELD, PER_STATUS_STACKS);
             case "STAR_EFFECT_AMPLIFY" -> json.with(() -> new Action.StarEffectAmplify(
                     json.enumValue(TARGET, ModifierTarget.class), json.permille(PERMILLE)), TYPE, TARGET, PERMILLE);
             case "REDUCE_INCOMING_DAMAGE" -> json.with(() -> new Action.ReduceIncomingDamage(json.amount(AMOUNT)), TYPE, AMOUNT);
@@ -121,6 +136,19 @@ final class EffectParser {
             case "GOLD" -> json.with(() -> new Action.Gold(json.amount(AMOUNT)), TYPE, AMOUNT);
             case "ON_SALE_CHANCE_BONUS" -> json.with(() -> new Action.OnSaleChanceBonus(json.chance(PERMILLE)), TYPE, PERMILLE);
             case "REVIVE" -> json.with(() -> new Action.Revive(json.chance("hpPermille")), TYPE, "hpPermille");
+            case "DAMAGE_AMPLIFY" -> json.with(() -> new Action.DamageAmplify(
+                    json.enumValue(TARGET, ModifierTarget.class), targetTags(json), json.permille(PERMILLE),
+                    json.optional(PER_STATUS_STACKS).map(scaling -> perStatusStacks(scaling, json.at(PER_STATUS_STACKS)))),
+                    TYPE, TARGET, TARGET_TAGS, PERMILLE, PER_STATUS_STACKS);
+            case "STATUS_GAIN_AMPLIFY" -> json.with(() -> new Action.StatusGainAmplify(
+                    json.enumValue(TARGET, ModifierTarget.class), statuses(json), json.permille(PERMILLE)), TYPE, TARGET, STATUSES, PERMILLE);
+            case "EFFECT_AMPLIFY" -> json.with(() -> new Action.EffectAmplify(
+                    json.enumValue(TARGET, ModifierTarget.class), json.permille(PERMILLE)), TYPE, TARGET, PERMILLE);
+            case "STAMINA_COST_REDUCTION" -> json.with(() -> new Action.StaminaCostReduction(
+                    json.enumValue(TARGET, ModifierTarget.class), json.chance(PERMILLE)), TYPE, TARGET, PERMILLE);
+            case "FATIGUE_DAMAGE_REDUCTION" -> json.with(() -> new Action.FatigueDamageReduction(json.chance(PERMILLE)), TYPE, PERMILLE);
+            case "ENEMY_STATUS_TICK_INTERVAL" -> json.with(() -> enemyStatusTickInterval(json), TYPE, STATUS, "intervalMs");
+            case "STEAL_BLOCK" -> json.with(() -> new Action.StealBlock(json.chance(PERMILLE)), TYPE, PERMILLE);
             default -> throw unknownType(json, "action");
         };
     }
@@ -131,12 +159,41 @@ final class EffectParser {
 
     private static Action.DamageBonus.Scaling damageBonusScaling(JsonObject json) {
         boolean perStarMatch = json.bool(PER_STAR_MATCH, false);
+        if (json.optional(PER_STATUS_STACKS).isPresent()) {
+            if (perStarMatch || json.optional(PER_GOLD_HELD).isPresent()) {
+                throw new CatalogException(json.at(PER_STATUS_STACKS), "perStatusStacks excludes perStarMatch and perGoldHeld");
+            }
+            return perStatusStacks(json.required(PER_STATUS_STACKS), json.at(PER_STATUS_STACKS));
+        }
         return json.optional(PER_GOLD_HELD).<Action.DamageBonus.Scaling>map(gold -> {
             if (perStarMatch) {
                 throw new CatalogException(json.at(PER_GOLD_HELD), "perGoldHeld excludes perStarMatch");
             }
             return new Action.DamageBonus.PerGoldHeld(json.amount(PER_GOLD_HELD));
         }).orElse(perStarMatch ? new Action.DamageBonus.PerStarMatch() : new Action.DamageBonus.Flat());
+    }
+    private static Action.PerStatusStacks perStatusStacks(JsonNode node, String path) {
+        JsonObject json = JsonObject.of(node, path);
+        return json.with(() -> new Action.PerStatusStacks(
+                json.enumValue("hero", Hero.class), json.enumValue(STATUS, StatusType.class), json.amount(STACKS)), "hero", STATUS, STACKS);
+    }
+    private static Optional<Action.GainStatus.PerGoldHeld> gainPerGoldHeld(JsonObject json) {
+        Optional<Integer> maxStacks = json.optionalInteger(MAX_STACKS, 1, 999);
+        if (maxStacks.isPresent() && json.optional(PER_GOLD_HELD).isEmpty()) {
+            throw new CatalogException(json.at(MAX_STACKS), "maxStacks requires perGoldHeld");
+        }
+        return json.optional(PER_GOLD_HELD).map(gold -> new Action.GainStatus.PerGoldHeld(
+                json.amount(PER_GOLD_HELD), maxStacks.map(OptionalInt::of).orElse(OptionalInt.empty())));
+    }
+    private static List<Tag> targetTags(JsonObject json) {
+        return json.optional(TARGET_TAGS)
+                .map(tags -> json.distinctList(TARGET_TAGS, 1, UNBOUNDED, (tag, at) -> JsonObject.enumOf(tag, at, Tag.class)))
+                .orElse(List.of());
+    }
+    private static Action.EnemyStatusTickInterval enemyStatusTickInterval(JsonObject json) {
+        StatusType status = json.enumValue(STATUS, StatusType.class);
+        Millis interval = json.millis("intervalMs");
+        return JsonObject.construct(json.at(STATUS), () -> new Action.EnemyStatusTickInterval(status, interval));
     }
     private static CleanseCount cleanseCount(JsonObject json) {
         JsonNode count = json.required(COUNT);

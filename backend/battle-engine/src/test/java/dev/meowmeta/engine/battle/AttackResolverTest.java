@@ -358,7 +358,7 @@ class AttackResolverTest {
     private static AttackResolver.Swing swing(PlacedItem source, Action.Damage damage, int damageBonus, Permille critReduction,
             IntSupplier incomingReduction) {
         ItemRuntime item = new ItemRuntime(source, 0, new Permille(0));
-        return new AttackResolver.Swing(source.id(), item.isWeaponOrCat(), damage, damageBonus, item.critBonus(), critReduction, incomingReduction);
+        return new AttackResolver.Swing(source.id(), item.isWeaponOrCat(), damage, damageBonus, new Permille(0), item.critBonus(), critReduction, incomingReduction);
     }
 
     private static AttackResolver.Strike strike(AttackResolver.Swing swing, HeroState attacker, HeroState defender) {

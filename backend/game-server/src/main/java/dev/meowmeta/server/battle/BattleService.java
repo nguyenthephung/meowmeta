@@ -1,4 +1,5 @@
 package dev.meowmeta.server.battle;
+import dev.meowmeta.engine.battle.BattleRules;
 import dev.meowmeta.engine.battle.BattleSimulator;
 import dev.meowmeta.engine.battle.Loadout;
 import dev.meowmeta.engine.event.BattleEnded;
@@ -50,7 +51,7 @@ class BattleService {
         ghosts.insert(GhostSnapshot.of(fighting));
         GhostMatchmaker.Opponent opponent = matchmaker.match(run);
         long battleSeed = run.seed().subSeed(RunSeed.Domain.BATTLE, run.round(), 0);
-        List<BattleEvent> events = BattleSimulator.simulate(catalog.catalog().rules(), battleSeed, player, opponent.loadout());
+        List<BattleEvent> events = BattleSimulator.simulate(BattleRules.of(catalog.catalog()), battleSeed, player, opponent.loadout());
         BattleEnded ended = battleEnded(events);
         BattleOutcome outcome = BattleOutcome.forLeftSide(ended.winner());
         PostBattleCraft.Crafted crafted = craft.craft(fighting);

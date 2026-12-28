@@ -10,12 +10,15 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /** The whole catalog; enforces the cross-file parser invariants of {@code catalog/schema/}. Recipes keep file order (D2). */
-public record Catalog(List<Item> items, List<Bag> bags, List<Recipe> recipes, List<HeroClass> classes, Rules rules) {
+public record Catalog(List<Item> items, List<Bag> bags, List<Recipe> recipes, List<HeroClass> classes, List<Subclass> subclasses, Rules rules) {
+    private static final int SUBCLASSES_PER_CLASS = 3;
+
     public Catalog {
         items = List.copyOf(items);
         bags = List.copyOf(bags);
         recipes = List.copyOf(recipes);
         classes = List.copyOf(classes);
+        subclasses = List.copyOf(subclasses);
         Set<ItemCode> itemCodes = uniqueCodes(items, Item::code, "item");
         requireUniqueAcrossItemsAndBags(itemCodes, bags);
         Map<ItemCode, Bag> bagsByCode = bags.stream().collect(Collectors.toMap(Bag::code, Function.identity()));
@@ -24,6 +27,7 @@ public record Catalog(List<Item> items, List<Bag> bags, List<Recipe> recipes, Li
         for (HeroClass heroClass : classes) {
             requireStarterLoadout(heroClass, itemCodes, bagsByCode);
         }
+        requireRelicSubclasses(subclasses, items.stream().collect(Collectors.toMap(Item::code, Function.identity())));
     }
 
     private static <T> Set<ItemCode> uniqueCodes(List<T> entries, Function<T, ItemCode> code, String kind) {
@@ -69,6 +73,31 @@ public record Catalog(List<Item> items, List<Bag> bags, List<Recipe> recipes, Li
         for (ClassCode code : ClassCode.values()) {
             if (!byCode.containsKey(code)) {
                 throw new CatalogException("classes.json", "missing class " + code);
+            }
+        }
+    }
+
+    private static void requireRelicSubclasses(List<Subclass> subclasses, Map<ItemCode, Item> itemsByCode) {
+        Set<SubclassCode> codes = new HashSet<>();
+        Map<ClassCode, Integer> perClass = new EnumMap<>(ClassCode.class);
+        for (Subclass subclass : subclasses) {
+            if (!codes.add(subclass.code())) {
+                throw new CatalogException("subclasses.json", "duplicate subclass code " + subclass.code());
+            }
+            perClass.merge(subclass.classCode(), 1, Integer::sum);
+            Item relic = itemsByCode.get(subclass.relic());
+            if (relic == null) {
+                throw new CatalogException("subclasses.json " + subclass.code(), "relic " + subclass.relic() + " is not an item");
+            }
+            if (relic.cells().cells().size() != 1 || relic.rarity() != Rarity.UNIQUE || relic.price() != 0 || relic.shopEligible()) {
+                throw new CatalogException("subclasses.json " + subclass.code(),
+                        "relic " + subclass.relic() + " must be a 1x1 UNIQUE item with price 0 and shopEligible false");
+            }
+        }
+        for (ClassCode code : ClassCode.values()) {
+            if (perClass.getOrDefault(code, 0) != SUBCLASSES_PER_CLASS) {
+                throw new CatalogException("subclasses.json", code + " needs exactly " + SUBCLASSES_PER_CLASS + " subclasses, not "
+                        + perClass.getOrDefault(code, 0));
             }
         }
     }

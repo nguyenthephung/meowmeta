@@ -5,6 +5,7 @@ import static dev.meowmeta.engine.layout.LayoutFixtures.placed;
 import static dev.meowmeta.engine.layout.LayoutFixtures.withExtraEffects;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.meowmeta.engine.battle.BattleRules;
 import dev.meowmeta.engine.battle.BattleSimulator;
 import dev.meowmeta.engine.battle.Loadout;
 import dev.meowmeta.engine.catalog.Action;
@@ -76,7 +77,7 @@ class BattleEventContractTest {
                 placed("chili001", "BIRD_EYE_CHILI", 3, 0),
                 placed("milktea1", "BUBBLE_MILK_TEA", 4, 0)));
         Loadout right = Loadout.of(ClassCode.RICH, new Hp(Hp.MAX), List.of(), List.of());
-        List<BattleEvent> events = new ArrayList<>(BattleSimulator.simulate(CATALOG.rules(), -7_046_029_254_386_353_131L, left, right));
+        List<BattleEvent> events = new ArrayList<>(BattleSimulator.simulate(BattleRules.of(CATALOG), -7_046_029_254_386_353_131L, left, right));
         events.addAll(battleWithDivineShieldFreezesAndRevive());
         return events;
     }
@@ -93,7 +94,7 @@ class BattleEventContractTest {
         Effect shield = new Effect(new Trigger.BattleStart(), List.of(), Optional.empty(), List.of(new Action.DivineShield(1, 1)));
         Loadout right = Loadout.of(ClassCode.EMO, new Hp(1), bags, List.of(
                 new PlacedItem(new InstanceId("reviver1"), withExtraEffects("FEATHER_DUSTER", revive, shield), Rotation.R0, new Cell(0, 0))));
-        return BattleSimulator.simulate(CATALOG.rules(), 2L, left, right);
+        return BattleSimulator.simulate(BattleRules.of(CATALOG), 2L, left, right);
     }
 
     private static dev.meowmeta.engine.catalog.Bag bag(String code) {

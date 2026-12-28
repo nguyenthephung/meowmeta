@@ -91,13 +91,13 @@ class StatusProperties {
             case Gain gain -> heroes.get(gain.side()).statuses().add(gain.status(), gain.stacks());
             case Strike strike -> AttackResolver.resolve(new Tick(1), strike.attacker(), new AttackResolver.Swing(strike.source().id(),
                             new ItemRuntime(strike.source(), 0, new Permille(0)).isWeaponOrCat(), new Action.Damage(strike.damage(), strike.damage(), strike.delivery(), Optional.empty(), false), 0,
-                            new Permille(0), new Permille(0), () -> 0),
+                            new Permille(0), new Permille(0), new Permille(0), () -> 0),
                     heroes.get(strike.attacker()), heroes.get(strike.attacker().opponent()), rng);
             case Pierce pierce -> heroes.get(pierce.side()).takePiercingDamage(pierce.amount());
             case Heal heal -> heroes.get(heal.side()).heal(heal.amount());
             case PeriodicTick periodic -> {
                 for (Side side : Side.values()) {
-                    StatusTicker.tick(new Tick(periodic.tick()), side, heroes.get(side), new ArrayList<>(), () -> {
+                    StatusTicker.tick(new Tick(periodic.tick()), side, heroes.get(side), status -> Optional.empty(), new ArrayList<>(), () -> {
                     }, () -> {
                     });
                 }

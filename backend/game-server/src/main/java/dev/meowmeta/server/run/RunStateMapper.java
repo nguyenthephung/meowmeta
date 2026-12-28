@@ -1,4 +1,5 @@
 package dev.meowmeta.server.run;
+import dev.meowmeta.engine.battle.BattleRules;
 import dev.meowmeta.engine.battle.BuildStats;
 import dev.meowmeta.engine.battle.Loadout;
 import dev.meowmeta.engine.craft.RecipeCrafter;
@@ -33,7 +34,7 @@ public class RunStateMapper {
         StorageBox storage = inventory.storage();
         Loadout loadout = inventory.loadout(run.classCode(), run.round());
         List<RecipeLine> lines = recipeLines(loadout, storage, snapshot);
-        BuildStats stats = BuildStats.of(catalog.catalog().rules(), loadout);
+        BuildStats stats = BuildStats.of(BattleRules.of(catalog.catalog()), loadout);
         return new RunState(
                 run.runId().toString(),
                 run.classCode().name(),

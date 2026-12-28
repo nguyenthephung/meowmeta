@@ -30,17 +30,38 @@ public record Effect(Trigger trigger, List<Condition> conditions, Optional<Tag> 
         }
         if (passive && !actions.stream().allMatch(Action.PassiveAction.class::isInstance)) {
             throw new IllegalArgumentException("PASSIVE only runs SPEED_MODIFIER, DAMAGE_BONUS, CRIT_BONUS, STAR_EFFECT_AMPLIFY, "
-                    + "INCOMING_CRIT_REDUCTION, NEGATE_INCOMING_STATUS, REDUCE_INCOMING_STATUS or REVIVE: " + actions);
+                    + "INCOMING_CRIT_REDUCTION, NEGATE_INCOMING_STATUS, REDUCE_INCOMING_STATUS, REVIVE, DAMAGE_AMPLIFY, STATUS_GAIN_AMPLIFY, "
+                    + "EFFECT_AMPLIFY, STAMINA_COST_REDUCTION, FATIGUE_DAMAGE_REDUCTION or ENEMY_STATUS_TICK_INTERVAL: " + actions);
         }
         if (starTag.isPresent() && actions.stream()
                 .anyMatch(action -> action instanceof Action.Modifier modifier && modifier.target() != ModifierTarget.STAR_TARGETS)) {
             throw new IllegalArgumentException("under starTag a modifier targets STAR_TARGETS, the granted target (A2): " + actions);
         }
-        if (!passive && actions.stream().anyMatch(Action.Revive.class::isInstance)) {
-            throw new IllegalArgumentException("REVIVE is only valid under PASSIVE, not " + trigger);
+        if (!passive && actions.stream().anyMatch(Action.PassiveOnly.class::isInstance)) {
+            throw new IllegalArgumentException("REVIVE, DAMAGE_AMPLIFY, STATUS_GAIN_AMPLIFY, EFFECT_AMPLIFY, STAMINA_COST_REDUCTION, "
+                    + "FATIGUE_DAMAGE_REDUCTION and ENEMY_STATUS_TICK_INTERVAL are only valid under PASSIVE, not " + trigger + ": " + actions);
+        }
+        if (actions.stream().anyMatch(action -> drawsARandomOwnItem(action) && (passive || !(action instanceof Action.SpeedModifier)))) {
+            throw new IllegalArgumentException("RANDOM_OWN_ITEM is only valid for SPEED_MODIFIER under a trigger other than PASSIVE: " + actions);
+        }
+        if (trigger instanceof Trigger.OnCrit && actions.stream().anyMatch(Action.Damage.class::isInstance)) {
+            throw new IllegalArgumentException("DAMAGE under ON_CRIT could crit again, so ON_CRIT takes no DAMAGE: " + actions);
+        }
+        if (trigger instanceof Trigger.OnOwnItemTriggered && actions.stream().anyMatch(Action.Retrigger.class::isInstance)) {
+            throw new IllegalArgumentException("RETRIGGER under ON_OWN_ITEM_TRIGGERED would loop, so ON_OWN_ITEM_TRIGGERED takes no RETRIGGER: "
+                    + actions);
+        }
+        if (trigger instanceof Trigger.OnBlockGained && actions.stream().anyMatch(Effect::gainsBlock)) {
+            throw new IllegalArgumentException("an action gaining BLOCK under ON_BLOCK_GAINED would loop, so ON_BLOCK_GAINED takes none: "
+                    + actions);
         }
     }
-
+    private static boolean drawsARandomOwnItem(Action action) {
+        return action instanceof Action.Modifier modifier && modifier.target() == ModifierTarget.RANDOM_OWN_ITEM;
+    }
+    private static boolean gainsBlock(Action action) {
+        return action instanceof Action.StealBlock || action instanceof Action.GainStatus gain && gain.status() == StatusType.BLOCK;
+    }
     boolean firesOnCooldown() {
         return trigger instanceof Trigger.OnCooldown;
     }

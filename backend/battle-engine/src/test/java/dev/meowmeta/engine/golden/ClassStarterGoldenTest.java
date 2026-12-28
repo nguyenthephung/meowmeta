@@ -3,6 +3,7 @@ package dev.meowmeta.engine.golden;
 import static dev.meowmeta.engine.layout.LayoutFixtures.CATALOG;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.meowmeta.engine.battle.BattleRules;
 import dev.meowmeta.engine.battle.BattleSimulator;
 import dev.meowmeta.engine.battle.Loadout;
 import dev.meowmeta.engine.catalog.Bag;
@@ -62,7 +63,7 @@ class ClassStarterGoldenTest {
         }
 
         byte[] replay() {
-            return BattleEventJson.write(BattleSimulator.simulate(CATALOG.rules(), seed, starter(left), starter(right)))
+            return BattleEventJson.write(BattleSimulator.simulate(BattleRules.of(CATALOG), seed, starter(left), starter(right)))
                     .getBytes(StandardCharsets.UTF_8);
         }
     }

@@ -82,22 +82,28 @@ class BattleProperties {
     }
 
     record SourceEffects(InstanceId id, List<Effect> effects) {
-        boolean reactsToHitsTaken() {
-            return effects.stream().anyMatch(effect -> effect.trigger() instanceof Trigger.OnHitTaken);
+        boolean reactsPerEvent() {
+            return effects.stream().anyMatch(effect -> switch (effect.trigger()) {
+                case Trigger.OnHitTaken taken -> true;
+                case Trigger.OnCrit crit -> true;
+                case Trigger.OnOwnItemTriggered own -> true;
+                case Trigger.OnBlockGained gained -> true;
+                default -> false;
+            });
         }
     }
 
     record BattleSpec(long seed, LoadoutSpec left, LoadoutSpec right) {
         List<BattleEvent> run() {
-            return BattleSimulator.simulate(LayoutFixtures.CATALOG.rules(), seed, left.build(), right.build());
+            return BattleSimulator.simulate(BattleFixtures.RULES, seed, left.build(), right.build());
         }
 
-        Set<String> perHitSourceKeys() {
+        Set<String> perEventSourceKeys() {
             Set<String> keys = new HashSet<>();
             Map.of(Side.LEFT, left.build(), Side.RIGHT, right.build()).forEach((side, loadout) -> Stream.concat(
                             loadout.bags().stream().map(bag -> new SourceEffects(bag.id(), bag.bag().effects())),
                             loadout.items().stream().map(item -> new SourceEffects(item.id(), item.item().effects())))
-                    .filter(SourceEffects::reactsToHitsTaken)
+                    .filter(SourceEffects::reactsPerEvent)
                     .forEach(source -> keys.add(side + "/" + source.id())));
             return keys;
         }
@@ -141,8 +147,8 @@ class BattleProperties {
     }
 
     @Property
-    void d1_eachItemActivatesAtMostOncePerTickApartFromRetrigger(@ForAll("battles") BattleSpec battle) {
-        Set<String> exemptSources = battle.perHitSourceKeys();
+    void d1_eachItemActivatesAtMostOncePerTickApartFromRetriggerAndPerEventTriggers(@ForAll("battles") BattleSpec battle) {
+        Set<String> exemptSources = battle.perEventSourceKeys();
         exemptSources.addAll(battle.retriggerTargetKeys());
         List<String> activations = battle.run().stream()
                 .flatMap(event -> switch (event) {

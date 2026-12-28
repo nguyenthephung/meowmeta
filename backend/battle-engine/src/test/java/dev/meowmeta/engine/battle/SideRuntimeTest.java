@@ -45,7 +45,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 class SideRuntimeTest {
     private static final FoodCombo FOOD_COMBO = new FoodCombo(CATALOG.rules().foodCombo());
-    private static final Action.GainStatus GAIN_BLOCK = new Action.GainStatus(StatusType.BLOCK, 1);
+    private static final Action.GainStatus GAIN_BLOCK = new Action.GainStatus(StatusType.BLOCK, 1, Optional.empty());
     private static final Action.Damage DAMAGE = new Action.Damage(1, 2, Delivery.MELEE, Optional.empty(), false);
 
     static Stream<Arguments> effectsBeyondAppendixA() {
@@ -70,7 +70,7 @@ class SideRuntimeTest {
                 Arguments.of("STAR_EFFECT_AMPLIFY under BATTLE_START",
                         effect(new Trigger.BattleStart(), new Action.StarEffectAmplify(ModifierTarget.STAR_TARGETS, new Permille(100)))),
                 Arguments.of("SPEED_MODIFIER with durationMs", effect(new Trigger.EveryMs(new Millis(1_000)),
-                        new Action.SpeedModifier(ModifierTarget.STAR_TARGETS, new Permille(100), false, Optional.of(new Millis(500))))),
+                        new Action.SpeedModifier(ModifierTarget.STAR_TARGETS, List.of(), new Permille(100), false, Optional.of(new Millis(500))))),
                 Arguments.of("FREEZE_ITEM", effect(new Trigger.EveryMs(new Millis(1_000)),
                         new Action.FreezeItem(FreezeSelector.RANDOM_ENEMY_ITEM, new Millis(500)))),
                 Arguments.of("FREEZE_STAMINA", effect(new Trigger.EveryMs(new Millis(1_000)), new Action.FreezeStamina(new Millis(500)))),

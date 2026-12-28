@@ -23,24 +23,28 @@ final class EffectInterpreter {
         this.sides = sides;
     }
 
-    static void applyStarEffectAmplifiers(SideRuntime side, List<EffectInstance<PassiveEffect>> passives) {
-        passives.forEach(passive -> passive.effect().amplifiers().forEach(step -> step.apply(side, passive)));
-    }
-
-    static void applyModifiersAfterAmplifiers(SideRuntime side, List<EffectInstance<PassiveEffect>> passives) {
+    static void applyPassives(SideRuntime side, List<EffectInstance<PassiveEffect>> passives) {
+        passives.forEach(passive -> passive.effect().effectAmplifiers().forEach(step -> step.apply(side, passive)));
+        passives.forEach(passive -> passive.effect().starAmplifiers().forEach(step -> step.apply(side, passive)));
         passives.forEach(passive -> passive.effect().modifiers().forEach(step -> step.apply(side, passive)));
     }
 
     static PassiveEffect passive(int index, Effect effect) {
-        List<PassiveEffect.Step> amplifiers = new ArrayList<>();
+        List<PassiveEffect.Step> effectAmplifiers = new ArrayList<>();
+        List<PassiveEffect.Step> starAmplifiers = new ArrayList<>();
         List<PassiveEffect.Step> modifiers = new ArrayList<>();
         for (Action action : effect.actions()) {
             if (!(action instanceof Action.PassiveAction standing)) {
                 throw new IllegalStateException("Effect only accepts PassiveAction variants under PASSIVE: " + action);
             }
-            (standing instanceof Action.StarEffectAmplify ? amplifiers : modifiers).add(passiveStep(standing));
+            List<PassiveEffect.Step> phase = switch (standing) {
+                case Action.EffectAmplify amplify -> effectAmplifiers;
+                case Action.StarEffectAmplify amplify -> starAmplifiers;
+                default -> modifiers;
+            };
+            phase.add(passiveStep(standing));
         }
-        return new PassiveEffect(index, effect.starTag(), amplifiers, modifiers);
+        return new PassiveEffect(index, effect.starTag(), effectAmplifiers, starAmplifiers, modifiers);
     }
 
     static TriggeredEffect.Check condition(Source source, Condition condition) {
@@ -64,16 +68,24 @@ final class EffectInterpreter {
 
     private static PassiveEffect.Step passiveStep(Action.PassiveAction action) {
         return switch (action) {
+            case Action.EffectAmplify amplify -> (side, passive) -> side.applyEffectAmplify(passive, amplify);
             case Action.StarEffectAmplify amplify -> (side, passive) -> side.applyStarEffectAmplify(passive, amplify);
-            case Action.SpeedModifier speed -> (side, passive) -> side.applySpeedModifier(passive, speed, Optional.empty());
+            case Action.SpeedModifier speed -> (side, passive) ->
+                    side.applySpeedModifier(passive, speed, Optional.empty(), side.modifierTargets(passive, speed.target(), speed.targetTags()));
             case Action.DamageBonus bonus -> (side, passive) -> side.applyDamageBonus(passive, bonus);
             case Action.CritBonus crit -> (side, passive) -> side.applyCritBonus(passive, crit);
+            case Action.DamageAmplify amplify -> (side, passive) -> side.applyDamageAmplify(passive, amplify);
+            case Action.StatusGainAmplify amplify -> (side, passive) -> side.applyStatusGainAmplify(passive, amplify);
+            case Action.StaminaCostReduction reduction -> (side, passive) -> side.applyStaminaCostReduction(passive, reduction);
             case Action.IncomingCritReduction reduction -> (side, passive) ->
-                    side.defense().addCritReduction(new Permille(passive.amplified(reduction.reduction().value())));
+                    side.defense().addCritReduction(new Permille(side.amplified(passive, reduction.reduction().value())));
             case Action.ReduceIncomingStatus reduction -> (side, passive) ->
-                    side.defense().addStatusReduction(reduction.statuses(), new Permille(passive.amplified(reduction.reduction().value())));
+                    side.defense().addStatusReduction(reduction.statuses(), new Permille(side.amplified(passive, reduction.reduction().value())));
             case Action.NegateIncomingStatus negate -> (side, passive) ->
-                    side.defense().addNegatePool(negate.statuses(), passive.amplified(negate.stacks()));
+                    side.defense().addNegatePool(negate.statuses(), side.amplified(passive, negate.stacks()));
+            case Action.FatigueDamageReduction reduction -> (side, passive) ->
+                    side.defense().addFatigueReduction(new Permille(side.amplified(passive, reduction.reduction().value())));
+            case Action.EnemyStatusTickInterval retime -> (side, passive) -> side.retimeEnemyStatus(retime);
             case Action.Revive revive -> (side, passive) -> side.addRevive(passive.source(), new Permille(passive.amplified(revive.hp().value())));
         };
     }

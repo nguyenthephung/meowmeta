@@ -2,10 +2,8 @@ package dev.meowmeta.engine.battle;
 import dev.meowmeta.engine.EngineLimits;
 import dev.meowmeta.engine.catalog.Action;
 import dev.meowmeta.engine.catalog.Effect;
-import dev.meowmeta.engine.catalog.Rules;
 import dev.meowmeta.engine.catalog.Trigger;
 import dev.meowmeta.engine.event.Side;
-import dev.meowmeta.engine.layout.FoodCombo;
 import java.util.List;
 import java.util.stream.Stream;
 /**
@@ -22,8 +20,8 @@ public record BuildStats(int dpsMilli, int staminaUseMilliPerSec, int staminaReg
                     + staminaUseMilliPerSec + ", " + staminaRegenMilliPerSec);
         }
     }
-    public static BuildStats of(Rules rules, Loadout loadout) {
-        SideRuntime side = SideRuntime.of(Side.LEFT, loadout, new FoodCombo(rules.foodCombo()));
+    public static BuildStats of(BattleRules rules, Loadout loadout) {
+        SideRuntime side = SideRuntime.of(Side.LEFT, loadout, rules);
         long dps = 0;
         long staminaUse = 0;
         long staminaRegen = Speed.staminaPerTick(Speed.NEUTRAL).value() * TICKS_PER_SECOND;
@@ -31,8 +29,8 @@ public record BuildStats(int dpsMilli, int staminaUseMilliPerSec, int staminaReg
             List<Action> activation = unconditional(item.source().effects(), Trigger.OnCooldown.class).toList();
             long damage = activation.stream()
                     .flatMap(action -> action instanceof Action.Damage hit ? Stream.of(hit) : Stream.empty())
-                    .mapToLong(hit -> (hit.min() + hit.max()) * HALF_MILLI + item.damageBonus().value() * MILLI)
-                    .sum();
+                    .mapToLong(hit -> (hit.min() + hit.max()) * HALF_MILLI + item.damageBonus(StackReader.BUILD_STATS) * MILLI)
+                    .sum() * (MILLI + item.damageAmplify(StackReader.BUILD_STATS).value()) / MILLI;
             long stamina = activation.stream()
                     .flatMap(action -> action instanceof Action.Stamina gain ? Stream.of(gain) : Stream.empty())
                     .mapToLong(gain -> gain.amount().value())

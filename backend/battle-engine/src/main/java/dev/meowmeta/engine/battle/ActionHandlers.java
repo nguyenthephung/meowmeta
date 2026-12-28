@@ -6,6 +6,7 @@ import dev.meowmeta.engine.catalog.CleanseCount;
 import dev.meowmeta.engine.catalog.Hero;
 import dev.meowmeta.engine.catalog.MilliStamina;
 import dev.meowmeta.engine.catalog.Millis;
+import dev.meowmeta.engine.catalog.ModifierTarget;
 import dev.meowmeta.engine.catalog.Permille;
 import dev.meowmeta.engine.catalog.StatusKind;
 import dev.meowmeta.engine.catalog.StatusType;
@@ -28,6 +29,8 @@ import java.util.function.IntSupplier;
 
 final class ActionHandlers {
     private static final Permille NO_BONUS = new Permille(0);
+    private static final long PERMILLE_SCALE = 1_000;
+    private static final int FROZEN_FOR_THE_REST_OF_THE_BATTLE = EngineLimits.MAX_TICKS + 1;
 
     private final Map<Side, SideRuntime> sides;
     private final SeededRng rng;
@@ -44,7 +47,7 @@ final class ActionHandlers {
     static TriggeredEffect.Step step(Action action) {
         return switch (action) {
             case Action.Damage damage -> (handlers, context) -> handlers.damage(context, damage);
-            case Action.GainStatus gain -> (handlers, context) -> handlers.gainStatus(context, gain.status(), context.amplified(gain.stacks()));
+            case Action.GainStatus gain -> (handlers, context) -> handlers.gainStatus(context, gain);
             case Action.ApplyStatus apply -> (handlers, context) -> handlers.applyStatus(context, apply.status(), context.amplified(apply.stacks()));
             case Action.Heal heal -> (handlers, context) -> handlers.heal(context, context.amplified(heal.amount()));
             case Action.Stamina stamina -> (handlers, context) ->
@@ -55,8 +58,7 @@ final class ActionHandlers {
             case Action.Cleanse cleanse -> (handlers, context) -> handlers.cleanse(context, cleanse);
             case Action.DamageBonus bonus -> (handlers, context) -> context.owner().applyDamageBonus(context.instance(), bonus);
             case Action.CritBonus crit -> (handlers, context) -> context.owner().applyCritBonus(context.instance(), crit);
-            case Action.SpeedModifier speed -> (handlers, context) ->
-                    context.owner().applySpeedModifier(context.instance(), speed, speed.duration().map(duration -> lastTick(context.tick(), duration)));
+            case Action.SpeedModifier speed -> (handlers, context) -> handlers.speedModifier(context, speed);
             case Action.StarEffectAmplify amplify -> (handlers, context) -> context.owner().applyStarEffectAmplify(context.instance(), amplify);
             case Action.ReduceIncomingDamage reduce -> (handlers, context) -> reduceIncomingDamage(context, reduce);
             case Action.IncomingCritReduction reduction -> (handlers, context) ->
@@ -69,8 +71,9 @@ final class ActionHandlers {
             case Action.FreezeItem freeze -> (handlers, context) -> handlers.freezeItem(context, freeze);
             case Action.FreezeStamina freeze -> (handlers, context) -> handlers.freezeStamina(context, freeze);
             case Action.StealStatus steal -> (handlers, context) -> handlers.stealStatus(context, context.amplified(steal.stacks()));
+            case Action.StealBlock steal -> (handlers, context) -> handlers.stealBlock(context, context.amplified(steal.share().value()));
             case Action.Retrigger retrigger -> (handlers, context) -> handlers.retrigger(context, retrigger.count());
-            case Action.Revive revive -> throw new IllegalStateException("Effect only accepts REVIVE under PASSIVE: " + revive);
+            case Action.PassiveOnly passive -> throw new IllegalStateException("Effect only accepts " + passive + " under PASSIVE");
             case Action.Gold gold -> throw new IllegalStateException("Effect only accepts GOLD under SHOP_START or SHOP_END: " + gold);
             case Action.OnSaleChanceBonus bonus -> throw new IllegalStateException("Effect only accepts ON_SALE_CHANCE_BONUS under SHOP_ROLL: " + bonus);
         };
@@ -84,10 +87,15 @@ final class ActionHandlers {
         IntSupplier incomingReduction = context.occasion() instanceof Occasion.HitTaken
                 ? () -> 0
                 : () -> dispatcher.onHitTaken(tick, defender.side(), damage.delivery());
+        Action.Damage given = new Action.Damage(attacker.given(context.source(), damage.min()), attacker.given(context.source(), damage.max()),
+                damage.delivery(), damage.ignoreBlock(), damage.cannotMiss());
+        StackReader stacks = scaling -> (scaling.hero() == Hero.SELF ? attacker : defender).hero().statuses().stacks(scaling.status())
+                / scaling.stacks();
         AttackResolver.Swing swing = new AttackResolver.Swing(context.source().id(),
                 item.map(ItemRuntime::isWeaponOrCat).orElse(false),
-                damage,
-                item.map(runtime -> runtime.damageBonus().value()).orElse(0),
+                given,
+                item.map(runtime -> runtime.damageBonus(stacks)).orElse(0),
+                item.map(runtime -> runtime.damageAmplify(stacks)).orElse(NO_BONUS),
                 item.map(ItemRuntime::critBonus).orElse(NO_BONUS),
                 defender.defense().critReduction(),
                 incomingReduction);
@@ -115,15 +123,31 @@ final class ActionHandlers {
         if (strike.event().thornsHpLost() > 0) {
             dispatcher.hpLowered(tick, attacker.side());
         }
+        if (strike.event().isCrit()) {
+            dispatcher.crit(tick, attacker.side());
+        }
     }
 
-    private void gainStatus(ActionContext context, StatusType status, int stacks) {
+    private void gainStatus(ActionContext context, Action.GainStatus gain) {
         SideRuntime owner = context.owner();
-        int newTotal = owner.hero().statuses().add(status, stacks);
-        if (status == StatusType.BLOCK) {
-            owner.credited(context.source()).ifPresent(item -> item.recordBlockGained(stacks));
+        int stacks = context.amplified(gain.stacks());
+        if (gain.perGoldHeld().isPresent()) {
+            Action.GainStatus.PerGoldHeld perGold = gain.perGoldHeld().orElseThrow();
+            stacks = Math.multiplyExact(stacks, owner.goldHeld() / perGold.gold());
+            if (perGold.maxStacks().isPresent()) {
+                stacks = Math.min(stacks, perGold.maxStacks().getAsInt());
+            }
         }
-        events.add(new StatusChanged(context.tick(), owner.side(), status, stacks, newTotal, Optional.of(context.source().id())));
+        int gained = statusGain(owner, context.source(), gain.status(), stacks);
+        if (gained == 0) {
+            return;
+        }
+        int newTotal = owner.hero().statuses().add(gain.status(), gained);
+        if (gain.status() == StatusType.BLOCK) {
+            owner.credited(context.source()).ifPresent(item -> item.recordBlockGained(gained));
+        }
+        events.add(new StatusChanged(context.tick(), owner.side(), gain.status(), gained, newTotal, Optional.of(context.source().id())));
+        dispatcher.statusRaised(context.tick(), owner.side(), gain.status(), gained);
     }
 
     private void applyStatus(ActionContext context, StatusType status, int stacks) {
@@ -132,6 +156,7 @@ final class ActionHandlers {
         if (landing > 0) {
             int newTotal = enemy.hero().statuses().add(status, landing);
             events.add(new StatusChanged(context.tick(), enemy.side(), status, landing, newTotal, Optional.of(context.source().id())));
+            dispatcher.statusRaised(context.tick(), enemy.side(), status, landing);
         }
     }
 
@@ -174,6 +199,15 @@ final class ActionHandlers {
         }
     }
 
+    private void speedModifier(ActionContext context, Action.SpeedModifier speed) {
+        SideRuntime owner = context.owner();
+        List<ItemRuntime> targets = owner.modifierTargets(context.instance(), speed.target(), speed.targetTags());
+        if (speed.target() == ModifierTarget.RANDOM_OWN_ITEM && !targets.isEmpty()) {
+            targets = List.of(targets.get(rng.below(targets.size())));
+        }
+        owner.applySpeedModifier(context.instance(), speed, speed.duration().map(duration -> lastTick(context.tick(), duration)), targets);
+    }
+
     private void cleanse(ActionContext context, Action.Cleanse cleanse) {
         SideRuntime target = cleanse.from() == Hero.SELF ? context.owner() : opponent(context.owner());
         switch (cleanse.count()) {
@@ -212,13 +246,13 @@ final class ActionHandlers {
             case MOST_EXPENSIVE_ENEMY_ITEM -> mostExpensive(candidates);
             case RANDOM_ENEMY_ITEM -> candidates.get(rng.below(candidates.size()));
         };
-        int untilTick = frozen.freezeUntil(lastTick(context.tick(), freeze.duration()));
+        int untilTick = frozen.freezeUntil(frozenUntil(context.tick(), freeze.duration()));
         events.add(new ItemFrozen(context.tick(), enemy.side(), frozen.id(), untilTick));
     }
 
     private void freezeStamina(ActionContext context, Action.FreezeStamina freeze) {
         SideRuntime enemy = opponent(context.owner());
-        int untilTick = enemy.hero().freezeStaminaUntil(lastTick(context.tick(), freeze.duration()));
+        int untilTick = enemy.hero().freezeStaminaUntil(frozenUntil(context.tick(), freeze.duration()));
         events.add(new StaminaFrozen(context.tick(), enemy.side(), untilTick));
     }
 
@@ -236,7 +270,24 @@ final class ActionHandlers {
                     Optional.of(context.source().id())));
             int newTotal = owner.hero().statuses().add(status, 1);
             events.add(new StatusChanged(context.tick(), owner.side(), status, 1, newTotal, Optional.of(context.source().id())));
+            dispatcher.statusRaised(context.tick(), owner.side(), status, 1);
         }
+    }
+
+    private void stealBlock(ActionContext context, int permille) {
+        SideRuntime owner = context.owner();
+        SideRuntime enemy = opponent(owner);
+        StatusBook enemyStatuses = enemy.hero().statuses();
+        int stolen = enemyStatuses.remove(StatusType.BLOCK,
+                (int) Math.min(enemyStatuses.stacks(StatusType.BLOCK), (long) enemyStatuses.stacks(StatusType.BLOCK) * permille / PERMILLE_SCALE));
+        if (stolen == 0) {
+            return;
+        }
+        events.add(new StatusChanged(context.tick(), enemy.side(), StatusType.BLOCK, -stolen, enemyStatuses.stacks(StatusType.BLOCK),
+                Optional.of(context.source().id())));
+        int newTotal = owner.hero().statuses().add(StatusType.BLOCK, stolen);
+        events.add(new StatusChanged(context.tick(), owner.side(), StatusType.BLOCK, stolen, newTotal, Optional.of(context.source().id())));
+        dispatcher.statusRaised(context.tick(), owner.side(), StatusType.BLOCK, stolen);
     }
 
     private void retrigger(ActionContext context, int count) {
@@ -251,6 +302,10 @@ final class ActionHandlers {
         }
     }
 
+    private static int statusGain(SideRuntime owner, Source source, StatusType status, int stacks) {
+        return owner.credited(source).map(item -> item.statusGain(status, stacks)).orElse(stacks);
+    }
+
     private static ItemRuntime mostExpensive(List<ItemRuntime> candidates) {
         ItemRuntime best = candidates.getFirst();
         for (ItemRuntime candidate : candidates) {
@@ -263,6 +318,10 @@ final class ActionHandlers {
 
     private static int lastTick(Tick tick, Millis duration) {
         return Math.addExact(tick.value(), duration.value() / EngineLimits.TICK_MS);
+    }
+
+    private static int frozenUntil(Tick tick, Millis duration) {
+        return Math.min(FROZEN_FOR_THE_REST_OF_THE_BATTLE, lastTick(tick, duration));
     }
 
     private static void reduceIncomingDamage(ActionContext context, Action.ReduceIncomingDamage reduce) {

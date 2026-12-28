@@ -18,7 +18,7 @@ final class AttackResolver {
     private static final long MIN_HIT_CHANCE = 200;
     private static final Permille NO_IGNORED_BLOCK = new Permille(0);
 
-    record Swing(InstanceId sourceId, boolean weaponOrCat, Action.Damage damage, int damageBonus, Permille critBonus,
+    record Swing(InstanceId sourceId, boolean weaponOrCat, Action.Damage damage, int damageBonus, Permille damageAmplify, Permille critBonus,
             Permille incomingCritReduction, IntSupplier incomingDamageReduction) {
     }
 
@@ -51,7 +51,7 @@ final class AttackResolver {
             return new Strike(new AttackResolved(tick, side, sourceId, 0, false, true, false, 0, 0, 0, 0, 0, 0), false, false);
         }
         int empower = weaponOrCat ? attacker.statuses().stacks(StatusType.EMPOWER) : 0;
-        AttackRoll attack = rolled.withFlatBonus(Math.addExact(swing.damageBonus(), empower));
+        AttackRoll attack = rolled.withFlatBonus(Math.addExact(swing.damageBonus(), empower)).amplified(swing.damageAmplify());
         int critResolved = attack.dealtDamage(swing.incomingCritReduction());
         int reduced = Math.max(0, critResolved - swing.incomingDamageReduction().getAsInt());
         boolean shieldBroken = defender.breakDivineShield(reduced);
