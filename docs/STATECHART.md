@@ -21,16 +21,18 @@ stateDiagram-v2
     Battle --> PostBattleCraft: BattleEnded, trophies, hearts and streaks updated
     PostBattleCraft --> RoundResult
     state RoundResult <<choice>>
-    RoundResult --> GameOver: hearts == 0 and status IN_PROGRESS
+    RoundResult --> GameOver: hearts == 0 and status IN_PROGRESS, phase ENDED
+    RoundResult --> Victory: status IN_PROGRESS and trophies == 10 and round == 18, phase ENDED
+    RoundResult --> VictoryChoice: status IN_PROGRESS and trophies == 10 and round < 18
     RoundResult --> GameOver: status IN_PROGRESS and round == 18 and hearts > 0 and trophies < 10, phase ENDED
-    RoundResult --> Victory: before Phase 5, trophies == 10 and status IN_PROGRESS, phase ENDED
-    RoundResult --> VictoryChoice: from Phase 5, trophies == 10 and status IN_PROGRESS
-    RoundResult --> Victory: status SURVIVAL and (round == 18 or hearts == 0)
-    RoundResult --> SubclassSelect: from Phase 5, next round == 5 and no subclass, round += 1, credit round income
+    RoundResult --> Victory: status SURVIVAL and (round == 18 or hearts == 0), phase ENDED
+    RoundResult --> SubclassSelect: round + 1 == subclassPickRound and no subclass, round += 1, credit round income, subclassOffer set
     RoundResult --> Shop: otherwise (round < 18), round += 1, credit round income, then SHOP_START
-    SubclassSelect --> Shop: POST /subclass (1 of 3 relics), then SHOP_START
-    VictoryChoice --> Victory: STOP
-    VictoryChoice --> Survival: SURVIVAL
+    SubclassSelect --> Shop: POST /subclass in subclassOffer, place relic (GDD 2.1), then SHOP_START and open the shop
+    SubclassSelect --> SubclassSelect: POST /subclass outside subclassOffer (422 SUBCLASS_NOT_OFFERED) or any other mutation (422 WRONG_PHASE), state unchanged
+    VictoryChoice --> Victory: POST /victory-choice STOP, phase ENDED
+    VictoryChoice --> Survival: POST /victory-choice SURVIVAL, status SURVIVAL
+    VictoryChoice --> VictoryChoice: any other mutation (422 WRONG_PHASE), state unchanged
     Survival --> Shop: round += 1, credit round income, then SHOP_START
     Victory --> [*]
     GameOver --> [*]
@@ -41,8 +43,12 @@ stateDiagram-v2
 - "Credit round income" (GDD 1.2) happens exactly once per new Round, on the transition that does `round += 1`, and before that Round's `SHOP_START`. In one step the server reads `G` = current gold, adds `base = 6 + min(round, 5)` (new round), `interest = min(floor(G / 5), 3)` (`5` for `RICH`) and `streak` (`+1` for a streak of `2–3`, `+2` for `4+`), stores the three parts in `economy.lastIncome`, and sets `shop.freeRolls` to `1` if `lossStreak >= 3`, else `0`. Nothing between `SHOP_END` of the previous Shop and this step changes gold: battle, auto-craft, subclass pick and victory choice leave it alone. So `G` is the gold held when the battle result is recorded, `SHOP_END` gold included, and `SHOP_START` gold of the new Round comes after interest. Round 1 (run creation) credits `base = 7` only. A run that ends (`VICTORY` or `GAME_OVER`) credits nothing.
 - In every phase, a standard run (`status IN_PROGRESS`) that finishes Round 18 with `hearts > 0` and `trophies < 10` ends with `status GAME_OVER`, `phase ENDED` (GDD 1.1). Every Round-18 result therefore leaves through an explicit branch, so `otherwise` only fires with `round < 18`.
 - N2: once Victory is reached at 10 trophies, Survival can only end in `VICTORY`, never `GAME_OVER`.
-- Survival rounds reuse the same `Shop → Battle → PostBattleCraft` loop with `status = SURVIVAL`.
-- Phase-dependent branches: `SubclassSelect` and `VictoryChoice` are enabled from Phase 5. Before Phase 5, reaching 10 trophies sets `status VICTORY` and `phase ENDED`, round 5 is an ordinary Shop round, and Survival is unreachable.
+- Survival rounds reuse the same `Shop → Battle → PostBattleCraft` loop with `status = SURVIVAL`; trophies keep counting (GDD 1.1).
+- `RoundResult` branches are checked top to bottom. Hearts and trophies cannot both hit their limit in one battle (a win loses no heart). A standard run reaching 10 trophies in Round 18 has no Survival round left, so it ends in `VICTORY` without `VictoryChoice` (GDD 1.1).
+- `RoundResult → SubclassSelect` is the transition that does `round += 1` and credits the round income for Round `subclassPickRound` (`catalog/rules.json`, `5`), exactly like `RoundResult → Shop`; `SubclassSelect → Shop` changes no round and credits no income, and only `SHOP_START` changes gold. It fires once per run: from Round 5 on the run has a subclass, so selling the relic never reopens it (GDD 1.2).
+- `VictoryChoice` keeps `round`, `status IN_PROGRESS` and gold; income is credited only on `Survival → Shop`.
+- Survival needs 10 trophies, so it starts at Round 11 or later and `SubclassSelect` (Round 5) is unreachable from it.
+- While `phase` is `SUBCLASS_SELECT`, `VICTORY_CHOICE` or `ENDED`, every Shop, Grid, Crafting and Battle mutation returns `422 WRONG_PHASE` with the state unchanged; `POST /subclass` and `POST /victory-choice` are accepted only in their own phase, else `422 WRONG_PHASE`. Both run under the run lock with an `Idempotency-Key` like every mutation.
 
 ## 2. Shop interaction (client, pointer events)
 
@@ -189,7 +195,9 @@ stateDiagram-v2
     state "CraftOverlay (crafted item names and placedIn)" as CraftOverlay
     state "ReadRun (GET /api/runs/runId)" as ReadRun
     state RunCheck <<choice>>
-    state "Victory modal (status VICTORY, no Survival button before Phase 5)" as Victory
+    state "SubclassSelect modal (phase SUBCLASS_SELECT, 3 relic cards)" as SubclassModal
+    state "VictoryChoice modal (phase VICTORY_CHOICE, Stop or Survival)" as VictoryChoiceModal
+    state "Victory modal (status VICTORY, no Survival button)" as Victory
     state "GameOver summary (status GAME_OVER)" as GameOver
 
     [*] --> Shop
@@ -211,8 +219,17 @@ stateDiagram-v2
     ReadRun --> RunCheck: RunState parsed
     ReadRun --> Halted: reply breaks docs/API_CONTRACT.yaml
     RunCheck --> Shop: phase SHOP, next round
+    RunCheck --> SubclassModal: phase SUBCLASS_SELECT
+    RunCheck --> VictoryChoiceModal: phase VICTORY_CHOICE
     RunCheck --> Victory: status VICTORY, phase ENDED
     RunCheck --> GameOver: status GAME_OVER, phase ENDED
+    SubclassModal --> Shop: POST /subclass 200, RunState applied
+    SubclassModal --> SubclassModal: 409/422, other HTTP error, or network failure, last server RunState kept
+    SubclassModal --> Halted: reply breaks docs/API_CONTRACT.yaml
+    VictoryChoiceModal --> Victory: POST /victory-choice STOP 200
+    VictoryChoiceModal --> Shop: POST /victory-choice SURVIVAL 200, next round
+    VictoryChoiceModal --> VictoryChoiceModal: 409/422, other HTTP error, or network failure, last server RunState kept
+    VictoryChoiceModal --> Halted: reply breaks docs/API_CONTRACT.yaml
     Victory --> ClassSelect: New run
     GameOver --> ClassSelect: New run
     ClassSelect --> [*]
@@ -222,5 +239,29 @@ stateDiagram-v2
 - Playback timing is GDD 7.1 "Nhịp phát": hitstop is `60ms` real time per `AttackResolved` with `isCrit: true` at every speed, and Skip jumps to the `BattleEnded` state without hitstop. Only `BattleReplayScheduler` drives the clock (N3).
 - `CraftOverlay` is entered only when `BattleReplay.crafted` is not empty.
 - `POST /battles` advances the run on the server before it replies, so a reload anywhere from `Fighting` to `CraftOverlay` opens straight from the current `RunState`: the replay, Combat Log and overlay are not shown again. A reload on `Victory` or `GameOver` shows the same screen.
-- Before Phase 5 `RunCheck` has only these three branches; `SUBCLASS_SELECT` and `VICTORY_CHOICE` (section 1) start in Phase 5.
+- `RunCheck` covers every `phase` of section 1. A reload on `SubclassModal` or `VictoryChoiceModal` opens the same modal from `RunState`, so both are reached either after a battle or straight from a reload.
 - The Victory modal and the Game Over summary both show Round, trophies, hearts and class from `RunState` (GDD 7.1).
+
+### 5.1 Shared replay link (client, route `replays/:battleId`)
+
+```mermaid
+stateDiagram-v2
+    state "Loading (GET /api/battles/battleId/replay)" as Loading
+    state "NotFound (message and a link to /)" as NotFound
+    state "Halted (contract-breaking reply, section 2)" as SharedHalted
+    state "Playing (same clock, speeds, hitstop and Skip as section 5)" as SharedPlaying
+    state "Ended (BattleEnded state, Open Log shows the Combat Log)" as SharedEnded
+
+    [*] --> NotFound: battleId is not a UUID, no request sent
+    [*] --> Loading: battleId is a UUID
+    Loading --> NotFound: 404 or 400 problem, or network failure
+    Loading --> SharedHalted: reply breaks docs/API_CONTRACT.yaml
+    Loading --> SharedPlaying: 200 PublicReplay parsed, clock at tick 0
+    SharedPlaying --> SharedEnded: clock passes totalTicks, or Skip
+    SharedEnded --> SharedEnded: open and close the Combat Log
+    SharedEnded --> [*]: Ve MeowMeta button navigates to /
+    NotFound --> [*]: Ve MeowMeta button navigates to /
+```
+
+- The route never calls `/api/runs/**` and never changes a run: closing the Combat Log returns to `SharedEnded`, not to a Shop (GDD 7.1 "Chia sẻ replay").
+- `PublicReplay` has no `runId`, `crafted` or run-progress fields, so a link holder cannot address a run (`docs/API_CONTRACT.yaml`).

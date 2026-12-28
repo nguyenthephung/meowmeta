@@ -22,6 +22,9 @@ An agent may report UI work done only after walking every flow of the `[ACTIVE]`
 | F-08 | Full run to Victory or Game Over | 4 |
 | F-09 | Round 5 Subclass pick | 5 |
 | F-10 | Victory choice and Survival | 5 |
+| F-11 | Open a replay link | 5 |
+
+**Fixture setup (F-09, F-10, `npm run e2e` since Phase 5 T3):** start the backend with the `e2e` profile, `cd backend && ./gradlew :game-server:bootRun --args='--spring.profiles.active=e2e'`. `POST /api/test-fixtures/runs` (`docs/API_CONTRACT.yaml` `createFixtureRun`) then creates a run in the Shop of a later Round; open the app on that run the way `frontend/e2e/` does. Without the profile the route answers `404`.
 
 ## F-00 App shell boots (Phase 1)
 Setup: only `cd frontend && npm start` (no backend needed).
@@ -117,11 +120,14 @@ Rules: GDD 6.2 "State Hero trong Replay", GDD 7.1 Battle Phase, STATECHART secti
    - Expect the craft overlay naming "Pop Cat Phun Lửa" and showing Balo or Storage Box as given by `crafted[].placedIn` in the reply.
 3. Close the overlay.
    - Expect the `POP_CAT_FLAMETHROWER` sprite at the former `POP_CAT` anchor and rotation when `placedIn` is `GRID`, or in the Storage Box when it is `STORAGE`, and neither ingredient left.
+   - Since Phase 5 T5 (GDD 7.1 "Sổ Công Thức `???`", 7.1.1 "Tiến hóa Auto-Craft"), in a fresh browser context (empty `localStorage`): before the fight, open the Recipe Book and expect every result shown as a black silhouette with `???`, and the tooltip of `POP_CAT` reading "→ ???". After closing the overlay, expect the evolution (silhouettes, white flash, 3D spin) with the "Công thức mới!" banner, all gone within `1200ms`, and the grid already in server state on the first frame; `localStorage["meowmeta.discoveredRecipes.v1"]` equal to `["POP_CAT_FLAMETHROWER"]`; the Recipe Book row of Pop Cat Phun Lửa showing its sprite and name; and, with a second `POP_CAT` in the grid, hovering a `BIRD_EYE_CHILI` offer makes Dì Tư name "Pop Cat Phun Lửa".
+   - Repeat the craft in a new run of the same context; expect the evolution without the banner, gone within `800ms`. Set the key to `not json` and reload; expect every result back to `???` and the key rewritten to `[]`.
 
 ## F-08 Full run (Phase 4)
 Scripted check (Q1): with the Setup stack running, `cd frontend && npm run e2e` plays one full run and passes. The Playwright MCP walk below is still required for the console evidence.
 1. In a fresh run, each Round press FIGHT, press Skip, close the Combat Log and any craft overlay, until the run ends.
-   - Expect the Victory modal at `10` trophies, or the Game Over summary at `0` hearts or after Round `18`.
+   - Since Phase 5 T3: on entering Round 5 expect the Subclass modal (F-09); pick the first card and go on.
+   - At `10` trophies before Round 18 expect the Victory choice modal (F-10); press "Dừng ăn mừng" and expect the Victory modal. Expect the Victory modal directly at `10` trophies in Round 18, or the Game Over summary at `0` hearts or after Round `18`.
 2. Read the end screen.
    - Expect Round, trophies, hearts and class equal to `GET /api/runs/{runId}`, and no Survival button on the Victory modal.
 3. Reload the page.
@@ -130,8 +136,32 @@ Scripted check (Q1): with the Setup stack running, `cd frontend && npm run e2e` 
    - Expect the class screen, and picking a class starts Round 1 as in F-01.
 
 ## F-09 Round 5 Subclass pick (Phase 5)
-1. Reach Round 5; expect a modal with exactly 3 relics of the run's class; pick one and expect its `1×1` relic in the backpack or storage.
+Rules: GDD 1.2 "Chọn Subclass", GDD 2.1 "Đặt Relic", STATECHART sections 1 and 5. Fixture setup above.
+1. Create a fixture run `{ classCode: "EMO", round: 4, trophies: 0, hearts: 5 }` and open it. Press FIGHT, Skip, close the Combat Log and any craft overlay.
+   - Expect HUD Round `5`, the gold of `GET /api/runs/{runId}` (income credited, no `SHOP_START` yet), `phase` `SUBCLASS_SELECT` and a modal with exactly 3 cards in `subclassOffer` order: `ABYSSAL_CRY`, `NIGHT_OWL`, `FATIGUE_MONARCH`, each drawn with its relic sprite and showing the relic's full Rich Hover Tooltip on hover.
+   - Expect the Shop behind the modal not reacting to drags or the dây giật bạt; with `page.request`, `POST /api/runs/{runId}/shop/roll` returns `422` with code `WRONG_PHASE` and `POST /api/runs/{runId}/subclass` with `PYRO_CAT` returns `422` with code `SUBCLASS_NOT_OFFERED`, both leaving `GET /api/runs/{runId}` unchanged.
+2. Reload; expect the same modal.
+3. Pick `NIGHT_OWL`.
+   - Expect the modal closed, the Shop of Round 5 open, `subclassCode` `NIGHT_OWL` with no `subclassOffer` in `GET /api/runs/{runId}`, and the HUD Subclass badge naming "Ma Cà Rồng Khuya".
+   - Expect one `NIGHT_OWL` item at `0°` on the free cell with the smallest `(y, x)` of the class bag (`(7,3)` when the starter layout is unchanged: the bag at `(6,2)` holds `BANANA_CAT` on `(6,2)`–`(6,3)` and `MEDICAL_MASK` on `(7,2)`).
+- The "Hết chỗ" case (GDD 2.1) cannot be reached by hand before Round 5 (Rounds 1–4 do not pay for 12 stored items plus full starter bags), so it is covered by the Testcontainers test and a unit test of the modal warning, not by this walk.
 
 ## F-10 Victory choice and Survival (Phase 5)
-1. Reach 10 trophies; choose Survival; expect Round 11.
-2. Lose all hearts in Survival; expect the Victory summary, not Game Over (N2).
+Rules: GDD 1.1 "Victory choice" and "Survival", N2, STATECHART sections 1 and 5. Fixture setup above.
+1. Create a fixture run `{ classCode: "CHAOS", round: 10, trophies: 9, hearts: 5, subclassCode: "DRIFT_KING" }` and open it. FIGHT, Skip and close the Combat Log each Round until the trophies reach `10` (or the run ends; then start again).
+   - Expect the Victory choice modal with "Dừng ăn mừng" and "Survival", `phase` `VICTORY_CHOICE` and `status` `IN_PROGRESS` in `GET /api/runs/{runId}`, and the same Round as the winning battle. Reload; expect the same modal.
+2. Press "Survival".
+   - Expect the Shop of the next Round (Round `11` when the win came in Round 10), `status` `SURVIVAL`, the income credited in `income-breakdown`, and the HUD trophy slot reading `Survival {round}/18`.
+3. Keep fighting until the run ends.
+   - Expect the Victory modal, not the Game Over summary, both when the hearts reach `0` and when Round 18 is played (N2), with `status` `VICTORY` and `phase` `ENDED`.
+
+## F-11 Open a replay link (Phase 5)
+Rules: GDD 7.1 "Chia sẻ replay", STATECHART section 5.1, `docs/API_CONTRACT.yaml` `getBattleReplay`.
+1. In any run, FIGHT, Skip, and press `share-replay` in the Combat Log.
+   - Expect "Đã chép link" and the clipboard holding `<origin>/replays/<battleId>`, with `battleId` from the reply of `POST /api/runs/{runId}/battles`.
+2. Open that link in a new browser context (no stored run).
+   - Expect the Battle screen replaying the same battle to `BattleEnded` at `1x`, with `1x/2x/4x/Skip` working, and `leftFinal` / `rightFinal` matching the original reply after Skip.
+   - Expect in `browser_network_requests` one `GET /api/battles/{battleId}/replay` whose body has no `runId`, `crafted`, `outcome`, `trophyDelta`, `heartsRemaining` or `runStatus`, and no request to `/api/runs/**`.
+   - Open and close the Combat Log; expect to stay on the replay, not a Shop. Press "Về MeowMeta"; expect `/`.
+3. Open `/replays/00000000-0000-4000-8000-000000000000` and `/replays/not-a-uuid`.
+   - Expect "Không tìm thấy trận này" with "Về MeowMeta" and no halt for both. Expect one `GET` answered `404` for the UUID and no request for `not-a-uuid`. The only console error allowed in this step is the browser's own "Failed to load resource" line for that `404`; nothing logged by the app.

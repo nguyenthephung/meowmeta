@@ -2,6 +2,7 @@
   "foodCombo": { "speedBonusPermille": 100 },
   "heroHp": { "base": 90, "perRound": 11 },
   "fatigue": { "startTick": 180 },
+  "subclassPickRound": 5,
   "economy": {
     "roundGold": { "base": 6, "roundCap": 5 },
     "interest": { "goldPerStep": 5, "cap": 3, "classCap": { "RICH": 5 } },

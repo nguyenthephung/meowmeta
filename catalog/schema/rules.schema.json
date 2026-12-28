@@ -1,13 +1,19 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "catalog/rules.json",
-  "description": "Global rules that are not owned by one item, bag or class: layout rules that are not star slots, the hero HP curve, the Fatigue start and the round economy.",
+  "description": "Global rules that are not owned by one item, bag or class: layout rules that are not star slots, the hero HP curve, the Fatigue start, the Subclass pick Round and the round economy.",
   "type": "object",
-  "required": ["foodCombo", "heroHp", "fatigue", "economy"],
+  "required": ["foodCombo", "heroHp", "fatigue", "subclassPickRound", "economy"],
   "properties": {
     "foodCombo": { "$ref": "#/$defs/FoodCombo" },
     "heroHp": { "$ref": "#/$defs/HeroHp" },
     "fatigue": { "$ref": "#/$defs/Fatigue" },
+    "subclassPickRound": {
+      "description": "GDD 1.2: a run without a subclass that enters this Round goes to phase SUBCLASS_SELECT once, after round += 1 and the round income, before SHOP_START. Must be below 10 so every standard run reaches it before it can have 10 trophies.",
+      "type": "integer",
+      "minimum": 2,
+      "maximum": 10
+    },
     "economy": { "$ref": "#/$defs/Economy" }
   },
   "additionalProperties": false,
