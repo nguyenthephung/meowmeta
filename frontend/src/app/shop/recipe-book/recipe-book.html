@@ -31,11 +31,9 @@
         data-testid="recipe-book-entry"
         [attr.data-recipe-code]="entry.code"
       >
-        @for (item of [entry.primary, entry.secondary, entry.result]; track $index) {
-          @if ($index === 1) {
+        @for (item of entry.ingredients; track $index) {
+          @if (!$first) {
             <span class="font-display text-base" aria-hidden="true">+</span>
-          } @else if ($index === 2) {
-            <span class="font-display text-base" aria-hidden="true">→</span>
           }
           <span class="flex w-36 items-center gap-1" [attr.data-item-code]="item.code">
             <img
@@ -48,6 +46,23 @@
             <span>{{ item.name }}</span>
           </span>
         }
+        <span class="font-display text-base" aria-hidden="true">→</span>
+        <span
+          class="flex w-36 items-center gap-1"
+          [attr.data-item-code]="entry.result.code"
+          [attr.data-discovered]="entry.result.discovered"
+          data-testid="recipe-book-result"
+        >
+          <img
+            class="pixelated size-10 shrink-0 object-contain"
+            [class.silhouette]="!entry.result.discovered"
+            [src]="entry.result.src"
+            alt=""
+            width="40"
+            height="40"
+          />
+          <span>{{ entry.result.name }}</span>
+        </span>
       </li>
     }
   </ul>

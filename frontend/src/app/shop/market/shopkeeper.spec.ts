@@ -30,7 +30,12 @@ function cue(kind: Exclude<LineKey, 'RECIPE_HINT'>): ShopkeeperEvent {
   return { kind };
 }
 
-const HINT: ShopkeeperEvent = { kind: 'RECIPE_HINT', ingredientName: 'Pop Cat' };
+const HINT: ShopkeeperEvent = {
+  kind: 'RECIPE_HINT',
+  ingredientName: 'Pop Cat',
+  resultName: undefined,
+};
+const NAMED_HINT: ShopkeeperEvent = { ...HINT, resultName: 'Pop Cat Phun Lửa' };
 
 function eventOf(kind: LineKey): ShopkeeperEvent {
   return kind === 'RECIPE_HINT' ? HINT : cue(kind);
@@ -48,6 +53,7 @@ describe('shopkeeperReaction', () => {
     ['SELL', 'happy'],
     ['SELL_CHEAP', 'shrug'],
     ['RESERVE', 'happy'],
+    ['RARE_REVEAL', 'wow'],
     ['RECIPE_HINT', 'whisper'],
     ['STREAK_LOSS', 'sad'],
     ['STREAK_WIN', 'happy'],
@@ -200,5 +206,16 @@ describe('shopkeeperLine', () => {
   it('says the GDD recipe hint with the ingredient name', () => {
     const said = Array.from({ length: 32 }, (_, count) => shopkeeperLine(HINT, seed(count)));
     expect(said).toContain('Món này ghép với Pop Cat ra món ngon lắm nghen');
+    for (const line of said) expect(line).not.toContain('Phun Lửa');
+  });
+  it('names the result in every hint line once the recipe is discovered', () => {
+    const said = Array.from({ length: 32 }, (_, count) => shopkeeperLine(NAMED_HINT, seed(count)));
+    for (const line of said) expect(line).toContain('Pop Cat Phun Lửa');
+    expect(said).toContain('Món này ghép với Pop Cat ra Pop Cat Phun Lửa đó nghen');
+  });
+  it('ranks RARE_REVEAL with the other priority 4 events', () => {
+    expect(shopkeeperReaction(cue('RARE_REVEAL'), { showing: 'ROLL' })?.mood).toBe('wow');
+    expect(shopkeeperReaction(cue('RARE_REVEAL'), { showing: 'BUY_RARE' })).toBeUndefined();
+    expect(shopkeeperReaction(cue('RARE_REVEAL'), { showing: 'SHOP_OPEN' })?.mood).toBe('wow');
   });
 });

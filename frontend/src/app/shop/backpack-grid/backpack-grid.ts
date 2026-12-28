@@ -13,6 +13,7 @@ import {
 import { CELL_PX } from '../piece-style';
 import { pieceDef } from '../board';
 import { RecipeLines } from '../recipe-lines/recipe-lines';
+import type { RecipeCode } from '../discovered-recipes';
 import { ItemTooltip } from '../tooltip/item-tooltip';
 import { tooltipView, type TooltipAnchor } from '../tooltip/tooltip-view';
 import { backpackView, type Box, type LinkView, type StarPreview } from './backpack-view';
@@ -37,6 +38,7 @@ export interface GridGrab {
 export class BackpackGrid {
   readonly backpack = input.required<Backpack>();
   readonly catalog = input.required<GameCatalog>();
+  readonly discovered = input.required<ReadonlySet<RecipeCode>>();
   readonly preview = input<StarPreview>();
   readonly ghost = input<Ghost>();
   readonly holding = input(false);
@@ -70,7 +72,11 @@ export class BackpackGrid {
       viewport,
     };
     return {
-      view: tooltipView(pieceDef(this.catalog(), item.code), this.catalog().recipes),
+      view: tooltipView(
+        pieceDef(this.catalog(), item.code),
+        this.catalog().recipes,
+        this.discovered(),
+      ),
       anchor,
       stars: item.stars,
     };

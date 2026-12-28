@@ -1,9 +1,10 @@
 import { catalogBag, catalogItem, realCatalog } from '../../../testing/catalog-fixture';
 import { placeTooltip, tooltipView, TOOLTIP_WIDTH_PX } from './tooltip-view';
 
+const ALL_KNOWN = new Set(realCatalog.recipes.map(({ code }) => code));
 describe('tooltipView', () => {
   it('shows every catalog field of POP_CAT and the recipes it starts', () => {
-    expect(tooltipView(catalogItem('POP_CAT'), realCatalog.recipes)).toEqual({
+    expect(tooltipView(catalogItem('POP_CAT'), realCatalog.recipes, ALL_KNOWN)).toEqual({
       code: 'POP_CAT',
       name: 'Pop Cat',
       rarity: 'COMMON',
@@ -25,7 +26,7 @@ describe('tooltipView', () => {
   });
 
   it('omits stamina and star slots an item does not declare', () => {
-    const view = tooltipView(catalogItem('BIRD_EYE_CHILI'), realCatalog.recipes);
+    const view = tooltipView(catalogItem('BIRD_EYE_CHILI'), realCatalog.recipes, ALL_KNOWN);
     expect(view.cooldown).toBe('3.0 giây');
     expect(view.stamina).toBeUndefined();
     expect(view.starSlots).toBeUndefined();
@@ -36,19 +37,26 @@ describe('tooltipView', () => {
   });
 
   it('lists each accepted star tag once', () => {
-    expect(tooltipView(catalogItem('RUBY_GEM'), realCatalog.recipes).starSlots).toBe(
+    expect(tooltipView(catalogItem('RUBY_GEM'), realCatalog.recipes, ALL_KNOWN).starSlots).toBe(
       '4 ô ★ nhận WEAPON, ARMOR',
     );
   });
 
   it('names both ingredients of a crafted result', () => {
-    expect(tooltipView(catalogItem('POP_CAT_FLAMETHROWER'), realCatalog.recipes).recipes).toEqual([
-      'Ghép từ Pop Cat + Ớt Chỉ Thiên',
-    ]);
+    expect(
+      tooltipView(catalogItem('POP_CAT_FLAMETHROWER'), realCatalog.recipes, ALL_KNOWN).recipes,
+    ).toEqual(['Ghép từ Pop Cat + Ớt Chỉ Thiên']);
   });
 
+  it('hides the result of an undiscovered recipe behind ???, keeping the partner name', () => {
+    const known = new Set(['FROST_POP_CAT']);
+    expect(tooltipView(catalogItem('POP_CAT'), realCatalog.recipes, known).recipes).toEqual([
+      'Ghép với Ớt Chỉ Thiên → ???',
+      'Ghép với Kem Chuối → Pop Cat Băng Giá',
+    ]);
+  });
   it('shows a bag with the BAG tag and no item-only fields', () => {
-    expect(tooltipView(catalogBag('LEATHER_POUCH'), realCatalog.recipes)).toMatchObject({
+    expect(tooltipView(catalogBag('LEATHER_POUCH'), realCatalog.recipes, ALL_KNOWN)).toMatchObject({
       tags: ['BAG'],
       cooldown: undefined,
       stamina: undefined,

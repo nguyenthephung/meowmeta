@@ -1,10 +1,12 @@
 import { TAGS, type ItemCode, type Rarity, type Tag } from '../../api/contract';
 import type { CatalogPiece, ItemDef, RecipeDef } from '../../catalog/catalog-parser';
 import { effectLines, oneDecimal } from '../../catalog/effect-text';
+import type { RecipeCode } from '../discovered-recipes';
 import { footprint } from '../piece-style';
 
 export const TOOLTIP_WIDTH_PX = 256;
 const TOOLTIP_GAP_PX = 8;
+export const SECRET_RESULT = '???';
 
 export interface TooltipView {
   readonly code: ItemCode;
@@ -50,16 +52,26 @@ function starSlotText(item: ItemDef): string | undefined {
   return `${item.starSlots.length} ô ★ nhận ${tags.join(', ')}`;
 }
 
-function recipeLines(code: ItemCode, recipes: readonly RecipeDef[]): string[] {
-  return recipes.flatMap(({ primary, secondary, result }) => {
+function recipeLines(
+  code: ItemCode,
+  recipes: readonly RecipeDef[],
+  discovered: ReadonlySet<RecipeCode>,
+): string[] {
+  return recipes.flatMap(({ code: recipeCode, primary, secondary, result }) => {
     if (result.code === code) return [`Ghép từ ${primary.name.vi} + ${secondary.name.vi}`];
     const partner =
       primary.code === code ? secondary : secondary.code === code ? primary : undefined;
-    return partner === undefined ? [] : [`Ghép với ${partner.name.vi} → ${result.name.vi}`];
+    if (partner === undefined) return [];
+    const made = discovered.has(recipeCode) ? result.name.vi : SECRET_RESULT;
+    return [`Ghép với ${partner.name.vi} → ${made}`];
   });
 }
 
-export function tooltipView(piece: CatalogPiece, recipes: readonly RecipeDef[]): TooltipView {
+export function tooltipView(
+  piece: CatalogPiece,
+  recipes: readonly RecipeDef[],
+  discovered: ReadonlySet<RecipeCode>,
+): TooltipView {
   const { columns, rows } = footprint(piece.cells);
   const common = {
     code: piece.code,
@@ -88,7 +100,7 @@ export function tooltipView(piece: CatalogPiece, recipes: readonly RecipeDef[]):
         ? undefined
         : `${oneDecimal(piece.staminaCostMilli)} Stamina`,
     starSlots: starSlotText(piece),
-    recipes: recipeLines(piece.code, recipes),
+    recipes: recipeLines(piece.code, recipes, discovered),
   };
 }
 

@@ -1,4 +1,4 @@
-import type { BattleEvent, BattleReplay, EventOf } from '../../api/battle-replay';
+import type { BattleEvent, PublicReplay, EventOf } from '../../api/battle-replay';
 import type { InstanceId, ItemCode, Side, Tick } from '../../api/contract';
 import type { Delivery } from '../../catalog/catalog-parser';
 import { cooldownTracks } from '../replay/cooldown-track';
@@ -139,7 +139,7 @@ function popsOf(event: BattleEvent, key: number): PopAtTick[] {
   }
 }
 function activations(
-  replay: BattleReplay,
+  replay: PublicReplay,
   deliveryOf: FxCatalog['deliveryOf'],
 ): ByTick<Activation> {
   const index = byTick<Activation>(replay.ended.tick);
@@ -175,7 +175,7 @@ function activations(
   });
   return index;
 }
-export function battleFx(replay: BattleReplay, catalog: FxCatalog): BattleFx {
+export function battleFx(replay: PublicReplay, catalog: FxCatalog): BattleFx {
   const lastTick = replay.ended.tick;
   const rings = cooldownTracks(replay, (code) => catalog.hasCooldown(code));
   const hits = byTick<EventOf<'AttackResolved'>>(lastTick);

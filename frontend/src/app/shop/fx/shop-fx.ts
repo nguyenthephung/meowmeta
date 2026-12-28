@@ -15,19 +15,20 @@ import {
   type ScreenPoint,
 } from './coin-flight/coin-flight';
 import {
-  CRAFT_FLASH,
-  CRAFT_IMPACT,
-  CRAFT_POP,
-  CRAFT_SLIDE,
+  EVOLUTION,
+  EVOLUTION_FLASH,
+  EVOLUTION_WHITE,
+  SILHOUETTE,
+  evolutionColourKeyframes,
+  evolutionSlideKeyframes,
+  evolutionSpinKeyframes,
   gridPixelOnScreen,
-  type CraftBurst,
-} from './craft-burst/craft-burst';
+  type Evolution,
+} from './craft-evolution/craft-evolution';
 import { ROLL_IN, rollDelays } from './roll-stagger/roll-stagger';
 
 export const FX_NODE_LIMIT = 24;
 const COIN_SRC = 'assets/ui/icon-gold.png';
-const IMPACT_SRC = 'assets/ui/fx-impact.png';
-const IMPACT_SIZE_PX = 32;
 const BACKPACK_GRID = '[data-testid="backpack-grid"]';
 const FX_LAYER = '[data-testid="fx-layer"]';
 const GOLD_ICON = '[data-testid="hud-gold-icon"]';
@@ -54,6 +55,22 @@ function originOf(origin: HeldOrigin): string {
   }
 }
 
+interface ScreenRect {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+}
+interface EvolutionSprite extends ScreenRect {
+  readonly src: string;
+  readonly transform: string;
+}
+interface EvolutionLanding {
+  readonly centre: ScreenPoint;
+  readonly cell: ScreenRect;
+  readonly result: EvolutionSprite;
+}
+
 function wholePixels({ x, y }: ScreenPoint): ScreenPoint {
   return { x: Math.round(x), y: Math.round(y) };
 }
@@ -63,6 +80,7 @@ export class ShopFx {
   private readonly reduced = inject(REDUCED_MOTION);
   private readonly injector = inject(Injector);
   private settling: Animation | undefined;
+  private evolving: Animation[] = [];
 
   bought(price: number): void {
     if (this.reduced()) return;
@@ -88,36 +106,34 @@ export class ShopFx {
     });
   }
 
-  crafted(bursts: readonly CraftBurst[]): void {
-    if (this.reduced() || bursts.length === 0) return;
+  evolved(evolutions: readonly Evolution[]): void {
+    if (this.reduced() || evolutions.length === 0) return;
     this.afterRender(() => {
       const grid = this.find(BACKPACK_GRID);
       const rect = grid.getBoundingClientRect();
       const origin = { x: rect.left + grid.clientLeft, y: rect.top + grid.clientTop };
-      for (const { ghosts, target } of bursts) {
-        const result = this.find(
-          target.kind === 'GRID'
-            ? gridItem(target.anchor)
-            : `[data-testid="stored-entry"][data-instance-id="${target.instanceId}"]`,
-        );
-        const end =
-          target.kind === 'GRID'
-            ? wholePixels(gridPixelOnScreen(origin, target.centre))
-            : rectCentre(result.getBoundingClientRect());
+      for (const { ghosts, target } of evolutions) {
+        const landing = this.landing(origin, target);
         for (const { sprite, centre } of ghosts) {
           const start = gridPixelOnScreen(origin, centre);
-          this.craftGhost(origin, sprite, wholePixels({ x: end.x - start.x, y: end.y - start.y }));
+          this.evolutionGhost(
+            origin,
+            sprite,
+            wholePixels({ x: landing.centre.x - start.x, y: landing.centre.y - start.y }),
+          );
         }
-        this.craftImpact(end);
-        result.animate([...CRAFT_POP.keyframes], {
-          delay: CRAFT_POP.delayMs,
-          duration: CRAFT_POP.durationMs,
-          easing: 'ease-out',
-          fill: 'backwards',
-        });
+        this.evolutionFlash(landing.cell);
+        this.evolutionResult(landing.result);
       }
     });
   }
+
+  skipEvolution(): void {
+    const playing = this.evolving;
+    this.evolving = [];
+    for (const animation of playing) animation.cancel();
+  }
+
   rolled(slots: readonly ShopSlotIndex[]): void {
     if (this.reduced()) return;
     this.afterRender(() => {
@@ -186,20 +202,69 @@ export class ShopFx {
     }
   }
 
-  private craftGhost(
-    origin: { readonly x: number; readonly y: number },
-    sprite: SpriteBox,
-    slide: { readonly x: number; readonly y: number },
-  ): void {
+  private landing(origin: ScreenPoint, target: Evolution['target']): EvolutionLanding {
+    if (target.kind === 'GRID') {
+      const { cell, sprite } = target;
+      return {
+        centre: wholePixels(gridPixelOnScreen(origin, target.centre)),
+        cell: {
+          left: Math.round(origin.x + cell.left),
+          top: Math.round(origin.y + cell.top),
+          width: cell.width,
+          height: cell.height,
+        },
+        result: {
+          src: sprite.src,
+          left: Math.round(origin.x + sprite.left),
+          top: Math.round(origin.y + sprite.top),
+          width: sprite.width,
+          height: sprite.height,
+          transform: sprite.transform,
+        },
+      };
+    }
+    const entry = this.find(
+      `[data-testid="stored-entry"][data-instance-id="${target.instanceId}"]`,
+    );
+    const image = entry.querySelector('img');
+    if (image === null) throw new Error(`stored entry ${target.instanceId} has no sprite`);
+    const box = entry.getBoundingClientRect();
+    const sprite = image.getBoundingClientRect();
+    return {
+      centre: wholePixels(rectCentre(box)),
+      cell: {
+        left: Math.round(box.left),
+        top: Math.round(box.top),
+        width: Math.round(box.width),
+        height: Math.round(box.height),
+      },
+      result: {
+        src: image.getAttribute('src') ?? '',
+        left: Math.round(sprite.left),
+        top: Math.round(sprite.top),
+        width: Math.round(sprite.width),
+        height: Math.round(sprite.height),
+        transform: 'none',
+      },
+    };
+  }
+
+  private evolutionNode(kind: string, tag: 'div' | 'img'): HTMLElement | undefined {
     const layer = this.find(FX_LAYER);
-    if (layer.childElementCount >= FX_NODE_LIMIT) return;
-    const ghost = this.document.createElement('div');
-    ghost.dataset['fx'] = 'craft-ghost';
+    if (layer.childElementCount >= FX_NODE_LIMIT) return undefined;
+    const node = this.document.createElement(tag);
+    node.dataset['fx'] = kind;
+    Object.assign(node.style, { position: 'absolute', pointerEvents: 'none' });
+    layer.append(node);
+    return node;
+  }
+
+  private evolutionGhost(origin: ScreenPoint, sprite: SpriteBox, slide: ScreenPoint): void {
+    const ghost = this.evolutionNode('evolution-ghost', 'div');
+    if (ghost === undefined) return;
     Object.assign(ghost.style, {
-      position: 'absolute',
       left: `${Math.round(origin.x)}px`,
       top: `${Math.round(origin.y)}px`,
-      pointerEvents: 'none',
     });
     const image = this.document.createElement('img');
     Object.assign(image, { src: sprite.src, alt: '', width: sprite.width, height: sprite.height });
@@ -208,50 +273,70 @@ export class ShopFx {
       left: `${sprite.left}px`,
       top: `${sprite.top}px`,
       transform: sprite.transform,
+      filter: SILHOUETTE,
     });
     ghost.append(image);
-    layer.append(ghost);
-    ghost.animate([...CRAFT_FLASH.keyframes], { duration: CRAFT_FLASH.durationMs });
-    this.playOnce(
-      ghost,
-      [
-        { transform: 'translate(0px, 0px)' },
-        { transform: `translate(${slide.x}px, ${slide.y}px)` },
-      ],
-      {
-        delay: CRAFT_SLIDE.delayMs,
-        duration: CRAFT_SLIDE.durationMs,
-        easing: 'ease-in',
-        fill: 'backwards',
-      },
-    );
-  }
-  private craftImpact(at: { readonly x: number; readonly y: number }): void {
-    const layer = this.find(FX_LAYER);
-    if (layer.childElementCount >= FX_NODE_LIMIT) return;
-    const spark = this.document.createElement('img');
-    Object.assign(spark, {
-      src: IMPACT_SRC,
-      alt: '',
-      width: IMPACT_SIZE_PX,
-      height: IMPACT_SIZE_PX,
+    this.evolve(ghost, evolutionSlideKeyframes(slide), EVOLUTION.slide, {
+      fill: 'backwards',
+      last: true,
     });
-    spark.className = 'pixelated';
-    spark.dataset['fx'] = 'craft-impact';
-    Object.assign(spark.style, {
-      position: 'absolute',
-      left: `${at.x - IMPACT_SIZE_PX / 2}px`,
-      top: `${at.y - IMPACT_SIZE_PX / 2}px`,
+  }
+
+  private evolutionFlash(cell: ScreenRect): void {
+    const flash = this.evolutionNode('evolution-flash', 'div');
+    if (flash === undefined) return;
+    Object.assign(flash.style, {
+      left: `${cell.left}px`,
+      top: `${cell.top}px`,
+      width: `${cell.width}px`,
+      height: `${cell.height}px`,
+      backgroundColor: EVOLUTION_WHITE,
       opacity: '0',
-      pointerEvents: 'none',
     });
-    layer.append(spark);
-    this.playOnce(spark, [...CRAFT_IMPACT.keyframes], {
-      delay: CRAFT_IMPACT.delayMs,
-      duration: CRAFT_IMPACT.durationMs,
-      easing: 'linear',
+    this.evolve(flash, [...EVOLUTION_FLASH], EVOLUTION.flash, { fill: 'none', last: true });
+  }
+
+  private evolutionResult(result: EvolutionSprite): void {
+    const node = this.evolutionNode('evolution-result', 'div');
+    if (node === undefined) return;
+    Object.assign(node.style, {
+      left: `${result.left}px`,
+      top: `${result.top}px`,
+      width: `${result.width}px`,
+      height: `${result.height}px`,
+    });
+    const image = this.document.createElement('img');
+    Object.assign(image, { src: result.src, alt: '', width: result.width, height: result.height });
+    image.className = 'pixelated absolute top-0 left-0 max-w-none';
+    image.style.transform = result.transform;
+    node.append(image);
+    this.evolve(node, evolutionSpinKeyframes(), EVOLUTION.spin, { fill: 'backwards', last: false });
+    this.evolve(node, evolutionColourKeyframes(), EVOLUTION.colour, {
+      fill: 'backwards',
+      last: true,
     });
   }
+
+  private evolve(
+    node: HTMLElement,
+    keyframes: Keyframe[],
+    { startMs, durationMs }: { readonly startMs: number; readonly durationMs: number },
+    { fill, last }: { readonly fill: FillMode; readonly last: boolean },
+  ): void {
+    const animation = node.animate(keyframes, {
+      delay: startMs,
+      duration: durationMs,
+      easing: 'linear',
+      fill,
+    });
+    this.evolving.push(animation);
+    animation.addEventListener('finish', () => {
+      this.evolving = this.evolving.filter((playing) => playing !== animation);
+    });
+    animation.addEventListener('cancel', () => node.remove());
+    if (last) animation.addEventListener('finish', () => node.remove());
+  }
+
   private bumpGold(): void {
     this.find(GOLD_COUNT).animate([...GOLD_BUMP.keyframes], {
       duration: GOLD_BUMP.durationMs,

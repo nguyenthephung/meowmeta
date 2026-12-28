@@ -7,6 +7,7 @@
     free() ? 'Giật dây bày lại sạp, miễn phí' : 'Giật dây bày lại sạp, ' + price() + 'g'
   "
   data-testid="roll-button"
+  data-tactile
   [attr.data-free-rolls]="shop().freeRolls"
   (pointerdown)="onPointerDown($event)"
   (keydown)="onKeyDown()"

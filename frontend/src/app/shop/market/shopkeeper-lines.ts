@@ -2,7 +2,7 @@ import type { RunId } from '../../api/contract';
 import type { LineKey, ShopkeeperEvent } from './shopkeeper';
 
 type Lines<Line> = readonly [Line, Line, ...Line[]];
-type HintLine = (ingredientName: string) => string;
+type HintLine = (ingredientName: string, resultName: string | undefined) => string;
 
 export type ShopkeeperLines = Readonly<Record<Exclude<LineKey, 'RECIPE_HINT'>, Lines<string>>> & {
   readonly RECIPE_HINT: Lines<HintLine>;
@@ -42,10 +42,20 @@ export const SHOPKEEPER_LINES: ShopkeeperLines = {
     'Đồ này dì mua cho vui thôi à con.',
   ],
   RESERVE: ['Dì giữ cho con món đó nghen.', 'Được, dì cột nơ giữ hàng cho.'],
+  RARE_REVEAL: ['Ồ, thùng này có hàng hiếm nè!', 'Trời, mở thùng ra đồ xịn luôn nha con!'],
   RECIPE_HINT: [
-    (name) => `Món này ghép với ${name} ra món ngon lắm nghen`,
-    (name) => `Nhỏ nhỏ nè: đem ghép với ${name} là hết sảy.`,
-    (name) => `Con có ${name} rồi, mua thêm món này ghép thử đi.`,
+    (name, result) =>
+      result === undefined
+        ? `Món này ghép với ${name} ra món ngon lắm nghen`
+        : `Món này ghép với ${name} ra ${result} đó nghen`,
+    (name, result) =>
+      result === undefined
+        ? `Nhỏ nhỏ nè: đem ghép với ${name} là hết sảy.`
+        : `Nhỏ nhỏ nè: đem ghép với ${name} là ra ${result} liền.`,
+    (name, result) =>
+      result === undefined
+        ? `Con có ${name} rồi, mua thêm món này ghép thử đi.`
+        : `Con có ${name} rồi, mua thêm món này ghép ra ${result} đi.`,
   ],
   STREAK_LOSS: [
     `${OPENING} Thua chút xíu thôi, đừng nản nha con.`,
@@ -83,7 +93,7 @@ function pick<Line>(lines: Lines<Line>, { runId, round, actionCount }: LineSeed)
 /** Line `hash(runId:round:actionCount) mod n` of the event's key (GDD 7.1.1 "Câu thoại"). */
 export function shopkeeperLine(event: ShopkeeperEvent, seed: LineSeed): string {
   if (event.kind === 'RECIPE_HINT') {
-    return pick(SHOPKEEPER_LINES.RECIPE_HINT, seed)(event.ingredientName);
+    return pick(SHOPKEEPER_LINES.RECIPE_HINT, seed)(event.ingredientName, event.resultName);
   }
   return pick(SHOPKEEPER_LINES[event.kind], seed);
 }

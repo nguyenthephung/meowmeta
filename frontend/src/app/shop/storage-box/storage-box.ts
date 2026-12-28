@@ -5,6 +5,7 @@ import type { StoredItem } from '../../api/run-state';
 import type { GameCatalog } from '../../catalog/catalog-parser';
 import { PRIMARY_BUTTON } from '../interaction/pointer-drag';
 import { pieceDef } from '../board';
+import type { RecipeCode } from '../discovered-recipes';
 import { pieceThumbnail, STORAGE_SLOT_FRAME } from '../piece-style';
 import { ItemTooltip } from '../tooltip/item-tooltip';
 import { anchorOf, tooltipView, type TooltipAnchor } from '../tooltip/tooltip-view';
@@ -23,6 +24,7 @@ export interface StoredGrab {
 export class StorageBox {
   readonly storage = input.required<readonly StoredItem[]>();
   readonly catalog = input.required<GameCatalog>();
+  readonly discovered = input.required<ReadonlySet<RecipeCode>>();
   readonly holding = input(false);
   readonly grab = output<StoredGrab>();
 
@@ -34,7 +36,7 @@ export class StorageBox {
     if (stored === undefined) return undefined;
     const catalog = this.catalog();
     return {
-      view: tooltipView(pieceDef(catalog, stored.itemCode), catalog.recipes),
+      view: tooltipView(pieceDef(catalog, stored.itemCode), catalog.recipes, this.discovered()),
       anchor: hover.anchor,
     };
   });

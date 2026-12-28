@@ -65,6 +65,9 @@
 @utility pixelated {
   image-rendering: pixelated;
 }
+@utility silhouette {
+  filter: brightness(0);
+}
 @utility pixel-title {
   text-shadow: 4px 4px 0 var(--color-crimson);
 }
@@ -87,10 +90,14 @@
   &:hover:not(:disabled) {
     border-image-source: var(--btn-hover, url('/assets/ui/btn-wood-hover.png'));
   }
-  &:active:not(:disabled) {
+  &:active:not(:disabled),
+  &[data-pressed]:not(:disabled) {
     border-image-source: var(--btn-pressed, url('/assets/ui/btn-wood-pressed.png'));
     border-top-width: 4px;
     border-bottom-width: 0;
+  }
+  &[data-released] {
+    animation: tactile-bounce 120ms steps(3, end);
   }
   &:focus-visible {
     outline: 2px solid var(--color-butter);
@@ -160,6 +167,7 @@
   left: -16px;
   width: 1312px;
   height: 736px;
+  transform: translate(var(--parallax-far, 0px, 0px));
   background: url('/assets/ui/market/market-bg-far.png') no-repeat;
   image-rendering: pixelated;
 }
@@ -168,6 +176,7 @@
   left: -16px;
   width: 1312px;
   height: 736px;
+  transform: translate(var(--parallax-mid, 0px, 0px));
   background: url('/assets/ui/market/market-bg-mid.png') no-repeat;
   image-rendering: pixelated;
 }
@@ -240,6 +249,28 @@
 @utility tarp-sweep {
   animation: tarp-sweep 300ms steps(8, end) both;
 }
+@utility crate-lid {
+  transform-origin: top;
+  animation: crate-lid-open 320ms steps(8, end) both;
+}
+@utility crate-glint {
+  background-image: linear-gradient(
+    115deg,
+    transparent 0 40%,
+    var(--glint) 40% 45%,
+    var(--color-parchment) 45% 49%,
+    #ffffff 49% 51%,
+    var(--color-parchment) 51% 55%,
+    var(--glint) 55% 60%,
+    transparent 60%
+  );
+  background-size: 300% 100%;
+  background-repeat: no-repeat;
+  animation: crate-glint 320ms steps(8, end) both;
+}
+@utility evolution-banner {
+  animation: evolution-banner 400ms steps(4, end) 790ms both;
+}
 @utility price-tag {
   border-style: solid;
   border-color: transparent;
@@ -293,6 +324,12 @@
   background: none;
   color: var(--color-wood);
   cursor: pointer;
+  &[data-pressed] .roll-tag {
+    translate: 0 2px;
+  }
+  &[data-released] .roll-tag {
+    animation: tactile-bounce 120ms steps(3, end);
+  }
   &:focus-visible {
     outline: 2px solid var(--color-butter);
     outline-offset: 3px;
@@ -608,6 +645,45 @@
     transform: translateX(0);
   }
 }
+@keyframes tactile-bounce {
+  0% {
+    translate: 0 -2px;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+@keyframes crate-lid-open {
+  from {
+    transform: perspective(400px) rotateX(0deg);
+  }
+  to {
+    transform: perspective(400px) rotateX(-110deg);
+  }
+}
+@keyframes crate-glint {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+@keyframes evolution-banner {
+  0% {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  1% {
+    opacity: 1;
+    translate: 0 8px;
+  }
+  25%,
+  100% {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
 @keyframes curtain-top {
   0%,
   100% {
@@ -637,7 +713,10 @@
   .string-lights-on,
   .shopkeeper-breathe,
   .cat-bob,
-  .cage-door-swing {
+  .cage-door-swing,
+  .btn-pixel[data-released],
+  .roll-rope[data-released] .roll-tag,
+  .evolution-banner {
     animation: none;
   }
   .ambient-lamp,

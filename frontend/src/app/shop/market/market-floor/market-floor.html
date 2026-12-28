@@ -51,8 +51,10 @@
     (pointerleave)="onLeave()"
   >
     <div
-      class="skin card-lift pointer-events-none absolute inset-0"
+      class="skin pointer-events-none absolute inset-0"
+      [class.card-lift]="!slot.tilts3d"
       [style.transform]="slot.lift"
+      [attr.data-tilt]="slot.tilts3d ? '3d' : null"
       aria-hidden="true"
     >
       @if (slot.offer; as offer) {
@@ -106,6 +108,31 @@
               height="24"
             />Giữ hàng</span
           >
+        }
+        @if (slot.lid; as lid) {
+          <span
+            class="absolute top-0 left-0 h-[136px] w-[128px]"
+            data-testid="crate-lid"
+            [attr.data-rarity]="lid.rarity"
+          >
+            <img
+              class="crate-lid pixelated absolute top-0 left-0 max-w-none"
+              [src]="lid.src"
+              alt=""
+              width="128"
+              height="136"
+              [style.animation-delay.ms]="lid.delayMs"
+              [style.animation-duration.ms]="lid.durationMs"
+              (animationstart)="lidOpening()"
+              (animationend)="dropLid(slot.slotIndex)"
+            />
+            <span
+              class="crate-glint absolute inset-0"
+              [style.--glint]="lid.glint"
+              [style.animation-delay.ms]="lid.delayMs"
+              [style.animation-duration.ms]="lid.durationMs"
+            ></span>
+          </span>
         }
       } @else {
         <span

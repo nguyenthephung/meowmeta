@@ -48,6 +48,13 @@ function nameOf(catalog: GameCatalog, value: string): string {
   return itemOf(catalog, value).name.vi;
 }
 
+async function discoverEveryRecipe(page: Page): Promise<void> {
+  const codes = (await loadCatalog(page)).recipes.map((recipe) => recipe.code);
+  await page.addInitScript(
+    (known) => localStorage.setItem('meowmeta.discoveredRecipes.v1', JSON.stringify(known)),
+    codes,
+  );
+}
 async function startRun(page: Page): Promise<string> {
   await page.goto('/');
   await page.locator('button[data-class-code="CHAOS"]').click();
@@ -125,6 +132,7 @@ test('hovering an item in the grid, the Storage Box and the Shop shows its full 
   page,
 }) => {
   const errors = collectErrors(page);
+  await discoverEveryRecipe(page);
   await startRun(page);
   const catalog = await loadCatalog(page);
   await injectStorage(page);
@@ -170,6 +178,7 @@ test('the Công thức button lists every catalog recipe without touching the ru
   page,
 }) => {
   const errors = collectErrors(page);
+  await discoverEveryRecipe(page);
   const runId = await startRun(page);
   const catalog = await loadCatalog(page);
   const before = await readRun(page, runId);

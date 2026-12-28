@@ -11,6 +11,7 @@ const INJECTED_CHILI = 'e2efeelchili';
 const CRAFTED_FLAME = 'e2efeelflame';
 const BATTLES_PATH = /\/api\/runs\/[0-9a-f-]{36}\/battles$/;
 const CRAFT_BUDGET_MS = 800;
+const FIRST_CRAFT_BUDGET_MS = 1200;
 const SMALLEST_PRICE_WITH_IN_BETWEEN_GOLD = 2;
 const CHAOS_ROUND_ONE_GOLD = 7;
 
@@ -48,6 +49,7 @@ interface FxLog {
   readonly longTasks: { readonly start: number; readonly duration: number }[];
   maxLive: number;
   craftGrid?: readonly string[];
+  banner?: { added: number; removed: number | null };
   live: number;
 }
 
@@ -111,7 +113,11 @@ function installProbes(): void {
     for (const record of records) {
       record.addedNodes.forEach((node) => {
         if (!(node instanceof HTMLElement) || node.dataset['fx'] === undefined) return;
-        if (node.dataset['fx'] === 'craft-ghost' && log.craftGrid === undefined) {
+        if (node.dataset['testid'] === 'evolution-banner') {
+          log.banner = { added: now, removed: null };
+          return;
+        }
+        if (node.dataset['fx'] === 'evolution-ghost' && log.craftGrid === undefined) {
           log.craftGrid = [...document.querySelectorAll('[data-testid="backpack-item"]')]
             .map(
               (item) =>
@@ -131,6 +137,10 @@ function installProbes(): void {
         log.maxLive = Math.max(log.maxLive, log.live);
       });
       record.removedNodes.forEach((node) => {
+        if (node instanceof HTMLElement && node.dataset['testid'] === 'evolution-banner') {
+          if (log.banner !== undefined) log.banner.removed = now;
+          return;
+        }
         const entry = tracked.get(node);
         if (entry === undefined) return;
         entry.removed = now;
@@ -838,57 +848,59 @@ test.describe('with motion', () => {
     );
     expect(errors).toEqual([]);
   });
-  test('c. Auto-Craft flashes both ingredient ghosts twice, slides them 250ms, sparks and pops the result, all within 800ms', async ({
+  test('c. Auto-Craft evolves: silhouettes slide 0–250ms, flash 250–430ms, spin 430–730ms, colour by 790ms, banner gone by 1190ms', async ({
     page,
   }) => {
     test.setTimeout(60_000);
     const errors = collectErrors(page);
     await startRun(page);
     const served = await craftAfterBattle(page);
-    await page.waitForTimeout(250);
-    await snap(page, 'c-auto-craft-burst');
+    await page.waitForTimeout(500);
+    await snap(page, 'c-auto-craft-evolution');
     await settleFx(page);
+    await expect(page.getByTestId('evolution-banner')).toHaveCount(0, { timeout: 2_000 });
     const log = await fxLog(page);
     expect(log.craftGrid).toEqual(served);
     expect(served).toContain(`POP_CAT_FLAMETHROWER@${POP_CAT_ANCHOR.x},${POP_CAT_ANCHOR.y}`);
-    const ghostNodes = log.nodes.filter(({ kind }) => kind === 'craft-ghost');
-    expect(ghostNodes).toHaveLength(2);
-    const ghosts = log.animations.filter(({ target }) => target === 'fx:craft-ghost');
-    const flashes = ghosts.filter(({ frames }) => frames[0]?.filter !== undefined);
-    const slides = ghosts.filter(({ frames }) => frames[0]?.filter === undefined);
-    expect(flashes).toHaveLength(2);
-    for (const flash of flashes) {
-      expect(flash.duration).toBe(180);
-      expect(flash.frames.map(({ filter }) => filter)).toEqual([
-        'brightness(0) invert(1)',
-        'none',
-        'brightness(0) invert(1)',
-        'brightness(0) invert(1)',
-      ]);
-    }
-    expect(slides).toHaveLength(2);
-    for (const slide of slides) expect([slide.delay, slide.duration]).toEqual([180, 250]);
-    const impact = log.animations.find(({ target }) => target === 'fx:craft-impact');
-    expect([impact?.delay, impact?.duration]).toEqual([430, 120]);
-    const pop = log.animations.find(
-      ({ target }) => target === `item:${POP_CAT_ANCHOR.x},${POP_CAT_ANCHOR.y}`,
-    );
-    expect(pop?.delay).toBe(430);
-    expect(pop?.duration).toBe(200);
-    expect(pop?.frames.map(({ transform }) => transform)).toEqual([
-      'scale(0)',
-      'scale(1.15)',
-      'scale(1)',
+    const kinds = (kind: string) => log.nodes.filter((node) => node.kind === kind);
+    expect(kinds('evolution-ghost')).toHaveLength(2);
+    expect(kinds('evolution-flash')).toHaveLength(1);
+    expect(kinds('evolution-result')).toHaveLength(1);
+    const timed = (target: string) =>
+      log.animations
+        .filter((animation) => animation.target === target)
+        .map(({ delay, duration }) => [delay, duration]);
+    expect(timed('fx:evolution-ghost')).toEqual([
+      [0, 250],
+      [0, 250],
     ]);
-    const craft = [...ghosts, ...(impact ? [impact] : []), ...(pop ? [pop] : [])];
-    const start = Math.min(...craft.map(({ at }) => at));
-    const end = Math.max(...craft.map(({ at, delay, duration }) => at + delay + duration));
+    expect(timed('fx:evolution-flash')).toEqual([[250, 180]]);
+    expect(timed('fx:evolution-result')).toEqual([
+      [430, 300],
+      [730, 60],
+    ]);
+    const spin = log.animations.find(
+      ({ target, delay }) => target === 'fx:evolution-result' && delay === 430,
+    );
+    expect(spin?.frames.map(({ transform }) => transform)).toEqual(
+      Array.from({ length: 13 }, (_, step) => expect.stringContaining(`rotateY(${step * 30}deg)`)),
+    );
+    for (const { frames } of log.animations.filter(({ target }) =>
+      target.startsWith('fx:evolution'),
+    )) {
+      for (const { filter } of frames) expect(filter ?? '').not.toMatch(/blur/);
+    }
+    const evolution = log.animations.filter(({ target }) => target.startsWith('fx:evolution'));
+    const start = Math.min(...evolution.map(({ at }) => at));
+    const end = Math.max(...evolution.map(({ at, delay, duration }) => at + delay + duration));
     expect(end - start).toBeLessThanOrEqual(CRAFT_BUDGET_MS);
-    for (const node of log.nodes.filter(({ kind }) => kind.startsWith('craft-'))) {
+    for (const node of log.nodes.filter(({ kind }) => kind.startsWith('evolution-'))) {
       expect(node.pointerEvents).toBe('none');
       expect(node.removed).not.toBeNull();
       expect((node.removed ?? 0) - node.added).toBeLessThanOrEqual(CRAFT_BUDGET_MS);
     }
+    expect(log.banner?.removed).not.toBeNull();
+    expect((log.banner?.removed ?? 0) - start).toBeLessThanOrEqual(FIRST_CRAFT_BUDGET_MS);
     expect(log.maxLive).toBeLessThanOrEqual(FX_NODE_LIMIT);
     expect(errors).toEqual([]);
   });
@@ -960,7 +972,7 @@ test.describe('with prefers-reduced-motion: reduce', () => {
     );
     expect(errors).toEqual([]);
   });
-  test('Auto-Craft shows the crafted result at once with no ghost, spark or pop', async ({
+  test('Auto-Craft shows the crafted result at once with no evolution, only a still new-recipe banner', async ({
     page,
   }) => {
     test.setTimeout(60_000);
@@ -977,6 +989,10 @@ test.describe('with prefers-reduced-motion: reduce', () => {
           .sort(),
       );
     expect(grid).toEqual(served);
+    const banner = page.getByTestId('evolution-banner');
+    await expect(banner).toContainText('Công thức mới!');
+    expect(await banner.evaluate((element) => element.getAnimations().length)).toBe(0);
+    await expect(banner).toHaveCount(0, { timeout: 2_000 });
     const log = await fxLog(page);
     expect(log.nodes).toEqual([]);
     expect(log.animations).toEqual([]);

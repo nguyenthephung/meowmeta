@@ -153,7 +153,7 @@ function startSnapshots(): void {
     const arena = document.querySelector<HTMLElement>('[data-testid="arena-screen"]');
     if (arena === null) return;
     const frame = arena.getBoundingClientRect();
-    const stage = document.querySelector('[data-testid="arena-stage"]');
+    const stage = document.querySelector('[data-testid="arena-backpacks"]');
     const items: Snapshot['items'] = {};
     for (const item of document.querySelectorAll<HTMLElement>('[data-testid="arena-item"]')) {
       const border = item.querySelector<HTMLElement>('[data-testid="item-flash"]');
@@ -495,7 +495,7 @@ test.describe('Battle game feel with motion', () => {
     }
     expect(
       await page
-        .getByTestId('arena-stage')
+        .getByTestId('arena-backpacks')
         .evaluate((element) => getComputedStyle(element).translate),
     ).toBe('none');
     for (const lunge of await page

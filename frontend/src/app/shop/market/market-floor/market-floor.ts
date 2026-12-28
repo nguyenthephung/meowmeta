@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  afterNextRender,
   computed,
   inject,
   input,
@@ -15,11 +16,28 @@ import type { ShopState } from '../../../api/run-state';
 import type { CatalogPiece, GameCatalog } from '../../../catalog/catalog-parser';
 import { REDUCED_MOTION } from '../../../motion/reduced-motion';
 import { pieceDef } from '../../board';
-import { cardHoverTransform, cardTilt } from '../../interaction/feel';
+import type { RecipeCode } from '../../discovered-recipes';
+import {
+  cardHoverTransform,
+  cardTilt,
+  rareCardTilt,
+  rareCardTransform,
+  type CardTilt3d,
+} from '../../interaction/feel';
 import { PRIMARY_BUTTON } from '../../interaction/pointer-drag';
 import { RARITY_CLOTH, spriteBox, type RarityClothSrc, type SpriteBox } from '../../piece-style';
 import { ItemTooltip } from '../../tooltip/item-tooltip';
 import { anchorOf, tooltipView, type TooltipAnchor } from '../../tooltip/tooltip-view';
+import {
+  LID_OPEN_DELAY_MS,
+  LID_OPEN_MS,
+  crateLids,
+  keptLids,
+  type CrateLid,
+  type CrateLidSrc,
+  type CrateRarity,
+  type CrateReveal,
+} from '../crate-lid';
 import { MarketCage } from '../market-cage/market-cage';
 import {
   AREA_FRAME,
@@ -45,6 +63,19 @@ interface CardHover {
   readonly slotIndex: ShopSlotIndex;
   readonly anchor: TooltipAnchor;
   readonly tilt: number;
+  readonly tilt3d: CardTilt3d;
+}
+interface LidPlay {
+  readonly sweep: number;
+  readonly reveal: CrateReveal;
+  readonly lids: readonly CrateLid[];
+}
+interface LidView {
+  readonly rarity: CrateRarity;
+  readonly src: CrateLidSrc;
+  readonly glint: string;
+  readonly delayMs: number;
+  readonly durationMs: number;
 }
 interface OfferView {
   readonly code: ItemCode;
@@ -62,12 +93,15 @@ interface SlotView {
   readonly top: number;
   readonly reserved: boolean;
   readonly held: boolean;
+  readonly tilts3d: boolean;
   readonly lift: string | null;
+  readonly lid: LidView | undefined;
   readonly meowing: boolean;
   readonly bobDelay: string | null;
   readonly offer: OfferView | undefined;
 }
 const CAT_NUDGE = 'translateY(2px)';
+const TILTING_RARITIES: ReadonlySet<Rarity> = new Set(['EPIC', 'LEGENDARY', 'GODLY', 'UNIQUE']);
 const CAT_BOB_PHASE_MS = 160;
 function tagsOf(piece: CatalogPiece): readonly Tag[] {
   return piece.kind === 'ITEM' ? piece.tags : [];
@@ -83,10 +117,17 @@ function areaBefore(
 function within(rect: MarketRect, origin: MarketRect): MarketRect {
   return { ...rect, left: rect.left - origin.left, top: rect.top - origin.top };
 }
-function tiltOver(card: Element, event: PointerEvent): number {
-  const { left, width } = card.getBoundingClientRect();
-  return cardTilt(event.clientX, { left, width });
+function hoverOver(card: Element, event: PointerEvent): Pick<CardHover, 'tilt' | 'tilt3d'> {
+  const rect = card.getBoundingClientRect();
+  return {
+    tilt: cardTilt(event.clientX, rect),
+    tilt3d: rareCardTilt({ x: event.clientX, y: event.clientY }, rect),
+  };
 }
+function sameHover(a: Pick<CardHover, 'tilt' | 'tilt3d'>, b: Pick<CardHover, 'tilt' | 'tilt3d'>) {
+  return a.tilt === b.tilt && a.tilt3d.x === b.tilt3d.x && a.tilt3d.y === b.tilt3d.y;
+}
+const NO_LIDS: LidPlay = { sweep: 0, reveal: 'OPEN', lids: [] };
 @Component({
   selector: 'mm-market-floor',
   imports: [ItemTooltip, MarketCage, NgTemplateOutlet, RollTarp],
@@ -96,6 +137,7 @@ function tiltOver(card: Element, event: PointerEvent): number {
 export class MarketFloor {
   readonly shop = input.required<ShopState>();
   readonly catalog = input.required<GameCatalog>();
+  readonly discovered = input.required<ReadonlySet<RecipeCode>>();
   readonly round = input.required<number>();
   readonly sweeps = input.required<number>();
   readonly heldSlot = input<ShopSlotIndex>();
@@ -103,7 +145,19 @@ export class MarketFloor {
   readonly grab = output<SlotGrab>();
   readonly reserve = output<SlotReserve>();
   readonly browse = output<ShopSlotIndex>();
+  readonly reveal = output();
   private readonly reduced = inject(REDUCED_MOTION);
+  private revealedSweep: number | undefined;
+  private readonly lidSource = computed(() => ({ sweep: this.sweeps(), shop: this.shop() }));
+  private readonly lidPlay = linkedSignal<{ sweep: number; shop: ShopState }, LidPlay>({
+    source: this.lidSource,
+    computation: ({ sweep, shop }, previous): LidPlay => {
+      if (this.reduced()) return NO_LIDS;
+      if (previous === undefined) return { sweep, reveal: 'OPEN', lids: crateLids(shop) };
+      if (previous.source.sweep !== sweep) return { sweep, reveal: 'SWEEP', lids: crateLids(shop) };
+      return { ...previous.value, lids: keptLids(previous.value.lids, shop) };
+    },
+  });
   private readonly hover = signal<CardHover | undefined>(undefined);
   private readonly lifted = computed(() => {
     const hover = this.hover();
@@ -146,12 +200,18 @@ export class MarketFloor {
     if (offer === undefined) return undefined;
     const catalog = this.catalog();
     return {
-      view: tooltipView(pieceDef(catalog, offer.itemCode), catalog.recipes),
+      view: tooltipView(pieceDef(catalog, offer.itemCode), catalog.recipes, this.discovered()),
       anchor: hover.anchor,
     };
   });
+  constructor() {
+    afterNextRender(() => {
+      if (this.reduced() && crateLids(this.shop()).length > 0) this.reveal.emit();
+    });
+  }
   protected onPointerDown(slot: SlotView, event: PointerEvent): void {
     if (slot.offer !== undefined && event.button === PRIMARY_BUTTON) {
+      this.dropLid(slot.slotIndex);
       this.grab.emit({ slotIndex: slot.slotIndex, event });
     }
   }
@@ -159,15 +219,26 @@ export class MarketFloor {
     this.hover.set({
       slotIndex: slot.slotIndex,
       anchor: anchorOf(card),
-      tilt: tiltOver(card, event),
+      ...hoverOver(card, event),
     });
     if (slot.offer !== undefined && !this.holding()) this.browse.emit(slot.slotIndex);
   }
   protected onTilt(slotIndex: ShopSlotIndex, card: Element, event: PointerEvent): void {
     const hover = this.hover();
     if (hover?.slotIndex !== slotIndex) return;
-    const tilt = tiltOver(card, event);
-    if (tilt !== hover.tilt) this.hover.set({ ...hover, tilt });
+    const next = hoverOver(card, event);
+    if (!sameHover(next, hover)) this.hover.set({ ...hover, ...next });
+  }
+  protected lidOpening(): void {
+    const { sweep } = this.lidPlay();
+    if (this.revealedSweep === sweep) return;
+    this.revealedSweep = sweep;
+    this.reveal.emit();
+  }
+  protected dropLid(slotIndex: ShopSlotIndex): void {
+    const play = this.lidPlay();
+    if (!play.lids.some((lid) => lid.slotIndex === slotIndex)) return;
+    this.lidPlay.set({ ...play, lids: play.lids.filter((lid) => lid.slotIndex !== slotIndex) });
   }
   protected onLeave(): void {
     this.hover.set(undefined);
@@ -186,6 +257,7 @@ export class MarketFloor {
     const lifted = liftedSlot?.slotIndex === cell.slotIndex ? liftedSlot : undefined;
     const caged = cell.area === 'CAGE';
     const hovered = this.hover()?.slotIndex === cell.slotIndex && !this.holding();
+    const tilts3d = slot.offer !== undefined && TILTING_RARITIES.has(slot.offer.rarity);
     return {
       slotIndex: cell.slotIndex,
       area: cell.area,
@@ -193,13 +265,32 @@ export class MarketFloor {
       top: cell.top - area.top - AREA_FRAME,
       reserved: slot.reserved,
       held: cell.slotIndex === this.heldSlot(),
-      lift: lifted === undefined ? null : caged ? CAT_NUDGE : cardHoverTransform(lifted.tilt),
+      tilts3d,
+      lift: this.liftOf(lifted, caged, tilts3d),
+      lid: cell.kind === 'SOLD' ? undefined : this.lidOf(cell.slotIndex),
       meowing: caged && hovered && slot.offer !== undefined,
       bobDelay: caged ? `${-cell.slotIndex * CAT_BOB_PHASE_MS}ms` : null,
       offer:
         cell.kind === 'SOLD' || slot.offer === undefined
           ? undefined
           : this.offerView(slot.offer, cell.cellPx),
+    };
+  }
+  private liftOf(lifted: CardHover | undefined, caged: boolean, tilts3d: boolean): string | null {
+    if (lifted === undefined) return null;
+    if (caged) return CAT_NUDGE;
+    return tilts3d ? rareCardTransform(lifted.tilt3d) : cardHoverTransform(lifted.tilt);
+  }
+  private lidOf(slotIndex: ShopSlotIndex): LidView | undefined {
+    const { reveal, lids } = this.lidPlay();
+    const lid = lids.find((candidate) => candidate.slotIndex === slotIndex);
+    if (lid === undefined || slotIndex === this.heldSlot()) return undefined;
+    return {
+      rarity: lid.rarity,
+      src: lid.src,
+      glint: `var(--color-rarity-${lid.rarity.toLowerCase()})`,
+      delayMs: LID_OPEN_DELAY_MS[reveal],
+      durationMs: LID_OPEN_MS,
     };
   }
   private offerView(

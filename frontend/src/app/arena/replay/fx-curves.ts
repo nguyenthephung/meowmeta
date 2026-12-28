@@ -127,3 +127,14 @@ export function shakeOffsetPx(amplitudePx: number, elapsedMs: number): StagePoin
   const [x, y] = SHAKE_PATTERN[Math.floor(elapsedMs / SHAKE_STEP_MS) % SHAKE_PATTERN.length];
   return { x: wholePx(x * amplitudePx), y: wholePx(y * amplitudePx) };
 }
+export const DEPTH_PERMILLE = { BACKGROUND: 500, PLANE: 1000, HERO: 1250 } as const;
+const PERMILLE = 1000;
+/** `sign(s) × floor((|s| × k + 500) / 1000)`: round half away from zero of `s × k / 1000` on integers. */
+export function depthShakePx(shakePx: number, permille: number): number {
+  return (
+    Math.sign(shakePx) * Math.floor((Math.abs(shakePx) * permille + PERMILLE / 2) / PERMILLE) + 0
+  );
+}
+export function depthShakeOffset({ x, y }: StagePoint, permille: number): StagePoint {
+  return { x: depthShakePx(x, permille), y: depthShakePx(y, permille) };
+}

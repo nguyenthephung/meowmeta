@@ -7,10 +7,13 @@ import {
   MAX_NUMBER_SCALE,
   PROJECTILE_FLIGHT_TICKS,
   SHAKE_TICKS,
+  DEPTH_PERMILLE,
   critPopScale,
   damageOpacity,
   damageRisePx,
   damageSizeScale,
+  depthShakePx,
+  depthShakeOffset,
   peakHpOverDrainWindow,
   hitFlashOn,
   impactOpacity,
@@ -166,6 +169,41 @@ describe('fx curves', () => {
       }
       expect(new Set(offsets.map(({ x }) => x)).size).toBeGreaterThan(1);
       expect(shakeOffsetPx(0, 40)).toEqual({ x: 0, y: 0 });
+    });
+  });
+  describe('depth shake (GDD 7.1 "Rung theo chiều sâu")', () => {
+    it('weights the arena-bg ×0.5, backpacks and hero panels ×1.0, Class characters ×1.25', () => {
+      expect(DEPTH_PERMILLE).toEqual({ BACKGROUND: 500, PLANE: 1000, HERO: 1250 });
+    });
+    it.each<[number, number, number, number]>([
+      [8, 4, 8, 10],
+      [7, 4, 7, 9],
+      [5, 3, 5, 6],
+      [3, 2, 3, 4],
+      [1, 1, 1, 1],
+      [0, 0, 0, 0],
+      [-1, -1, -1, -1],
+      [-3, -2, -3, -4],
+      [-6, -3, -6, -8],
+      [-8, -4, -8, -10],
+    ])(
+      'shifts s = %i to %i / %i / %i px as sign(s) × floor((|s| × k + 500) / 1000)',
+      (s, bg, plane, hero) => {
+        expect(depthShakePx(s, DEPTH_PERMILLE.BACKGROUND)).toBe(bg);
+        expect(depthShakePx(s, DEPTH_PERMILLE.PLANE)).toBe(plane);
+        expect(depthShakePx(s, DEPTH_PERMILLE.HERO)).toBe(hero);
+      },
+    );
+    it('gives whole pixels with no negative zero for every offset up to the 8px peak', () => {
+      for (let s = -8; s <= 8; s++) {
+        for (const k of Object.values(DEPTH_PERMILLE)) {
+          const px = depthShakePx(s, k);
+          expect(Number.isInteger(px) && !Object.is(px, -0)).toBe(true);
+        }
+      }
+    });
+    it('shifts each axis on its own', () => {
+      expect(depthShakeOffset({ x: 5, y: -3 }, DEPTH_PERMILLE.BACKGROUND)).toEqual({ x: 3, y: -2 });
     });
   });
 });

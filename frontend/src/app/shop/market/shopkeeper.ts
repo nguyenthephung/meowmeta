@@ -18,6 +18,7 @@ export type LineKey =
   | 'SELL'
   | 'SELL_CHEAP'
   | 'RESERVE'
+  | 'RARE_REVEAL'
   | 'RECIPE_HINT'
   | 'STREAK_LOSS'
   | 'STREAK_WIN'
@@ -27,7 +28,11 @@ export type LineKey =
 
 export type ShopkeeperEvent =
   | { readonly kind: Exclude<LineKey, 'RECIPE_HINT'> }
-  | { readonly kind: 'RECIPE_HINT'; readonly ingredientName: string };
+  | {
+      readonly kind: 'RECIPE_HINT';
+      readonly ingredientName: string;
+      readonly resultName: string | undefined;
+    };
 
 export interface ShopkeeperReaction {
   readonly mood: ShopkeeperMood;
@@ -53,6 +58,7 @@ const REACTIONS: Readonly<
   SELL: { mood: 'happy', priority: 4 },
   SELL_CHEAP: { mood: 'shrug', priority: 4 },
   RESERVE: { mood: 'happy', priority: 4 },
+  RARE_REVEAL: { mood: 'wow', priority: 4 },
   RECIPE_HINT: { mood: 'whisper', priority: 5 },
   STREAK_LOSS: { mood: 'sad', priority: 6 },
   STREAK_WIN: { mood: 'happy', priority: 6 },
