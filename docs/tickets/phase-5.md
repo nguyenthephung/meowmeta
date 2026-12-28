@@ -497,7 +497,7 @@ Mỗi câu có mặc định đề xuất. Ticket nào cần câu nào thì ch�
   - art direction chợ Việt, mèo meme, pixel art, bảng Endesga 32; không glassmorphism, không gradient kiểu SaaS;
   - vai trò màu: chữ `#ead4aa` trên `#3e2731`, tiền `#feae34`, hợp lệ `#63c74d`, nguy hiểm và CTA `#e43b44`;
   - không `Math.random`; `requestAnimationFrame` chỉ ở `BattleReplayScheduler`; replay đúng khi Skip, tua và đổi tốc độ.
-## [ ] U0: Phân tích lỗi
+## [x] U0: Phân tích lỗi
 - **Subagent:** `qa-slop-hunter` (chơi và đo), rồi `architect` (ghi sổ lỗi)
 - **Bị chặn bởi:** T5
 - **Làm gì:**
@@ -507,9 +507,9 @@ Mỗi câu có mặc định đề xuất. Ticket nào cần câu nào thì ch�
   - Chụp ảnh "trước" vào `raw-assets/review/U0/`.
 - **Commit:** `docs(phase-5): record the UI/UX bug register from a full playthrough`
 Tiêu chí pass:
-- [ ] Mỗi lỗi B01–B16 có trạng thái "đã tái hiện" kèm `file:dòng`, hoặc "chưa tái hiện"; không lỗi nào ghi "đã sửa" ở bước này.
-- [ ] Có ảnh "trước" của Shop, kéo thả, Battle ở cả 2 độ phân giải.
-- [ ] Mọi câu QU1–QU10 mà U1–U5 cần đã có câu trả lời, hoặc user chấp nhận mặc định.
+- [x] Mỗi lỗi B01–B16 có trạng thái "đã tái hiện" kèm `file:dòng`, hoặc "chưa tái hiện"; không lỗi nào ghi "đã sửa" ở bước này.
+- [x] Có ảnh "trước" của Shop, kéo thả, Battle ở cả 2 độ phân giải.
+- [x] Mọi câu QU1–QU10 mà U1–U5 cần đã có câu trả lời, hoặc user chấp nhận mặc định.
 ## [ ] U1: Lỗi Critical (B01, B02, B03, B05, B13)
 - **Subagent:** `architect` (GDD 7.1 HUD, nút; FEATURE_MAP thêm bước xác nhận "Run mới"), rồi `ui-dev`
 - **Bị chặn bởi:** U0
