@@ -6,7 +6,13 @@ import { DEPTH_PERMILLE, depthShakePx } from '../src/app/arena/replay/fx-curves'
 import { isBroke, type ShopkeeperMood } from '../src/app/shop/market/shopkeeper';
 import { assertFlatAncestors } from './support/flat-plane';
 import { goldenBattle, goldenReplayTimeoutMs } from './support/golden-battle';
-import { runOf } from './support/run-flow';
+import {
+  CHAOS_ROUND_1,
+  CHAOS_ROUND_1_FIRST_ROLL,
+  CHAOS_ROUND_1_SHOP,
+  pinnedSlot,
+} from './support/fixtures';
+import { openFixtureRun, runOf } from './support/run-flow';
 const RUN_PATH = /^\/api\/runs\/[0-9a-f-]{36}$/;
 const isRunUrl = (url: URL): boolean => RUN_PATH.test(url.pathname);
 const ROLL_PATH = /\/shop\/roll$/;
@@ -20,7 +26,6 @@ const KNOWN_CRAFT_MS = 800;
 const INJECTED_CHILI = 'e2edepthchili';
 const CRAFTED_FLAME = 'e2edepthflame';
 const SECOND_POP_CAT = 'e2edepthpopcat';
-const MAX_RUNS_FOR_AN_OFFER = 12;
 interface Point {
   readonly x: number;
   readonly y: number;
@@ -78,6 +83,11 @@ async function startRun(page: Page): Promise<RunState> {
   await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
   return run;
 }
+async function startFixtureRun(page: Page): Promise<RunState> {
+  const run = await openFixtureRun(page, CHAOS_ROUND_1);
+  await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
+  return run;
+}
 async function catalogOf(page: Page): Promise<GameCatalog> {
   const response = await page.request.get('/api/catalog');
   expect(response.status()).toBe(200);
@@ -125,28 +135,27 @@ async function shopCorners(page: Page): Promise<Point[]> {
     { x: right, y: bottom },
   ];
 }
-async function forceRareRoll(page: Page): Promise<{ readonly slotIndex: Promise<number> }> {
-  const catalog = await catalogOf(page);
-  const matItems = new Set(
-    [...catalog.items.values()].filter(({ tags }) => !tags.includes('CAT')).map(({ code }) => code),
-  );
-  let chosen: (slotIndex: number) => void = () => undefined;
-  const slotIndex = new Promise<number>((resolve) => (chosen = resolve));
+async function rollRareOnMat(page: Page): Promise<{ after: RunState; slot: Locator }> {
+  const rare = CHAOS_ROUND_1_FIRST_ROLL.chili;
   await page.route(ROLL_PATH, async (route) => {
     const response = await route.fetch();
     const run = await response.json();
-    const slot = run.shop.slots.find(
-      (candidate: { reserved: boolean; offer?: { itemCode: string } }) =>
-        !candidate.reserved &&
-        candidate.offer !== undefined &&
-        [...matItems].some((code) => code === candidate.offer?.itemCode),
-    );
-    if (slot?.offer === undefined) throw new Error('the roll put no item on the mat');
-    slot.offer.rarity = 'EPIC';
-    chosen(slot.slotIndex);
+    const offer = run.shop.slots[rare.slotIndex].offer;
+    if (offer?.itemCode === rare.itemCode) offer.rarity = 'EPIC';
     return route.fulfill({ response, json: run });
   });
-  return { slotIndex };
+  const rolled = posted(page, ROLL_PATH);
+  await page.getByTestId('roll-button').click();
+  const after = await runOf(await rolled);
+  expect(after.shop.slots[rare.slotIndex].offer).toMatchObject({
+    itemCode: rare.itemCode,
+    rarity: 'EPIC',
+  });
+  const slot = await pinnedSlot(page, rare);
+  await expect(
+    page.getByTestId('market-mat').getByTestId(`shop-slot-${rare.slotIndex}`),
+  ).toHaveCount(1);
+  return { after, slot };
 }
 function installLidProbe(): void {
   const probe: LidProbe = { opened: undefined, removed: undefined };
@@ -187,20 +196,6 @@ async function freeStarterCells(page: Page, run: RunState): Promise<GridPoint[]>
     .map(({ dx, dy }) => ({ x: bag.anchor.x + dx, y: bag.anchor.y + dy }))
     .filter(({ x, y }) => !taken.has(`${x},${y}`))
     .sort((a, b) => a.y - b.y || a.x - b.x);
-}
-async function runWithSingleCellOffer(
-  page: Page,
-): Promise<{ readonly run: RunState; readonly slotIndex: number }> {
-  for (let attempt = 0; attempt < MAX_RUNS_FOR_AN_OFFER; attempt++) {
-    const run = await startRun(page);
-    const catalog = await catalogOf(page);
-    const slot = run.shop.slots.find(({ offer }) => {
-      if (offer === undefined || offer.price > run.gold) return false;
-      return catalog.items.get(offer.itemCode)?.cells.length === 1;
-    });
-    if (slot !== undefined) return { run, slotIndex: slot.slotIndex };
-  }
-  throw new Error(`no fresh run offered an affordable 1×1 item in ${MAX_RUNS_FOR_AN_OFFER} tries`);
 }
 async function injectChiliAndRecipeLine(page: Page): Promise<void> {
   await page.route(isRunUrl, async (route) => {
@@ -404,13 +399,19 @@ test.describe('with motion', () => {
   }) => {
     test.setTimeout(180_000);
     const errors = collectErrors(page);
-    const { run, slotIndex } = await runWithSingleCellOffer(page);
+    const run = await startFixtureRun(page);
+    const fish = CHAOS_ROUND_1_SHOP.driedFish;
+    const offered = await pinnedSlot(page, fish);
+    const offer = run.shop.slots[fish.slotIndex].offer;
+    if (offer === undefined) throw new Error(`slot ${fish.slotIndex} is empty`);
+    expect((await catalogOf(page)).items.get(offer.itemCode)?.cells).toHaveLength(1);
+    expect(offer.price).toBeLessThanOrEqual(run.gold);
     const cells = await freeStarterCells(page, run);
     expect(cells).toHaveLength(12);
     const [corner] = await shopCorners(page);
     const restingFar = await layerTransform(page, 'market-bg-far');
     let landed = 0;
-    let from = await centreOf(page.getByTestId(`shop-slot-${slotIndex}`));
+    let from = await centreOf(offered);
     let path = BUY_PATH;
     for (const cell of cells) {
       await page.mouse.move(corner.x, corner.y);
@@ -440,16 +441,13 @@ test.describe('with motion', () => {
   }) => {
     const errors = collectErrors(page);
     await page.addInitScript(installLidProbe);
-    const before = await startRun(page);
-    const rare = await forceRareRoll(page);
+    const before = await startFixtureRun(page);
     await page.evaluate(() => {
       window.lidProbe.opened = undefined;
       window.lidProbe.removed = undefined;
     });
-    const rolled = posted(page, ROLL_PATH);
-    await page.getByTestId('roll-button').click();
-    const after = await runOf(await rolled);
-    const lid = page.getByTestId(`shop-slot-${await rare.slotIndex}`).getByTestId('crate-lid');
+    const { after, slot } = await rollRareOnMat(page);
+    const lid = slot.getByTestId('crate-lid');
     await expect(lid).toHaveAttribute('data-rarity', 'EPIC');
     expect(await lid.evaluate((element) => getComputedStyle(element).pointerEvents)).toBe('none');
     await expect(lid).toHaveCount(0, { timeout: 2_000 });
@@ -468,13 +466,9 @@ test.describe('with motion', () => {
     page,
   }) => {
     const errors = collectErrors(page);
-    await startRun(page);
-    const rare = await forceRareRoll(page);
-    const rolled = posted(page, ROLL_PATH);
-    await page.getByTestId('roll-button').click();
-    await rolled;
-    const slotIndex = await rare.slotIndex;
-    const slot = page.getByTestId(`shop-slot-${slotIndex}`);
+    await startFixtureRun(page);
+    const { slot } = await rollRareOnMat(page);
+    const { slotIndex } = CHAOS_ROUND_1_FIRST_ROLL.chili;
     await expect(slot.getByTestId('crate-lid')).toHaveCount(1);
     const centre = await centreOf(slot);
     await page.waitForTimeout(50);
@@ -506,13 +500,9 @@ test.describe('with motion', () => {
     page,
   }) => {
     const errors = collectErrors(page);
-    await startRun(page);
-    const rare = await forceRareRoll(page);
-    const rolled = posted(page, ROLL_PATH);
-    await page.getByTestId('roll-button').click();
-    await rolled;
-    const slotIndex = await rare.slotIndex;
-    const slot = page.getByTestId(`shop-slot-${slotIndex}`);
+    await startFixtureRun(page);
+    const { slot } = await rollRareOnMat(page);
+    const { slotIndex } = CHAOS_ROUND_1_FIRST_ROLL.chili;
     await expect(slot.getByTestId('crate-lid')).toHaveCount(0, { timeout: 2_000 });
     const box = await slot.boundingBox();
     if (box === null) throw new Error(`slot ${slotIndex} has no box`);
@@ -685,7 +675,7 @@ test.describe('with prefers-reduced-motion: reduce', () => {
     page,
   }) => {
     const errors = collectErrors(page);
-    const before = await startRun(page);
+    const before = await startFixtureRun(page);
     const restingGrid = await gridBox(page);
     const restingFar = await layerTransform(page, 'market-bg-far');
     for (const corner of await shopCorners(page)) {
@@ -694,12 +684,8 @@ test.describe('with prefers-reduced-motion: reduce', () => {
       expect(await gridBox(page)).toBe(restingGrid);
     }
     expect(restingFar).toBe('matrix(1, 0, 0, 1, 0, 0)');
-    const rare = await forceRareRoll(page);
-    const rolled = posted(page, ROLL_PATH);
-    await page.getByTestId('roll-button').click();
-    const after = await runOf(await rolled);
-    const slotIndex = await rare.slotIndex;
-    const slot = page.getByTestId(`shop-slot-${slotIndex}`);
+    const { after, slot } = await rollRareOnMat(page);
+    const { slotIndex } = CHAOS_ROUND_1_FIRST_ROLL.chili;
     await expect(slot.getByTestId('slot-cloth')).toHaveAttribute('data-rarity', 'EPIC');
     await expect(slot.getByTestId('crate-lid')).toHaveCount(0);
     await expect(page.getByTestId('shopkeeper')).toHaveAttribute(

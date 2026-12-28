@@ -1,0 +1,31 @@
+import { expect, type Locator, type Page } from '@playwright/test';
+import type { FixtureRun } from './run-flow';
+
+export interface PinnedOffer {
+  readonly slotIndex: number;
+  readonly itemCode: string;
+}
+
+export const CHAOS_ROUND_1: FixtureRun = { classCode: 'CHAOS', round: 1, trophies: 0, hearts: 5 };
+export const CHAOS_ROUND_1_SHOP = {
+  rareArmorOnSale: { slotIndex: 0, itemCode: 'CARDBOARD_ARMOR' },
+  driedFish: { slotIndex: 2, itemCode: 'DRIED_FISH' },
+} as const satisfies Record<string, PinnedOffer>;
+export const CHAOS_ROUND_1_FIRST_ROLL = {
+  chili: { slotIndex: 1, itemCode: 'BIRD_EYE_CHILI' },
+} as const satisfies Record<string, PinnedOffer>;
+
+export const TECH_ROUND_1: FixtureRun = { classCode: 'TECH', round: 1, trophies: 0, hearts: 5 };
+export const TECH_ROUND_1_SHOP = {
+  driedFish: { slotIndex: 1, itemCode: 'DRIED_FISH' },
+  huhCat: { slotIndex: 4, itemCode: 'HUH_CAT' },
+} as const satisfies Record<string, PinnedOffer>;
+
+export async function pinnedSlot(
+  page: Page,
+  { slotIndex, itemCode }: PinnedOffer,
+): Promise<Locator> {
+  const slot = page.getByTestId(`shop-slot-${slotIndex}`);
+  await expect(slot).toHaveAttribute('data-item-code', itemCode);
+  return slot;
+}

@@ -16,7 +16,15 @@ import {
 } from '../src/app/catalog/catalog-parser';
 import { isBroke, type ShopkeeperMood } from '../src/app/shop/market/shopkeeper';
 import { assertFlatAncestors } from './support/flat-plane';
-import { openFixtureRun, runOf, type FixtureRun } from './support/run-flow';
+import {
+  CHAOS_ROUND_1,
+  CHAOS_ROUND_1_SHOP,
+  pinnedSlot,
+  TECH_ROUND_1,
+  TECH_ROUND_1_SHOP,
+  type PinnedOffer,
+} from './support/fixtures';
+import { openFixtureRun, runOf } from './support/run-flow';
 import { collectErrorsWithImages } from './support/page-errors';
 const VIEWPORTS = [
   { width: 1280, height: 720 },
@@ -40,16 +48,13 @@ const STALL_PARTS = [
   'shopkeeper',
   'fight-button',
 ] as const;
-const MAX_RUNS_FOR_AN_OFFER = 12;
 const TALK_MS = 2400;
 const IDLE_MS = 20_000;
 const CENTRE_OF_STARTER_BACKPACK: GridPoint = { x: 3, y: 3 };
 const CHEAP_REFUND_GOLD = 2;
-const CORNER_FIXTURE: FixtureRun = { classCode: 'TECH', round: 1, trophies: 0, hearts: 5 };
-const TARP_FIXTURE: FixtureRun = { classCode: 'CHAOS', round: 1, trophies: 0, hearts: 5 };
-const CORNER_FIXTURE_OFFERS: Record<Area, { slotIndex: number; itemCode: string }> = {
-  'market-mat': { slotIndex: 1, itemCode: 'DRIED_FISH' },
-  'market-cage': { slotIndex: 4, itemCode: 'HUH_CAT' },
+const TECH_ROUND_1_OFFER_BY_AREA: Record<Area, PinnedOffer> = {
+  'market-mat': TECH_ROUND_1_SHOP.driedFish,
+  'market-cage': TECH_ROUND_1_SHOP.huhCat,
 };
 interface Point {
   readonly x: number;
@@ -72,6 +77,11 @@ async function startRun(page: Page, classCode: ClassCode = 'CHAOS'): Promise<Run
   const created = posted(page, /^\/api\/runs$/);
   await page.locator(`button[data-class-code="${classCode}"]`).click();
   const run = await runOf(await created, 201);
+  await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
+  return run;
+}
+async function openChaosFixture(page: Page): Promise<RunState> {
+  const run = await openFixtureRun(page, CHAOS_ROUND_1);
   await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
   return run;
 }
@@ -179,21 +189,6 @@ async function buyIntoStorage(page: Page, slotIndex: number): Promise<RunState> 
 function isRare(rarity: string): boolean {
   return ['EPIC', 'LEGENDARY', 'GODLY', 'UNIQUE'].includes(rarity);
 }
-async function runOffering(
-  page: Page,
-  fits: (piece: CatalogPiece) => boolean,
-): Promise<{ run: RunState; slotIndex: number }> {
-  for (let attempt = 0; attempt < MAX_RUNS_FOR_AN_OFFER; attempt++) {
-    const run = await startRun(page);
-    const catalog = await catalogOf(page);
-    const slot = run.shop.slots.find(
-      ({ offer }) =>
-        offer !== undefined && offer.price <= run.gold && fits(pieceOf(catalog, offer.itemCode)),
-    );
-    if (slot !== undefined) return { run, slotIndex: slot.slotIndex };
-  }
-  throw new Error(`no fresh run offered a matching item in ${MAX_RUNS_FOR_AN_OFFER} tries`);
-}
 async function snap(page: Page, name: string): Promise<void> {
   await page.screenshot({ path: test.info().outputPath(`${name}.png`) });
 }
@@ -241,7 +236,8 @@ for (const viewport of VIEWPORTS) {
   }) => {
     const errors = collectErrorsWithImages(page);
     await page.setViewportSize(viewport);
-    const run = await startRun(page);
+    const run = await openTechFixture(page);
+    for (const offer of Object.values(TECH_ROUND_1_OFFER_BY_AREA)) await pinnedSlot(page, offer);
     const catalog = await catalogOf(page);
     for (const testId of STALL_PARTS) {
       const box = await page.getByTestId(testId).boundingBox();
@@ -390,8 +386,7 @@ test.describe('with motion', () => {
     page,
   }) => {
     const errors = collectErrorsWithImages(page);
-    await openFixtureRun(page, TARP_FIXTURE);
-    await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
+    await openChaosFixture(page);
     const tarp = page.getByTestId('roll-tarp');
     await expect(tarp).toHaveAttribute('data-state', 'IDLE');
     expect(
@@ -440,23 +435,12 @@ test.describe('with motion', () => {
   }) => {
     const errors = collectErrorsWithImages(page);
     await page.addInitScript(installCoinProbe);
-    const run = await startRun(page);
-    const catalog = await catalogOf(page);
+    await openChaosFixture(page);
+    const offer = await pinnedSlot(page, CHAOS_ROUND_1_SHOP.driedFish);
     const tin = await centreOf(page.getByTestId('money-tin'));
     const icon = await centreOf(page.getByTestId('hud-gold-icon'));
-    const offer = run.shop.slots.find(
-      (slot) =>
-        slot.offer !== undefined &&
-        slot.offer.price <= run.gold &&
-        pieceOf(catalog, slot.offer.itemCode).kind === 'ITEM',
-    );
-    if (offer === undefined) throw new Error('no item offer is affordable in Round 1');
     const bought = posted(page, /\/shop\/buy$/);
-    await drag(
-      page,
-      await centreOf(page.getByTestId(`shop-slot-${offer.slotIndex}`)),
-      await centreOf(page.getByTestId('storage-box')),
-    );
+    await drag(page, await centreOf(offer), await centreOf(page.getByTestId('storage-box')));
     expect((await bought).status()).toBe(200);
     await expect.poll(() => page.evaluate(() => window.coinPaths.length)).toBeGreaterThan(0);
     for (const { first, last } of await page.evaluate(() => window.coinPaths)) {
@@ -508,14 +492,12 @@ test('the chalkboard chalks the F-05 refund while a held item is over the basket
 });
 test('every drag and drop target sits on a flat plane', async ({ page }) => {
   const errors = collectErrorsWithImages(page);
-  await openCornerFixture(page);
+  await openTechFixture(page);
   for (const testId of ['backpack-grid', 'storage-box', 'sell-zone', 'roll-button']) {
     await assertFlatAncestors(page.getByTestId(testId));
   }
   await assertFlatAncestors(page.locator('[data-testid^="shop-slot-"]'));
-  const { slotIndex, itemCode } = CORNER_FIXTURE_OFFERS['market-mat'];
-  const slot = page.getByTestId(`shop-slot-${slotIndex}`);
-  await expect(slot).toHaveAttribute('data-item-code', itemCode);
+  const slot = await pinnedSlot(page, TECH_ROUND_1_OFFER_BY_AREA['market-mat']);
   const from = await centreOf(slot);
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
@@ -539,8 +521,8 @@ async function starterCorners(page: Page, run: RunState): Promise<GridPoint[]> {
     { x: right, y: bottom },
   ];
 }
-async function openCornerFixture(page: Page): Promise<RunState> {
-  const run = await openFixtureRun(page, CORNER_FIXTURE);
+async function openTechFixture(page: Page): Promise<RunState> {
+  const run = await openFixtureRun(page, TECH_ROUND_1);
   await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
   return run;
 }
@@ -549,11 +531,11 @@ for (const area of ['market-mat', 'market-cage'] as const) {
     page,
   }) => {
     const errors = collectErrorsWithImages(page);
-    const { slotIndex, itemCode } = CORNER_FIXTURE_OFFERS[area];
+    const { slotIndex, itemCode } = TECH_ROUND_1_OFFER_BY_AREA[area];
     expect(pieceOf(await catalogOf(page), itemCode).cells).toHaveLength(1);
-    const probe = await openCornerFixture(page);
+    const probe = await openTechFixture(page);
     for (const [index, corner] of (await starterCorners(page, probe)).entries()) {
-      const run = index === 0 ? probe : await openCornerFixture(page);
+      const run = index === 0 ? probe : await openTechFixture(page);
       const offer = run.shop.slots[slotIndex].offer;
       expect(offer?.itemCode).toBe(itemCode);
       expect(offer?.price).toBeLessThanOrEqual(run.gold);
@@ -610,9 +592,11 @@ test.describe('Dì Tư Mèo (T4b)', () => {
     page,
   }) => {
     const errors = collectErrorsWithImages(page);
-    const { run, slotIndex } = await runOffering(page, (piece) => piece.kind === 'ITEM');
+    const run = await openChaosFixture(page);
+    const { slotIndex } = CHAOS_ROUND_1_SHOP.driedFish;
+    await pinnedSlot(page, CHAOS_ROUND_1_SHOP.driedFish);
     const offer = run.shop.slots[slotIndex].offer;
-    if (offer === undefined) throw new Error('the found slot is empty');
+    if (offer === undefined) throw new Error(`slot ${slotIndex} is empty`);
     const bubble = bubbleOf(page);
     await expect(bubble).toHaveAttribute('aria-live', 'polite');
     const after = await buyIntoStorage(page, slotIndex);
@@ -680,7 +664,7 @@ test.describe('Dì Tư Mèo (T4b)', () => {
   }) => {
     test.setTimeout(60_000);
     const errors = collectErrorsWithImages(page);
-    let run = await startRun(page);
+    let run = await openChaosFixture(page);
     const catalog = await catalogOf(page);
     for (let step = 0; step < 16 && !isBroke(run); step++) {
       if (run.shop.freeRolls > 0 || run.gold >= run.shop.rollCost) {
@@ -707,11 +691,11 @@ test.describe('Dì Tư Mèo (T4b)', () => {
     page,
   }) => {
     const errors = collectErrorsWithImages(page);
-    const { slotIndex } = await runOffering(
-      page,
-      (piece) => piece.kind === 'ITEM' && sellRefund(piece) > CHEAP_REFUND_GOLD,
-    );
+    await openChaosFixture(page);
+    const dear = CHAOS_ROUND_1_SHOP.rareArmorOnSale;
+    await pinnedSlot(page, dear);
     const catalog = await catalogOf(page);
+    expect(sellRefund(pieceOf(catalog, dear.itemCode))).toBeGreaterThan(CHEAP_REFUND_GOLD);
     const popCat = pieceOf(catalog, 'POP_CAT');
     expect(sellRefund(popCat)).toBeLessThanOrEqual(CHEAP_REFUND_GOLD);
     const soldCheap = posted(page, /\/shop\/sell$/);
@@ -723,7 +707,7 @@ test.describe('Dì Tư Mèo (T4b)', () => {
     expect((await soldCheap).status()).toBe(200);
     await expectMood(page, 'shrug');
     await expect(bubbleOf(page)).toContainText('Đồ này dì mua cho vui thôi');
-    await buyIntoStorage(page, slotIndex);
+    await buyIntoStorage(page, dear.slotIndex);
     await expectMood(page, 'idle', TALK_MS + 1_000);
     const sold = posted(page, /\/shop\/sell$/);
     await drag(
@@ -777,7 +761,9 @@ test.describe('Dì Tư Mèo (T4b)', () => {
   });
   test('buying a cat leaves Đã có chủ in its cage compartment', async ({ page }) => {
     const errors = collectErrorsWithImages(page);
-    const { slotIndex } = await runOffering(page, isCat);
+    await openTechFixture(page);
+    const { slotIndex } = TECH_ROUND_1_SHOP.huhCat;
+    await pinnedSlot(page, TECH_ROUND_1_SHOP.huhCat);
     const cage = page.getByTestId('market-cage');
     await expect(cage.getByTestId(`shop-slot-${slotIndex}`)).toHaveCount(1);
     await buyIntoStorage(page, slotIndex);

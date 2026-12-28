@@ -2,6 +2,13 @@ import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Locator, type Page, type Response } from '@playwright/test';
 import { EVOLUTION } from '../src/app/shop/fx/craft-evolution/craft-evolution';
+import {
+  CHAOS_ROUND_1,
+  CHAOS_ROUND_1_FIRST_ROLL,
+  CHAOS_ROUND_1_SHOP,
+  pinnedSlot,
+} from './support/fixtures';
+import { openFixtureRun } from './support/run-flow';
 
 const EVIDENCE_DIR = join(__dirname, '..', '..', '.verify', 'phase-4.5', 'T3b');
 const RUN_PATH = /\/api\/runs\/[0-9a-f-]{36}$/;
@@ -173,6 +180,12 @@ async function startRun(page: Page): Promise<void> {
   await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
 }
 
+async function startFixtureRun(page: Page): Promise<void> {
+  await page.addInitScript(installProbes);
+  await openFixtureRun(page, CHAOS_ROUND_1);
+  await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
+}
+
 async function resetLog(page: Page): Promise<number> {
   return page.evaluate(() => {
     const log = window.fxLog;
@@ -237,22 +250,6 @@ async function shownGold(page: Page): Promise<{ value: number; shown: number }> 
       shown: Number(getComputedStyle(count).getPropertyValue('--gold')),
     };
   });
-}
-
-async function cheapestCard(page: Page, gold: number, minPrice = 1): Promise<Locator> {
-  const catalog: { bags: readonly { code: string }[] } = await (
-    await page.request.get('/api/catalog')
-  ).json();
-  const notBag = catalog.bags.map(({ code }) => `:not([data-item-code="${code}"])`).join('');
-  const cards = page.getByTestId('shop-dock').locator(`article[data-item-code]${notBag}`);
-  let best: { card: Locator; price: number } | undefined;
-  for (const card of await cards.all()) {
-    const price = Number((await card.getByTestId('slot-price').innerText()).replace(/\D/g, ''));
-    if (price < minPrice || price > gold) continue;
-    if (best === undefined || price < best.price) best = { card, price };
-  }
-  if (best === undefined) throw new Error(`no offer costs ${minPrice}g to ${gold}g`);
-  return best.card;
 }
 
 async function buyIntoStorage(page: Page, card: Locator): Promise<Response> {
@@ -507,13 +504,11 @@ test.describe('with motion', () => {
     page,
   }) => {
     const errors = collectErrors(page);
-    await startRun(page);
-    const card = await cheapestCard(
-      page,
-      CHAOS_ROUND_ONE_GOLD,
-      SMALLEST_PRICE_WITH_IN_BETWEEN_GOLD,
-    );
+    await startFixtureRun(page);
+    const card = await pinnedSlot(page, CHAOS_ROUND_1_SHOP.driedFish);
     const price = Number((await card.getByTestId('slot-price').innerText()).replace(/\D/g, ''));
+    expect(price).toBeGreaterThanOrEqual(SMALLEST_PRICE_WITH_IN_BETWEEN_GOLD);
+    expect(price).toBeLessThanOrEqual(CHAOS_ROUND_ONE_GOLD);
     const icon = await centreOf(page.getByTestId('hud-gold-icon'));
     const target = await centreOf(page.getByTestId('money-tin'));
     await resetLog(page);
@@ -539,7 +534,8 @@ test.describe('with motion', () => {
     page,
   }) => {
     const errors = collectErrors(page);
-    await startRun(page);
+    await startFixtureRun(page);
+    const fish = await pinnedSlot(page, CHAOS_ROUND_1_SHOP.driedFish);
     const before = (await shownGold(page)).value;
     const sellZone = await centreOf(page.getByTestId('sell-zone'));
     const tin = await centreOf(page.getByTestId('money-tin'));
@@ -555,7 +551,7 @@ test.describe('with motion', () => {
     const sellCoins = Math.min(refund, 5);
     await expect.poll(async () => coinsOf(await fxLog(page)).nodes.length).toBe(sellCoins);
     await snap(page, 'a-sell-coins');
-    const bought = await buyIntoStorage(page, await cheapestCard(page, gold));
+    const bought = await buyIntoStorage(page, fish);
     expect(bought.status()).toBe(200);
     await expect(page.getByTestId('stored-entry')).toHaveCount(1);
     await settleFx(page);
@@ -753,8 +749,15 @@ test.describe('with motion', () => {
     page,
   }) => {
     const errors = collectErrors(page);
-    await startRun(page);
+    await startFixtureRun(page);
     await injectChiliAndRecipeLine(page);
+    const matOffer = CHAOS_ROUND_1_SHOP.rareArmorOnSale;
+    const card = await pinnedSlot(page, matOffer);
+    const skin = card.locator('> .skin');
+    await expect(
+      page.getByTestId('market-mat').getByTestId(`shop-slot-${matOffer.slotIndex}`),
+    ).toHaveCount(1);
+    await expect(skin).not.toHaveAttribute('data-tilt', '3d');
     const star = await page
       .locator('[data-star="lit"]')
       .first()
@@ -784,12 +787,10 @@ test.describe('with motion', () => {
         };
       });
     expect(line).toEqual({ name: 'link-draw', duration: '0.2s', offset: '0px' });
-    const card = page.locator('article[data-slot="0"]');
     const box = await card.boundingBox();
-    if (box === null) throw new Error('slot 0 has no box');
+    if (box === null) throw new Error(`slot ${matOffer.slotIndex} has no box`);
     await page.mouse.move(box.x + box.width - 4, box.y + box.height / 2);
     await page.waitForTimeout(150);
-    const skin = card.locator('> .skin');
     expect(await card.evaluate((element) => getComputedStyle(element).transform)).toBe('none');
     const right = matrixOf(await skin.evaluate((element) => getComputedStyle(element).transform));
     expect(right.ty).toBe(-4);
@@ -808,11 +809,11 @@ test.describe('with motion', () => {
     page,
   }) => {
     const errors = collectErrors(page);
-    await startRun(page);
+    await startFixtureRun(page);
     const start = await resetLog(page);
     const rolled = mutation(page, '/shop/roll');
     await page.getByTestId('roll-button').click();
-    const gold = await goldOf(await rolled);
+    await goldOf(await rolled);
     const leftToRight = await page
       .getByTestId('shop-dock')
       .locator('article[data-slot]')
@@ -825,7 +826,8 @@ test.describe('with motion', () => {
           .sort((a, b) => a.left - b.left)
           .map(({ slot }) => slot),
       );
-    const bought = await buyIntoStorage(page, await cheapestCard(page, gold));
+    const chili = await pinnedSlot(page, CHAOS_ROUND_1_FIRST_ROLL.chili);
+    const bought = await buyIntoStorage(page, chili);
     expect(bought.status()).toBe(200);
     await expect(page.getByTestId('stored-entry')).toHaveCount(1);
     await settleFx(page);
@@ -922,12 +924,12 @@ test.describe('with prefers-reduced-motion: reduce', () => {
     page,
   }) => {
     const errors = collectErrors(page);
-    await startRun(page);
+    await startFixtureRun(page);
     expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(
       true,
     );
+    const card = await pinnedSlot(page, CHAOS_ROUND_1_SHOP.driedFish);
     await resetLog(page);
-    const card = await cheapestCard(page, CHAOS_ROUND_ONE_GOLD);
     const gold = await goldOf(await buyIntoStorage(page, card));
     expect(await shownGold(page)).toEqual({ value: gold, shown: gold });
     const from = await cellCentre(page, POP_CAT_ANCHOR);
