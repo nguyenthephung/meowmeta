@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
 import { expect, test, type Locator, type Page, type Response } from '@playwright/test';
 import type { GridPoint } from '../src/app/api/contract';
 import type { RunState } from '../src/app/api/run-state';
@@ -7,8 +5,10 @@ import { parseCatalog, type GameCatalog } from '../src/app/catalog/catalog-parse
 import { DEPTH_PERMILLE, depthShakePx } from '../src/app/arena/replay/fx-curves';
 import { isBroke, type ShopkeeperMood } from '../src/app/shop/market/shopkeeper';
 import { assertFlatAncestors } from './support/flat-plane';
+import { goldenBattle, goldenReplayTimeoutMs } from './support/golden-battle';
 import { runOf } from './support/run-flow';
 const RUN_PATH = /^\/api\/runs\/[0-9a-f-]{36}$/;
+const isRunUrl = (url: URL): boolean => RUN_PATH.test(url.pathname);
 const ROLL_PATH = /\/shop\/roll$/;
 const BUY_PATH = /\/shop\/buy$/;
 const PLACE_PATH = /\/grid\/place$/;
@@ -20,22 +20,6 @@ const KNOWN_CRAFT_MS = 800;
 const INJECTED_CHILI = 'e2edepthchili';
 const CRAFTED_FLAME = 'e2edepthflame';
 const SECOND_POP_CAT = 'e2edepthpopcat';
-const CRIT_TICK = 36;
-const GOLDEN = join(
-  __dirname,
-  '..',
-  '..',
-  'backend',
-  'battle-engine',
-  'src',
-  'test',
-  'resources',
-  'dev',
-  'meowmeta',
-  'engine',
-  'golden',
-  'chaos-vs-rich.json',
-);
 const MAX_RUNS_FOR_AN_OFFER = 12;
 interface Point {
   readonly x: number;
@@ -219,7 +203,7 @@ async function runWithSingleCellOffer(
   throw new Error(`no fresh run offered an affordable 1×1 item in ${MAX_RUNS_FOR_AN_OFFER} tries`);
 }
 async function injectChiliAndRecipeLine(page: Page): Promise<void> {
-  await page.route(RUN_PATH, async (route) => {
+  await page.route(isRunUrl, async (route) => {
     if (route.request().method() !== 'GET') return route.fallback();
     const response = await route.fetch();
     const run = await response.json();
@@ -268,7 +252,7 @@ async function craftPopCatFlamethrower(page: Page): Promise<void> {
       },
     });
   });
-  await page.route(RUN_PATH, async (route) => {
+  await page.route(isRunUrl, async (route) => {
     if (!battled || route.request().method() !== 'GET') return route.fallback();
     const response = await route.fetch();
     const run = await response.json();
@@ -365,16 +349,6 @@ async function recipeBookResults(page: Page): Promise<Record<string, string>> {
 }
 async function storedDiscoveries(page: Page): Promise<string | null> {
   return page.evaluate((key) => localStorage.getItem(key), DISCOVERED_KEY);
-}
-function goldenEventsWithACrit(): object[] {
-  const events: { type: string; tick: number; isCrit?: boolean }[] = JSON.parse(
-    readFileSync(GOLDEN, 'utf8'),
-  );
-  return events.map((event) =>
-    event.type === 'AttackResolved' && event.tick === CRIT_TICK
-      ? { ...event, isCrit: true }
-      : event,
-  );
 }
 function sampleDepth(): void {
   window.depthSamples = [];
@@ -605,8 +579,9 @@ test.describe('with motion', () => {
     expect(Object.values(fresh).length).toBeGreaterThan(0);
     expect(Object.values(fresh).every((name) => name === '???')).toBe(true);
     await page
-      .locator('[data-testid="backpack-item"][data-item-code="POP_CAT"]')
-      .hover({ force: true });
+      .locator('[data-testid="backpack-item"][data-item-code="POP_CAT"] > div')
+      .first()
+      .hover();
     await expect(page.getByTestId('tooltip-recipe').first()).toHaveText(/→ \?\?\?$/);
     await craftPopCatFlamethrower(page);
     expect(await storedDiscoveries(page)).toBe('["POP_CAT_FLAMETHROWER"]');
@@ -625,7 +600,7 @@ test.describe('with motion', () => {
     const named = await recipeBookResults(page);
     expect(named['POP_CAT_FLAMETHROWER']).toBe('Pop Cat Phun Lửa');
     await page.unrouteAll({ behavior: 'wait' });
-    await page.route(RUN_PATH, async (route) => {
+    await page.route(isRunUrl, async (route) => {
       if (route.request().method() !== 'GET') return route.fallback();
       const response = await route.fetch();
       const run = await response.json();
@@ -671,21 +646,19 @@ test.describe('with motion', () => {
   }) => {
     test.setTimeout(60_000);
     const errors = collectErrors(page);
-    const events = goldenEventsWithACrit();
-    const ended = events.at(-1) as { combatStatsSummary?: object } | undefined;
+    const golden = goldenBattle();
     await page.route(BATTLES_PATH, async (route) => {
       const response = await route.fetch();
       const real = await response.json();
-      return route.fulfill({
-        response,
-        json: { ...real, events, summary: ended?.combatStatsSummary, crafted: [] },
-      });
+      return route.fulfill({ response, json: { ...real, ...golden, crafted: [] } });
     });
     await startRun(page);
     await page.getByTestId('fight-button').click();
     await expect(page.getByTestId('arena-screen')).toBeVisible();
     await page.evaluate(sampleDepth);
-    await expect(page.getByTestId('battle-ended')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId('battle-ended')).toBeVisible({
+      timeout: goldenReplayTimeoutMs(),
+    });
     const samples = (await page.evaluate(() => window.depthSamples)).filter(
       ({ plane }) => plane !== 'none',
     );

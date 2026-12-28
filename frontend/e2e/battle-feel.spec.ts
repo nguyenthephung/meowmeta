@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync } from 'node:fs';
+import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
 import {
@@ -8,24 +8,9 @@ import {
   shakeAmplitudePx,
   trauma,
 } from '../src/app/arena/replay/fx-curves';
-import { HITSTOP_MS_PER_CRIT, MS_PER_TICK_AT_1X } from '../src/app/arena/replay/playback-clock';
+import { goldenBattle, goldenCrit, goldenReplayTimeoutMs } from './support/golden-battle';
 
 const EVIDENCE_DIR = join(__dirname, '..', '..', '.verify', 'phase-4.5', 'T3b');
-const GOLDEN = join(
-  __dirname,
-  '..',
-  '..',
-  'backend',
-  'battle-engine',
-  'src',
-  'test',
-  'resources',
-  'dev',
-  'meowmeta',
-  'engine',
-  'golden',
-  'chaos-vs-rich.json',
-);
 const BATTLES_PATH = /\/api\/runs\/[0-9a-f-]{36}\/battles$/;
 const FX_NODE_LIMIT = 24;
 const WHITE_FILTER = 'brightness(0) invert(1)';
@@ -39,17 +24,10 @@ const MELEE_TICK = 17;
 const RANGED_TICK = 18;
 const KNOCKBACK_TICK = 34;
 const STATUS_TICK = 35;
-const CRIT_TICK = 36;
-const CRIT_DAMAGE = 5;
-const MAX_HP = 25;
+const CRIT = goldenCrit();
+const CRIT_TICK = CRIT.tick;
 const HP_DROP_TICK = 51;
-const REPLAY_START_SLACK_MS = 5_000;
 
-interface GoldenEvent {
-  readonly type: string;
-  readonly tick: number;
-  readonly [field: string]: unknown;
-}
 interface Box {
   readonly x: number;
   readonly y: number;
@@ -99,24 +77,6 @@ declare global {
   }
 }
 
-function goldenEvents(): GoldenEvent[] {
-  const events: GoldenEvent[] = JSON.parse(readFileSync(GOLDEN, 'utf8'));
-  return events.map((event) =>
-    event.type === 'AttackResolved' && event.tick === CRIT_TICK
-      ? { ...event, isCrit: true }
-      : event,
-  );
-}
-
-function goldenReplayTimeoutMs(): number {
-  const events = goldenEvents();
-  const lastTick = events.at(-1)?.tick;
-  if (lastTick === undefined) throw new Error(`${GOLDEN} has no events`);
-  const crits = events.filter(
-    (event) => event.type === 'AttackResolved' && event['isCrit'] === true,
-  ).length;
-  return (lastTick + 1) * MS_PER_TICK_AT_1X + crits * HITSTOP_MS_PER_CRIT + REPLAY_START_SLACK_MS;
-}
 function installProbe(): void {
   const probe: FxProbe = {
     maxLive: 0,
@@ -252,15 +212,11 @@ function collectErrors(page: Page): string[] {
 
 async function fightGolden(page: Page): Promise<void> {
   await page.addInitScript(installProbe);
-  const events = goldenEvents();
-  const ended = events.at(-1);
+  const golden = goldenBattle();
   await page.route(BATTLES_PATH, async (route) => {
     const response = await route.fetch();
     const real = await response.json();
-    return route.fulfill({
-      response,
-      json: { ...real, events, summary: ended?.['combatStatsSummary'], crafted: [] },
-    });
+    return route.fulfill({ response, json: { ...real, ...golden, crafted: [] } });
   });
   await page.goto('/');
   await page.locator('button[data-class-code="CHAOS"]').click();
@@ -433,7 +389,10 @@ test.describe('Battle game feel with motion', () => {
     expect((played?.t ?? 0) - hold[0].t).toBeLessThanOrEqual(60 + 20);
     const crit = snapshots.filter(({ tick }) => tick >= CRIT_TICK && tick < CRIT_TICK + 4);
     const amplitude = (snapshot: Snapshot) =>
-      shakeAmplitudePx(trauma(CRIT_DAMAGE, MAX_HP), snapshot.tick - CRIT_TICK + snapshot.progress);
+      shakeAmplitudePx(
+        trauma(CRIT.damage, CRIT.targetMaxHp),
+        snapshot.tick - CRIT_TICK + snapshot.progress,
+      );
     for (const snapshot of crit) {
       const [x, y] =
         snapshot.stage === 'none' ? [0, 0] : snapshot.stage.split(' ').map(Number.parseFloat);
@@ -445,7 +404,11 @@ test.describe('Battle game feel with motion', () => {
     const critNumber = at(snapshots, CRIT_TICK).flatMap(({ numbers }) =>
       numbers.filter(({ ticks }) => ticks === 0),
     );
-    expect(critNumber[0]).toMatchObject({ tone: 'CRIT', text: '5!', colour: TONE_COLOUR.CRIT });
+    expect(critNumber[0]).toMatchObject({
+      tone: 'CRIT',
+      text: `${CRIT.damage}!`,
+      colour: TONE_COLOUR.CRIT,
+    });
 
     const blockOnly = at(snapshots, MELEE_TICK)[0].numbers.find(({ ticks }) => ticks === 0);
     expect(blockOnly).toMatchObject({ tone: 'BLOCK', colour: TONE_COLOUR.BLOCK });

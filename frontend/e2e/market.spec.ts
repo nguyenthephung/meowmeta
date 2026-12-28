@@ -44,6 +44,7 @@ const TALK_MS = 2400;
 const IDLE_MS = 20_000;
 const CENTRE_OF_STARTER_BACKPACK: GridPoint = { x: 3, y: 3 };
 const CHEAP_REFUND_GOLD = 2;
+const SINGLE_CELL_CAT_CLASS: ClassCode = 'TECH';
 interface Point {
   readonly x: number;
   readonly y: number;
@@ -437,7 +438,7 @@ test.describe('with motion', () => {
     const grabbed = await centreOf(rolledSlot);
     await page.mouse.move(grabbed.x, grabbed.y);
     await page.mouse.down();
-    await expect(page.getByTestId('held-piece')).toBeVisible();
+    await expect(page.getByTestId('held-sprite')).toBeVisible();
     await page.mouse.move(grabbed.x, grabbed.y + 4);
     await page.mouse.up();
     await expect(tarp).toHaveAttribute('data-state', 'IDLE');
@@ -548,7 +549,7 @@ async function starterCorners(page: Page, run: RunState): Promise<GridPoint[]> {
 }
 async function singleCellOffer(page: Page, area: Area): Promise<RunState> {
   for (let attempt = 0; attempt < MAX_RUNS_FOR_AN_OFFER; attempt++) {
-    const run = await startRun(page);
+    const run = await startRun(page, area === 'market-cage' ? SINGLE_CELL_CAT_CLASS : 'CHAOS');
     const catalog = await catalogOf(page);
     const found = run.shop.slots.some(({ offer }) => {
       if (offer === undefined || offer.price > run.gold) return false;
@@ -695,8 +696,11 @@ test.describe('Dì Tư Mèo (T4b)', () => {
       run['gold'] = 1;
       (run['shop'] as { freeRolls: number }).freeRolls = 0;
     });
-    await page.getByTestId('roll-button').click();
+    const requests = rollRequests(page);
+    await pullRope(page, 30);
     await expectMood(page, 'angry');
+    expect(requests).toHaveLength(0);
+    await expectGold(page, 1);
     expect(errors).toEqual([]);
   });
   test('right after the last Roll or buy that leaves no Roll and no offer affordable she is sad', async ({

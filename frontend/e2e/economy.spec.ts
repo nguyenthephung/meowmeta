@@ -1,31 +1,18 @@
 import { expect, test, type Locator, type Page, type Response } from '@playwright/test';
 import { parseBattleReplay, type BattleOutcome } from '../src/app/api/battle-replay';
 import { CLASS_CODES, type ClassCode } from '../src/app/api/contract';
-import { parseRunState, type RunState } from '../src/app/api/run-state';
-import { runOf } from './support/run-flow';
+import type { RunState } from '../src/app/api/run-state';
+import { collectErrors, readRun, runOf } from './support/run-flow';
 const ROUND_ONE_INCOME = { base: 7, interest: 0, streak: 0 } as const;
 const RICH_SUITCASE_GOLD = 1;
 const ROLL_COST = 2;
 const LOSSES_FOR_FREE_ROLL = 3;
 const MAX_ATTEMPTS = 5;
-function collectErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(`console: ${message.text()}`);
-  });
-  page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
-  return errors;
-}
 function posted(page: Page, path: RegExp): Promise<Response> {
   return page.waitForResponse(
     (response) =>
       response.request().method() === 'POST' && path.test(new URL(response.url()).pathname),
   );
-}
-async function readRun(page: Page, runId: string): Promise<RunState> {
-  const response = await page.request.get(`/api/runs/${runId}`);
-  expect(response.status()).toBe(200);
-  return parseRunState(await response.json());
 }
 async function startRun(page: Page, classCode: ClassCode): Promise<RunState> {
   await page.goto('/');
@@ -69,7 +56,7 @@ async function fight(page: Page): Promise<BattleOutcome> {
   const battle = posted(page, /\/battles$/);
   await page.getByTestId('fight-button').click();
   const response = await battle;
-  expect(response.status()).toBe(200);
+  expect(response.status()).toBe(201);
   const { outcome } = parseBattleReplay(await response.json());
   await page.getByTestId('skip-button').click();
   await page.getByTestId('combat-log-close').click();
