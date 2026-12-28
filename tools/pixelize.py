@@ -106,7 +106,7 @@ class SourceBox:
 
 @dataclass(frozen=True)
 class Cover:
-    pass
+    source_box: SourceBox | None = None
 
 
 @dataclass(frozen=True)
@@ -266,7 +266,9 @@ def crop_centre(image: Image.Image, frame: UiFrame) -> Image.Image:
     return image.crop((left, top, left + frame.width, top + frame.height))
 
 
-def cover_art(image: Image.Image, art: UiArt) -> Image.Image:
+def cover_art(image: Image.Image, art: UiArt, source_box: SourceBox | None) -> Image.Image:
+    if source_box is not None:
+        image = source_box.crop(image)
     size = cover_size(image.size, art.frame)
     match art.backdrop:
         case Opaque():
@@ -296,8 +298,8 @@ def pixelize_ui(source: Image.Image, art: UiArt) -> Image.Image:
     if isinstance(art.backdrop, Cutout) and art.backdrop.remove_background is not None:
         image = art.backdrop.remove_background(image).convert("RGBA")
     match art.fit:
-        case Cover():
-            out = cover_art(image, art)
+        case Cover(source_box=source_box):
+            out = cover_art(image, art, source_box)
         case Contain(baseline=baseline, source_box=source_box):
             out = contain_art(image, art, baseline, source_box)
     return add_outline(out, UI_OUTLINE_RGBA) if art.outline else out
@@ -310,14 +312,14 @@ def parse_ui_art(parser: argparse.ArgumentParser, args: argparse.Namespace) -> U
         parser.error("UI art mode needs --frame, --name and --fit")
     if not UI_NAME.match(args.name):
         parser.error(f"--name must be lower-case words joined by '-', got {args.name!r}")
-    if args.fit == "cover" and (args.baseline is not None or args.source_box is not None):
-        parser.error("--baseline and --source-box need --fit contain")
+    if args.fit == "cover" and args.baseline is not None:
+        parser.error("--baseline needs --fit contain")
     if args.opaque and args.magenta_key:
         parser.error("--magenta-key removes a background that --opaque keeps")
     backdrop: Backdrop = Opaque() if args.opaque else Cutout(background_remover(parser, args))
     try:
         source_box = None if args.source_box is None else SourceBox.parse(args.source_box)
-        fit: Fit = Cover() if args.fit == "cover" else Contain(args.baseline, source_box)
+        fit: Fit = Cover(source_box) if args.fit == "cover" else Contain(args.baseline, source_box)
         return UiArt(UiFrame.parse(args.frame), fit, backdrop, args.outline)
     except ValueError as error:
         parser.error(str(error))
@@ -355,7 +357,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--fit", choices=("cover", "contain"), help="UI art mode: fill the frame or fit inside it")
     parser.add_argument("--baseline", type=int, help="UI art mode, contain: row of the lowest opaque pixel")
     parser.add_argument(
-        "--source-box", help="UI art mode, contain: fit this input rectangle left,top,right,bottom, not the content"
+        "--source-box", help="UI art mode: fit this input rectangle left,top,right,bottom instead of the whole input"
     )
     parser.add_argument("--opaque", action="store_true", help="UI art mode, cover: keep the background, alpha 255")
     parser.add_argument("--outline", action="store_true", help="UI art mode: 1 px dark outline around the art")

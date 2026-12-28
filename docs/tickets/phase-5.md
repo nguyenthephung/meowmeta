@@ -152,7 +152,7 @@ Thiếu file đã duyệt nào thì ticket dừng ở bước đó, không dùng
 | File | Kích thước (W×H) | Nền | Nội dung và vùng yên | Ticket |
 |:--|:-:|:--|:--|:-:|
 | `ui/market/market-bg-far.png` | 1312×736 | Đục | Lớp xa của Chợ Cóc: dãy nhà ống, dây điện, trời chiều, sạp phía xa. Dư `16px` mỗi bên ngang và `8px` mỗi bên dọc cho parallax. Trong khung nhìn `1280×720` (tức từ `x 16`, `y 8` của ảnh): vùng lưới `x 16–592, y 56–504` tối và ít tương phản; dải dưới `y 512–712` là mặt đất (gạch / đất nện) để trải chiếu. | T4 |
-| `ui/market/market-bg-mid.png` | 1312×736 | Trong suốt | Lớp gần: khung sạp tre, mái bạt, thúng mủng hai mép. Không có dây đèn (dây đèn vẽ bằng code để bật sáng theo bậc). Để trống vùng lưới, Storage Box và dải chiếu: chỉ có hình ở mép trên `y < 56` và hai mép trái phải ngoài `x 16–1264`. | T4 |
+| `ui/market/market-bg-mid.png` | 1312×736 | Trong suốt | Lớp gần: mái bạt sọc chạy hết chiều ngang ở trên, đống thúng mủng / thùng gỗ ở 2 góc dưới. Không có dây đèn (dây đèn vẽ bằng code để bật sáng theo bậc). Lớp nằm sau mặt phẳng thao tác (R1) nên không che lưới. Vùng được có hình, theo tọa độ khung `1280×720` (tức từ `x 16`, `y 8` của ảnh): dải mái bạt `y < 232` (cả chiều ngang), góc trái dưới `x < 320, y ≥ 440` và góc phải dưới `x ≥ 960, y ≥ 440`; 3 vùng này kéo dài tới mép ảnh qua phần dư parallax. Mọi chỗ khác trong suốt hoàn toàn (alpha `0`): `x 320–960` với `y ≥ 232`, và cả chiều ngang ở `y 232–440`. Lưới dễ đọc nhờ ô khóa trong mờ (`cell-locked`) đè lên cả `market-bg-far` lẫn `market-bg-mid`. | T4 |
 | `ui/market/shopkeeper-idle.png` | 192×192 | Trong suốt | Dì Tư ngồi ghế nhựa đỏ, quay về bên trái (phía chiếu), phe phẩy quạt nan. Ảnh gốc của 8 mood còn lại. | T4b |
 | `ui/market/shopkeeper-happy.png` | 192×192 | Trong suốt | Cười híp mắt, giơ tiền: mua / bán thành công, Roll miễn phí. | T4b |
 | `ui/market/shopkeeper-wow.png` | 192×192 | Trong suốt | Mắt sáng, há miệng: mua hoặc lộ món `EPIC+`. | T4b |
@@ -176,9 +176,11 @@ Luật riêng cho 9 file `shopkeeper-*`: cùng khung `192×192`, nhân vật chi
 
 Chạy từ gốc repo. Ảnh gốc (`raw-assets/market/`, gitignored) đều là RGBA nhưng alpha `255` ở mọi pixel, nên không dùng `--no-rembg`. Nền magenta xóa bằng `--magenta-key` (pixel có `min(R, B) − G ≥ 64` thành trong suốt), không dùng `rembg` vì `rembg` để lại viền và lỗ magenta (giữa chân ghế, dưới cánh tay). 9 ảnh `shopkeeper-*` cùng một lệnh: `--source-box 0,156,1728,2088` là cùng một khung trên ảnh gốc `1728×2304` (đáy là hàng chân ghế cuối `y = 2087`), nên ghế không lệch giữa các mood; nhân vật ra khoảng `148×178` kể cả viền. Trong `shopkeeper-sweep`, tấm bạt vượt khỏi khung này nên bị cắt ở mép trên và mép trái.
 
+2 ảnh nền `market-bg-*` (gốc `2688×1512`) có watermark ✦ của Gemini ở góc dưới phải, khung bao đo được trên ảnh gốc là `x 2523..2626`, `y 1351..1450`. `--source-box 0,56,2496,1456` cắt bỏ watermark (cách mép trái ✦ `27 px` ảnh gốc), giữ tỉ lệ `1312:736` và cắt đều trên dưới `56 px`. Không sửa pixel. `tools/tests/test_ui_kit.py` kiểm tra góc dưới phải `160×160` của cả 2 ảnh không còn màu `8b9bb4` (màu ✦ sau khi lượng tử về Endesga 32).
+
 ```sh
-tools/.venv/bin/python tools/pixelize.py --input raw-assets/market/market-bg-far.png --frame 1312x736 --name market-bg-far --fit cover --opaque
-tools/.venv/bin/python tools/pixelize.py --input raw-assets/market/market-bg-mid.png --frame 1312x736 --name market-bg-mid --fit cover --magenta-key
+tools/.venv/bin/python tools/pixelize.py --input raw-assets/market/market-bg-far.png --frame 1312x736 --name market-bg-far --fit cover --source-box 0,56,2496,1456 --opaque
+tools/.venv/bin/python tools/pixelize.py --input raw-assets/market/market-bg-mid.png --frame 1312x736 --name market-bg-mid --fit cover --source-box 0,56,2496,1456 --magenta-key
 for mood in idle happy wow sweep whisper sad angry sleepy shrug; do
   tools/.venv/bin/python tools/pixelize.py --input "raw-assets/market/shopkeeper-$mood.png" --frame 192x192 --name "shopkeeper-$mood" --fit contain --baseline 188 --source-box 0,156,1728,2088 --magenta-key --outline
 done

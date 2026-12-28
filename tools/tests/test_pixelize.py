@@ -419,10 +419,36 @@ def test_cli_magenta_key_writes_a_cutout(tmp_path: Path) -> None:
     [
         ["--fit", "contain", "--magenta-key", "--no-rembg"],
         ["--fit", "cover", "--magenta-key", "--opaque"],
-        ["--fit", "cover", "--source-box", "0,0,10,10"],
         ["--fit", "contain", "--source-box", "0,0,10"],
     ],
 )
 def test_cli_rejects_contradictory_background_and_box_flags(tmp_path: Path, extra: list[str]) -> None:
     with pytest.raises(SystemExit):
         pixelize.main(["--input", "x.png", "--frame", "32x32", "--name", "market-bg", "--out", str(tmp_path), *extra])
+
+
+def watermarked_scene() -> Image.Image:
+    image = Image.new("RGBA", (400, 200), (62, 39, 49, 255))
+    ImageDraw.Draw(image).rectangle((340, 150, 399, 199), fill=(139, 155, 180, 255))
+    return image
+
+
+def test_ui_cover_source_box_fills_the_frame_from_that_rectangle_only() -> None:
+    box = pixelize.SourceBox.parse("0,0,320,160")
+    art = ui_art("64x32", pixelize.Cover(source_box=box), pixelize.Opaque())
+
+    out = pixelize.pixelize_ui(watermarked_scene(), art)
+
+    assert out.size == (64, 32)
+    assert {pixel[:3] for pixel in out.getdata()} == {(62, 39, 49)}
+
+
+def test_cli_cover_accepts_a_source_box(tmp_path: Path) -> None:
+    source = tmp_path / "raw.png"
+    watermarked_scene().save(source)
+    argv = ["--input", str(source), "--frame", "64x32", "--name", "market-bg-far", "--fit", "cover", "--opaque"]
+
+    assert pixelize.main([*argv, "--source-box", "0,0,320,160", "--out", str(tmp_path)]) == 0
+
+    with Image.open(tmp_path / "market-bg-far.png") as written:
+        assert (139, 155, 180) not in {pixel[:3] for pixel in written.convert("RGBA").getdata()}

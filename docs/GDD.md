@@ -579,9 +579,12 @@ Mục này chốt cách engine chạy mọi Trigger, Condition và Action của 
 - Ảnh nhân vật Class `frontend/public/assets/sprites/heroes/<CLASS>.png` (`160×240`) do user vẽ tay và không đi qua `pixelize.py`.
 - Ảnh Chợ Cóc (Phase 5): 2 lớp nền `ui/market/market-bg-{far,mid}.png` (`1312×736`) và 9 ảnh Người bán `ui/market/shopkeeper-<mood>.png` (`192×192`) sinh bằng Google Gemini theo yêu cầu của user. Ảnh gốc lưu `raw-assets/market/` (gitignored), chuẩn hóa bằng chế độ ảnh UI của `tools/pixelize.py` (đúng khung, Endesga 32, alpha `0`/`255`), user duyệt từng file trước khi commit. Đây là các ảnh UI duy nhất đi qua `pixelize.py`.
 - **Chế độ ảnh UI của `tools/pixelize.py` (Phase 5 T4):** chạy khi có `--frame W×H` (pixel, khung tùy ý) và `--name <tên-file>` (chữ thường, gạch nối) thay cho `--code` / `--size`; ghi `<out>/<tên-file>.png` (`--out` mặc định `frontend/public/assets/ui/market/` ở chế độ này). Chế độ sprite món hiện có (`--code`, `--size`, `64px/ô`) giữ nguyên đầu ra từng byte.
-  - `--fit cover`: co / giãn bằng `BOX` (premultiplied alpha) cho tới khi phủ kín khung, rồi cắt phần thừa đều 2 bên (ảnh nền). `--fit contain`: cắt theo nội dung đục như chế độ sprite, co cho vừa khung, canh giữa ngang (nhân vật).
+  - `--fit cover`: co / giãn bằng `BOX` (premultiplied alpha) cho tới khi phủ kín khung, rồi cắt phần thừa đều 2 bên (ảnh nền). `--fit contain`: cắt theo nội dung đục như chế độ sprite (hoặc theo `--source-box` khi có), co cho vừa khung, canh giữa ngang (nhân vật).
+  - `--source-box x0,y0,x1,y1`: cắt ảnh gốc theo hộp pixel này (tọa độ ảnh gốc, `x1` / `y1` không tính, như `PIL.Image.crop`) trước khi fit, dùng được với cả `cover` lẫn `contain`. Với `contain`, hộp thay cho bước cắt theo nội dung đục. Dùng cho 9 ảnh `shopkeeper-*` với cùng 1 hộp, để ghế giữ đúng vị trí giữa các mood, và để cắt bỏ dấu ✦ của Gemini khỏi 2 ảnh nền `market-bg-{far,mid}`.
   - `--baseline Y`: hàng pixel đục thấp nhất của ảnh ra nằm đúng ở `y = Y` (`188` cho `shopkeeper-*`); không có thì canh giữa dọc.
-  - `--opaque`: không xóa nền, mọi pixel alpha `255` (`market-bg-far`). Mặc định là trong suốt: xóa nền bằng `rembg` (hoặc `--no-rembg` khi ảnh gốc đã trong suốt), alpha ép về `0` / `255` theo ngưỡng `128`.
+  - `--opaque`: không xóa nền, mọi pixel alpha `255` (`market-bg-far`). Mặc định là trong suốt: xóa nền bằng `rembg`, bằng `--magenta-key`, hoặc không xóa với `--no-rembg` khi ảnh gốc đã trong suốt; alpha ép về `0` / `255` theo ngưỡng `128`. `--opaque`, `--magenta-key` và `--no-rembg` loại trừ nhau.
+  - `--magenta-key`: xóa nền magenta đặc theo màu: pixel có `min(R, B) − G ≥ 64` thành alpha `0`. Dùng thay `rembg` cho ảnh Gemini trong suốt (`market-bg-mid`, 9 `shopkeeper-*`), vì `rembg` để lại viền và lỗ magenta.
+  - **Dấu ✦ của Gemini:** dấu ✦ hiện trên ảnh Gemini không được có trong file nào đã commit. Chỉ được bỏ dấu này bằng cách cắt (`--source-box`), không bao giờ bằng sửa pixel (tô, vá, vẽ đè).
   - `--outline`: viền `1px` màu `#181425` (màu tối nhất của Endesga 32, `UI_OUTLINE_RGBA`) quanh vùng đục (bật cho nhân vật, tắt cho ảnh nền). Mặc định tắt. Chế độ sprite món giữ viền đen `#000000` (`OUTLINE_RGBA`); chế độ ảnh UI không dùng màu đó vì ảnh UI chỉ được chứa màu Endesga 32.
   - Luôn ép bảng màu Endesga 32; cùng ảnh gốc và cùng tham số ra cùng từng byte. Lệnh đã chạy (file gốc, tham số) ghi vào báo cáo ticket để làm lại được.
 
@@ -613,7 +616,7 @@ Mục này chốt cách engine chạy mọi Trigger, Condition và Action của 
 
 ### 7.1.1. Đặc tả Kỹ thuật UI, Thẩm mỹ & Luồng Màn hình (Bắt buộc cho Frontend)
 - **Target Viewport:** Desktop-first (`>= 1280×720`), KHÔNG làm responsive mobile cho lưới `7×9`.
-- **Visual Direction (Chống phong cách SaaS mặc định):** Cozy Retro Pixel / Bàn gỗ ấm (`#1F1712`), ô Balo mở (`#3A2A1E`), ô khóa gỗ tối tương phản thấp (`cell-locked.png`, Endesga `#181425` / `#3e2731`) hiển thị trong mờ để nền màn Shop (`market-bg-far` từ Phase 5) lộ qua, viền sắc `2px` (`rounded-sm`), phân màu theo 6 Rarity (`COMMON` xám, `RARE` xanh lam, `EPIC` tím, `LEGENDARY` cam vàng, `GODLY` đỏ, `UNIQUE` ngọc/vàng kim) ở khăn lót trên sạp (`cloth-<rarity>`, Phase 5) và Tooltip.
+- **Visual Direction (Chống phong cách SaaS mặc định):** Cozy Retro Pixel / Bàn gỗ ấm (`#1F1712`), ô Balo mở (`#3A2A1E`), ô khóa gỗ tối tương phản thấp (`cell-locked.png`, Endesga `#181425` / `#3e2731`) hiển thị trong mờ để nền màn Shop (`market-bg-far` và `market-bg-mid` từ Phase 5) lộ qua; lưới Shop dễ đọc nhờ lớp ô khóa trong mờ này đè lên cả 2 lớp nền, viền sắc `2px` (`rounded-sm`), phân màu theo 6 Rarity (`COMMON` xám, `RARE` xanh lam, `EPIC` tím, `LEGENDARY` cam vàng, `GODLY` đỏ, `UNIQUE` ngọc/vàng kim) ở khăn lót trên sạp (`cloth-<rarity>`, Phase 5) và Tooltip.
 - **Typography hỗ trợ tiếng Việt:** `VT323` (`@fontsource/vt323`, subset `vietnamese`) cho tiêu đề, HUD, nút và số damage + `Be Vietnam Pro` cho chữ thân (mô tả tooltip).
 - **Cơ chế Kéo–Thả–Xoay (CẤM HTML5 Native Drag & CDK Drag):**
   - Bắt buộc xây bằng **Pointer Events (`pointerdown/move/up`)** trên CSS Grid cố định (`64px/ô`) + Floating Layer bám chuột để hỗ trợ xoay `90°` tức thì bằng phím `R` hoặc **chuột phải** (có `preventDefault()` chặn context menu).
@@ -627,7 +630,8 @@ Mục này chốt cách engine chạy mọi Trigger, Condition và Action của 
   - **Vẽ bằng code trong `tools/build_ui_kit.py`:** khung 9-slice qua CSS `border-image` `frame-wood.png`, `frame-parchment.png` (Hero panel, Combat Log, Tooltip, modal Victory / Game Over), `frame-well.png`; `ribbon-banner.png` (ribbon tên, 3-slice); nền lặp `page-bg-tile.png` cho phần viewport ngoài khung `1280×720`; `pocket-tile.png` (Túi có `classPool` `ALL`) và `pocket-tile-{CHAOS,RICH,EMO,TECH}.png` (Túi Class, viền và đường chỉ nhuộm màu Class); `cell-locked.png` (ô lưới bị khóa); nút 9-slice `btn-{fight,gold,wood,blue}-{idle,hover,pressed}.png` và `btn-disabled.png`; icon HUD `icon-gold.png`, `icon-heart.png`, `icon-trophy.png`, `icon-craft.png`; con trỏ `cursor-default.png` và `cursor-grab.png`.
   - **CC0:** 13 file từ pack 7Soul1 "496 pixel art icons" trên OpenGameArt, dựng bằng `tools/build_ui_kit.py` và đổi màu về Endesga 32: `icon-log-book.png`, `icon-crossed-swords.png` và `status/<StatusType>.png` `32×32` cho đủ 11 giá trị `StatusType`.
   - **Sạp Chợ Cóc (Phase 5 T4):** file nằm trong `ui/market/`, danh sách, kích thước và cắt lát theo `docs/tickets/phase-5.md` "Asset Manifest".
-    - **Sinh bằng Google Gemini, user duyệt (mục 7.2):** `market-bg-far.png` (`1312×736`, đục, lớp xa, parallax) và `market-bg-mid.png` (`1312×736`, trong suốt, khung sạp tre và mái bạt). Hai lớp này thay `shop-bg.png` làm nền màn Shop; `arena-bg.png` giữ nguyên cho các màn còn lại.
+    - **Sinh bằng Google Gemini, user duyệt (mục 7.2):** `market-bg-far.png` (`1312×736`, đục, lớp xa, parallax) và `market-bg-mid.png` (`1312×736`, trong suốt, mái bạt sọc hết chiều ngang ở trên và đống thúng / thùng ở 2 góc dưới). Hai lớp này thay `shop-bg.png` làm nền màn Shop; `arena-bg.png` giữ nguyên cho các màn còn lại.
+      - **Vùng có hình của `market-bg-mid`** (tọa độ khung `1280×720`, ảnh đặt lệch `x 16`, `y 8`): dải mái bạt `y < 232` cả chiều ngang, góc trái dưới `x < 320, y ≥ 440`, góc phải dưới `x ≥ 960, y ≥ 440`; 3 vùng kéo dài tới mép ảnh qua phần dư parallax. Mọi chỗ khác alpha `0`: `x 320–960` với `y ≥ 232`, và cả chiều ngang ở `y 232–440`. Mái bạt và góc trái dưới chồng lên vùng lưới, nhưng lớp này nằm sau mặt phẳng thao tác (R1) nên không che lưới; lưới dễ đọc nhờ ô khóa trong mờ (`cell-locked`) đè lên `market-bg-far` và `market-bg-mid` (mục "Visual Direction").
     - **Vẽ bằng code trong `tools/build_ui_kit.py`:** `mat-tile`, `mat-frame` (chiếu cói), `tarp-tile`, `tarp-hem` (bạt sọc và tấm bạt quét), `cage-frame`, `cage-bars`, `cage-sign` (lồng tre), `price-tag`, `sale-sign` (thay `badge-sale.png`), `reserve-string`, `sold-out-sign`, `cloth-{common,rare,epic,legendary,godly,unique}`, `sell-basket` và `sell-basket-active` (thúng Thu mua, thay `sell-zone.png` / `sell-zone-active.png`), `chalkboard`, `money-tin`, `roll-rope`, `roll-tassel`, `roll-tag` (dây giật bạt), `string-lights-off` / `string-lights-on`, `bubble`, `bubble-tail`. Có chất liệu thật (sợi cói, đốt tre, lạt, thừng xoắn, vân carton, nhôm lon, bụi phấn), không tô phẳng; chữ trên bảng và thẻ là HTML `VT323`.
     - Phase 5 T4 đã xóa `card-<rarity>.png`, `badge-sale.png`, `sell-zone.png`, `sell-zone-active.png` cùng dòng `LICENSES.md`: khăn lót `cloth-<rarity>` thay thẻ Shop, `sale-sign` thay `badge-sale`, `sell-basket` / `sell-basket-active` thay ô Bán.
     - **Phase 5 T4b:** `cage-door.png` (cửa lồng) và `fish-bowl.png` (bát cá khô ở lồng trống) vẽ bằng code; 9 ảnh `shopkeeper-<mood>.png` sinh bằng Gemini (mục 7.2, "Dì Tư Mèo" dưới đây).
@@ -638,14 +642,24 @@ Mục này chốt cách engine chạy mọi Trigger, Condition và Action của 
   - **Kéo / thả / xoay:** Món đang cầm scale `1.07` (cho phép `1.06–1.08`), bóng cứng `drop-shadow(0 4px 0 <màu tối Endesga 32>)`, nghiêng theo vận tốc con trỏ trong `±8°` (số độ nguyên), về `0°` trong `150ms` khi con trỏ dừng. Thả hợp lệ: squash `1.12×0.88 → 0.94×1.06 → 1×1` trong `180ms`. Thả sai hoặc Snap-back: rung ngang `3px × 2` trong `≤ 200ms`. Xoay: tween `90°` trong `120ms`, vượt đà khoảng `6°`; ghost và state xoay đổi ngay.
   - **`★` và Recipe:** Ô `★` sáng nhịp `steps()` chu kỳ khoảng `600ms`; tia Recipe mới vẽ dần bằng `stroke-dashoffset` trong `200ms`.
   - **Shop:** Hover món trên sạp nhấc `4px`, nghiêng về phía con trỏ trong `±4°`; transform này chỉ đặt trên `.skin` bên trong hitbox (mục 7.1 "Mặt phẳng thao tác"). Roll (Phase 5 T4, Sạp Chợ Cóc): kéo dây giãn theo con trỏ tới `32px`, thả thì dây bật về; tấm bạt quét phủ chiếu và lồng khoảng `140ms`, bị giật đi khoảng `160ms`; sau đó 5 món mới bật vào (từ `16px`, scale `0.9 → 1` có vượt đà, `180ms`), so le `40ms` từ trái sang phải; món Reserve nằm trên bạt và không bật lại. Món mới kéo được ngay, kể cả khi bạt đang quét. Mở sạp đầu Round: bạt kéo ra khỏi sạp 1 lần, dây đèn bật sáng theo bậc.
-  - **Tiến hóa Auto-Craft (Phase 5 T5, thay hiệu ứng `craft-burst` của Phase 4.5):** Shop mở sau trận và `crafted` khác rỗng. Lưới và Storage Box hiện state server từ frame đầu; Tiến hóa là lớp trang trí `pointer-events: none` vẽ đè lên, mọi `crafted` chạy cùng lúc trên cùng 1 timeline. "Ô đích" là anchor và góc xoay của món kết quả trong lưới khi `placedIn` là `GRID`, hoặc ô thumbnail của nó trong Storage Box khi là `STORAGE`. Mốc tính từ lúc Shop hiện:
-    1. `0–250ms`: bóng đen (`filter: brightness(0)`) của 2 nguyên liệu, vẽ ở anchor và góc xoay của chúng trong `RunState` trước trận, trượt tới ô đích theo `steps(8)`, pixel nguyên.
-    2. `250–430ms`: chớp trắng `2 × 60ms` phủ ô đích: trắng `250–310ms`, tắt `310–370ms`, trắng `370–430ms` (màu trắng Endesga 32, không blur).
-    3. `430–730ms`: bóng đen món kết quả xoay `rotateY 0 → 360°` và phóng `scale 0 → 1.15 → 1` theo `steps(12)`; xoay 3D chỉ có trên lớp trang trí này (R3) và kết thúc ở `transform: none`.
-    4. `730–790ms`: bóng đen chuyển sang màu thật, rồi lớp Tiến hóa rời DOM. Tổng `790ms` (`≤ 800ms`).
-    5. Chỉ khi có ít nhất 1 `crafted` là "lần đầu" (Sổ Công Thức `???`, mục 7.1): băng `"Công thức mới!"` (`ribbon-banner`, chữ `VT323`, dưới là tên `vi` của các món đích "lần đầu") hiện `790–1190ms` rồi rời DOM. Tổng `≤ 1200ms`. Dòng Sổ Công Thức đã mở từ lúc khám phá, không chờ băng.
+  - **Tiến hóa Auto-Craft (Phase 5 T5, thay hiệu ứng `craft-burst` của Phase 4.5):** Shop mở sau trận và `crafted` khác rỗng. Lưới và Storage Box hiện state server từ frame đầu; Tiến hóa là lớp trang trí `pointer-events: none` vẽ đè lên, mọi `crafted` chạy cùng lúc trên cùng 1 timeline. "Ô đích" là anchor và góc xoay của món kết quả trong lưới khi `placedIn` là `GRID`, hoặc ô thumbnail của nó trong Storage Box khi là `STORAGE`. Mốc tính từ lúc Shop hiện, theo 1 bộ mốc chung cho mọi `crafted`: bộ **"lần đầu"** khi có ít nhất 1 `crafted` là "lần đầu" (Sổ Công Thức `???`, mục 7.1), ngược lại bộ **"đã biết"**. Mỗi bộ kết thúc `100ms` trước ngân sách của nó, để 1 frame trễ không làm vượt ngân sách.
+
+    | Bước | Bộ "lần đầu" | Bộ "đã biết" |
+    | :-- | :-- | :-- |
+    | 1. Trượt | `0–231ms` | `0–222ms` |
+    | 2. Chớp trắng | trắng `231–287ms`, tắt `287–342ms`, trắng `342–397ms` | trắng `222–275ms`, tắt `275–328ms`, trắng `328–381ms` |
+    | 3. Xoay và phóng | `397–675ms` | `381–647ms` |
+    | 4. Hiện màu | `675–730ms` | `647–700ms` |
+    | 5. Băng `"Công thức mới!"` | `730–1100ms` | không có |
+    | Kết thúc (ngân sách) | `1100ms` (`≤ 1200ms`) | `700ms` (`≤ 800ms`) |
+
+    1. Trượt: bóng đen (`filter: brightness(0)`) của 2 nguyên liệu, vẽ ở anchor và góc xoay của chúng trong `RunState` trước trận, trượt tới ô đích theo `steps(8)`, pixel nguyên.
+    2. Chớp trắng: 2 lần chớp phủ ô đích theo mốc trắng / tắt / trắng của bảng (màu trắng Endesga 32, không blur).
+    3. Xoay và phóng: bóng đen món kết quả xoay `rotateY 0 → 360°` và phóng `scale 0 → 1.15 → 1` theo `steps(12)`; xoay 3D chỉ có trên lớp trang trí này (R3) và kết thúc ở `transform: none`.
+    4. Hiện màu: bóng đen chuyển sang màu thật, rồi lớp Tiến hóa rời DOM.
+    5. Chỉ bộ "lần đầu": băng `"Công thức mới!"` (`ribbon-banner`, chữ `VT323`, dưới là tên `vi` của các món đích "lần đầu") hiện rồi rời DOM. Dòng Sổ Công Thức đã mở từ lúc khám phá, không chờ băng.
     - `pointerdown` hoặc `keydown` ở bất kỳ đâu: bỏ toàn bộ Tiến hóa và băng ngay trong frame đó; sự kiện vẫn chạy hành vi thường của nó (ví dụ nhấc món), vì lớp này không chặn input (R2).
-    - `prefers-reduced-motion: reduce`: không trượt, chớp, xoay hay phóng; khi có "lần đầu", băng `"Công thức mới!"` hiện tĩnh (không animation) `1200ms` bằng timer của Shop rồi ẩn.
+    - `prefers-reduced-motion: reduce`: không trượt, chớp, xoay hay phóng; khi có "lần đầu", băng `"Công thức mới!"` hiện tĩnh (không animation) `1100ms` bằng timer của Shop rồi ẩn.
   - **Không khí Shop:** Lớp phủ `pointer-events: none` gồm vignette bậc, đèn nhấp nháy nhẹ và tối đa `8` hạt bụi vàng, làm bằng DOM / CSS (không Canvas).
   - **Chuyển cảnh:** Màn tối khoảng `250ms` khi chuyển Shop ↔ Battle, không chặn input hay state.
   - **Lớp 2.5D trên pixel art (Phase 5, luật R1–R6):** chiều sâu làm bằng CSS 3D transform trên DOM, không WebGL (WebGL nội suy texture làm nhòe hạt pixel và thêm 1 đường render khó kiểm bằng Playwright).
@@ -673,19 +687,20 @@ Mục này chốt cách engine chạy mọi Trigger, Condition và Action của 
     | `BUY` | Mua món hoặc Túi Rarity `COMMON` / `RARE` | `happy` | 4 |
     | `ROLL` | Roll khi `freeRolls = 0` | `sweep` | 4 |
     | `ROLL_FREE` | Roll khi `freeRolls > 0` | `happy` | 4 |
-    | `RARE_REVEAL` | Phase 5 T5: nắp thùng hàng hiếm bắt đầu mở (mục "Thùng hàng hiếm"); nhiều nắp cùng lúc phát 1 lần | `wow` | 4 |
     | `SELL` | Bán, tiền hoàn `> 2g` | `happy` | 4 |
     | `SELL_CHEAP` | Bán, tiền hoàn `≤ 2g` (gồm Relic `0g`). Câu có "Đồ này dì mua cho vui thôi" | `shrug` | 4 |
     | `RESERVE` | Bật Reserve 1 ô (tắt Reserve không phát) | `happy` | 4 |
     | `RECIPE_HINT` | Con trỏ vào 1 ô sạp còn món, không đang cầm gì, và `recipeHint` trả 1 món đang có | `whisper` | 5 |
     | `STREAK_LOSS` | Mở sạp với `economy.lossStreak ≥ 2` (an ủi) | `sad` | 6 |
-    | `STREAK_WIN` | Mở sạp với `economy.winStreak ≥ 2` | `happy` | 6 |
-    | `INTEREST` | Mở sạp với `economy.lastIncome.interest > 0` | `happy` | 6 |
-    | `SHOP_OPEN` | Mở sạp, không event nào ở 3 dòng trên. Câu có "Hàng mới về nè!" | `idle` | 6 |
-    | `IDLE` | `20 000ms` không có `pointerdown`, `pointermove` hay `keydown` trên màn Shop | `sleepy` | 7 |
+    | `RARE_REVEAL` | Phase 5 T5: nắp thùng hàng hiếm bắt đầu mở (mục "Thùng hàng hiếm"); nhiều nắp cùng lúc phát 1 lần | `wow` | 7 |
+    | `STREAK_WIN` | Mở sạp với `economy.winStreak ≥ 2` | `happy` | 8 |
+    | `INTEREST` | Mở sạp với `economy.lastIncome.interest > 0` | `happy` | 8 |
+    | `SHOP_OPEN` | Mở sạp, không có `STREAK_LOSS`, `STREAK_WIN` hay `INTEREST`. Câu có "Hàng mới về nè!" | `idle` | 8 |
+    | `IDLE` | `20 000ms` không có `pointerdown`, `pointermove` hay `keydown` trên màn Shop | `sleepy` | 9 |
 
     - "Mở sạp" là lần đầu màn Shop hiện 1 Round trong phiên trang (sau tạo Run, sau trận, sau reload). Lời chào chọn đúng 1 event theo thứ tự `STREAK_LOSS`, `STREAK_WIN`, `INTEREST`, `SHOP_OPEN` (đọc `economy` của `RunState`, mục 1.2), rồi mới xét `BROKE`.
     - **Ưu tiên:** `1` cao nhất. Event mới thay event đang hiện khi ưu tiên của nó cao hơn hoặc bằng (bằng thì event mới thắng); thấp hơn thì bị bỏ. Không có event đang hiện thì luôn hiện.
+    - **`RARE_REVEAL` xếp `7`:** nắp mở ngay sau lời chào mở sạp hoặc sau Roll, nên `wow` thay được lời chào `STREAK_WIN`, `INTEREST`, `SHOP_OPEN`, còn `sad` của `STREAK_LOSS` và mood của Roll giữ nguyên. Ưu tiên khác nhau nên kết quả không phụ thuộc event nào phát trước (kể cả khi `prefers-reduced-motion: reduce` phát `RARE_REVEAL` lúc offer hiện).
     - **Thời gian:** mood và bong bóng giữ `2400ms` tính từ event bằng timer của Shop (ngoài `app/arena/`, nên được phép), rồi mood về `idle` và bong bóng ẩn. `sleepy` giữ tới thao tác kế tiếp rồi về `idle`. CSS chỉ làm hiệu ứng hiện / ẩn của bong bóng, không quyết định lúc ẩn, nên `prefers-reduced-motion: reduce` vẫn đổi mood và ẩn bong bóng đúng giờ mà không có animation nào chạy.
   - **Câu thoại:** tiếng Việt trong `shopkeeper-lines.ts`, mỗi `lineKey` ít nhất 2 câu (chứa các câu bắt buộc ở bảng trên). Chọn câu thứ `h mod n`, `h` là hash 32-bit tất định của chuỗi `${runId}:${round}:${actionCount}`, `actionCount` = số event đã phát trong Round này ở phiên trang. Cùng input luôn ra cùng câu.
   - **Bong bóng** `data-testid="shopkeeper-bubble"` (`ui/market/bubble.png` 9-slice `8` + `bubble-tail.png`, chữ HTML `VT323`) luôn có trong DOM với `aria-live="polite"`, rỗng và ẩn khi không có câu, `pointer-events: none`.

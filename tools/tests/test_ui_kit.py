@@ -542,15 +542,34 @@ def test_crate_lids_differ_only_in_colour() -> None:
 
 
 MARKET_VIEW_ORIGIN = (16, 8)
-MARKET_MID_CLEAR = (16, 56, 1264, 720)
+MARKET_MID_CLEAR = ((0, 232, 1280, 440), (320, 440, 960, 720))
 
 
-@pytest.mark.parametrize("asset", by_path([named("market/market-bg-mid.png")]))
-def test_market_mid_layer_leaves_the_play_area_clear(asset: Asset) -> None:
-    left, top, right, bottom = MARKET_MID_CLEAR
+def opaque_points(image: Image.Image, box: tuple[int, int, int, int]) -> list[tuple[int, int]]:
+    left, top, right, bottom = box
+    return [(x, y) for y in range(top, bottom) for x in range(left, right) if image.getpixel((x, y))[3] != 0]
+
+
+def test_market_mid_layer_leaves_the_play_area_clear() -> None:
+    image = load(named("market/market-bg-mid.png"))
     view_x, view_y = MARKET_VIEW_ORIGIN
-    clear = load(asset).crop((view_x + left, view_y + top, view_x + right, view_y + bottom))
-    assert alphas(clear) == {0}
+    stray = [
+        (x - view_x, y - view_y)
+        for left, top, right, bottom in MARKET_MID_CLEAR
+        for x, y in opaque_points(image, (view_x + left, view_y + top, view_x + right, view_y + bottom))
+    ]
+    xs, ys = [x for x, _ in stray], [y for _, y in stray]
+    assert not stray, f"{len(stray)} opaque pixels, view bbox {(min(xs), min(ys), max(xs) + 1, max(ys) + 1)}"
+
+
+GEMINI_WATERMARK_RGB = (0x8B, 0x9B, 0xB4)
+GEMINI_WATERMARK_CORNER = (1152, 576, 1312, 736)
+
+
+@pytest.mark.parametrize("asset", by_path([named("market/market-bg-far.png"), named("market/market-bg-mid.png")]))
+def test_market_background_has_no_gemini_watermark(asset: Asset) -> None:
+    corner = load(asset).crop(GEMINI_WATERMARK_CORNER)
+    assert GEMINI_WATERMARK_RGB not in colours(corner)
 
 
 def colours(image: Image.Image) -> set[Rgb]:
