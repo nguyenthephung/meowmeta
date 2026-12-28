@@ -9,6 +9,7 @@ export type Brand<T, Name extends string> = T & { readonly [brand]: Name };
 export type ItemCode = Brand<Schemas['ItemCode'], 'ItemCode'>;
 export type InstanceId = Brand<Schemas['InstanceId'], 'InstanceId'>;
 export type RunId = Brand<Schemas['RunId'], 'RunId'>;
+export type SubclassCode = Brand<Schemas['SubclassCode'], 'SubclassCode'>;
 export type Tick = Brand<Schemas['Tick'], 'Tick'>;
 
 export type ClassCode = Schemas['ClassCode'];
@@ -23,6 +24,7 @@ export type Side = Schemas['Side'];
 
 interface BrandedFields {
   readonly runId: RunId;
+  readonly subclassCode: SubclassCode;
   readonly itemCode: ItemCode;
   readonly bagCode: ItemCode;
   readonly instanceId: InstanceId;
@@ -51,6 +53,9 @@ export function isItemCode(value: string): value is ItemCode {
   return ITEM_CODE.test(value) && value.length <= ITEM_CODE_MAX_LENGTH;
 }
 
+export function isSubclassCode(value: string): value is SubclassCode {
+  return ITEM_CODE.test(value) && value.length <= ITEM_CODE_MAX_LENGTH;
+}
 export function isInstanceId(value: string): value is InstanceId {
   return INSTANCE_ID.test(value);
 }

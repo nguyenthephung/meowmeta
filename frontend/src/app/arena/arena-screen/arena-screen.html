@@ -8,8 +8,18 @@
     [attr.data-tick-progress]="progress()"
     [attr.data-shaking]="shake() !== undefined"
   >
-    <div class="absolute inset-0" [style.translate]="shake()" data-testid="arena-stage">
-      <div class="absolute inset-x-0 top-0 flex h-[340px]" data-testid="arena-backpacks">
+    <div
+      class="pixelated pointer-events-none absolute inset-0 bg-[url('/assets/ui/arena-bg.png')] bg-[length:1280px_720px] bg-top-left bg-no-repeat"
+      aria-hidden="true"
+      data-testid="arena-bg"
+      [style.translate]="backgroundShift()"
+    ></div>
+    <div class="absolute inset-0" data-testid="arena-stage">
+      <div
+        class="absolute inset-x-0 top-0 flex h-[340px]"
+        data-testid="arena-backpacks"
+        [style.translate]="planeShift()"
+      >
         <div class="flex w-1/2 items-end justify-center pb-1">
           <mm-arena-backpack
             side="LEFT"
@@ -55,24 +65,32 @@
             Open Log
           </button>
           <span class="pixel-well flex h-8 items-center px-2 text-lg" data-testid="arena-round"
-            >Round {{ run().round }}</span
+            >Round {{ replay().round }}</span
           >
-          <span
-            class="pixel-well flex h-8 items-center gap-1 px-2 text-lg"
-            data-testid="arena-trophies"
-            [attr.aria-label]="'Cúp ' + run().trophies + '/' + trophyGoal"
-          >
-            <img class="pixelated" src="assets/ui/icon-trophy.png" alt="" width="16" height="16" />
-            {{ run().trophies }}/{{ trophyGoal }}
-          </span>
-          <span
-            class="pixel-well flex h-8 items-center gap-1 px-2 text-lg"
-            data-testid="arena-hearts"
-            [attr.aria-label]="'Tim ' + run().hearts + '/' + maxHearts"
-          >
-            <img class="pixelated" src="assets/ui/icon-heart.png" alt="" width="16" height="16" />
-            {{ run().hearts }}/{{ maxHearts }}
-          </span>
+          @if (runStrip(); as strip) {
+            <span
+              class="pixel-well flex h-8 items-center gap-1 px-2 text-lg"
+              data-testid="arena-trophies"
+              [attr.aria-label]="strip.trophies.label"
+            >
+              <img
+                class="pixelated"
+                src="assets/ui/icon-trophy.png"
+                alt=""
+                width="16"
+                height="16"
+              />
+              {{ strip.trophies.text }}
+            </span>
+            <span
+              class="pixel-well flex h-8 items-center gap-1 px-2 text-lg"
+              data-testid="arena-hearts"
+              [attr.aria-label]="'Tim ' + strip.hearts + '/' + maxHearts"
+            >
+              <img class="pixelated" src="assets/ui/icon-heart.png" alt="" width="16" height="16" />
+              {{ strip.hearts }}/{{ maxHearts }}
+            </span>
+          }
           @if (ended()) {
             <div
               class="flex items-center gap-2"
@@ -83,20 +101,32 @@
               <h2
                 class="ribbon-banner w-40 text-lg tracking-wider"
                 data-testid="battle-result"
-                [attr.data-outcome]="replay().outcome"
+                [attr.data-outcome]="outcome()"
               >
-                {{ outcome() }}
+                {{ outcomeText() }}
               </h2>
               @if (postBattle() === 'LEAVE_FOR_NEXT_RUN') {
-                <button
-                  type="button"
-                  class="btn-pixel btn-ember h-9 px-4 text-lg"
-                  [disabled]="returning()"
-                  data-testid="continue-button"
-                  (click)="leave.emit()"
-                >
-                  Tiếp tục
-                </button>
+                @switch (session().kind) {
+                  @case ('RUN') {
+                    <button
+                      type="button"
+                      class="btn-pixel btn-ember h-9 px-4 text-lg"
+                      [disabled]="returning()"
+                      data-testid="continue-button"
+                      (click)="leave.emit()"
+                    >
+                      Tiếp tục
+                    </button>
+                  }
+                  @case ('SHARED') {
+                    <a
+                      class="btn-pixel btn-ember h-9 px-4 text-lg"
+                      routerLink="/"
+                      data-testid="shared-home"
+                      >Về MeowMeta</a
+                    >
+                  }
+                }
               }
             </div>
           } @else {
@@ -123,7 +153,7 @@
           side="LEFT"
           [classCode]="heroes().left.classCode"
           [name]="heroes().left.name"
-          [style.translate]="heroLook().LEFT.translate"
+          [style.translate]="heroLook().LEFT.character"
           [style.filter]="heroLook().LEFT.filter"
           [attr.data-hit]="heroLook().LEFT.hit"
           data-testid="hero-character"
@@ -138,6 +168,7 @@
             <mm-hero-panel
               class="block"
               side="LEFT"
+              [style.translate]="planeShift()"
               [name]="heroes().left.name"
               [kind]="heroes().left.kind"
               [classCode]="heroes().left.classCode"
@@ -161,6 +192,7 @@
             <mm-hero-panel
               class="block"
               side="RIGHT"
+              [style.translate]="planeShift()"
               [name]="heroes().right.name"
               [kind]="heroes().right.kind"
               [classCode]="heroes().right.classCode"
@@ -180,7 +212,7 @@
           side="RIGHT"
           [classCode]="heroes().right.classCode"
           [name]="heroes().right.name"
-          [style.translate]="heroLook().RIGHT.translate"
+          [style.translate]="heroLook().RIGHT.character"
           [style.filter]="heroLook().RIGHT.filter"
           [attr.data-hit]="heroLook().RIGHT.hit"
           data-testid="hero-character"
@@ -228,14 +260,15 @@
           [catalog]="catalog()"
           [leftName]="heroes().left.name"
           [rightName]="heroes().right.name"
-          [outcome]="replay().outcome"
-          [outcomeText]="outcome()"
+          [battleId]="replay().battleId"
+          [outcome]="outcome()"
+          [outcomeText]="outcomeText()"
           (closed)="close('COMBAT_LOG')"
         />
       }
       @case ('CRAFT_OVERLAY') {
         <mm-craft-overlay
-          [crafted]="replay().crafted"
+          [crafted]="crafted()"
           [catalog]="catalog()"
           (closed)="close('CRAFT_OVERLAY')"
         />

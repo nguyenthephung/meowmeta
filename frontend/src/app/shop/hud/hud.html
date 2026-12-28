@@ -8,6 +8,14 @@
   >
     {{ heroClass().name.vi }} · {{ run().classCode }}
   </span>
+  @if (subclassName(); as subclassName) {
+    <span
+      class="pixel-well flex h-7 max-w-40 items-center truncate px-2 text-lg text-butter"
+      data-testid="hud-subclass"
+      [attr.title]="subclassName"
+      >{{ subclassName }}</span
+    >
+  }
   <span class="pixel-well flex h-7 items-center px-2 text-lg" data-testid="hud-round"
     >Round {{ run().round }}</span
   >
@@ -22,10 +30,10 @@
   <span
     class="pixel-well flex h-7 items-center gap-1 px-2 text-lg"
     data-testid="hud-trophies"
-    [attr.aria-label]="'Cúp ' + run().trophies + '/' + trophyGoal"
+    [attr.aria-label]="trophies().label"
   >
     <img class="pixelated" src="assets/ui/icon-trophy.png" alt="" width="16" height="16" />
-    {{ run().trophies }}/{{ trophyGoal }}
+    {{ trophies().text }}
   </span>
   <span
     class="pixel-well flex h-7 items-center gap-1 px-2 text-lg text-ember"

@@ -104,6 +104,36 @@ describe('parseRunState', () => {
     expect(parseRunState(json).subclassCode).toBe('PYRO_POP');
   });
 
+  it('reads the 3 offered subclasses while the phase is SUBCLASS_SELECT', () => {
+    const offer = ['ABYSSAL_CRY', 'NIGHT_OWL', 'FATIGUE_MONARCH'];
+    const json = { ...chaosRoundOne(), round: 5, phase: 'SUBCLASS_SELECT', subclassOffer: offer };
+    const run = parseRunState(json);
+    expect(run.phase === 'SUBCLASS_SELECT' ? run.subclassOffer : undefined).toEqual(offer);
+  });
+  it('rejects SUBCLASS_SELECT without a subclassOffer of exactly 3 codes', () => {
+    expectViolationAt({ ...chaosRoundOne(), phase: 'SUBCLASS_SELECT' }, '$.subclassOffer');
+    expectViolationAt(
+      { ...chaosRoundOne(), phase: 'SUBCLASS_SELECT', subclassOffer: ['NIGHT_OWL'] },
+      '$.subclassOffer',
+    );
+    expectViolationAt(
+      { ...chaosRoundOne(), phase: 'SUBCLASS_SELECT', subclassOffer: ['A', 'B', 'night_owl'] },
+      '$.subclassOffer[2]',
+    );
+  });
+  it('rejects a subclassOffer outside SUBCLASS_SELECT', () => {
+    const subclassOffer = ['ABYSSAL_CRY', 'NIGHT_OWL', 'FATIGUE_MONARCH'];
+    expectViolationAt({ ...chaosRoundOne(), subclassOffer }, '$.subclassOffer');
+  });
+  it('rejects a subclassCode outside the SubclassCode pattern', () => {
+    expectViolationAt({ ...chaosRoundOne(), subclassCode: 'pyro-pop' }, '$.subclassCode');
+  });
+  it('reads the Victory choice and Survival phases', () => {
+    const choosing = { ...chaosRoundOne(), round: 10, trophies: 10, phase: 'VICTORY_CHOICE' };
+    expect(parseRunState(choosing).phase).toBe('VICTORY_CHOICE');
+    const survival = { ...chaosRoundOne(), round: 11, trophies: 10, status: 'SURVIVAL' };
+    expect(parseRunState(survival).status).toBe('SURVIVAL');
+  });
   it('rejects a rotation that is not a quarter turn', () => {
     const json = chaosRoundOne();
     json.backpack.items[0].rotation = 45;

@@ -42,6 +42,9 @@ export class JsonReader {
     return field.value === undefined ? undefined : read(field);
   }
 
+  absent(): void {
+    if (this.value !== undefined) this.fail('no value');
+  }
   string(): string {
     if (typeof this.value !== 'string') this.fail('a string');
     return this.value;

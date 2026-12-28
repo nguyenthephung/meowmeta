@@ -1,0 +1,46 @@
+import { expect, type Page } from '@playwright/test';
+import type { Schemas } from '../../src/app/api/contract';
+import { parseRunState, type RunState } from '../../src/app/api/run-state';
+
+export type FixtureRun = Schemas['CreateFixtureRunRequest'];
+
+export function collectErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(`console: ${message.text()}`);
+  });
+  page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
+  return errors;
+}
+
+export async function readRun(page: Page, runId: string): Promise<RunState> {
+  const response = await page.request.get(`/api/runs/${runId}`);
+  expect(response.status()).toBe(200);
+  return parseRunState(await response.json());
+}
+
+/** Needs the backend under the Spring profile `e2e` (docs/FEATURE_MAP.md "Fixture setup"). */
+export async function openFixtureRun(page: Page, fixture: FixtureRun): Promise<RunState> {
+  const response = await page.request.post('/api/test-fixtures/runs', {
+    data: fixture,
+    headers: { 'Idempotency-Key': crypto.randomUUID() },
+  });
+  expect(response.status(), 'start the backend with --spring.profiles.active=e2e').toBe(201);
+  const run = parseRunState(await response.json());
+  await page.goto(`/runs/${run.runId}`);
+  return run;
+}
+
+export async function fightToNextScreen(page: Page): Promise<void> {
+  await page.getByTestId('fight-button').click();
+  await page.getByTestId('skip-button').click();
+  await page.getByTestId('combat-log-close').click();
+  const craftClose = page.getByTestId('craft-overlay-close');
+  const next = craftClose
+    .or(page.getByTestId('run-end'))
+    .or(page.getByTestId('subclass-modal'))
+    .or(page.getByTestId('victory-choice-modal'))
+    .or(page.locator('[data-testid="fight-button"]:enabled'));
+  await expect(next.first()).toBeVisible();
+  if (await craftClose.isVisible()) await craftClose.click();
+}

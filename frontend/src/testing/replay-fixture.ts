@@ -13,7 +13,7 @@ export const GOLDEN_EVENTS = {
 
 export const REPLAY_RUN_ID = '7f9a3c52-1d4e-4b8a-9c3f-2e6d8b1a0c47';
 
-export function replayDocument(events: readonly object[], overrides: object = {}): object {
+function publicFields(events: readonly object[]) {
   const ended = events.at(-1);
   const summary =
     ended !== undefined && 'combatStatsSummary' in ended
@@ -21,21 +21,27 @@ export function replayDocument(events: readonly object[], overrides: object = {}
       : { left: [], right: [] };
   return {
     battleId: '3c1f8e2a-5b7d-4c9e-8a1b-2d3e4f5a6b7c',
-    runId: REPLAY_RUN_ID,
     round: 1,
     seed: '1001',
     opponent: { kind: 'GHOST', classCode: 'RICH', displayName: 'MèoGhost' },
     events,
     summary,
-    crafted: [],
-    outcome: 'WIN',
-    trophyDelta: 1,
-    heartsRemaining: 5,
-    runStatus: 'IN_PROGRESS',
-    ...overrides,
   };
 }
-
+export const RUN_ONLY_FIELDS = {
+  runId: REPLAY_RUN_ID,
+  crafted: [],
+  outcome: 'WIN',
+  trophyDelta: 1,
+  heartsRemaining: 5,
+  runStatus: 'IN_PROGRESS',
+} as const;
+export function replayDocument(events: readonly object[], overrides: object = {}): object {
+  return { ...publicFields(events), ...RUN_ONLY_FIELDS, ...overrides };
+}
 export function goldenReplay(name: keyof typeof GOLDEN_EVENTS): BattleReplay {
   return parseBattleReplay(replayDocument(GOLDEN_EVENTS[name]));
+}
+export function publicReplayDocument(events: readonly object[], overrides: object = {}): object {
+  return { ...publicFields(events), ...overrides };
 }

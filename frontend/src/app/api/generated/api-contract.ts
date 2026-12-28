@@ -229,7 +229,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Pick 1 of the 3 offered Subclass Relics at Round 8. */
+        /**
+         * Pick 1 of the 3 offered Subclass Relics at Round 5 (catalog/rules.json subclassPickRound).
+         * @description Accepted only while phase is SUBCLASS_SELECT, else 422 WRONG_PHASE. A subclassCode outside subclassOffer returns 422 SUBCLASS_NOT_OFFERED. Both leave the state unchanged.
+         *     On success, in this order (GDD 1.2, 2.1): subclassCode is set and subclassOffer removed; a new relic item of that code is placed at 0 degrees on the free cell with the smallest (y, x) of the class bag, else of STARTER_BACKPACK, else in the Storage Box when it holds fewer than 12 entries, else no relic is created; then SHOP_START runs and the Round's shop opens with subSeed(1, round, 0); phase becomes SHOP. Round and income do not change here.
+         */
         post: operations["chooseSubclass"];
         delete?: never;
         options?: never;
@@ -246,7 +250,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** After 10 trophies, stop and celebrate or continue into Survival (Rounds 11-18). */
+        /**
+         * After 10 trophies, stop and celebrate or continue into Survival (Rounds 11-18).
+         * @description Accepted only while phase is VICTORY_CHOICE, else 422 WRONG_PHASE with the state unchanged (GDD 1.1).
+         *     STOP sets status VICTORY and phase ENDED. SURVIVAL sets status SURVIVAL, enters the next Round (round += 1, round income credited as in GDD 1.2), runs SHOP_START, opens the shop and sets phase SHOP. Survival ends in VICTORY after Round 18 or at 0 hearts, never GAME_OVER (N2).
+         */
         post: operations["chooseVictoryPath"];
         delete?: never;
         options?: never;
@@ -278,10 +286,35 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Fetch a stored replay (re-watch or share link). */
+        /**
+         * Fetch a stored replay for a share link, without any run reference.
+         * @description Public and read-only. Anyone holding the link may call it, so the reply omits runId, crafted and every run-progress field; a runId would let the link holder send mutations to that run (GDD 7.1 "Chia sẻ replay").
+         */
         get: operations["getBattleReplay"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/test-fixtures/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a run already in the Shop Phase of a later Round (Spring profile e2e only).
+         * @description Exists only under the Spring profile `e2e` (Q8 of docs/tickets/phase-5.md): without it no bean serves this route and it returns 404. Same lock and Idempotency-Key rules as createRun.
+         *     The run is the state a run would have on entering `round` with no streaks: status IN_PROGRESS, phase SHOP, the given hearts and trophies, a fresh runSeed, gold = base income of `round` (economy.lastIncome = { base, interest 0, streak 0 }), streaks 0, freeRolls 0, no previous BOT template, the class starter layout (GDD 2.1), and when `round >= subclassPickRound` the relic of `subclassCode` placed by the relic rule (GDD 2.1). Then SHOP_START runs and the shop opens with subSeed(1, round, 0).
+         *     400 VALIDATION_FAILED when trophies + (5 - hearts) > round - 1 (more results than battles fought), when subclassCode is missing with round >= subclassPickRound, or present with round < subclassPickRound. 422 SUBCLASS_NOT_OFFERED when subclassCode belongs to another class.
+         */
+        post: operations["createFixtureRun"];
         delete?: never;
         options?: never;
         head?: never;
@@ -423,6 +456,16 @@ export interface components {
             /** @enum {string} */
             choice: "STOP" | "SURVIVAL";
         };
+        /** @description e2e profile only (createFixtureRun). Cross-field rules are listed on the operation. */
+        CreateFixtureRunRequest: {
+            classCode: components["schemas"]["ClassCode"];
+            round: components["schemas"]["Round"];
+            /** @description 0-9 creates the run in the Shop Phase of `round`. 10 creates it in phase VICTORY_CHOICE of `round` (status IN_PROGRESS), as if its 10th trophy came in that Round's battle (GDD 1.1); the shop and gold are still built as the operation describes, `round` must be below 18, and since the battle of `round` was fought the results bound is trophies + (5 - hearts) <= round instead of round - 1. */
+            trophies: number;
+            hearts: number;
+            /** @description Required when round >= subclassPickRound, forbidden below it. */
+            subclassCode?: components["schemas"]["SubclassCode"];
+        };
         RunState: {
             runId: components["schemas"]["RunId"];
             classCode: components["schemas"]["ClassCode"];
@@ -434,9 +477,10 @@ export interface components {
             economy: components["schemas"]["RunEconomy"];
             status: components["schemas"]["RunStatus"];
             phase: components["schemas"]["RunPhase"];
-            /** @description Present only while phase is SUBCLASS_SELECT. */
+            /** @description Present exactly while phase is SUBCLASS_SELECT. The 3 subclasses whose classCode is the run's class, in catalog/subclasses.json order (GDD 1.2). */
             subclassOffer?: components["schemas"]["SubclassCode"][];
             backpack: components["schemas"]["Backpack"];
+            /** @description While phase is SUBCLASS_SELECT the Round's shop is not open yet, so this is the previous Round's shop as left at FIGHT; it is opened by chooseSubclass (GDD 1.2). */
             shop: components["schemas"]["ShopState"];
             buildStats: components["schemas"]["BuildStats"];
         };
@@ -539,6 +583,15 @@ export interface components {
             trophyDelta: 0 | 1;
             heartsRemaining: number;
             runStatus: components["schemas"]["RunStatus"];
+        };
+        /** @description The share-link view of a stored BattleReplay (getBattleReplay). Same battleId, round, seed, opponent, events and summary; runId, crafted, outcome, trophyDelta, heartsRemaining and runStatus are left out so the reply names no run. The result is read from BattleEnded.winner (LEFT is the player who fought). */
+        PublicReplay: {
+            battleId: components["schemas"]["BattleId"];
+            round: components["schemas"]["Round"];
+            seed: components["schemas"]["Seed"];
+            opponent: components["schemas"]["Opponent"];
+            events: components["schemas"]["BattleEvent"][];
+            summary: components["schemas"]["CombatStatsSummary"];
         };
         Opponent: {
             /** @enum {string} */
@@ -1353,12 +1406,14 @@ export interface components {
         };
         /**
          * catalog/rules.json
-         * @description Global rules that are not owned by one item, bag or class: layout rules that are not star slots, the hero HP curve, the Fatigue start and the round economy.
+         * @description Global rules that are not owned by one item, bag or class: layout rules that are not star slots, the hero HP curve, the Fatigue start, the Subclass pick Round and the round economy.
          */
         "rules.schema": {
             foodCombo: components["schemas"]["FoodCombo"];
             heroHp: components["schemas"]["HeroHp"];
             fatigue: components["schemas"]["Fatigue"];
+            /** @description GDD 1.2: a run without a subclass that enters this Round goes to phase SUBCLASS_SELECT once, after round += 1 and the round income, before SHOP_START. Must be below 10 so every standard run reaches it before it can have 10 trophies. */
+            subclassPickRound: number;
             economy: components["schemas"]["Economy"];
             $defs: {
                 /** @description A3: each FOOD item gains speedBonusPermille once per distinct other FOOD itemCode orthogonally adjacent to it. Copies of one itemCode count once; the item's own itemCode never counts. */
@@ -1443,7 +1498,7 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
-        /** @description Well-formed request that breaks a game rule (not enough gold, overlap, wrong phase...). */
+        /** @description Well-formed request that breaks a game rule (not enough gold, overlap, wrong phase...). Every Shop, Grid, Crafting and Battle mutation sent while phase is SUBCLASS_SELECT, VICTORY_CHOICE or ENDED returns code WRONG_PHASE with the state unchanged. */
         RuleViolation: {
             headers: {
                 [name: string]: unknown;
@@ -1852,10 +1907,42 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BattleReplay"];
+                    "application/json": components["schemas"]["PublicReplay"];
                 };
             };
+            400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    createFixtureRun: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated unique key per logical mutation (UUID recommended). */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFixtureRunRequest"];
+            };
+        };
+        responses: {
+            /** @description Fixture run created in the Shop Phase of `round`. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunState"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["RuleViolation"];
         };
     };
 }

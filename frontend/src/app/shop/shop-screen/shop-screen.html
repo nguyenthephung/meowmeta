@@ -1,19 +1,27 @@
 @if (arena(); as arena) {
   <mm-arena-screen
     [replay]="arena.battle.replay"
-    [run]="arena.battle.before"
+    [session]="arena.session"
     [catalog]="arena.catalog"
-    [returning]="arena.battle.returning"
     [notice]="arena.notice"
     (leave)="leaveBattle()"
   />
-} @else if (ending(); as ending) {
-  @switch (ending.kind) {
+} @else if (fullScreen(); as end) {
+  @switch (end.kind) {
+    @case ('VICTORY_CHOICE') {
+      <mm-victory-choice
+        [run]="end.run"
+        [heroClass]="end.heroClass"
+        [busy]="choosing()"
+        [message]="message()"
+        (chosen)="chooseVictoryPath($event)"
+      />
+    }
     @case ('VICTORY') {
-      <mm-victory-modal [run]="ending.run" [heroClass]="ending.heroClass" />
+      <mm-victory-modal [run]="end.run" [heroClass]="end.heroClass" />
     }
     @case ('GAME_OVER') {
-      <mm-game-over-summary [run]="ending.run" [heroClass]="ending.heroClass" />
+      <mm-game-over-summary [run]="end.run" [heroClass]="end.heroClass" />
     }
   }
 } @else {
@@ -22,6 +30,7 @@
       class="relative isolate h-[720px] w-[1280px] shrink-0"
       [class.cursor-pixel-grab]="holding()"
       data-testid="shop-screen"
+      mmParallax
     >
       <div class="pointer-events-none absolute inset-0 -z-20 overflow-hidden" aria-hidden="true">
         <div class="market-bg-far absolute" data-layer="market-bg-far"></div>
@@ -43,6 +52,7 @@
             class="block"
             [run]="screen.run"
             [heroClass]="screen.heroClass"
+            [subclassName]="subclassName()"
             (openRecipeBook)="recipeBookOpen.set(true)"
           >
             <mm-build-stats-bar [stats]="screen.run.buildStats" />
@@ -53,6 +63,7 @@
             class="block"
             [backpack]="screen.scene.backpack"
             [catalog]="screen.catalog"
+            [discovered]="screen.discovered"
             [preview]="screen.scene.preview"
             [ghost]="screen.scene.ghost"
             [holding]="holding()"
@@ -66,6 +77,7 @@
           class="absolute top-12 left-[612px]"
           [storage]="screen.scene.backpack.storage"
           [catalog]="screen.catalog"
+          [discovered]="screen.discovered"
           [holding]="holding()"
           (grab)="grabFromStorage($event)"
         />
@@ -100,6 +112,7 @@
           <mm-market-floor
             [shop]="screen.run.shop"
             [catalog]="screen.catalog"
+            [discovered]="screen.discovered"
             [round]="screen.run.round"
             [sweeps]="rolls()"
             [heldSlot]="screen.scene.heldSlot"
@@ -107,6 +120,7 @@
             (grab)="grabFromShop($event)"
             (reserve)="reserve($event)"
             (browse)="browse($event)"
+            (reveal)="revealRare()"
           />
           <mm-roll-rope
             class="absolute top-0 left-[944px]"
@@ -131,8 +145,41 @@
           data-layer="FX"
           data-testid="fx-layer"
         ></div>
+        @if (newRecipes(); as names) {
+          <div
+            class="evolution-banner pointer-events-none absolute top-[220px] left-[40px] z-[61] flex w-[496px] flex-col items-center gap-1 font-display"
+            role="status"
+            data-testid="evolution-banner"
+            (animationend)="hideBanner()"
+          >
+            <p class="ribbon-banner w-72 text-2xl tracking-wider">Công thức mới!</p>
+            @for (name of names; track $index) {
+              <p
+                class="pixel-well px-2 text-xl leading-6 text-butter"
+                data-testid="evolution-banner-name"
+              >
+                {{ name }}
+              </p>
+            }
+          </div>
+        }
+        @if (subclassPick(); as pick) {
+          <mm-subclass-select
+            [offer]="pick.offer"
+            [catalog]="screen.catalog"
+            [discovered]="screen.discovered"
+            [hasRoom]="pick.hasRoom"
+            [busy]="choosing()"
+            [message]="message()"
+            (chosen)="chooseSubclass($event)"
+          />
+        }
         @if (recipeBookOpen()) {
-          <mm-recipe-book [recipes]="screen.catalog.recipes" (closed)="recipeBookOpen.set(false)" />
+          <mm-recipe-book
+            [recipes]="screen.catalog.recipes"
+            [discovered]="screen.discovered"
+            (closed)="recipeBookOpen.set(false)"
+          />
         }
         @if (floating(); as floating) {
           <div

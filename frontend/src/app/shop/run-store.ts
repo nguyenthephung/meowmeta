@@ -8,12 +8,19 @@ import {
   type WritableSignal,
 } from '@angular/core';
 import type { BattleReplay } from '../api/battle-replay';
-import { asInstanceId, type ErrorCode, type InstanceId, type RunId } from '../api/contract';
-import { RunApi, RunRejected, runResource } from '../api/run-api';
+import {
+  asInstanceId,
+  type ErrorCode,
+  type InstanceId,
+  type RunId,
+  type SubclassCode,
+} from '../api/contract';
+import { RunApi, RunRejected, runResource, type VictoryPath } from '../api/run-api';
 import type { RunCommand } from '../api/run-command';
 import type { RunState } from '../api/run-state';
 import { CatalogStore } from '../catalog/catalog-store';
 import type { Board } from './board';
+import { DiscoveredRecipes, type RecipeCode } from './discovered-recipes';
 import { applyOptimistic } from './optimistic-run';
 
 export type MutationFailure =
@@ -36,6 +43,7 @@ export type Battle =
       readonly replay: BattleReplay;
       readonly before: RunState;
       readonly returning: boolean;
+      readonly firstCrafts: readonly RecipeCode[];
     };
 type Answered = Extract<ServerChange, { readonly kind: 'ANSWERED' }>;
 
@@ -158,15 +166,18 @@ export class RunStore {
   private readonly api = inject(RunApi);
   private readonly errorHandler = inject(ErrorHandler);
   private readonly catalogResource = inject(CatalogStore).catalog;
+  private readonly discovered = inject(DiscoveredRecipes);
   private readonly loaded: ReturnType<typeof runResource>;
   private readonly confirmed: WritableSignal<RunState | undefined>;
   private readonly outbox = signal<Outbox>(EMPTY);
   private readonly activeBattle = signal<Battle | undefined>(undefined);
+  private readonly deciding = signal(false);
   private sending: Promise<void> = Promise.resolve();
 
   readonly failure = signal<MutationFailure | undefined>(undefined);
   readonly halted = computed(() => this.outbox().kind === 'HALTED');
   readonly battle = this.activeBattle.asReadonly();
+  readonly choosing = this.deciding.asReadonly();
   readonly canFight = computed(() => {
     const outbox = this.outbox();
     return (
@@ -222,6 +233,39 @@ export class RunStore {
     this.sending = this.sending.then(() => this.sendFight());
     return this.sending;
   }
+  /** Never rejects: failures surface through `failure` and `halted`; the last server RunState stays shown. */
+  chooseSubclass(subclassCode: SubclassCode): Promise<void> {
+    return this.decide((runId) => this.api.chooseSubclass(runId, subclassCode));
+  }
+
+  /** Never rejects: failures surface through `failure` and `halted`; the last server RunState stays shown. */
+  chooseVictoryPath(choice: VictoryPath): Promise<void> {
+    return this.decide((runId) => this.api.chooseVictoryPath(runId, choice));
+  }
+
+  private decide(send: (runId: RunId) => Promise<RunState>): Promise<void> {
+    const run = this.confirmed();
+    if (run === undefined || this.deciding() || this.outbox().kind === 'HALTED') {
+      return this.sending;
+    }
+    this.failure.set(undefined);
+    this.deciding.set(true);
+    this.sending = this.sending.then(async () => {
+      try {
+        this.confirmed.set(await send(run.runId));
+      } catch (error) {
+        if (!isRequestFailure(error)) {
+          this.halt(error);
+          return;
+        }
+        this.failure.set(failureOf(error));
+      } finally {
+        this.deciding.set(false);
+      }
+    });
+    return this.sending;
+  }
+
   /** Never rejects: failures surface through `failure` and `halted`. */
   async leaveBattle(): Promise<void> {
     const battle = this.activeBattle();
@@ -247,7 +291,10 @@ export class RunStore {
       if (before === undefined)
         throw new Error('FIGHT was sent before GET /api/runs/{runId} loaded');
       const replay = await this.api.startBattle(before.runId);
-      this.activeBattle.set({ kind: 'REPLAY', replay, before, returning: false });
+      const firstCrafts = this.discovered.discover(
+        replay.crafted.map(({ recipeCode }) => recipeCode),
+      );
+      this.activeBattle.set({ kind: 'REPLAY', replay, before, returning: false, firstCrafts });
     } catch (error) {
       if (isRequestFailure(error)) {
         this.activeBattle.set(undefined);

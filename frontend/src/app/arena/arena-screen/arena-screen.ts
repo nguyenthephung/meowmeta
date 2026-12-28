@@ -8,11 +8,19 @@ import {
   signal,
   type OnInit,
 } from '@angular/core';
-import type { BattleOutcome, BattleReplay, Opponent } from '../../api/battle-replay';
+import { RouterLink } from '@angular/router';
+import {
+  replayOutcome,
+  type BattleOutcome,
+  type BattleReplay,
+  type Opponent,
+  type PublicReplay,
+} from '../../api/battle-replay';
 import { asTick, type ClassCode, type InstanceId, type Side } from '../../api/contract';
-import { MAX_HEARTS, TROPHY_GOAL } from '../../api/contract-limits';
+import { MAX_HEARTS } from '../../api/contract-limits';
 import type { RunState } from '../../api/run-state';
 import { damageDelivery, type GameCatalog } from '../../catalog/catalog-parser';
+import { trophySlot } from '../../shop/hud/hud-view';
 import type { Frame } from '../../shop/piece-style';
 import { ArenaBackpack } from '../arena-backpack/arena-backpack';
 import {
@@ -31,6 +39,8 @@ import { HeroSprite } from '../hero-sprite/hero-sprite';
 import { BattleReplayScheduler } from '../replay/battle-replay-scheduler';
 import { playbackTimeline, type Speed } from '../replay/playback-clock';
 import {
+  DEPTH_PERMILLE,
+  depthShakeOffset,
   peakHpOverDrainWindow,
   hitFlashOn,
   impactOpacity,
@@ -45,6 +55,14 @@ import { REDUCED_MOTION } from '../../motion/reduced-motion';
 import { SpeedControls } from '../speed-controls/speed-controls';
 import { afterClose, type PostBattleStep } from './post-battle';
 
+export type ArenaSession =
+  | {
+      readonly kind: 'RUN';
+      readonly run: RunState;
+      readonly crafted: BattleReplay['crafted'];
+      readonly returning: boolean;
+    }
+  | { readonly kind: 'SHARED' };
 export const ARENA_HALF: Frame = { width: 592, height: 316 };
 
 const OUTCOME_TEXT: Readonly<Record<BattleOutcome, string>> = {
@@ -65,12 +83,18 @@ export const HERO_HIT_POINT: Readonly<Record<Side, StagePoint>> = {
 const PROJECTILE_HALF_PX = 8;
 const IMPACT_HALF_PX = 16;
 const WHITE_FILTER = 'brightness(0) invert(1)';
+type DepthLayer = keyof typeof DEPTH_PERMILLE;
+const STILL: StagePoint = { x: 0, y: 0 };
+function translateOf({ x, y }: StagePoint): string | null {
+  return x === 0 && y === 0 ? null : `${x}px ${y}px`;
+}
 interface HeroLook {
   readonly translate: string | null;
+  readonly character: string | null;
   readonly filter: string | null;
   readonly hit: boolean;
 }
-const STILL_HERO: HeroLook = { translate: null, filter: null, hit: false };
+const STILL_HERO: HeroLook = { translate: null, character: null, filter: null, hit: false };
 function settled(items: ReadonlyMap<InstanceId, ItemFx>): ReadonlyMap<InstanceId, ItemFx> {
   return new Map(
     [...items].map(([id, { ringPermille }]) => [
@@ -85,6 +109,7 @@ function settled(items: ReadonlyMap<InstanceId, ItemFx>): ReadonlyMap<InstanceId
   imports: [
     ArenaBackpack,
     CombatLog,
+    RouterLink,
     CraftOverlay,
     CritFlash,
     DamageNumbers,
@@ -97,16 +122,28 @@ function settled(items: ReadonlyMap<InstanceId, ItemFx>): ReadonlyMap<InstanceId
   providers: [BattleReplayScheduler],
 })
 export class ArenaScreen implements OnInit {
-  readonly replay = input.required<BattleReplay>();
-  readonly run = input.required<RunState>();
+  readonly replay = input.required<PublicReplay>();
+  readonly session = input.required<ArenaSession>();
   readonly catalog = input.required<GameCatalog>();
-  readonly returning = input(false);
   readonly notice = input<string>();
   readonly leave = output();
   protected readonly scheduler = inject(BattleReplayScheduler);
   protected readonly reducedMotion = inject(REDUCED_MOTION);
   protected readonly maxHearts = MAX_HEARTS;
-  protected readonly trophyGoal = TROPHY_GOAL;
+  protected readonly runStrip = computed(() => {
+    const session = this.session();
+    return session.kind === 'RUN'
+      ? { trophies: trophySlot(session.run), hearts: session.run.hearts }
+      : undefined;
+  });
+  protected readonly returning = computed(() => {
+    const session = this.session();
+    return session.kind === 'RUN' && session.returning;
+  });
+  protected readonly crafted = computed(() => {
+    const session = this.session();
+    return session.kind === 'RUN' ? session.crafted : [];
+  });
   private readonly frames = computed(() => replayFrames(this.replay()));
   protected readonly frame = computed(() => this.frames().frame(this.scheduler.tick()));
   protected readonly ended = this.scheduler.ended;
@@ -139,15 +176,24 @@ export class ArenaScreen implements OnInit {
     this.ended() ? undefined : this.fx().critAt(this.scheduler.tick()),
   );
   protected readonly progress = computed(() => (this.ended() ? 0 : this.scheduler.tickProgress()));
-  protected readonly shake = computed(() => {
+  protected readonly shake = computed((): StagePoint | undefined => {
     if (this.ended() || this.reducedMotion()) return undefined;
     const shake = this.fx().shakeAt(this.scheduler.tick());
     if (shake === undefined) return undefined;
     const amplitude = shakeAmplitudePx(shake.trauma, shake.age + this.progress());
     if (amplitude === 0) return undefined;
-    const { x, y } = shakeOffsetPx(amplitude, this.scheduler.elapsedMs());
-    return `${x}px ${y}px`;
+    return shakeOffsetPx(amplitude, this.scheduler.elapsedMs());
   });
+  private readonly depth = computed((): Readonly<Record<DepthLayer, StagePoint>> => {
+    const shake = this.shake() ?? STILL;
+    return {
+      BACKGROUND: depthShakeOffset(shake, DEPTH_PERMILLE.BACKGROUND),
+      PLANE: depthShakeOffset(shake, DEPTH_PERMILLE.PLANE),
+      HERO: depthShakeOffset(shake, DEPTH_PERMILLE.HERO),
+    };
+  });
+  protected readonly backgroundShift = computed(() => translateOf(this.depth().BACKGROUND));
+  protected readonly planeShift = computed(() => translateOf(this.depth().PLANE));
   private readonly itemCentres = computed(() => {
     const { leftGrid, rightGrid } = this.replay().started;
     const centres = (grid: typeof leftGrid, side: Side) => {
@@ -198,14 +244,16 @@ export class ArenaScreen implements OnInit {
     })),
   );
   protected readonly heroLook = computed((): Readonly<Record<Side, HeroLook>> => {
+    const shake = this.depth().HERO;
     const look = (side: Side): HeroLook => {
       const hit = this.heroHits().find(({ target }) => target === side);
-      if (hit === undefined) return STILL_HERO;
+      if (hit === undefined) return { ...STILL_HERO, character: translateOf(shake) };
       const age = hit.age + this.progress();
       const push = this.reducedMotion() ? 0 : AWAY_FROM_ATTACKER[side] * knockbackAwayPx(age) + 0;
       const flash = hitFlashOn(age);
       return {
         translate: push === 0 ? null : `${push}px 0px`,
+        character: translateOf({ x: push + shake.x, y: shake.y }),
         filter: flash ? WHITE_FILTER : null,
         hit: flash,
       };
@@ -221,7 +269,8 @@ export class ArenaScreen implements OnInit {
         : peakHpOverDrainWindow((at) => frames.frame(asTick(at))[side].hp, tick, frames.lastTick);
     return { LEFT: drain('LEFT'), RIGHT: drain('RIGHT') };
   });
-  protected readonly outcome = computed(() => OUTCOME_TEXT[this.replay().outcome]);
+  protected readonly outcome = computed(() => replayOutcome(this.replay()));
+  protected readonly outcomeText = computed(() => OUTCOME_TEXT[this.outcome()]);
   protected readonly cellPx = computed(() => {
     const { leftGrid, rightGrid } = this.replay().started;
     return battleCellPx(
@@ -263,9 +312,9 @@ export class ArenaScreen implements OnInit {
     this.step.set('COMBAT_LOG');
   }
   protected close(step: Exclude<PostBattleStep, 'LEAVE_FOR_NEXT_RUN'>): void {
-    const next = afterClose(step, this.replay().crafted.length);
+    const next = afterClose(step, this.crafted().length);
     this.step.set(next);
-    if (next === 'LEAVE_FOR_NEXT_RUN') this.leave.emit();
+    if (next === 'LEAVE_FOR_NEXT_RUN' && this.session().kind === 'RUN') this.leave.emit();
   }
 
   private className(code: ClassCode): string {

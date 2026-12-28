@@ -30,6 +30,14 @@ interface Offer {
 }
 
 export interface RunDocumentPatch {
+  readonly classCode?: string;
+  readonly round?: number;
+  readonly hearts?: number;
+  readonly trophies?: number;
+  readonly status?: string;
+  readonly phase?: string;
+  readonly subclassCode?: string;
+  readonly subclassOffer?: readonly string[];
   readonly gold?: number;
   readonly freeRolls?: number;
   readonly economy?: object;
@@ -63,18 +71,20 @@ export function chaosRunDocument(patch: RunDocumentPatch = {}): object {
   const offers = patch.offers ?? CHAOS_OFFERS;
   return {
     runId: RUN_ID,
-    classCode: 'CHAOS',
-    round: 1,
-    hearts: 5,
-    trophies: 0,
+    classCode: patch.classCode ?? 'CHAOS',
+    ...(patch.subclassCode === undefined ? {} : { subclassCode: patch.subclassCode }),
+    round: patch.round ?? 1,
+    hearts: patch.hearts ?? 5,
+    trophies: patch.trophies ?? 0,
     gold: patch.gold ?? 11,
     economy: patch.economy ?? {
       winStreak: 0,
       lossStreak: 0,
       lastIncome: { base: 7, interest: 0, streak: 0 },
     },
-    status: 'IN_PROGRESS',
-    phase: 'SHOP',
+    status: patch.status ?? 'IN_PROGRESS',
+    phase: patch.phase ?? 'SHOP',
+    ...(patch.subclassOffer === undefined ? {} : { subclassOffer: patch.subclassOffer }),
     backpack: {
       bags: (patch.bags ?? CHAOS_BAGS).map(({ id, code, x, y, rotation }) => ({
         bagInstanceId: id,

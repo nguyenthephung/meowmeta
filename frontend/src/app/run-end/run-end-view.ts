@@ -1,13 +1,25 @@
 import { MAX_HEARTS, MAX_ROUND, TROPHY_GOAL } from '../api/contract-limits';
 import type { ClassCode } from '../api/contract';
-import type { RunState } from '../api/run-state';
+import type { RunState, SubclassOffer } from '../api/run-state';
 import type { HeroClassDef } from '../catalog/catalog-parser';
 import { spriteSrc, type SpriteSrc } from '../shop/piece-style';
 export type RunEnding = Extract<RunState['status'], 'VICTORY' | 'GAME_OVER'>;
-export function runEnding(run: RunState): RunEnding | undefined {
-  if (run.phase !== 'ENDED') return undefined;
-  if (run.status === 'VICTORY' || run.status === 'GAME_OVER') return run.status;
-  throw new Error(`RunState phase ENDED needs status VICTORY or GAME_OVER, got ${run.status}`);
+export type RunCheck =
+  | { readonly kind: 'SHOP' }
+  | { readonly kind: 'SUBCLASS_SELECT'; readonly offer: SubclassOffer }
+  | { readonly kind: 'VICTORY_CHOICE' }
+  | { readonly kind: RunEnding };
+export function runCheck(run: RunState): RunCheck {
+  switch (run.phase) {
+    case 'SHOP':
+    case 'VICTORY_CHOICE':
+      return { kind: run.phase };
+    case 'SUBCLASS_SELECT':
+      return { kind: run.phase, offer: run.subclassOffer };
+    case 'ENDED':
+      if (run.status === 'VICTORY' || run.status === 'GAME_OVER') return { kind: run.status };
+      throw new Error(`RunState phase ENDED needs status VICTORY or GAME_OVER, got ${run.status}`);
+  }
 }
 export type RunEndIcon = `assets/ui/icon-${'trophy' | 'heart'}.png`;
 export interface RunEndStat {

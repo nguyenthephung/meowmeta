@@ -1,4 +1,4 @@
-import type { BattleReplay } from '../../api/battle-replay';
+import type { PublicReplay } from '../../api/battle-replay';
 import type { InstanceId, ItemCode, Side, Tick } from '../../api/contract';
 import { PERMILLE } from '../../api/contract-limits';
 
@@ -20,7 +20,7 @@ function key(side: Side, itemInstanceId: InstanceId): ItemKey {
 }
 
 function itemsWithCooldown(
-  replay: BattleReplay,
+  replay: PublicReplay,
   hasCooldown: (code: ItemCode) => boolean,
 ): Map<ItemKey, ItemEvents> {
   const { leftGrid, rightGrid } = replay.started;
@@ -38,7 +38,7 @@ function itemsWithCooldown(
   );
 }
 
-function collectEvents(replay: BattleReplay, items: Map<ItemKey, ItemEvents>): void {
+function collectEvents(replay: PublicReplay, items: Map<ItemKey, ItemEvents>): void {
   const lastTick = replay.ended.tick;
   for (const event of replay.events) {
     switch (event.type) {
@@ -114,7 +114,7 @@ function ringTrack(events: ItemEvents, lastTick: number): readonly number[] | un
 }
 
 export function cooldownTracks(
-  replay: BattleReplay,
+  replay: PublicReplay,
   hasCooldown: (code: ItemCode) => boolean,
 ): CooldownTracks {
   const lastTick = replay.ended.tick;

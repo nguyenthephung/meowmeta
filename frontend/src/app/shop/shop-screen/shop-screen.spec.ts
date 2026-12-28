@@ -163,11 +163,25 @@ async function settle(): Promise<void> {
   await TestBed.inject(ApplicationRef).whenStable();
 }
 
+const SUBCLASS_SELECT = {
+  phase: 'SUBCLASS_SELECT',
+  subclassOffer: ['SHARK_TYCOON', 'GODFATHER', 'GEM_MOGUL'],
+};
+const unprocessable = { status: 422, statusText: 'Unprocessable Content' };
+function problem(code: string, status = 422) {
+  return { type: 'about:blank', title: code, status, code };
+}
+function cardCodes(root: HTMLElement): (string | null)[] {
+  return [...root.querySelectorAll('[data-testid="subclass-card"]')].map((card) =>
+    card.getAttribute('data-subclass-code'),
+  );
+}
 let reported: unknown[] = [];
 
 describe('ShopScreen', () => {
   beforeEach(() => {
     reported = [];
+    localStorage.clear();
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes, withComponentInputBinding()),
@@ -389,6 +403,34 @@ describe('ShopScreen', () => {
       expect(mood(root)).toBe('whisper');
       expect(text(root, 'shopkeeper-bubble')).toContain('Beluga');
     });
+    it('names the result in the hint once this browser has discovered the recipe', async () => {
+      localStorage.setItem('meowmeta.discoveredRecipes.v1', JSON.stringify(['TYCOON_BELUGA']));
+      const root = await openRun(richRoundOne);
+      slotOf(root, 0).dispatchEvent(new PointerEvent('pointerenter'));
+      await settle();
+      expect(mood(root)).toBe('whisper');
+      expect(text(root, 'shopkeeper-bubble')).toContain('Beluga Tỉ Phú');
+    });
+    it('keeps the result secret in the hint of an undiscovered recipe', async () => {
+      const root = await openRun(richRoundOne);
+      slotOf(root, 0).dispatchEvent(new PointerEvent('pointerenter'));
+      await settle();
+      expect(text(root, 'shopkeeper-bubble')).not.toContain('Tỉ Phú');
+    });
+    it('says wow at once for a rare offer rolled in under reduced motion, with no crate lid', async () => {
+      const root = await openRun(richRoundOne);
+      root.querySelector<HTMLButtonElement>('[data-testid="roll-button"]')?.click();
+      const roll = await nextMutation('shop/roll');
+      const slots = richRoundOne.shop.slots.map((slot) =>
+        slot.slotIndex === 3
+          ? { ...slot, offer: { itemCode: 'RUBY_GEM', rarity: 'EPIC', price: 7, onSale: false } }
+          : slot,
+      );
+      roll.flush({ ...richRoundOne, gold: 9, shop: { ...richRoundOne.shop, slots } });
+      await settle();
+      expect(mood(root)).toBe('wow');
+      expect(root.querySelector('[data-testid="crate-lid"]')).toBeNull();
+    });
     it('keeps quiet when the hovered offer pairs with nothing owned', async () => {
       const root = await openRun(richRoundOne);
       slotOf(root, 3).dispatchEvent(new PointerEvent('pointerenter'));
@@ -599,6 +641,39 @@ describe('ShopScreen', () => {
       click(root, 'combat-log-close');
       await readRoundTwo(root);
     });
+    it('copies the replay link of the battle from the Combat Log', async () => {
+      const writeText = vi.fn(() => Promise.resolve());
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText },
+      });
+      const root = await openRun(richRoundOne);
+      await fight(root);
+      click(root, 'skip-button');
+      await settle();
+      const share = root.querySelector('[data-testid="share-replay"]');
+      expect(share?.querySelector('img')?.getAttribute('src')).toBe('/assets/ui/icon-share.png');
+      click(root, 'share-replay');
+      await settle();
+      expect(writeText).toHaveBeenCalledWith(
+        `${location.origin}/replays/3c1f8e2a-5b7d-4c9e-8a1b-2d3e4f5a6b7c`,
+      );
+      expect(text(root, 'share-status')).toBe('Đã chép link');
+    });
+    it('opens the Subclass pick when the RunState read after the battle is in SUBCLASS_SELECT', async () => {
+      const root = await openRun({ ...richRoundOne, round: 4 });
+      await fight(root);
+      click(root, 'skip-button');
+      await settle();
+      click(root, 'combat-log-close');
+      TestBed.inject(HttpTestingController)
+        .expectOne({ method: 'GET', url: RUN_URL })
+        .flush({ ...richRoundOne, round: 5, ...SUBCLASS_SELECT });
+      await settle();
+      expect(root.querySelector('[data-testid="arena-screen"]')).toBeNull();
+      expect(cardCodes(root)).toEqual(['SHARK_TYCOON', 'GODFATHER', 'GEM_MOGUL']);
+      expect(text(root, 'hud-round')).toBe('Round 5');
+    });
     it('opens the Game Over summary when the RunState read after the battle has ended', async () => {
       const root = await openRun(richRoundOne);
       await fight(root);
@@ -676,6 +751,79 @@ describe('ShopScreen', () => {
         },
       });
     });
+    it('records a first craft before the replay plays, names it in the Recipe Book and shows the new-recipe banner', async () => {
+      const tycoonLine = {
+        recipeCode: 'TYCOON_BELUGA',
+        primaryInstanceId: 'item0002',
+        secondaryInstanceId: 'item0003',
+        color: 'GOLD',
+        locked: false,
+      };
+      const piggy = {
+        itemInstanceId: 'item0003',
+        itemCode: 'PIGGY_BANK',
+        anchor: { x: 3, y: 2 },
+        rotation: 0,
+      };
+      const root = await openRun({
+        ...richRoundOne,
+        backpack: {
+          ...richRoundOne.backpack,
+          items: [...richRoundOne.backpack.items, piggy],
+          recipeLinks: [tycoonLine],
+        },
+      });
+      click(root, 'recipe-book-button');
+      await settle();
+      const results = () => [
+        ...root.querySelectorAll<HTMLElement>('[data-testid="recipe-book-result"]'),
+      ];
+      expect(results().length).toBeGreaterThan(0);
+      expect(results().every((result) => result.textContent?.trim() === '???')).toBe(true);
+      click(root, 'recipe-book-close');
+      fightButton(root)?.click();
+      const http = TestBed.inject(HttpTestingController);
+      (await vi.waitFor(() => http.expectOne({ method: 'POST', url: BATTLES_URL }))).flush(
+        {
+          ...battleReply(),
+          crafted: [
+            {
+              recipeCode: 'TYCOON_BELUGA',
+              resultInstanceId: 'crafted1',
+              resultItemCode: 'TYCOON_BELUGA',
+              placedIn: 'STORAGE',
+            },
+          ],
+        },
+        created,
+      );
+      await settle();
+      expect(localStorage.getItem('meowmeta.discoveredRecipes.v1')).toBe('["TYCOON_BELUGA"]');
+      click(root, 'skip-button');
+      await settle();
+      click(root, 'combat-log-close');
+      await settle();
+      click(root, 'craft-overlay-close');
+      await readRoundTwo(root, {
+        ...roundTwo,
+        backpack: {
+          ...richRoundOne.backpack,
+          items: [richRoundOne.backpack.items[0]],
+          storage: [{ instanceId: 'crafted1', itemCode: 'TYCOON_BELUGA' }],
+        },
+      });
+      expect(text(root, 'evolution-banner')).toContain('Công thức mới!');
+      expect(text(root, 'evolution-banner-name')).toBe('Beluga Tỉ Phú');
+      document.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
+      await settle();
+      expect(root.querySelector('[data-testid="evolution-banner"]')).toBeNull();
+      click(root, 'recipe-book-button');
+      await settle();
+      const tycoon = root.querySelector(
+        '[data-recipe-code="TYCOON_BELUGA"] [data-testid="recipe-book-result"]',
+      );
+      expect(tycoon?.textContent?.trim()).toBe('Beluga Tỉ Phú');
+    });
     it('keeps the ended replay after a failed RunState read, with Open Log and Tiếp tục to retry', async () => {
       const root = await openRun(richRoundOne);
       await fight(root);
@@ -711,6 +859,136 @@ describe('ShopScreen', () => {
       expect(root.querySelector('[data-testid="arena-screen"]')).toBeNull();
       expect(text(root, 'shop-message')).not.toBe('');
       expect(fightButton(root)?.disabled).toBe(false);
+    });
+  });
+  describe('Subclass pick (STATECHART 5 SubclassModal)', () => {
+    const picking = { ...richRoundOne, round: 5, ...SUBCLASS_SELECT };
+    it('covers the Shop with 3 relic cards in subclassOffer order and locks FIGHT', async () => {
+      const root = await openRun(picking);
+      expect(cardCodes(root)).toEqual(['SHARK_TYCOON', 'GODFATHER', 'GEM_MOGUL']);
+      expect(text(root, 'subclass-modal')).toContain('Cá Mập Phố Wall');
+      const sprites = [...root.querySelectorAll('[data-testid="subclass-card"] img')].map((img) =>
+        img.getAttribute('src'),
+      );
+      expect(sprites).toEqual([
+        'assets/sprites/SHARK_TYCOON.png',
+        'assets/sprites/GODFATHER.png',
+        'assets/sprites/GEM_MOGUL.png',
+      ]);
+      expect(root.querySelector('[data-testid="subclass-no-room"]')).toBeNull();
+      expect(root.querySelector<HTMLButtonElement>('[data-testid="fight-button"]')?.disabled).toBe(
+        true,
+      );
+    });
+    it('shows the full relic tooltip on hover', async () => {
+      const root = await openRun(picking);
+      root
+        .querySelector('[data-subclass-code="GODFATHER"]')
+        ?.dispatchEvent(new PointerEvent('pointerenter'));
+      await settle();
+      const tooltip = root.querySelector('[data-testid="item-tooltip"]');
+      expect(tooltip?.getAttribute('data-item-code')).toBe('GODFATHER');
+      expect(text(root, 'tooltip-rarity')).toBe('UNIQUE');
+    });
+    it('warns that the relic will not be placed when both scanned bags and the Storage Box are full', async () => {
+      const starter = Array.from({ length: 12 }, (_, index) => ({
+        itemInstanceId: `fish${String(index).padStart(4, '0')}`,
+        itemCode: 'DRIED_FISH',
+        anchor: { x: 2 + (index % 4), y: 2 + Math.floor(index / 4) },
+        rotation: 0,
+      }));
+      const suitcase = Array.from({ length: 4 }, (_, index) => ({
+        itemInstanceId: `case${String(index).padStart(4, '0')}`,
+        itemCode: 'DRIED_FISH',
+        anchor: { x: 6 + (index % 2), y: 2 + Math.floor(index / 2) },
+        rotation: 0,
+      }));
+      const storage = Array.from({ length: 12 }, (_, index) => ({
+        instanceId: `stor${String(index).padStart(4, '0')}`,
+        itemCode: 'DRIED_FISH',
+      }));
+      const root = await openRun({
+        ...picking,
+        backpack: { ...picking.backpack, items: [...starter, ...suitcase], storage },
+      });
+      expect(text(root, 'subclass-no-room')).toBe(
+        'Balo và Storage Box đã đầy: Thánh Vật sẽ không được đặt',
+      );
+    });
+    it('posts the picked Subclass with an Idempotency-Key and opens the Shop with the Subclass badge', async () => {
+      const root = await openRun(picking);
+      root.querySelector<HTMLButtonElement>('[data-subclass-code="GODFATHER"]')?.click();
+      const request = await nextMutation('subclass');
+      expect(request.request.body).toEqual({ subclassCode: 'GODFATHER' });
+      expect(request.request.headers.has('Idempotency-Key')).toBe(true);
+      request.flush({ ...richRoundOne, round: 5, subclassCode: 'GODFATHER' });
+      await settle();
+      expect(root.querySelector('[data-testid="subclass-modal"]')).toBeNull();
+      expect(text(root, 'hud-subclass')).toBe('Ông Trùm Bảo Kê');
+      expect(root.querySelector<HTMLButtonElement>('[data-testid="fight-button"]')?.disabled).toBe(
+        false,
+      );
+    });
+    it('keeps the modal and the last server RunState on a 422', async () => {
+      const root = await openRun(picking);
+      root.querySelector<HTMLButtonElement>('[data-subclass-code="GODFATHER"]')?.click();
+      (await nextMutation('subclass')).flush(problem('SUBCLASS_NOT_OFFERED'), unprocessable);
+      await settle();
+      expect(cardCodes(root)).toEqual(['SHARK_TYCOON', 'GODFATHER', 'GEM_MOGUL']);
+      expect(text(root, 'subclass-message')).toContain('SUBCLASS_NOT_OFFERED');
+      expect(reported).toEqual([]);
+    });
+  });
+  describe('Victory choice (STATECHART 5 VictoryChoiceModal)', () => {
+    const choosing = {
+      ...richRoundOne,
+      round: 10,
+      trophies: 10,
+      subclassCode: 'GODFATHER',
+      phase: 'VICTORY_CHOICE',
+    };
+    const choose = (root: HTMLElement, testId: string) =>
+      root.querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)?.click();
+    it('shows Round, trophies, hearts and class with Dừng ăn mừng and Survival', async () => {
+      const root = await openRun(choosing);
+      expect(root.querySelector('[data-testid="fight-button"]')).toBeNull();
+      expect(text(root, 'run-end-round')).toBe('Round 10');
+      expect(text(root, 'run-end-trophies')).toBe('Cúp 10/10');
+      expect(text(root, 'run-end-class')).toBe('Tư Bản · RICH');
+      expect(text(root, 'victory-stop')).toBe('Dừng ăn mừng');
+      expect(text(root, 'victory-survival')).toBe('Survival');
+    });
+    it('opens the Victory modal after STOP', async () => {
+      const root = await openRun(choosing);
+      choose(root, 'victory-stop');
+      const request = await nextMutation('victory-choice');
+      expect(request.request.body).toEqual({ choice: 'STOP' });
+      expect(request.request.headers.has('Idempotency-Key')).toBe(true);
+      request.flush({ ...choosing, status: 'VICTORY', phase: 'ENDED' });
+      await settle();
+      expect(root.querySelector('[data-testid="victory-choice-modal"]')).toBeNull();
+      expect(text(root, 'victory-modal')).toContain('Chiến thắng!');
+    });
+    it('opens the Shop of the next Round with the Survival counter after SURVIVAL', async () => {
+      const root = await openRun(choosing);
+      choose(root, 'victory-survival');
+      const request = await nextMutation('victory-choice');
+      expect(request.request.body).toEqual({ choice: 'SURVIVAL' });
+      request.flush({ ...choosing, round: 11, status: 'SURVIVAL', phase: 'SHOP' });
+      await settle();
+      expect(text(root, 'hud-trophies')).toBe('Survival 11/18');
+      expect(text(root, 'hud-round')).toBe('Round 11');
+    });
+    it('keeps the modal on a 409', async () => {
+      const root = await openRun(choosing);
+      choose(root, 'victory-survival');
+      (await nextMutation('victory-choice')).flush(problem('RUN_LOCKED', 409), {
+        status: 409,
+        statusText: 'Conflict',
+      });
+      await settle();
+      expect(text(root, 'victory-choice-message')).toContain('RUN_LOCKED');
+      expect(root.querySelector('[data-testid="victory-survival"]')).not.toBeNull();
     });
   });
   describe('run end screens (STATECHART 5 RunCheck)', () => {

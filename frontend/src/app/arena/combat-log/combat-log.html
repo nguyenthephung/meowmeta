@@ -81,7 +81,22 @@
         </section>
       }
     </div>
-    <footer class="flex justify-center">
+    <footer class="flex items-center justify-center gap-3">
+      <button
+        type="button"
+        class="btn-pixel h-9 gap-1 pr-3 pl-1 text-lg"
+        [attr.title]="link()"
+        data-testid="share-replay"
+        (click)="copyLink()"
+      >
+        <img class="pixelated" src="/assets/ui/icon-share.png" alt="" width="32" height="32" />
+        Chia sẻ
+      </button>
+      @if (shareText(); as shareText) {
+        <span class="font-body text-xs" role="status" data-testid="share-status">{{
+          shareText
+        }}</span>
+      }
       <button
         type="button"
         class="btn-pixel h-9 px-6 text-lg"

@@ -1,25 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { MAX_HEARTS, MAX_ROUND, TROPHY_GOAL } from '../src/app/api/contract-limits';
 import { parseRunState, type RunState } from '../src/app/api/run-state';
+import { fightToNextScreen, readRun } from './support/run-flow';
 const START_CLASS = 'CHAOS';
 const END_SCREEN = { VICTORY: 'victory-modal', GAME_OVER: 'game-over-summary' } as const;
 const ROUND_ONE_GOLD = 7;
-async function readRun(page: Page, runId: string): Promise<RunState> {
-  const response = await page.request.get(`/api/runs/${runId}`);
-  expect(response.status()).toBe(200);
-  return parseRunState(await response.json());
-}
-async function playRound(page: Page): Promise<void> {
-  await page.getByTestId('fight-button').click();
-  await page.getByTestId('skip-button').click();
-  await page.getByTestId('combat-log-close').click();
-  const craftClose = page.getByTestId('craft-overlay-close');
-  const next = craftClose
-    .or(page.getByTestId('run-end'))
-    .or(page.locator('[data-testid="fight-button"]:enabled'));
-  await expect(next.first()).toBeVisible();
-  if (await craftClose.isVisible()) await craftClose.click();
-}
 async function expectShopOf(page: Page, run: RunState): Promise<void> {
   await expect(page.getByTestId('hud-round')).toHaveText(`Round ${run.round}`);
   await expect(page.getByTestId('hud-gold')).toHaveAttribute('data-value', `${run.gold}`);
@@ -95,18 +80,48 @@ test('plays one run from the class screen to its end screen and starts a new run
   expect(roundOne.gold).toBe(ROUND_ONE_GOLD);
   await expectShopOf(page, roundOne);
   let battles = 0;
+  let victoryChoices = 0;
   const endScreen = page.getByTestId('run-end');
   const fightReady = page.locator('[data-testid="fight-button"]:enabled');
+  const subclassModal = page.getByTestId('subclass-modal');
+  const victoryChoice = page.getByTestId('victory-choice-modal');
   for (;;) {
-    await expect(endScreen.or(fightReady).first()).toBeVisible();
+    await expect(
+      endScreen.or(fightReady).or(subclassModal).or(victoryChoice).first(),
+    ).toBeVisible();
     if (await endScreen.isVisible()) break;
+    if (await subclassModal.isVisible()) {
+      const picking = await readRun(page, runId);
+      expect(picking.phase).toBe('SUBCLASS_SELECT');
+      expect(picking.round).toBe(5);
+      await subclassModal.getByTestId('subclass-card').first().click();
+      await expect(subclassModal).toHaveCount(0);
+      await expectShopOf(page, await readRun(page, runId));
+      continue;
+    }
+    if (await victoryChoice.isVisible()) {
+      const choosing = await readRun(page, runId);
+      expect([choosing.phase, choosing.status, choosing.trophies]).toEqual([
+        'VICTORY_CHOICE',
+        'IN_PROGRESS',
+        TROPHY_GOAL,
+      ]);
+      expect(choosing.round).toBeLessThan(MAX_ROUND);
+      victoryChoices += 1;
+      await page.getByTestId('victory-stop').click();
+      await expect(page.getByTestId('victory-modal')).toBeVisible();
+      continue;
+    }
     expect(battles, `the run must end within ${MAX_ROUND} Rounds`).toBeLessThan(MAX_ROUND);
-    await playRound(page);
+    await fightToNextScreen(page);
     battles += 1;
     if (await fightReady.isVisible()) await expectShopOf(page, await readRun(page, runId));
   }
   const ended = await readRun(page, runId);
   await expectEndScreen(page, ended);
+  if (ended.status === 'VICTORY') {
+    expect(victoryChoices).toBe(ended.round < MAX_ROUND ? 1 : 0);
+  }
   test.info().annotations.push({
     type: 'run end',
     description: `${ended.status} after ${battles} battles: Round ${ended.round}, ${ended.trophies}/${TROPHY_GOAL} trophies, ${ended.hearts}/${MAX_HEARTS} hearts, ${ended.classCode}`,

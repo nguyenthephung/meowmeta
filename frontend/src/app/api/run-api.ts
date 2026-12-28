@@ -1,14 +1,21 @@
 import { HttpClient, HttpErrorResponse, httpResource } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import type { ClassCode, ErrorCode, RunId, Schemas } from './contract';
-import { parseBattleReplay, type BattleReplay } from './battle-replay';
+import type { Branded, ClassCode, ErrorCode, RunId, Schemas, SubclassCode } from './contract';
+import {
+  parseBattleReplay,
+  parsePublicReplay,
+  type BattleReplay,
+  type PublicReplay,
+} from './battle-replay';
 import { parseProblem } from './problem';
 import { COMMAND_PATHS, type RunCommand } from './run-command';
 import { parseRunState, type RunState } from './run-state';
 
 const CONFLICT = 409;
 const UNPROCESSABLE = 422;
+
+export type VictoryPath = Schemas['VictoryChoiceRequest']['choice'];
 
 export class RunRejected extends Error {
   constructor(
@@ -52,11 +59,23 @@ export class RunApi {
     const body = command.kind === 'ROLL' ? null : command.body;
     return this.post(runPath(runId, COMMAND_PATHS[command.kind]), body, parseRunState);
   }
+  chooseSubclass(runId: RunId, subclassCode: SubclassCode): Promise<RunState> {
+    const body: Branded<Schemas['ChooseSubclassRequest']> = { subclassCode };
+    return this.post(runPath(runId, 'subclass'), body, parseRunState);
+  }
+  chooseVictoryPath(runId: RunId, choice: VictoryPath): Promise<RunState> {
+    const body: Schemas['VictoryChoiceRequest'] = { choice };
+    return this.post(runPath(runId, 'victory-choice'), body, parseRunState);
+  }
   startBattle(runId: RunId): Promise<BattleReplay> {
     return this.post(runPath(runId, 'battles'), null, parseBattleReplay);
   }
   async getRun(runId: RunId): Promise<RunState> {
     return parseRunState(await firstValueFrom(this.http.get<unknown>(runPath(runId))));
+  }
+  async getPublicReplay(battleId: string): Promise<PublicReplay> {
+    const url = `/api/battles/${encodeURIComponent(battleId)}/replay`;
+    return parsePublicReplay(await firstValueFrom(this.http.get<unknown>(url)));
   }
   private async post<T>(url: string, body: unknown, parse: (value: unknown) => T): Promise<T> {
     try {

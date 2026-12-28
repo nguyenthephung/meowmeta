@@ -1,0 +1,60 @@
+<div
+  class="fixed inset-0 z-[70] flex items-center justify-center bg-wood/70 font-display"
+  data-testid="subclass-overlay"
+>
+  <section
+    class="panel-parchment flex w-[760px] flex-col items-center gap-3 px-4 pb-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="subclass-title"
+    data-testid="subclass-modal"
+  >
+    <h2 id="subclass-title" class="ribbon-banner w-80 text-2xl tracking-wider">Chọn Chuyển Chức</h2>
+    <p class="font-body text-sm font-medium">Chọn 1 Thánh Vật, miễn phí.</p>
+    <ul class="grid w-full grid-cols-3 gap-3">
+      @for (card of cards(); track card.code) {
+        <li>
+          <button
+            #cardButton
+            type="button"
+            class="btn-pixel flex h-48 w-full flex-col items-center justify-center gap-2 px-2"
+            [disabled]="busy()"
+            data-testid="subclass-card"
+            [attr.data-subclass-code]="card.code"
+            (pointerenter)="onHover(card.code, cardButton)"
+            (pointerleave)="onLeave()"
+            (focus)="onHover(card.code, cardButton)"
+            (blur)="onLeave()"
+            (click)="chosen.emit(card.code)"
+          >
+            <img
+              class="pixelated size-24 object-contain"
+              [src]="card.sprite"
+              alt=""
+              width="96"
+              height="96"
+            />
+            <span class="text-xl leading-6" data-testid="subclass-card-name">{{ card.name }}</span>
+          </button>
+        </li>
+      }
+    </ul>
+    @if (!hasRoom()) {
+      <p
+        class="pixel-well px-2 font-body text-xs font-medium text-crimson"
+        role="alert"
+        data-testid="subclass-no-room"
+      >
+        {{ noRoomWarning }}
+      </p>
+    }
+    @if (message(); as message) {
+      <p class="font-body text-xs" role="status" data-testid="subclass-message">
+        {{ message }}
+      </p>
+    }
+  </section>
+  @if (tooltip(); as tooltip) {
+    <mm-item-tooltip [view]="tooltip.view" [anchor]="tooltip.anchor" />
+  }
+</div>

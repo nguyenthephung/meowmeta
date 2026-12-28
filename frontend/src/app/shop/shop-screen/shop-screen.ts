@@ -3,6 +3,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DOCUMENT,
+  DestroyRef,
   ElementRef,
   computed,
   inject,
@@ -12,13 +13,18 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { isRunId, type RunId } from '../../api/contract';
+import { isRunId, type RunId, type SubclassCode } from '../../api/contract';
+import type { VictoryPath } from '../../api/run-api';
 import { ArenaScreen } from '../../arena/arena-screen/arena-screen';
+import { Parallax } from '../../motion/parallax';
 import { REDUCED_MOTION } from '../../motion/reduced-motion';
 import type { RunCommand, ShopSlotIndex } from '../../api/run-command';
 import { GameOverSummary } from '../../run-end/game-over-summary/game-over-summary';
-import { runEnding } from '../../run-end/run-end-view';
+import { runCheck } from '../../run-end/run-end-view';
+import { VictoryChoice } from '../../run-end/victory-choice/victory-choice';
 import { VictoryModal } from '../../run-end/victory-modal/victory-modal';
+import { SubclassSelect } from '../../subclass-select/subclass-select';
+import { relicHasRoom, subclassName } from '../../subclass-select/subclass-view';
 import { ShopAtmosphere } from '../atmosphere/shop-atmosphere';
 import type { LinkView } from '../backpack-grid/backpack-view';
 import { BackpackGrid, type GridGrab } from '../backpack-grid/backpack-grid';
@@ -38,7 +44,8 @@ import {
 import { dragScene } from '../interaction/drag-scene';
 import { dropFeedback } from '../interaction/drop-feedback';
 import { HELD_SCALE, tiltFromVelocity } from '../interaction/feel';
-import { craftBursts } from '../fx/craft-burst/craft-burst';
+import { DiscoveredRecipes, type RecipeCode } from '../discovered-recipes';
+import { craftEvolutions } from '../fx/craft-evolution/craft-evolution';
 import { ShopFx } from '../fx/shop-fx';
 import {
   clientPoint,
@@ -49,6 +56,8 @@ import {
 } from '../interaction/pointer-drag';
 import { isRotateKey } from '../interaction/rotation-keys';
 import { pieceDef } from '../board';
+import type { GameCatalog } from '../../catalog/catalog-parser';
+import { crateLids } from '../market/crate-lid';
 import { CELL_PX, RARITY_BORDER, spriteBox } from '../piece-style';
 import { RunStore, type StateCommit } from '../run-store';
 import { MarketFloor, type SlotGrab, type SlotReserve } from '../market/market-floor/market-floor';
@@ -64,6 +73,7 @@ import { HALTED_TEXT, dragNoticeText, failureText, type DragNotice } from '../sh
 import { StorageBox, type StoredGrab } from '../storage-box/storage-box';
 
 const NOT_FOUND = 404;
+const STILL_BANNER_MS = 1200;
 const RUN_NOT_FOUND = 'Không tìm thấy Run này.';
 
 function describeFailure(error: Error): string {
@@ -96,13 +106,17 @@ function isHolding(state: DragState): boolean {
     RouterLink,
     ArenaScreen,
     VictoryModal,
+    VictoryChoice,
     GameOverSummary,
+    SubclassSelect,
     RecipeBook,
     ShopAtmosphere,
+    Parallax,
   ],
   templateUrl: './shop-screen.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
+    '(document:pointerdown)': 'skipEvolution()',
     '(document:pointermove)': 'onPointerMove($event)',
     '(document:pointerup)': 'onPointerUp($event)',
     '(document:pointercancel)': 'onPointerCancel()',
@@ -114,6 +128,8 @@ export class ShopScreen {
   readonly runId = input.required<RunId | undefined, string>({ transform: parseRunId });
 
   private readonly document = inject(DOCUMENT);
+  private readonly discovered = inject(DiscoveredRecipes);
+  private bannerTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly store = new RunStore(
     () => this.runId(),
     (commit) => this.serverCommitted(commit),
@@ -129,6 +145,7 @@ export class ShopScreen {
   private readonly shopkeeper = viewChild(Shopkeeper);
   protected readonly recipeBookOpen = signal(false);
   protected readonly rolls = signal(0);
+  protected readonly newRecipes = signal<readonly string[] | undefined>(undefined);
   protected readonly stall = { top: STALL_TOP, height: STALL_HEIGHT } as const;
 
   protected readonly cellPx = CELL_PX;
@@ -144,6 +161,12 @@ export class ShopScreen {
     return {
       battle,
       catalog,
+      session: {
+        kind: 'RUN',
+        run: battle.before,
+        crafted: battle.replay.crafted,
+        returning: battle.returning,
+      } as const,
       notice: failure === undefined ? undefined : failureText(failure),
     };
   });
@@ -166,15 +189,48 @@ export class ShopScreen {
       throw new Error(`RunState class ${run.classCode} is not in GET /api/catalog`);
     }
     const board = { run, catalog };
-    return { run, catalog, heroClass, board, scene: dragScene(board, this.drag()) };
+    return {
+      run,
+      catalog,
+      heroClass,
+      board,
+      discovered: this.discovered.known(),
+      scene: dragScene(board, this.drag()),
+    };
   });
 
-  protected readonly ending = computed(() => {
+  private readonly check = computed(() => {
     const screen = this.screen();
-    if (screen === undefined) return undefined;
-    const kind = runEnding(screen.run);
-    return kind === undefined ? undefined : { kind, run: screen.run, heroClass: screen.heroClass };
+    return screen === undefined ? undefined : runCheck(screen.run);
   });
+  protected readonly fullScreen = computed(() => {
+    const screen = this.screen();
+    const check = this.check();
+    if (screen === undefined || check === undefined) return undefined;
+    switch (check.kind) {
+      case 'SHOP':
+      case 'SUBCLASS_SELECT':
+        return undefined;
+      case 'VICTORY_CHOICE':
+      case 'VICTORY':
+      case 'GAME_OVER':
+        return { kind: check.kind, run: screen.run, heroClass: screen.heroClass };
+    }
+  });
+  protected readonly subclassPick = computed(() => {
+    const screen = this.screen();
+    const check = this.check();
+    if (screen === undefined || check?.kind !== 'SUBCLASS_SELECT') return undefined;
+    return { offer: check.offer, hasRoom: relicHasRoom(screen.run, screen.catalog) };
+  });
+  protected readonly subclassName = computed(() => {
+    const screen = this.screen();
+    const code = screen?.run.subclassCode;
+    return screen === undefined || code === undefined
+      ? undefined
+      : subclassName(screen.catalog, code);
+  });
+  protected readonly choosing = this.store.choosing;
   protected readonly floating = computed(() => {
     const screen = this.screen();
     const floating = screen?.scene.floating;
@@ -201,6 +257,10 @@ export class ShopScreen {
     const notice = this.notice();
     return notice === undefined ? undefined : dragNoticeText(notice);
   });
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.bannerTimer));
+  }
 
   protected readonly failure = computed(() => {
     if (this.runId() === undefined) return RUN_NOT_FOUND;
@@ -235,14 +295,32 @@ export class ShopScreen {
       const run = this.store.state();
       if (battle?.kind !== 'REPLAY' || this.store.battle() !== undefined || run === undefined)
         return;
-      if (runEnding(run) !== undefined) return;
+      if (this.fullScreen() !== undefined) return;
       this.fx.rewarded(battle.before.gold, run.gold);
       const catalog = this.store.catalog();
       if (catalog === undefined) throw new Error('the catalog left the store during a battle');
-      this.fx.crafted(
-        craftBursts(battle.before.backpack, run.backpack, battle.replay.crafted, catalog),
+      this.fx.evolved(
+        craftEvolutions(battle.before.backpack, run.backpack, battle.replay.crafted, catalog),
       );
+      this.announce(battle.firstCrafts, catalog);
     });
+  }
+  protected chooseSubclass(subclassCode: SubclassCode): void {
+    void this.store.chooseSubclass(subclassCode);
+  }
+  protected chooseVictoryPath(choice: VictoryPath): void {
+    void this.store.chooseVictoryPath(choice);
+  }
+  protected skipEvolution(): void {
+    this.fx.skipEvolution();
+    this.hideBanner();
+  }
+  protected hideBanner(): void {
+    clearTimeout(this.bannerTimer);
+    if (this.newRecipes() !== undefined) this.newRecipes.set(undefined);
+  }
+  protected revealRare(): void {
+    this.cue({ kind: 'RARE_REVEAL' });
   }
   protected roll(): void {
     this.send({ kind: 'ROLL' });
@@ -259,11 +337,12 @@ export class ShopScreen {
       ...items.map(({ itemCode }) => itemCode),
       ...storage.map(({ itemCode }) => itemCode),
     ];
-    const ingredient = recipeHint(offer.itemCode, owned, screen.catalog.recipes);
-    if (ingredient === undefined) return;
+    const hint = recipeHint(offer.itemCode, owned, screen.catalog.recipes);
+    if (hint === undefined) return;
     this.cue({
       kind: 'RECIPE_HINT',
-      ingredientName: pieceDef(screen.catalog, ingredient).name.vi,
+      ingredientName: pieceDef(screen.catalog, hint.ingredient).name.vi,
+      resultName: screen.discovered.has(hint.recipe.code) ? hint.recipe.result.name.vi : undefined,
     });
   }
 
@@ -305,6 +384,7 @@ export class ShopScreen {
   }
 
   protected onKeyDown(event: KeyboardEvent): void {
+    this.skipEvolution();
     if (!this.holding() || !isRotateKey(event)) return;
     event.preventDefault();
     this.rotateHeld();
@@ -380,6 +460,7 @@ export class ShopScreen {
         return;
       case 'ROLL':
         this.rolls.update((rolls) => rolls + 1);
+        if (this.reducedMotion() && crateLids(after.run.shop).length > 0) this.revealRare();
         this.fx.rolled(
           before.run.shop.slots
             .filter(({ reserved }) => !reserved)
@@ -422,6 +503,17 @@ export class ShopScreen {
     const event = board === undefined ? undefined : commandEvent(command, board);
     this.store.dispatch(command);
     if (event !== undefined) this.cue(event);
+  }
+  private announce(firstCrafts: readonly RecipeCode[], catalog: GameCatalog): void {
+    const names = catalog.recipes
+      .filter(({ code }) => firstCrafts.includes(code))
+      .map(({ result }) => result.name.vi);
+    if (names.length === 0) return;
+    this.newRecipes.set(names);
+    clearTimeout(this.bannerTimer);
+    if (this.reducedMotion()) {
+      this.bannerTimer = setTimeout(() => this.newRecipes.set(undefined), STILL_BANNER_MS);
+    }
   }
   private cue(event: ShopkeeperEvent): void {
     this.shopkeeper()?.react(event);

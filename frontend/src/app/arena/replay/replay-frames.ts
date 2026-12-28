@@ -1,5 +1,5 @@
 import type { Side, StatusType, Tick } from '../../api/contract';
-import type { BattleEvent, BattleReplay } from '../../api/battle-replay';
+import type { BattleEvent, PublicReplay } from '../../api/battle-replay';
 
 export type ShownStatus = Exclude<StatusType, 'BLOCK'>;
 export type StatusStacks = Readonly<Record<ShownStatus, number>>;
@@ -117,7 +117,7 @@ function staminaMilestone(event: BattleEvent, side: Side): number | undefined {
   }
 }
 
-function staminaMilestones(replay: BattleReplay, side: Side): Milestone[] {
+function staminaMilestones(replay: PublicReplay, side: Side): Milestone[] {
   const initial = side === 'LEFT' ? replay.started.leftHero : replay.started.rightHero;
   const milestones: Milestone[] = [{ tick: 0, milliStamina: initial.milliStamina }];
   for (const event of replay.events) {
@@ -149,7 +149,7 @@ function interpolatedStamina(milestones: readonly Milestone[], lastTick: number)
   return stamina;
 }
 
-function discreteFrames(replay: BattleReplay, lastTick: number): Heroes[] {
+function discreteFrames(replay: PublicReplay, lastTick: number): Heroes[] {
   const start = (maxHp: number): Discrete => ({
     hp: maxHp,
     maxHp,
@@ -171,7 +171,7 @@ function discreteFrames(replay: BattleReplay, lastTick: number): Heroes[] {
   return frames;
 }
 
-export function replayFrames(replay: BattleReplay): ReplayFrames {
+export function replayFrames(replay: PublicReplay): ReplayFrames {
   const lastTick = replay.ended.tick;
   const discrete = discreteFrames(replay, lastTick);
   const stamina = {

@@ -9,10 +9,11 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { MAX_HEARTS, TROPHY_GOAL } from '../../api/contract-limits';
+import { MAX_HEARTS } from '../../api/contract-limits';
 import type { RunState } from '../../api/run-state';
 import type { HeroClassDef } from '../../catalog/catalog-parser';
 import { toggleFullscreen } from './fullscreen';
+import { trophySlot } from './hud-view';
 
 const FULLSCREEN_LABEL = { on: 'Thoát toàn màn hình', off: 'Toàn màn hình' } as const;
 
@@ -26,6 +27,7 @@ const FULLSCREEN_LABEL = { on: 'Thoát toàn màn hình', off: 'Toàn màn hình
 export class Hud {
   readonly run = input.required<RunState>();
   readonly heroClass = input.required<HeroClassDef>();
+  readonly subclassName = input<string>();
   readonly openRecipeBook = output();
 
   private readonly document = inject(DOCUMENT);
@@ -33,7 +35,7 @@ export class Hud {
   protected readonly fullscreenRefusal = signal<string | undefined>(undefined);
   protected readonly fullscreenLabel = FULLSCREEN_LABEL;
   protected readonly maxHearts = MAX_HEARTS;
-  protected readonly trophyGoal = TROPHY_GOAL;
+  protected readonly trophies = computed(() => trophySlot(this.run()));
   protected readonly incomeLabel = computed(() => {
     const { base, interest, streak } = this.run().economy.lastIncome;
     return `Thu nhập Round: ${base}g cơ bản, ${interest}g lãi, ${streak}g chuỗi`;

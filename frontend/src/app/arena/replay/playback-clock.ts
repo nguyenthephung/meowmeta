@@ -1,4 +1,4 @@
-import type { BattleReplay } from '../../api/battle-replay';
+import type { PublicReplay } from '../../api/battle-replay';
 import { allOf, asTick, type Tick } from '../../api/contract';
 
 export type Speed = 1 | 2 | 4;
@@ -27,7 +27,7 @@ export type ClockReading =
   | { readonly phase: 'HITSTOP'; readonly tick: Tick; readonly hitstopLeftMs: number }
   | { readonly phase: 'ENDED'; readonly tick: Tick };
 
-export function playbackTimeline(replay: BattleReplay): PlaybackTimeline {
+export function playbackTimeline(replay: PublicReplay): PlaybackTimeline {
   const hitstopMs = new Map<Tick, number>();
   for (const event of replay.events) {
     if (event.type === 'AttackResolved' && event.isCrit) {
