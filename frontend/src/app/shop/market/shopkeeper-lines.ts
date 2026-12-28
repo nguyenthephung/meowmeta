@@ -90,7 +90,6 @@ function pick<Line>(lines: Lines<Line>, { runId, round, actionCount }: LineSeed)
   return line;
 }
 
-/** Line `hash(runId:round:actionCount) mod n` of the event's key (GDD 7.1.1 "Câu thoại"). */
 export function shopkeeperLine(event: ShopkeeperEvent, seed: LineSeed): string {
   if (event.kind === 'RECIPE_HINT') {
     return pick(SHOPKEEPER_LINES.RECIPE_HINT, seed)(event.ingredientName, event.resultName);

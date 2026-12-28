@@ -7,7 +7,7 @@ import {
   type Response,
 } from '@playwright/test';
 import type { ClassCode, GridPoint } from '../src/app/api/contract';
-import { parseRunState, type RunState } from '../src/app/api/run-state';
+import type { RunState } from '../src/app/api/run-state';
 import {
   parseCatalog,
   sellRefund,
@@ -16,6 +16,7 @@ import {
 } from '../src/app/catalog/catalog-parser';
 import { isBroke, type ShopkeeperMood } from '../src/app/shop/market/shopkeeper';
 import { assertFlatAncestors } from './support/flat-plane';
+import { runOf } from './support/run-flow';
 const VIEWPORTS = [
   { width: 1280, height: 720 },
   { width: 1440, height: 900 },
@@ -75,15 +76,11 @@ function posted(page: Page, path: RegExp): Promise<Response> {
       response.request().method() === 'POST' && path.test(new URL(response.url()).pathname),
   );
 }
-async function runOf(response: Response): Promise<RunState> {
-  expect(response.status()).toBe(200);
-  return parseRunState(await response.json());
-}
 async function startRun(page: Page, classCode: ClassCode = 'CHAOS'): Promise<RunState> {
   await page.goto('/');
   const created = posted(page, /^\/api\/runs$/);
   await page.locator(`button[data-class-code="${classCode}"]`).click();
-  const run = await runOf(await created);
+  const run = await runOf(await created, 201);
   await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
   return run;
 }

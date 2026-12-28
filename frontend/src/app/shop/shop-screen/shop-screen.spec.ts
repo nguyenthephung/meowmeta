@@ -205,6 +205,10 @@ describe('ShopScreen', () => {
     expect(text(root, 'hud-gold')).toContain('11');
     expect(text(root, 'hud-class')).toContain('Tư Bản');
   });
+  it('renders no Shop atmosphere under reduced motion', async () => {
+    const root = await openRun(richRoundOne);
+    expect(root.querySelectorAll('[data-ambient]')).toHaveLength(0);
+  });
 
   it('draws the starter items at their anchors as named sprites', async () => {
     const root = await openRun(richRoundOne);
@@ -417,7 +421,7 @@ describe('ShopScreen', () => {
       await settle();
       expect(text(root, 'shopkeeper-bubble')).not.toContain('Tỉ Phú');
     });
-    it('says wow at once for a rare offer rolled in under reduced motion, with no crate lid', async () => {
+    it('keeps the Roll sweep over a rare offer rolled in under reduced motion, with no crate lid', async () => {
       const root = await openRun(richRoundOne);
       root.querySelector<HTMLButtonElement>('[data-testid="roll-button"]')?.click();
       const roll = await nextMutation('shop/roll');
@@ -428,7 +432,7 @@ describe('ShopScreen', () => {
       );
       roll.flush({ ...richRoundOne, gold: 9, shop: { ...richRoundOne.shop, slots } });
       await settle();
-      expect(mood(root)).toBe('wow');
+      expect(mood(root)).toBe('sweep');
       expect(root.querySelector('[data-testid="crate-lid"]')).toBeNull();
     });
     it('keeps quiet when the hovered offer pairs with nothing owned', async () => {
@@ -751,7 +755,7 @@ describe('ShopScreen', () => {
         },
       });
     });
-    it('records a first craft before the replay plays, names it in the Recipe Book and shows the new-recipe banner', async () => {
+    it('records a first craft before the replay plays, names it in the Recipe Book and shows the still new-recipe banner for 1100ms', async () => {
       const tycoonLine = {
         recipeCode: 'TYCOON_BELUGA',
         primaryInstanceId: 'item0002',
@@ -804,6 +808,7 @@ describe('ShopScreen', () => {
       click(root, 'combat-log-close');
       await settle();
       click(root, 'craft-overlay-close');
+      const timers = vi.spyOn(globalThis, 'setTimeout');
       await readRoundTwo(root, {
         ...roundTwo,
         backpack: {
@@ -813,6 +818,8 @@ describe('ShopScreen', () => {
         },
       });
       expect(text(root, 'evolution-banner')).toContain('Công thức mới!');
+      expect(timers).toHaveBeenCalledWith(expect.any(Function), 1100);
+      timers.mockRestore();
       expect(text(root, 'evolution-banner-name')).toBe('Beluga Tỉ Phú');
       document.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
       await settle();

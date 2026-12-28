@@ -79,6 +79,35 @@ describe('shopkeeperReaction', () => {
     expect(shopkeeperReaction(cue('IDLE'), { showing: 'SHOP_OPEN' })).toBeUndefined();
   });
 
+  it('ranks every event by the GDD 7.1.1 priority table, 1 highest', () => {
+    const priority: Readonly<Record<LineKey, number>> = {
+      NOT_ENOUGH_GOLD: 1,
+      ROLL_REFUSED: 1,
+      BROKE: 2,
+      BUY_RARE: 3,
+      BUY: 4,
+      ROLL: 4,
+      ROLL_FREE: 4,
+      SELL: 4,
+      SELL_CHEAP: 4,
+      RESERVE: 4,
+      RECIPE_HINT: 5,
+      STREAK_LOSS: 6,
+      RARE_REVEAL: 7,
+      STREAK_WIN: 8,
+      INTEREST: 8,
+      SHOP_OPEN: 8,
+      IDLE: 9,
+    };
+    const keys = Object.keys(priority) as LineKey[];
+    for (const showing of keys) {
+      for (const next of keys) {
+        const shown = shopkeeperReaction(eventOf(next), { showing }) !== undefined;
+        expect(shown, `${next} over ${showing}`).toBe(priority[next] <= priority[showing]);
+      }
+    }
+  });
+
   it('lets the newer of two equal priority events win', () => {
     expect(shopkeeperReaction(cue('ROLL'), { showing: 'BUY' })?.mood).toBe('sweep');
     expect(shopkeeperReaction(cue('ROLL_REFUSED'), { showing: 'NOT_ENOUGH_GOLD' })?.lineKey).toBe(
@@ -213,9 +242,22 @@ describe('shopkeeperLine', () => {
     for (const line of said) expect(line).toContain('Pop Cat Phun Lửa');
     expect(said).toContain('Món này ghép với Pop Cat ra Pop Cat Phun Lửa đó nghen');
   });
-  it('ranks RARE_REVEAL with the other priority 4 events', () => {
-    expect(shopkeeperReaction(cue('RARE_REVEAL'), { showing: 'ROLL' })?.mood).toBe('wow');
+  it('ranks RARE_REVEAL below the Roll moods and STREAK_LOSS, above the other greetings', () => {
+    expect(shopkeeperReaction(cue('RARE_REVEAL'), { showing: 'ROLL' })).toBeUndefined();
     expect(shopkeeperReaction(cue('RARE_REVEAL'), { showing: 'BUY_RARE' })).toBeUndefined();
     expect(shopkeeperReaction(cue('RARE_REVEAL'), { showing: 'SHOP_OPEN' })?.mood).toBe('wow');
+  });
+  it('keeps the sad loss-streak greeting over a RARE_REVEAL at Shop open', () => {
+    const greeting = greetingEvent(
+      chaosRun({
+        economy: { winStreak: 0, lossStreak: 2, lastIncome: { base: 7, interest: 0, streak: 0 } },
+      }).economy,
+    );
+    expect(greeting).toEqual(cue('STREAK_LOSS'));
+    expect(shopkeeperReaction(cue('RARE_REVEAL'), { showing: 'STREAK_LOSS' })).toBeUndefined();
+    expect(shopkeeperReaction(greeting, { showing: 'RARE_REVEAL' })).toEqual({
+      mood: 'sad',
+      lineKey: 'STREAK_LOSS',
+    });
   });
 });

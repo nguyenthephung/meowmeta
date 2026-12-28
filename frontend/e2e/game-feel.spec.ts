@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Locator, type Page, type Response } from '@playwright/test';
+import { EVOLUTION } from '../src/app/shop/fx/craft-evolution/craft-evolution';
 
 const EVIDENCE_DIR = join(__dirname, '..', '..', '.verify', 'phase-4.5', 'T3b');
 const RUN_PATH = /\/api\/runs\/[0-9a-f-]{36}$/;
@@ -848,7 +849,7 @@ test.describe('with motion', () => {
     );
     expect(errors).toEqual([]);
   });
-  test('c. Auto-Craft evolves: silhouettes slide 0–250ms, flash 250–430ms, spin 430–730ms, colour by 790ms, banner gone by 1190ms', async ({
+  test('c. a first Auto-Craft evolves on the first-craft timeline: slide, flash, spin, colour, then the banner within 1200ms', async ({
     page,
   }) => {
     test.setTimeout(60_000);
@@ -870,17 +871,16 @@ test.describe('with motion', () => {
       log.animations
         .filter((animation) => animation.target === target)
         .map(({ delay, duration }) => [delay, duration]);
-    expect(timed('fx:evolution-ghost')).toEqual([
-      [0, 250],
-      [0, 250],
-    ]);
-    expect(timed('fx:evolution-flash')).toEqual([[250, 180]]);
-    expect(timed('fx:evolution-result')).toEqual([
-      [430, 300],
-      [730, 60],
-    ]);
+    const { slide, flash, spin: spinPhase, colour } = EVOLUTION.FIRST_CRAFT;
+    const phase = ({ startMs, durationMs }: { startMs: number; durationMs: number }) => [
+      startMs,
+      durationMs,
+    ];
+    expect(timed('fx:evolution-ghost')).toEqual([phase(slide), phase(slide)]);
+    expect(timed('fx:evolution-flash')).toEqual([phase(flash)]);
+    expect(timed('fx:evolution-result')).toEqual([phase(spinPhase), phase(colour)]);
     const spin = log.animations.find(
-      ({ target, delay }) => target === 'fx:evolution-result' && delay === 430,
+      ({ target, delay }) => target === 'fx:evolution-result' && delay === spinPhase.startMs,
     );
     expect(spin?.frames.map(({ transform }) => transform)).toEqual(
       Array.from({ length: 13 }, (_, step) => expect.stringContaining(`rotateY(${step * 30}deg)`)),

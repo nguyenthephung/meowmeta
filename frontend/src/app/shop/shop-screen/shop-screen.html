@@ -38,14 +38,14 @@
       </div>
       @if (!reducedMotion()) {
         <mm-shop-atmosphere />
+        <div
+          class="string-lights pointer-events-none absolute top-11 left-0 z-[-5]"
+          aria-hidden="true"
+          data-ambient="string-lights"
+        >
+          <div class="string-lights-on absolute inset-0"></div>
+        </div>
       }
-      <div
-        class="string-lights pointer-events-none absolute top-11 left-0 z-[-5]"
-        aria-hidden="true"
-        data-ambient="string-lights"
-      >
-        <div class="string-lights-on absolute inset-0"></div>
-      </div>
       @if (screen(); as screen) {
         <div class="absolute top-0 left-1.5 w-[1268px]">
           <mm-hud
@@ -150,6 +150,8 @@
             class="evolution-banner pointer-events-none absolute top-[220px] left-[40px] z-[61] flex w-[496px] flex-col items-center gap-1 font-display"
             role="status"
             data-testid="evolution-banner"
+            [style.animation-delay.ms]="bannerPhase.startMs"
+            [style.animation-duration.ms]="bannerPhase.durationMs"
             (animationend)="hideBanner()"
           >
             <p class="ribbon-banner w-72 text-2xl tracking-wider">Công thức mới!</p>

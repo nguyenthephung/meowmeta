@@ -10,14 +10,6 @@ export const RARITY_BORDER: Readonly<Record<Rarity, string>> = {
   GODLY: 'border-rarity-godly',
   UNIQUE: 'border-rarity-unique',
 };
-export const RARITY_BADGE: Readonly<Record<Rarity, string>> = {
-  COMMON: 'bg-rarity-common',
-  RARE: 'bg-rarity-rare',
-  EPIC: 'bg-rarity-epic',
-  LEGENDARY: 'bg-rarity-legendary',
-  GODLY: 'bg-rarity-godly',
-  UNIQUE: 'bg-rarity-unique',
-};
 export type RarityClothSrc = `assets/ui/market/cloth-${Lowercase<Rarity>}.png`;
 export const RARITY_CLOTH: Readonly<Record<Rarity, RarityClothSrc>> = {
   COMMON: 'assets/ui/market/cloth-common.png',

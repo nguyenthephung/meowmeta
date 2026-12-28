@@ -5,7 +5,6 @@ export interface RecipeHint<Recipe extends RecipeIngredients> {
   readonly ingredient: ItemCode;
   readonly recipe: Recipe;
 }
-/** The owned ingredient that the first recipe (in `recipes.json` order) pairs with `offerCode`, if any. */
 export function recipeHint<Recipe extends RecipeIngredients>(
   offerCode: ItemCode,
   ownedCodes: readonly ItemCode[],

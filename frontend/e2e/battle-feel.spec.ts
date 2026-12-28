@@ -8,6 +8,7 @@ import {
   shakeAmplitudePx,
   trauma,
 } from '../src/app/arena/replay/fx-curves';
+import { HITSTOP_MS_PER_CRIT, MS_PER_TICK_AT_1X } from '../src/app/arena/replay/playback-clock';
 
 const EVIDENCE_DIR = join(__dirname, '..', '..', '.verify', 'phase-4.5', 'T3b');
 const GOLDEN = join(
@@ -42,6 +43,7 @@ const CRIT_TICK = 36;
 const CRIT_DAMAGE = 5;
 const MAX_HP = 25;
 const HP_DROP_TICK = 51;
+const REPLAY_START_SLACK_MS = 5_000;
 
 interface GoldenEvent {
   readonly type: string;
@@ -106,6 +108,15 @@ function goldenEvents(): GoldenEvent[] {
   );
 }
 
+function goldenReplayTimeoutMs(): number {
+  const events = goldenEvents();
+  const lastTick = events.at(-1)?.tick;
+  if (lastTick === undefined) throw new Error(`${GOLDEN} has no events`);
+  const crits = events.filter(
+    (event) => event.type === 'AttackResolved' && event['isCrit'] === true,
+  ).length;
+  return (lastTick + 1) * MS_PER_TICK_AT_1X + crits * HITSTOP_MS_PER_CRIT + REPLAY_START_SLACK_MS;
+}
 function installProbe(): void {
   const probe: FxProbe = {
     maxLive: 0,
@@ -260,7 +271,7 @@ async function fightGolden(page: Page): Promise<void> {
 
 async function watch(page: Page): Promise<Snapshot[]> {
   await page.evaluate(startSnapshots);
-  await expect(page.getByTestId('battle-ended')).toBeVisible({ timeout: 20_000 });
+  await expect(page.getByTestId('battle-ended')).toBeVisible({ timeout: goldenReplayTimeoutMs() });
   return page.evaluate(() => window.battleSnapshots);
 }
 
@@ -465,7 +476,9 @@ test.describe('Battle game feel with motion', () => {
     const errors = collectErrors(page);
     await fightGolden(page);
     await page.getByTestId('speed-4x').click();
-    await expect(page.getByTestId('battle-ended')).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId('battle-ended')).toBeVisible({
+      timeout: goldenReplayTimeoutMs(),
+    });
     await expect(page.locator('[data-fx]')).toHaveCount(0);
     const probe = await page.evaluate(() => window.fxProbe);
     expect(probe.added).toBeGreaterThan(0);

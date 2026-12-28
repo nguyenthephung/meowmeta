@@ -16,7 +16,6 @@ function jsonOf(raw: string): { readonly value: unknown } | undefined {
     return undefined;
   }
 }
-/** GDD 7.1 "Sổ Công Thức `???`" boundary parse of the stored value against the loaded catalog. */
 export function parseDiscoveredRecipes(
   raw: string | null,
   recipes: RecipeOrder,
@@ -44,7 +43,7 @@ function storageOf(document: Document): Storage {
   if (view === null) throw new Error('the Recipe Book needs a document with a window');
   return view.localStorage;
 }
-/** The recipes this browser has seen crafted (Q6). Empty until `GET /api/catalog` has parsed. */
+/** Empty until `GET /api/catalog` has parsed. */
 @Injectable({ providedIn: 'root' })
 export class DiscoveredRecipes {
   private readonly storage = storageOf(inject(DOCUMENT));

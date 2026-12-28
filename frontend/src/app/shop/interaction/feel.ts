@@ -126,7 +126,6 @@ export interface CardTilt3d {
 }
 const RARE_TILT_LIMIT_DEG = 6;
 const RARE_TILT_PERSPECTIVE_PX = 600;
-/** GDD 7.1.1 "Nghiêng 3D": whole degrees from the pointer offset to the hitbox centre, right → +Y, top → +X. */
 export function rareCardTilt(
   pointer: { readonly x: number; readonly y: number },
   card: {

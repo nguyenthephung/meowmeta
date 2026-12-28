@@ -3,14 +3,16 @@ import { chaosRun } from '../../../../testing/run-fixture';
 import { parseBattleReplay, type BattleReplay } from '../../../api/battle-replay';
 import { GOLDEN_EVENTS, replayDocument } from '../../../../testing/replay-fixture';
 import { backpackView } from '../../backpack-grid/backpack-view';
+import type { RecipeCode } from '../../discovered-recipes';
 import {
   EVOLUTION,
-  EVOLUTION_FLASH,
   EVOLUTION_WHITE,
   craftEvolutions,
   evolutionColourKeyframes,
+  evolutionFlashKeyframes,
   evolutionSlideKeyframes,
   evolutionSpinKeyframes,
+  evolutionTimeline,
   evolutionTotalMs,
 } from './craft-evolution';
 const LINK = {
@@ -93,20 +95,55 @@ describe('craftEvolutions', () => {
   });
 });
 describe('evolution timeline (GDD 7.1.1 "Tiến hóa Auto-Craft")', () => {
-  it('slides 0–250, flashes 250–430, spins 430–730, colours 730–790, banners 790–1190', () => {
-    expect(EVOLUTION).toEqual({
-      slide: { startMs: 0, durationMs: 250 },
-      flash: { startMs: 250, durationMs: 180 },
-      spin: { startMs: 430, durationMs: 300 },
-      colour: { startMs: 730, durationMs: 60 },
-      banner: { startMs: 790, durationMs: 400 },
+  type Span = readonly [number, number];
+  const span = ({ startMs, durationMs }: { startMs: number; durationMs: number }): Span => [
+    startMs,
+    startMs + durationMs,
+  ];
+  const flashSpans = (flash: Parameters<typeof evolutionFlashKeyframes>[0]) => {
+    const at = evolutionFlashKeyframes(flash).map(
+      ({ offset }) => flash.startMs + Number(offset) * flash.durationMs,
+    );
+    return { white: [at[0], at[1]], off: [at[1], at[2]], whiteAgain: [at[2], at[3]] };
+  };
+  it('runs a first craft: slide 0–231, white 231–287, off 287–342, white 342–397, spin 397–675, colour 675–730, banner 730–1100', () => {
+    const { slide, flash, spin, colour, banner } = EVOLUTION.FIRST_CRAFT;
+    expect([slide, spin, colour, banner].map(span)).toEqual([
+      [0, 231],
+      [397, 675],
+      [675, 730],
+      [730, 1100],
+    ]);
+    expect(flashSpans(flash)).toEqual({
+      white: [231, 287],
+      off: [287, 342],
+      whiteAgain: [342, 397],
     });
   });
-  it('ends within 800ms for a known recipe and within 1200ms with the new-recipe banner', () => {
-    expect(evolutionTotalMs(false)).toBe(790);
-    expect(evolutionTotalMs(false)).toBeLessThanOrEqual(800);
-    expect(evolutionTotalMs(true)).toBe(1190);
-    expect(evolutionTotalMs(true)).toBeLessThanOrEqual(1200);
+  it('runs a known craft: slide 0–222, white 222–275, off 275–328, white 328–381, spin 381–647, colour 647–700, no banner', () => {
+    const { slide, flash, spin, colour } = EVOLUTION.KNOWN_CRAFT;
+    expect([slide, spin, colour].map(span)).toEqual([
+      [0, 222],
+      [381, 647],
+      [647, 700],
+    ]);
+    expect(flashSpans(flash)).toEqual({
+      white: [222, 275],
+      off: [275, 328],
+      whiteAgain: [328, 381],
+    });
+    expect(EVOLUTION.KNOWN_CRAFT).not.toHaveProperty('banner');
+  });
+  it('ends 100ms inside each budget: 1100ms of 1200 with the banner, 700ms of 800 without', () => {
+    expect(evolutionTotalMs(true)).toBe(1100);
+    expect(evolutionTotalMs(false)).toBe(700);
+  });
+  it('plays every craft on the first-craft timeline when at least one of them is a first craft', () => {
+    const known: { readonly recipeCode: RecipeCode } = { recipeCode: 'TYCOON_BELUGA' };
+    const first: { readonly recipeCode: RecipeCode } = { recipeCode: 'POP_CAT_FLAMETHROWER' };
+    expect(evolutionTimeline([known, first], [first.recipeCode])).toBe(EVOLUTION.FIRST_CRAFT);
+    expect(evolutionTimeline([known, first], [])).toBe(EVOLUTION.KNOWN_CRAFT);
+    expect(evolutionTimeline([known], [first.recipeCode])).toBe(EVOLUTION.KNOWN_CRAFT);
   });
   it('slides in 8 steps of whole pixels from 0 to the target', () => {
     const frames = evolutionSlideKeyframes({ x: 37, y: -21 });
@@ -118,18 +155,18 @@ describe('evolution timeline (GDD 7.1.1 "Tiến hóa Auto-Craft")', () => {
       expect(frame['offset']).toBeTypeOf('number');
     }
   });
-  it('flashes Endesga white twice for 60ms each with a 60ms gap and no blur', () => {
+  it('flashes Endesga white, off, white again with no blur', () => {
     expect(EVOLUTION_WHITE).toBe('#ffffff');
     expect(
-      EVOLUTION_FLASH.map(({ offset, opacity }) => [
-        Number(offset) * EVOLUTION.flash.durationMs,
+      evolutionFlashKeyframes(EVOLUTION.FIRST_CRAFT.flash).map(({ opacity, filter }) => [
         opacity,
+        filter,
       ]),
     ).toEqual([
-      [0, 1],
-      [60, 0],
-      [120, 1],
-      [180, 1],
+      [1, undefined],
+      [0, undefined],
+      [1, undefined],
+      [1, undefined],
     ]);
   });
   it('spins rotateY 0 → 360° and scales 0 → 1.15 → 1 in 12 steps of a black silhouette', () => {

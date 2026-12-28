@@ -129,7 +129,6 @@ export function shakeOffsetPx(amplitudePx: number, elapsedMs: number): StagePoin
 }
 export const DEPTH_PERMILLE = { BACKGROUND: 500, PLANE: 1000, HERO: 1250 } as const;
 const PERMILLE = 1000;
-/** `sign(s) × floor((|s| × k + 500) / 1000)`: round half away from zero of `s × k / 1000` on integers. */
 export function depthShakePx(shakePx: number, permille: number): number {
   return (
     Math.sign(shakePx) * Math.floor((Math.abs(shakePx) * permille + PERMILLE / 2) / PERMILLE) + 0

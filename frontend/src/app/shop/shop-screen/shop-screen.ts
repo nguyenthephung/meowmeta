@@ -45,7 +45,12 @@ import { dragScene } from '../interaction/drag-scene';
 import { dropFeedback } from '../interaction/drop-feedback';
 import { HELD_SCALE, tiltFromVelocity } from '../interaction/feel';
 import { DiscoveredRecipes, type RecipeCode } from '../discovered-recipes';
-import { craftEvolutions } from '../fx/craft-evolution/craft-evolution';
+import {
+  EVOLUTION,
+  craftEvolutions,
+  evolutionTimeline,
+  evolutionTotalMs,
+} from '../fx/craft-evolution/craft-evolution';
 import { ShopFx } from '../fx/shop-fx';
 import {
   clientPoint,
@@ -73,7 +78,6 @@ import { HALTED_TEXT, dragNoticeText, failureText, type DragNotice } from '../sh
 import { StorageBox, type StoredGrab } from '../storage-box/storage-box';
 
 const NOT_FOUND = 404;
-const STILL_BANNER_MS = 1200;
 const RUN_NOT_FOUND = 'Không tìm thấy Run này.';
 
 function describeFailure(error: Error): string {
@@ -152,6 +156,7 @@ export class ShopScreen {
   protected readonly holding = computed(() => isHolding(this.drag()));
   protected readonly holdingBag = computed(() => this.drag().kind === 'HOLDING_BAG');
   protected readonly reducedMotion = inject(REDUCED_MOTION);
+  protected readonly bannerPhase = EVOLUTION.FIRST_CRAFT.banner;
   protected readonly canFight = computed(() => this.store.canFight() && !this.holding());
   protected readonly arena = computed(() => {
     const battle = this.store.battle();
@@ -299,9 +304,13 @@ export class ShopScreen {
       this.fx.rewarded(battle.before.gold, run.gold);
       const catalog = this.store.catalog();
       if (catalog === undefined) throw new Error('the catalog left the store during a battle');
-      this.fx.evolved(
-        craftEvolutions(battle.before.backpack, run.backpack, battle.replay.crafted, catalog),
+      const evolutions = craftEvolutions(
+        battle.before.backpack,
+        run.backpack,
+        battle.replay.crafted,
+        catalog,
       );
+      this.fx.evolved(evolutions, evolutionTimeline(evolutions, battle.firstCrafts));
       this.announce(battle.firstCrafts, catalog);
     });
   }
@@ -512,7 +521,7 @@ export class ShopScreen {
     this.newRecipes.set(names);
     clearTimeout(this.bannerTimer);
     if (this.reducedMotion()) {
-      this.bannerTimer = setTimeout(() => this.newRecipes.set(undefined), STILL_BANNER_MS);
+      this.bannerTimer = setTimeout(() => this.newRecipes.set(undefined), evolutionTotalMs(true));
     }
   }
   private cue(event: ShopkeeperEvent): void {

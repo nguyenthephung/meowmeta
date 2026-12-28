@@ -15,15 +15,15 @@ import {
   type ScreenPoint,
 } from './coin-flight/coin-flight';
 import {
-  EVOLUTION,
-  EVOLUTION_FLASH,
   EVOLUTION_WHITE,
   SILHOUETTE,
   evolutionColourKeyframes,
+  evolutionFlashKeyframes,
   evolutionSlideKeyframes,
   evolutionSpinKeyframes,
   gridPixelOnScreen,
   type Evolution,
+  type EvolutionTimeline,
 } from './craft-evolution/craft-evolution';
 import { ROLL_IN, rollDelays } from './roll-stagger/roll-stagger';
 
@@ -106,7 +106,7 @@ export class ShopFx {
     });
   }
 
-  evolved(evolutions: readonly Evolution[]): void {
+  evolved(evolutions: readonly Evolution[], timeline: EvolutionTimeline): void {
     if (this.reduced() || evolutions.length === 0) return;
     this.afterRender(() => {
       const grid = this.find(BACKPACK_GRID);
@@ -117,13 +117,14 @@ export class ShopFx {
         for (const { sprite, centre } of ghosts) {
           const start = gridPixelOnScreen(origin, centre);
           this.evolutionGhost(
+            timeline,
             origin,
             sprite,
             wholePixels({ x: landing.centre.x - start.x, y: landing.centre.y - start.y }),
           );
         }
-        this.evolutionFlash(landing.cell);
-        this.evolutionResult(landing.result);
+        this.evolutionFlash(timeline, landing.cell);
+        this.evolutionResult(timeline, landing.result);
       }
     });
   }
@@ -259,7 +260,12 @@ export class ShopFx {
     return node;
   }
 
-  private evolutionGhost(origin: ScreenPoint, sprite: SpriteBox, slide: ScreenPoint): void {
+  private evolutionGhost(
+    timeline: EvolutionTimeline,
+    origin: ScreenPoint,
+    sprite: SpriteBox,
+    slide: ScreenPoint,
+  ): void {
     const ghost = this.evolutionNode('evolution-ghost', 'div');
     if (ghost === undefined) return;
     Object.assign(ghost.style, {
@@ -276,13 +282,13 @@ export class ShopFx {
       filter: SILHOUETTE,
     });
     ghost.append(image);
-    this.evolve(ghost, evolutionSlideKeyframes(slide), EVOLUTION.slide, {
+    this.evolve(ghost, evolutionSlideKeyframes(slide), timeline.slide, {
       fill: 'backwards',
       last: true,
     });
   }
 
-  private evolutionFlash(cell: ScreenRect): void {
+  private evolutionFlash(timeline: EvolutionTimeline, cell: ScreenRect): void {
     const flash = this.evolutionNode('evolution-flash', 'div');
     if (flash === undefined) return;
     Object.assign(flash.style, {
@@ -293,10 +299,13 @@ export class ShopFx {
       backgroundColor: EVOLUTION_WHITE,
       opacity: '0',
     });
-    this.evolve(flash, [...EVOLUTION_FLASH], EVOLUTION.flash, { fill: 'none', last: true });
+    this.evolve(flash, evolutionFlashKeyframes(timeline.flash), timeline.flash, {
+      fill: 'none',
+      last: true,
+    });
   }
 
-  private evolutionResult(result: EvolutionSprite): void {
+  private evolutionResult(timeline: EvolutionTimeline, result: EvolutionSprite): void {
     const node = this.evolutionNode('evolution-result', 'div');
     if (node === undefined) return;
     Object.assign(node.style, {
@@ -310,8 +319,8 @@ export class ShopFx {
     image.className = 'pixelated absolute top-0 left-0 max-w-none';
     image.style.transform = result.transform;
     node.append(image);
-    this.evolve(node, evolutionSpinKeyframes(), EVOLUTION.spin, { fill: 'backwards', last: false });
-    this.evolve(node, evolutionColourKeyframes(), EVOLUTION.colour, {
+    this.evolve(node, evolutionSpinKeyframes(), timeline.spin, { fill: 'backwards', last: false });
+    this.evolve(node, evolutionColourKeyframes(), timeline.colour, {
       fill: 'backwards',
       last: true,
     });

@@ -2,6 +2,7 @@ import { expect, test, type Locator, type Page, type Response } from '@playwrigh
 import { parseBattleReplay, type BattleOutcome } from '../src/app/api/battle-replay';
 import { CLASS_CODES, type ClassCode } from '../src/app/api/contract';
 import { parseRunState, type RunState } from '../src/app/api/run-state';
+import { runOf } from './support/run-flow';
 const ROUND_ONE_INCOME = { base: 7, interest: 0, streak: 0 } as const;
 const RICH_SUITCASE_GOLD = 1;
 const ROLL_COST = 2;
@@ -21,10 +22,6 @@ function posted(page: Page, path: RegExp): Promise<Response> {
       response.request().method() === 'POST' && path.test(new URL(response.url()).pathname),
   );
 }
-async function runOf(response: Response): Promise<RunState> {
-  expect(response.status()).toBe(200);
-  return parseRunState(await response.json());
-}
 async function readRun(page: Page, runId: string): Promise<RunState> {
   const response = await page.request.get(`/api/runs/${runId}`);
   expect(response.status()).toBe(200);
@@ -34,7 +31,7 @@ async function startRun(page: Page, classCode: ClassCode): Promise<RunState> {
   await page.goto('/');
   const created = posted(page, /^\/api\/runs$/);
   await page.locator(`button[data-class-code="${classCode}"]`).click();
-  const run = await runOf(await created);
+  const run = await runOf(await created, 201);
   await expect(page).toHaveURL(`/runs/${run.runId}`);
   await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
   return run;

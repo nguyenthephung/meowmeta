@@ -44,10 +44,14 @@ function itemOf(catalog: GameCatalog, value: string): ItemDef {
   return item;
 }
 
-function nameOf(catalog: GameCatalog, value: string): string {
-  return itemOf(catalog, value).name.vi;
+function discoveredRecipeLines(catalog: GameCatalog, item: ItemDef): string[] {
+  return catalog.recipes.flatMap(({ primary, secondary, result }) => {
+    if (result.code === item.code) return [`Ghép từ ${primary.name.vi} + ${secondary.name.vi}`];
+    if (primary.code === item.code) return [`Ghép với ${secondary.name.vi} → ${result.name.vi}`];
+    if (secondary.code === item.code) return [`Ghép với ${primary.name.vi} → ${result.name.vi}`];
+    return [];
+  });
 }
-
 async function discoverEveryRecipe(page: Page): Promise<void> {
   const codes = (await loadCatalog(page)).recipes.map((recipe) => recipe.code);
   await page.addInitScript(
@@ -139,25 +143,26 @@ test('hovering an item in the grid, the Storage Box and the Shop shows its full 
   const popCat = itemOf(catalog, 'POP_CAT');
   const chili = itemOf(catalog, 'BIRD_EYE_CHILI');
   const flamethrower = itemOf(catalog, 'POP_CAT_FLAMETHROWER');
-  const result = nameOf(catalog, 'POP_CAT_FLAMETHROWER');
   for (const viewport of VIEWPORTS) {
     await page.setViewportSize(viewport);
     await page
       .locator('[data-testid="backpack-item"][data-item-code="POP_CAT"] > div')
       .first()
       .hover();
-    const gridTooltip = await expectItemTooltip(page, popCat, [
-      `Ghép với ${chili.name.vi} → ${result}`,
-    ]);
+    const gridTooltip = await expectItemTooltip(
+      page,
+      popCat,
+      discoveredRecipeLines(catalog, popCat),
+    );
     await expect(gridTooltip.getByTestId('tooltip-stars')).toHaveText(
       new RegExp(`^\\d+/${popCat.starSlots.length} ★ active$`),
     );
     await page.locator('[data-testid="stored-entry"][data-item-code="BIRD_EYE_CHILI"]').hover();
-    await expectItemTooltip(page, chili, [`Ghép với ${popCat.name.vi} → ${result}`]);
+    await expectItemTooltip(page, chili, discoveredRecipeLines(catalog, chili));
     await page
       .locator('[data-testid="stored-entry"][data-item-code="POP_CAT_FLAMETHROWER"]')
       .hover();
-    await expectItemTooltip(page, flamethrower, [`Ghép từ ${popCat.name.vi} + ${chili.name.vi}`]);
+    await expectItemTooltip(page, flamethrower, discoveredRecipeLines(catalog, flamethrower));
     const card = page.locator('[data-testid="shop-dock"] article[data-item-code]').first();
     const offered = await card.getAttribute('data-item-code');
     if (offered === null) throw new Error('the first shop card has no item');

@@ -269,7 +269,7 @@
   animation: crate-glint 320ms steps(8, end) both;
 }
 @utility evolution-banner {
-  animation: evolution-banner 400ms steps(4, end) 790ms both;
+  animation: evolution-banner steps(4, end) both;
 }
 @utility price-tag {
   border-style: solid;

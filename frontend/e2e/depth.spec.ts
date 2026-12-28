@@ -2,10 +2,12 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Locator, type Page, type Response } from '@playwright/test';
 import type { GridPoint } from '../src/app/api/contract';
-import { parseRunState, type RunState } from '../src/app/api/run-state';
+import type { RunState } from '../src/app/api/run-state';
 import { parseCatalog, type GameCatalog } from '../src/app/catalog/catalog-parser';
 import { DEPTH_PERMILLE, depthShakePx } from '../src/app/arena/replay/fx-curves';
+import { isBroke, type ShopkeeperMood } from '../src/app/shop/market/shopkeeper';
 import { assertFlatAncestors } from './support/flat-plane';
+import { runOf } from './support/run-flow';
 const RUN_PATH = /^\/api\/runs\/[0-9a-f-]{36}$/;
 const ROLL_PATH = /\/shop\/roll$/;
 const BUY_PATH = /\/shop\/buy$/;
@@ -80,15 +82,15 @@ function posted(page: Page, path: RegExp): Promise<Response> {
       response.request().method() === 'POST' && path.test(new URL(response.url()).pathname),
   );
 }
-async function runOf(response: Response): Promise<RunState> {
-  expect(response.status()).toBe(200);
-  return parseRunState(await response.json());
+function rollMood(before: RunState, after: RunState): ShopkeeperMood {
+  if (isBroke(after)) return 'sad';
+  return before.shop.freeRolls > 0 ? 'happy' : 'sweep';
 }
 async function startRun(page: Page): Promise<RunState> {
   await page.goto('/');
   const created = posted(page, /^\/api\/runs$/);
   await page.locator('button[data-class-code="CHAOS"]').click();
-  const run = await runOf(await created);
+  const run = await runOf(await created, 201);
   await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
   return run;
 }
@@ -457,12 +459,12 @@ test.describe('with motion', () => {
     expect(landed).toBe(12);
     expect(errors).toEqual([]);
   });
-  test('a rolled EPIC offer opens under a crate lid that leaves the DOM within 400ms; Dì Tư says wow', async ({
+  test('a rolled EPIC offer opens under a crate lid that leaves the DOM within 400ms; Dì Tư keeps the Roll mood', async ({
     page,
   }) => {
     const errors = collectErrors(page);
     await page.addInitScript(installLidProbe);
-    await startRun(page);
+    const before = await startRun(page);
     const rare = await forceRareRoll(page);
     await page.evaluate(() => {
       window.lidProbe.opened = undefined;
@@ -470,7 +472,7 @@ test.describe('with motion', () => {
     });
     const rolled = posted(page, ROLL_PATH);
     await page.getByTestId('roll-button').click();
-    await rolled;
+    const after = await runOf(await rolled);
     const lid = page.getByTestId(`shop-slot-${await rare.slotIndex}`).getByTestId('crate-lid');
     await expect(lid).toHaveAttribute('data-rarity', 'EPIC');
     expect(await lid.evaluate((element) => getComputedStyle(element).pointerEvents)).toBe('none');
@@ -479,7 +481,10 @@ test.describe('with motion', () => {
     expect(probe.opened).toBeDefined();
     expect(probe.removed).toBeDefined();
     expect((probe.removed ?? 0) - (probe.opened ?? 0)).toBeLessThanOrEqual(LID_GONE_MS);
-    await expect(page.getByTestId('shopkeeper')).toHaveAttribute('data-mood', 'wow');
+    await expect(page.getByTestId('shopkeeper')).toHaveAttribute(
+      'data-mood',
+      rollMood(before, after),
+    );
     await assertFlatAncestors(page.locator('[data-testid^="shop-slot-"]'));
     expect(errors).toEqual([]);
   });
@@ -699,11 +704,11 @@ test.describe('with motion', () => {
 });
 test.describe('with prefers-reduced-motion: reduce', () => {
   test.use({ reducedMotion: 'reduce' });
-  test('no lid, no tilt, parallax 0, wow at once, and nothing animates after 1s idle', async ({
+  test('no lid, no tilt, parallax 0, the Roll mood kept, and nothing animates after 1s idle', async ({
     page,
   }) => {
     const errors = collectErrors(page);
-    await startRun(page);
+    const before = await startRun(page);
     const restingGrid = await gridBox(page);
     const restingFar = await layerTransform(page, 'market-bg-far');
     for (const corner of await shopCorners(page)) {
@@ -715,12 +720,15 @@ test.describe('with prefers-reduced-motion: reduce', () => {
     const rare = await forceRareRoll(page);
     const rolled = posted(page, ROLL_PATH);
     await page.getByTestId('roll-button').click();
-    await rolled;
+    const after = await runOf(await rolled);
     const slotIndex = await rare.slotIndex;
     const slot = page.getByTestId(`shop-slot-${slotIndex}`);
     await expect(slot.getByTestId('slot-cloth')).toHaveAttribute('data-rarity', 'EPIC');
     await expect(slot.getByTestId('crate-lid')).toHaveCount(0);
-    await expect(page.getByTestId('shopkeeper')).toHaveAttribute('data-mood', 'wow');
+    await expect(page.getByTestId('shopkeeper')).toHaveAttribute(
+      'data-mood',
+      rollMood(before, after),
+    );
     const box = await slot.boundingBox();
     if (box === null) throw new Error(`slot ${slotIndex} has no box`);
     await page.mouse.move(box.x + box.width - 1, box.y + 1);

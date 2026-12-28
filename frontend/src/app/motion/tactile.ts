@@ -8,11 +8,6 @@ function tactileAt(target: EventTarget | null): HTMLElement | undefined {
   const found = target.closest<HTMLElement>(TACTILE);
   return found === null || found.matches(':disabled') ? undefined : found;
 }
-/**
- * GDD 7.1.1 "Nút xúc giác": every `btn-pixel` and `[data-tactile]` element shows its pressed look from `pointerdown`
- * or a focused Enter / Space, and bounces back on release. Purely visual: the action still runs on `click`.
- * Returns the uninstaller.
- */
 export function installTactile(document: Document, reducedMotion: () => boolean): () => void {
   let pressed: HTMLElement | undefined;
   const press = (element: HTMLElement) => {

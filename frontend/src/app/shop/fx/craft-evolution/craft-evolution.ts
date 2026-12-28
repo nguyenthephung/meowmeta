@@ -12,16 +12,45 @@ interface Phase {
   readonly startMs: number;
   readonly durationMs: number;
 }
+interface FlashPhase extends Phase {
+  readonly offAtMs: number;
+  readonly onAtMs: number;
+}
+export interface EvolutionTimeline {
+  readonly slide: Phase;
+  readonly flash: FlashPhase;
+  readonly spin: Phase;
+  readonly colour: Phase;
+}
 export const EVOLUTION = {
-  slide: { startMs: 0, durationMs: 250 },
-  flash: { startMs: 250, durationMs: 180 },
-  spin: { startMs: 430, durationMs: 300 },
-  colour: { startMs: 730, durationMs: 60 },
-  banner: { startMs: 790, durationMs: 400 },
-} as const satisfies Readonly<Record<string, Phase>>;
+  FIRST_CRAFT: {
+    slide: { startMs: 0, durationMs: 231 },
+    flash: { startMs: 231, durationMs: 166, offAtMs: 287, onAtMs: 342 },
+    spin: { startMs: 397, durationMs: 278 },
+    colour: { startMs: 675, durationMs: 55 },
+    banner: { startMs: 730, durationMs: 370 },
+  },
+  KNOWN_CRAFT: {
+    slide: { startMs: 0, durationMs: 222 },
+    flash: { startMs: 222, durationMs: 159, offAtMs: 275, onAtMs: 328 },
+    spin: { startMs: 381, durationMs: 266 },
+    colour: { startMs: 647, durationMs: 53 },
+  },
+} as const satisfies {
+  readonly FIRST_CRAFT: EvolutionTimeline & { readonly banner: Phase };
+  readonly KNOWN_CRAFT: EvolutionTimeline;
+};
 const endOf = ({ startMs, durationMs }: Phase) => startMs + durationMs;
+export function evolutionTimeline(
+  evolutions: readonly Pick<Evolution, 'recipeCode'>[],
+  firstCrafts: readonly RecipeCode[],
+): EvolutionTimeline {
+  return evolutions.some(({ recipeCode }) => firstCrafts.includes(recipeCode))
+    ? EVOLUTION.FIRST_CRAFT
+    : EVOLUTION.KNOWN_CRAFT;
+}
 export function evolutionTotalMs(firstTime: boolean): number {
-  return endOf(firstTime ? EVOLUTION.banner : EVOLUTION.colour);
+  return endOf(firstTime ? EVOLUTION.FIRST_CRAFT.banner : EVOLUTION.KNOWN_CRAFT.colour);
 }
 export const EVOLUTION_WHITE = '#ffffff';
 export const SILHOUETTE = 'brightness(0)';
@@ -30,12 +59,19 @@ const SLIDE_STEPS = 8;
 const SPIN_STEPS = 12;
 const SPIN_PEAK_SCALE = 1.15;
 const SPIN_PERSPECTIVE = 'perspective(600px)';
-export const EVOLUTION_FLASH: readonly Keyframe[] = [
-  { offset: 0, opacity: 1, easing: STEP },
-  { offset: 60 / 180, opacity: 0, easing: STEP },
-  { offset: 120 / 180, opacity: 1, easing: STEP },
-  { offset: 1, opacity: 1 },
-];
+export function evolutionFlashKeyframes({
+  startMs,
+  durationMs,
+  offAtMs,
+  onAtMs,
+}: FlashPhase): Keyframe[] {
+  return [
+    { offset: 0, opacity: 1, easing: STEP },
+    { offset: (offAtMs - startMs) / durationMs, opacity: 0, easing: STEP },
+    { offset: (onAtMs - startMs) / durationMs, opacity: 1, easing: STEP },
+    { offset: 1, opacity: 1 },
+  ];
+}
 const fourDecimals = (value: number) => Math.round(value * 10_000) / 10_000;
 export function evolutionSlideKeyframes(slide: ScreenPoint): Keyframe[] {
   return Array.from({ length: SLIDE_STEPS + 1 }, (_, step) => {
@@ -120,7 +156,6 @@ function itemOf(items: readonly ItemView[], id: InstanceId, what: string): ItemV
   if (item === undefined) throw new Error(`${what} ${id} is not in the backpack`);
   return item;
 }
-/** One evolution per `crafted` entry, read from the pre-battle recipe line it consumed. */
 export function craftEvolutions(
   before: Backpack,
   after: Backpack,

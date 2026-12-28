@@ -30,10 +30,6 @@ interface Talk {
 const TALK_MS = 2400;
 const IDLE_MS = 20_000;
 
-/**
- * Dì Tư Mèo (GDD 7.1.1). One instance lives for one Round of the Shop screen, so it greets once when created and
- * counts the events of that Round. Decorative: nothing waits on it.
- */
 @Component({
   selector: 'mm-shopkeeper',
   templateUrl: './shopkeeper.html',

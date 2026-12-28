@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type Page, type Response } from '@playwright/test';
 import type { Schemas } from '../../src/app/api/contract';
 import { parseRunState, type RunState } from '../../src/app/api/run-state';
 
@@ -13,6 +13,10 @@ export function collectErrors(page: Page): string[] {
   return errors;
 }
 
+export async function runOf(response: Response, status: 200 | 201 = 200): Promise<RunState> {
+  expect(response.status()).toBe(status);
+  return parseRunState(await response.json());
+}
 export async function readRun(page: Page, runId: string): Promise<RunState> {
   const response = await page.request.get(`/api/runs/${runId}`);
   expect(response.status()).toBe(200);

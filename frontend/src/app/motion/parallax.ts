@@ -16,7 +16,6 @@ const REACH_Y_PX = 8;
 const clampUnit = (value: number) => Math.max(-1, Math.min(1, value));
 const unit = (at: number, start: number, length: number) =>
   clampUnit(((at - start) / length) * 2 - 1);
-/** GDD 7.1.1 "Parallax Shop": `(−round(f × nx × 16), −round(f × ny × 8))`, nx and ny clamped to [-1, 1]. */
 export function parallaxOffset(
   pointer: { readonly x: number; readonly y: number },
   frame: ParallaxFrame,
@@ -32,7 +31,6 @@ export function parallaxOffset(
 export function parallaxStyle({ x, y }: ParallaxOffset): string {
   return `${x}px, ${y}px`;
 }
-/** Writes `--parallax-far` / `--parallax-mid` on the host from one passive document `pointermove` listener. */
 @Directive({ selector: '[mmParallax]' })
 export class Parallax {
   constructor() {

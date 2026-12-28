@@ -43,7 +43,7 @@ export interface ShopkeeperContext {
   readonly showing: LineKey | undefined;
 }
 
-type Priority = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+type Priority = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9;
 
 const REACTIONS: Readonly<
   Record<LineKey, { readonly mood: ShopkeeperMood; readonly priority: Priority }>
@@ -58,20 +58,19 @@ const REACTIONS: Readonly<
   SELL: { mood: 'happy', priority: 4 },
   SELL_CHEAP: { mood: 'shrug', priority: 4 },
   RESERVE: { mood: 'happy', priority: 4 },
-  RARE_REVEAL: { mood: 'wow', priority: 4 },
   RECIPE_HINT: { mood: 'whisper', priority: 5 },
   STREAK_LOSS: { mood: 'sad', priority: 6 },
-  STREAK_WIN: { mood: 'happy', priority: 6 },
-  INTEREST: { mood: 'happy', priority: 6 },
-  SHOP_OPEN: { mood: 'idle', priority: 6 },
-  IDLE: { mood: 'sleepy', priority: 7 },
+  RARE_REVEAL: { mood: 'wow', priority: 7 },
+  STREAK_WIN: { mood: 'happy', priority: 8 },
+  INTEREST: { mood: 'happy', priority: 8 },
+  SHOP_OPEN: { mood: 'idle', priority: 8 },
+  IDLE: { mood: 'sleepy', priority: 9 },
 };
 
 const RARE_BUYS: ReadonlySet<Rarity> = new Set(['EPIC', 'LEGENDARY', 'GODLY', 'UNIQUE']);
 const CHEAP_REFUND_GOLD = 2;
 const STREAK_TO_MENTION = 2;
 
-/** The reaction to show for `event`, or `undefined` when the one showing outranks it (GDD 7.1.1 "Dì Tư Mèo"). */
 export function shopkeeperReaction(
   event: ShopkeeperEvent,
   { showing }: ShopkeeperContext,
@@ -104,7 +103,6 @@ function ownedCode(backpack: Backpack, id: InstanceId): ItemCode {
   return code;
 }
 
-/** The event a Shop command raises as the client applies it, read from the board it was sent from. */
 export function commandEvent(
   command: RunCommand,
   { run, catalog }: Board,
