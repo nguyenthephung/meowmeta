@@ -2,7 +2,7 @@
 ## Trạng thái
 - Nhánh `feat/phase-5`, chưa merge `main`, chưa push.
 - Đã xong: T0a, T0b, T1, T2, T3. T4, T4b và T5 xong phần kỹ thuật, còn 3 ô chờ user duyệt ảnh. Ảnh duyệt ở `raw-assets/review/` (gitignored).
-- Lô U, T6, T6b và U6 đã ghi trong `docs/tickets/phase-5.md`, chưa làm. Ticket kế tiếp là **U0**. Trước khi bắt đầu, user cần trả lời (hoặc chấp nhận mặc định) các câu QU1–QU10.
+- Lô U, T6, T6b và U6 đã ghi trong `docs/tickets/phase-5.md`, chưa làm. Ticket kế tiếp là **U0**, chạy theo "Quy trình lô U (tiết kiệm token)" với 4 phiên P1–P4. Trước khi bắt đầu, user cần trả lời (hoặc chấp nhận mặc định) các câu QU1–QU10.
 - Sổ lỗi ở `docs/tickets/bugs-phase-5.md`; mọi lỗi đang "chưa tái hiện".
 ## Lệnh
 - Cổng đầy đủ: `perl -e 'alarm 1500; exec @ARGV' ./scripts/verify.sh --full < /dev/null`

@@ -453,22 +453,50 @@ Mỗi câu có mặc định đề xuất. Ticket nào cần câu nào thì ch�
 - [ ] **QU8 — B09 bảng xanh và lon:** GDD định nghĩa `sell-chalkboard` là bảng hiện số hoàn và `money-tin` là đích của xu bay, nên đây là thiết kế có chủ ý. Mặc định: giữ cả hai, thêm nhãn "Thu mua" / "Lon tiền" và Tooltip.
 - [ ] **QU9 — Xác nhận "Run mới":** flow nào trong FEATURE_MAP bấm thẳng "Run mới" phải thêm bước xác nhận. Mặc định: thêm hộp xác nhận ngay trong trang, sửa FEATURE_MAP trong diff U1.
 - [ ] **QU10 — Phạm vi ROADMAP:** lô U và U6 nằm trong "Game Feel" của Phase 5. Mặc định: đồng ý; U6 chỉ ra báo cáo.
-### Quy trình lô U
-- Nối tiếp U0 → U1 → U2 → U3 → U4 → U5 → T6 → T6b → U6, không song song, mỗi ticket theo thứ tự `architect` → `engine-dev` → `ui-dev`.
-- Cổng của mỗi ticket:
-  - test của ticket xanh;
-  - `perl -e 'alarm 1500; exec @ARGV' ./scripts/verify.sh --full < /dev/null` exit 0;
-  - `perl -e 'alarm 600; exec @ARGV' npx playwright test --timeout=20000` xanh, F-00 → F-11 có `0` console/page error;
-  - commit riêng, đánh `[x]`, cập nhật `docs/tickets/HANDOFF.md`.
-- Stack trên máy này dùng Postgres `15432`, Redis `16379`, backend `18181` (cổng `8080` và `5432` đã bị chiếm), proxy `/tmp/play/proxy.json`. Spec nào cần fixture thì chạy backend với `--spring.profiles.active=e2e`.
-- Ảnh trước/sau và đoạn quay ngắn lưu ở `raw-assets/review/<ticket>/`. Không dừng chờ duyệt giữa các ticket, không merge.
-- Chỉ dừng lại hỏi khi phải đổi luật gameplay, xóa asset, hoặc GDD mâu thuẫn với yêu cầu. Đổi UI mà GDD đang mô tả khác thì cập nhật GDD trong cùng diff.
-- Lỗi đọc từ ảnh tĩnh phải xác nhận nguyên nhân trong code trước khi sửa. Nếu đó là thiết kế có chủ ý thì ghi lý do vào `bugs-phase-5.md` và báo user.
-- Ràng buộc chung:
+### Quy trình lô U (tiết kiệm token, user chốt)
+- **Gom phiên:**
+  - Architect chạy **1 lần** cho cả lô: chốt QU1–QU10 rồi sửa GDD, FEATURE_MAP và schema cho U1–U5, T6, T6b.
+  - Sau đó có 4 phiên dev nối tiếp:
+    - **P1** = U1 + U2 (Shop)
+    - **P2** = U3 + U4 (kéo thả, HUD, chuỗi tiếng Việt)
+    - **P3** = U5 + T6 (Battle, VFX, SFX)
+    - **P4** = T6b
+  - Mỗi phiên làm từng ticket theo thứ tự, mỗi ticket 1 commit riêng.
+  - U0 rút gọn: 1 script chụp ảnh "trước" cộng grep tìm nguyên nhân, ghi vào `bugs-phase-5.md`.
+  - U6 làm sau cùng và chỉ ra báo cáo.
+- **Test theo tầng:**
+  - **Sau mỗi ticket:** `cd frontend && npx prettier --check src e2e && npx ng lint && npx ng test --watch=false && npx ng build`. Thêm `npm run test:lint-rules` nếu sửa `eslint-rules/`; thêm `(cd tools && .venv/bin/python -m pytest)` nếu sửa `tools/` hoặc `catalog/`. Sau đó chạy riêng các spec Playwright của màn vừa sửa, cộng `e2e/ui-scan.spec.ts`.
+  - **Cuối mỗi phiên:** cả bộ e2e 1 lần, chạy với `--max-failures=1`.
+  - **Cuối lô, trước khi merge:** `verify.sh --full`, rồi cả bộ e2e 3 lượt liên tiếp.
+  - Ticket nào sửa `docs/API_CONTRACT.yaml` hoặc `catalog/**` thì chạy thêm `verify.sh` (không `--full`) ngay sau ticket đó.
+- **Bài test quét chung `e2e/ui-scan.spec.ts`** (viết ở U1, các ticket sau giữ xanh):
+  - Mở Shop, Shop đang kéo món, Battle giữa trận và màn kết thúc, mỗi màn ở `1280×720` và `1920×1080`.
+  - Với mọi phần tử chữ hiển thị, kiểm:
+    - không `scrollWidth > clientWidth`, không tràn khung cha;
+    - tương phản `≥ 4.5:1` theo màu chữ và nền thực;
+    - cỡ chữ `≥ 16px`, toàn trang tối đa 3 cỡ;
+    - `fontFamily` đúng font đã chọn.
+  - Thêm `0` console/page error.
+  - Spec phụ thuộc nội dung Shop dùng fixture trong `e2e/support/fixtures.ts`.
+- **Giới hạn cứng** (bắt buộc, không ngoại lệ):
+  - Spec lẻ: `perl -e 'alarm 180; exec @ARGV' npx playwright test <file> --timeout=20000 --max-failures=1 --reporter=line > /tmp/e2e/<tên>.log 2>&1`
+  - Cả bộ: `alarm 600`
+  - `verify.sh --full`: `alarm 1500`
+  - Log luôn ghi ra file. Phiên chính chỉ đọc dòng tổng kết và tối đa 20 dòng lỗi đầu tiên.
+- **Stack** do orchestrator chạy 1 lần cho cả lô. Subagent không bật, tắt hay khởi động lại server.
+  - Postgres `15432`, Redis `16379`, backend `18181` với `--spring.profiles.active=e2e`, `ng serve` `4200` trỏ proxy `/tmp/play/proxy.json` (cổng `8080` và `5432` của máy đã bị chiếm).
+  - Nhánh không có server chạy thì báo lại, không tự bật.
+- **Giới hạn sửa:** mỗi lỗi tối đa 2 lượt sửa. Còn đỏ thì ghi vào `HANDOFF.md` rồi dừng phiên, không thử lần 3. Không viết script dò tham số tự động, không chạy tiến trình nền ngoài stack.
+- **Subagent:**
+  - Prompt chỉ gồm đường dẫn ticket, quyết định đã chốt và giới hạn ở trên, không dán lại yêu cầu.
+  - Trả lời tối đa 5 dòng: commit, kết quả test, việc còn dở.
+- **Ảnh duyệt:** chụp trước/sau bằng 1 script Playwright (viewport `1280×720`, `reducedMotion: 'no-preference'`), lưu ở `raw-assets/review/<ticket>/`. Chỉ T6 và T6b quay video (`recordVideo` của Playwright). Không merge, không dừng chờ duyệt giữa các phiên.
+- **Điểm dừng hỏi user:** phải đổi luật gameplay, phải xóa asset, hoặc GDD mâu thuẫn với yêu cầu. Lỗi đọc từ ảnh tĩnh phải xác nhận nguyên nhân trong code trước; nếu là thiết kế có chủ ý thì ghi lý do vào `bugs-phase-5.md`.
+- **Sau mỗi ticket** cập nhật `docs/tickets/HANDOFF.md`: đã xong gì, commit nào, còn gì, vấn đề mở.
+- **Ràng buộc chung:**
   - art direction chợ Việt, mèo meme, pixel art, bảng Endesga 32; không glassmorphism, không gradient kiểu SaaS;
-  - vai trò màu: chữ `#ead4aa` trên nền `#3e2731`, tiền `#feae34`, hợp lệ `#63c74d`, nguy hiểm và CTA chính `#e43b44`;
-  - không `Math.random`; `requestAnimationFrame` chỉ ở `BattleReplayScheduler`; replay đúng khi Skip, tua và đổi tốc độ;
-  - kiểm ở cả `1280×720` và `1920×1080`.
+  - vai trò màu: chữ `#ead4aa` trên `#3e2731`, tiền `#feae34`, hợp lệ `#63c74d`, nguy hiểm và CTA `#e43b44`;
+  - không `Math.random`; `requestAnimationFrame` chỉ ở `BattleReplayScheduler`; replay đúng khi Skip, tua và đổi tốc độ.
 ## [ ] U0: Phân tích lỗi
 - **Subagent:** `qa-slop-hunter` (chơi và đo), rồi `architect` (ghi sổ lỗi)
 - **Bị chặn bởi:** T5
@@ -493,11 +521,10 @@ Tiêu chí pass:
   - "Run mới" làm chìm, có xác nhận ngay trong trang.
 - **Commit:** `fix(frontend): fix HUD overflow, sell warning contrast, cage layering and primary button emphasis`
 Tiêu chí pass:
-- [ ] Playwright ở `1280×720` và `1920×1080`: không phần tử chữ nào có `scrollWidth > clientWidth` hoặc tràn khung cha.
-- [ ] Tương phản chữ `≥ 4.5:1` (test tính theo màu chữ và màu nền thực tế).
+- [ ] Viết `e2e/ui-scan.spec.ts` theo "Quy trình lô U"; spec đỏ trên HEAD trước U1 (B01, B02, B13) và xanh sau U1.
 - [ ] `elementFromPoint` ở tâm bảng "Mèo đi vắng" trả đúng bảng đó.
 - [ ] "Run mới" không gửi `POST /api/runs` khi chưa xác nhận; Hủy giữ nguyên Run hiện tại.
-- [ ] Cổng lô U xanh.
+- [ ] Test theo tầng của ticket xanh (xem "Quy trình lô U"), `e2e/ui-scan.spec.ts` xanh.
 ## [ ] U2: Bố cục màn Shop (B06, B07, B08, B09, B14 phần nút)
 - **Subagent:** `architect` (GDD 7.1, 7.1.1 màu và bố cục, QU1/QU5/QU8), rồi `engine-dev` (`tools/` nếu phải vẽ lại UI kit), rồi `ui-dev`
 - **Bị chặn bởi:** U1
@@ -515,7 +542,7 @@ Tiêu chí pass:
 - [ ] Mỗi Rarity có ký hiệu riêng; Vitest kiểm 6 ký hiệu khác nhau.
 - [ ] Tương phản món trên ô Balo: mọi sprite ở catalog có màu trung bình lệch nền ô `≥ 3:1` (test Python hoặc Vitest).
 - [ ] Test T4/T5 gắn tọa độ được cập nhật theo GDD mới; `assertFlatAncestors` vẫn xanh.
-- [ ] Cổng lô U xanh, kèm ảnh trước/sau ở `raw-assets/review/U2/`.
+- [ ] Test theo tầng của ticket xanh, `e2e/ui-scan.spec.ts` xanh, kèm ảnh trước/sau ở `raw-assets/review/U2/`.
 ## [ ] U3: Phản hồi kéo thả (B04, B14 phần buff)
 - **Subagent:** `architect` (GDD 7.1.1 kéo thả, QU7), rồi `ui-dev`
 - **Bị chặn bởi:** U2
@@ -530,7 +557,7 @@ Tiêu chí pass:
 - [ ] Vitest + Playwright: bounding box của preview trùng đúng các ô đích (lệch `0px`) ở 3 ca hợp lệ, chồng món, ra ngoài lưới, cả Balo lẫn Storage Box; màu xanh/đỏ đúng từng ca.
 - [ ] "Bán +Xg" chỉ hiện với món đã mua, số khớp số hoàn của F-05.
 - [ ] Mỗi icon buff/debuff trên Hero panel có Tooltip.
-- [ ] Cổng lô U xanh.
+- [ ] Test theo tầng của ticket xanh (xem "Quy trình lô U"), `e2e/ui-scan.spec.ts` xanh.
 ## [ ] U4: HUD gọn, tiếng Việt, chữ (B10, B11)
 - **Subagent:** `architect` (GDD 7.1 HUD, QU4), rồi `ui-dev`
 - **Bị chặn bởi:** U3
@@ -542,8 +569,8 @@ Tiêu chí pass:
 - **Commit:** `feat(frontend): compact the HUD and move every UI string to one Vietnamese strings file`
 Tiêu chí pass:
 - [ ] Lint hoặc test mới báo lỗi khi có chữ UI viết cứng trong template ngoài file chuỗi (có danh sách ngoại lệ cho tên riêng).
-- [ ] Playwright: mọi phần tử chữ hiển thị dùng font đã chọn (`getComputedStyle().fontFamily`), cỡ `≥ 16px`, tối đa 3 cỡ khác nhau.
-- [ ] Cổng lô U xanh.
+- [ ] `e2e/ui-scan.spec.ts` bật kiểm font, cỡ `≥ 16px`, tối đa 3 cỡ (U1 viết sẵn nhưng để tắt tới U4).
+- [ ] Test theo tầng của ticket xanh (xem "Quy trình lô U"), `e2e/ui-scan.spec.ts` xanh.
 ## [ ] U5: Bố cục màn Battle (B12)
 - **Subagent:** `architect` (GDD 7.1 "Bố cục face-off", STATECHART 5 nếu đổi), rồi `ui-dev`
 - **Bị chặn bởi:** U4
@@ -556,7 +583,7 @@ Tiêu chí pass:
 Tiêu chí pass:
 - [ ] Playwright: thanh điều khiển nằm hoàn toàn ở `y < 120`; tâm 2 nhân vật nằm trong dải giữa `x 400–880`; ô Balo ở Battle lớn hơn ảnh "trước" của U0.
 - [ ] Test replay hiện có (Skip, `4x`, `longtask`) vẫn xanh.
-- [ ] Cổng lô U xanh, kèm ảnh trước/sau.
+- [ ] Test theo tầng của ticket xanh, `e2e/ui-scan.spec.ts` xanh, kèm ảnh trước/sau.
 ## [ ] T6: Procedural Canvas VFX, Web Audio SFX nối chuỗi, đòn kết liễu slow-mo
 - **Subagent:** `architect` (GDD 7.1 "Nhịp phát" + "Game Feel Battle", 7.1.1 "Lớp FX" cho phép Canvas đúng 1 chỗ; STATECHART 5 thêm trạng thái `Finisher`; `effect.schema.json`: `DamageAction.visual` tùy chọn `LASER` / `LIGHTNING`, engine đọc rồi bỏ qua), rồi `engine-dev` (schema, data món công nghệ, parser engine, icon SFX), rồi `ui-dev`
 - **Bị chặn bởi:** T3, U5. U5 dời Balo, Hero panel và nhân vật Class trên màn Battle; Canvas `1280×720` đọc các tọa độ này để đặt hạt và tia, nên làm T6 trước U5 thì phải đo lại mọi điểm neo. Gate của T6 trong lô U theo "Quy trình lô U" (thêm ảnh / clip vào `raw-assets/review/T6/` và cập nhật `docs/tickets/HANDOFF.md`).
@@ -616,7 +643,7 @@ Tiêu chí pass:
 - [ ] Giới hạn hạt, voice và hiệu năng như T6 (`≤ 256` hạt, `≤ 6` voice mỗi frame, không `longtask > 50ms` ở `4x`).
 - [ ] Reduced-motion vẽ `0` hạt; Mute cho `0` lần `start()`.
 - [ ] Trang xem trước mở được mọi món; Playwright bấm 3 món mẫu thì có lệnh vẽ canvas và có `start()`.
-- [ ] Cổng lô U xanh.
+- [ ] Test theo tầng của ticket xanh (xem "Quy trình lô U"), `e2e/ui-scan.spec.ts` xanh.
 ## [ ] U6: Rà bản quyền asset (chỉ báo cáo)
 - **Subagent:** `architect`
 - **Bị chặn bởi:** T6b
