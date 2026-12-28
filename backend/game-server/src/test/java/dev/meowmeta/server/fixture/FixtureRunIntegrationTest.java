@@ -1,16 +1,25 @@
 package dev.meowmeta.server.fixture;
 import static org.assertj.core.api.Assertions.assertThat;
+import dev.meowmeta.engine.catalog.Item;
+import dev.meowmeta.engine.catalog.ItemCode;
+import dev.meowmeta.engine.catalog.Tag;
 import dev.meowmeta.server.GameServerIntegrationTest;
+import dev.meowmeta.server.catalog.GameCatalog;
 import java.net.http.HttpResponse;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.test.context.ActiveProfiles;
 import tools.jackson.databind.JsonNode;
 @ActiveProfiles("e2e")
 class FixtureRunIntegrationTest extends GameServerIntegrationTest {
     private static final String FIXTURE_RUNS = "/api/test-fixtures/runs";
+    @Autowired
+    private GameCatalog catalog;
     @Test
     void t3_f09_aRound4FixtureStartsInTheRound4ShopAndItsFightOpensTheSubclassPick() {
         JsonNode created = createFixture("{\"classCode\":\"EMO\",\"round\":4,\"trophies\":0,\"hearts\":5}");
@@ -89,10 +98,54 @@ class FixtureRunIntegrationTest extends GameServerIntegrationTest {
         assertThat(runCount()).isEqualTo(runs + 1);
         assertProblem(post(FIXTURE_RUNS, null, body), 400, "VALIDATION_FAILED");
     }
+    @Test
+    void t5_identicalFixtureRequestsGetTheSameSeedAndOpenTheSameShop() {
+        String body = "{\"classCode\":\"TECH\",\"round\":1,\"trophies\":0,\"hearts\":5}";
+        JsonNode first = createFixture(body);
+        JsonNode second = createFixture(body);
+        assertThat(second.get("runId")).isNotEqualTo(first.get("runId"));
+        assertThat(seed(second)).isEqualTo(seed(first));
+        assertThat(offers(second)).isEqualTo(offers(first)).isNotEmpty();
+    }
+    @Test
+    void t5_fixtureRequestsThatDifferOnlyInClassGetDifferentSeeds() {
+        JsonNode tech = createFixture("{\"classCode\":\"TECH\",\"round\":1,\"trophies\":0,\"hearts\":5}");
+        JsonNode emo = createFixture("{\"classCode\":\"EMO\",\"round\":1,\"trophies\":0,\"hearts\":5}");
+        assertThat(seed(emo)).isNotEqualTo(seed(tech));
+    }
+    @Test
+    void t5_theRound1TechFixtureOffersAnAffordableOneCellCatInSlot4() {
+        JsonNode created = createFixture("{\"classCode\":\"TECH\",\"round\":1,\"trophies\":0,\"hearts\":5}");
+        JsonNode slot = created.get("shop").get("slots").get(4);
+        assertThat(slot.get("slotIndex").asInt()).isEqualTo(4);
+        JsonNode offer = slot.get("offer");
+        assertThat(offer).as("slot 4 of %s", created.get("shop")).isNotNull();
+        assertThat(offer.get("itemCode").asString()).isEqualTo("HUH_CAT");
+        Item cat = catalog.item(new ItemCode(offer.get("itemCode").asString())).orElseThrow();
+        assertThat(cat.tags()).contains(Tag.CAT);
+        assertThat(cat.cells().cells()).hasSize(1);
+        assertThat(offer.get("price").asInt()).isEqualTo(4).isLessThanOrEqualTo(created.get("gold").asInt());
+        assertThat(created.get("gold").asInt()).isEqualTo(7);
+    }
     private JsonNode createFixture(String body) {
         HttpResponse<String> created = post(FIXTURE_RUNS, newKey(), body);
         assertThat(created.statusCode()).as(created.body()).isEqualTo(201);
         return json(created);
+    }
+    private long seed(JsonNode state) {
+        return jdbc.sql("SELECT run_seed FROM runs WHERE run_id = ?")
+                .param(UUID.fromString(state.get("runId").asString()))
+                .query(Long.class)
+                .single();
+    }
+    private static List<String> offers(JsonNode state) {
+        List<String> offers = new ArrayList<>();
+        for (JsonNode slot : state.get("shop").get("slots")) {
+            if (slot.has("offer")) {
+                offers.add(slot.get("slotIndex").asInt() + ":" + slot.get("offer").get("itemCode").asString());
+            }
+        }
+        return offers;
     }
     private static List<Integer> lastIncome(JsonNode state) {
         JsonNode income = state.get("economy").get("lastIncome");

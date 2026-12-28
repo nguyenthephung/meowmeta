@@ -34,9 +34,6 @@ public class RunService {
     public RunState create(ClassCode classCode) {
         return begin(Run.start(RunId.random(), new RunSeed(seeds.nextLong()), classCode, catalog.catalog().rules().economy()));
     }
-    public RunSeed newSeed() {
-        return new RunSeed(seeds.nextLong());
-    }
     public RunState begin(Run fresh) {
         StarterLayout.Starter starter = StarterLayout.of(catalog, catalog.heroClass(fresh.classCode()), OwnedPiece::newInstanceId);
         List<OwnedPiece> starterPieces = new ArrayList<>();
