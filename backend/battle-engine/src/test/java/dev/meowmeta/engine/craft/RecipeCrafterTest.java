@@ -138,6 +138,21 @@ class RecipeCrafterTest {
                 new PlacedItem(CRAFTED, item("POP_CAT_FLAMETHROWER"), Rotation.R0, new Cell(4, 2)));
     }
 
+    @Test
+    void d2_sandalNextToBothRubyAndTopazFusesOnceByRecipeIndexAndLeavesTheTopazPairBlue() {
+        Layout before = layout(fullGrid(),
+                placed("topaz001", "TOPAZ_GEM", 4, 2),
+                placed("sandal01", "HONEYCOMB_SANDAL", 3, 2),
+                placed("ruby0001", "RUBY_GEM", 2, 2));
+        CraftOutcome outcome = CRAFTER.craft(before, StorageBox.empty(), Set.of(), ids());
+        assertThat(outcome.lines()).containsExactly(
+                line(new RecipeCode("SACRED_FLAME_SANDAL"), "sandal01", "ruby0001", LineColor.GOLD, false),
+                line(new RecipeCode("LEGENDARY_SANDAL"), "sandal01", "topaz001", LineColor.BLUE, false));
+        assertThat(outcome.layout().items()).containsExactlyInAnyOrder(
+                placed("topaz001", "TOPAZ_GEM", 4, 2),
+                new PlacedItem(CRAFTED, item("SACRED_FLAME_SANDAL"), Rotation.R0, new Cell(3, 2)));
+    }
+
     private static RecipeLine line(RecipeCode recipe, String primary, String secondary, LineColor color, boolean locked) {
         return new RecipeLine(recipe, new IngredientPair(new InstanceId(primary), new InstanceId(secondary)), color, locked);
     }

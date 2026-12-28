@@ -141,8 +141,8 @@ Mỗi Run bắt đầu bằng việc chọn **1 trong 4 Class**. Class quyết �
 - **Túi khởi đầu:** **Túi Bô Độ (`2×2`)** — Món đặt bên trong tăng `+10%` tốc độ kích hoạt.
 - **Đồ khởi đầu:** `Pop Cat` (`1×2`) + `Dép Tổ Ong` (`1×2`).
 - **3 Subclasses (Round 5):**
-  1. **Vua Bão Đêm (Drift King):** Mỗi `3.0s` nhận `2 Haste`; mỗi món ở ô `★` tăng `+15%` tốc độ kích hoạt, và mỗi lần một món ở ô `★` kích hoạt theo Cooldown, Relic gây thêm `2` sát thương.
-  2. **Pháo Thủ Đường Phố (Pyro Cat):** Mọi đòn Crit áp thêm `2 Burn`; mỗi `5 Burn` trên địch tăng `+10%` sát thương cho toàn bộ Vũ khí/Mèo.
+  1. **Vua Bão Đêm (Drift King):** Mỗi `3.0s` nhận `2 Haste`; mỗi món ở ô `★` tăng `+15%` tốc độ kích hoạt, và mỗi lần một món ở ô `★` kích hoạt theo Cooldown, Relic gây thêm `3` sát thương.
+  2. **Pháo Thủ Đường Phố (Pyro Cat):** Mọi đòn Crit áp thêm `2 Burn`; mỗi `5 Burn` trên địch tăng `+18%` sát thương cho toàn bộ Vũ khí/Mèo.
   3. **Xăng Pha Nhớt (Nitro Chaos):** Giảm `25%` tiêu hao Stamina cho Vũ khí ở ô `★`; mỗi `4.0s` kích hoạt quá tải `+40%` tốc độ trong `3s` cho 1 món ngẫu nhiên.
 
 ### 3.2. Tư Bản (`RICH`) — *Khiên (Block), Vàng, May mắn (Luck) & Phản đòn (Thorns)*
@@ -150,14 +150,14 @@ Mỗi Run bắt đầu bằng việc chọn **1 trong 4 Class**. Class quyết �
 - **Đồ khởi đầu:** `Beluga` (`1×1`) + `Cỏ 4 Lá` (`1×1`), thứ tự `starterItems` là `BELUGA`, `FOUR_LEAF_CLOVER`. Cả hai nằm trong Vali (mục 2.1), nên Run `RICH` mới có `+1g` từ Vali ở `SHOP_START` Round 1.
 - **3 Subclasses (Round 5):**
   1. **Cá Mập Phố Wall (Shark Tycoon):** Đầu trận nhận `3 Block` cho mỗi `2g` đang giữ (`1.5 ×` Vàng, Vàng lẻ làm tròn xuống tới bậc `2g`; tối đa `45 Block`; BOT có `goldHeld = 0` nên nhận `0`, mục 1.3); mỗi `4.0s` nhận `2 Luck`.
-  2. **Ông Trùm Bảo Kê (Godfather):** Mỗi khi tổng Block nhận được trong trận vượt thêm 1 mốc `10` (`10, 20, 30...`), tự nhận `2 Thorns` và bắn `4` sát thương vào địch.
+  2. **Ông Trùm Bảo Kê (Godfather):** Mỗi khi tổng Block nhận được trong trận vượt thêm 1 mốc `10` (`10, 20, 30...`), tự nhận `1 Thorns` và bắn `3` sát thương vào địch.
   3. **Tỉ Phú Kim Cương (Gem Mogul):** Các Đá Quý & Phụ kiện ở ô `★` tăng `+100%` hiệu lực; đầu trận, sau mọi hiệu ứng `BATTLE_START` của cả 2 bên, đánh cắp `30% Block` của địch về mình.
 
 ### 3.3. Trầm Cảm (`EMO`) — *Độc (Poison), Hồi máu (Regen), Hút máu (Vampirism), Mù (Blind) & Fatigue*
 - **Túi khởi đầu:** **Túi Đựng Nước Mắt (`2×2`)** — Mỗi `4.0s` áp `1 Poison` lên địch và hồi `2 HP` cho bản thân.
 - **Đồ khởi đầu:** `Banana Cat` (`1×2`) + `Khẩu Trang Y Tế` (`1×1`).
 - **3 Subclasses (Round 5):**
-  1. **Chúa Tể Ưu Tư (Abyssal Cry):** Độc (`Poison`) trên địch gây sát thương nhanh hơn `25%` (`1.5s/lần` thay vì `2.0s`); lần đầu địch đạt `15+ Poison` trong trận, tự động áp `3 Blind`.
+  1. **Chúa Tể Ưu Tư (Abyssal Cry):** Độc (`Poison`) trên địch gây sát thương nhanh hơn `15%` (`1.7s/lần` thay vì `2.0s`); lần đầu địch đạt `15+ Poison` trong trận, tự động áp `3 Blind`.
   2. **Ma Cà Rồng Khuya (Night Owl):** Đầu trận nhận `4 Vampirism`; mỗi `3 Vampirism` bạn đang có tăng `+1` sát thương cho mọi đòn đánh Vũ khí/Mèo.
   3. **Bất Tử Trầm Luân (Fatigue Monarch):** Khi vào giai đoạn **Fatigue (tick `fatigue.startTick`, mục 6.1 Bước 5)**, bạn chịu ít hơn `50%` sát thương Fatigue, đồng thời nhận ngay `6 Regen` và `18 Block`.
 
@@ -166,7 +166,7 @@ Mỗi Run bắt đầu bằng việc chọn **1 trong 4 Class**. Class quyết �
 - **Đồ khởi đầu:** `Huh Cat` (`1×1`) + `Cá Khô` (`1×1`) + `Chổi Lông Gà` (`1×2`).
 - **3 Subclasses (Round 5):**
   1. **Kiến Trúc Sư Quá Xung (Overclocker):** Toàn bộ Đồ ăn & Mèo kích hoạt nhanh hơn `+20%`; mỗi lần bất kỳ món nào của bạn kích hoạt theo Cooldown (kể cả lần kích hoạt lại của Dev Cat), nạp `1` năng lượng; mỗi `10` năng lượng bắn tia Laser `12` sát thương.
-  2. **Hacker Mũ Mèo (Zero-Day Cat):** Đầu trận khóa (đóng băng Cooldown `3.5s`) món đắt tiền nhất của địch; mỗi `4.5s` đánh cắp `2` stack Buff ngẫu nhiên từ địch.
+  2. **Hacker Mũ Mèo (Zero-Day Cat):** Đầu trận khóa (đóng băng Cooldown `2.0s`) món đắt tiền nhất của địch; mỗi `4.5s` đánh cắp `1` stack Buff ngẫu nhiên từ địch.
   3. **Kỹ Sư Cơ Khí (Mecha Forger):** Toàn bộ đồ chế tạo từ **Công thức (Crafted Items)** tăng `+35%` sát thương và `+35%` Block; đầu trận tạo `20 Block`.
 
 ---
@@ -313,7 +313,7 @@ Tất cả các phép tính sử dụng **số nguyên cố định (fixed-point
 | 67 | **Maxwell Nổ Vũ Trụ** | `Maxwell Cat` + `Nước Tăng Lực Bò Húc` | `2×2` | `GODLY` | `2.2s / 0.0`: Áp `5 Burn`, buff `+25%` tốc độ toàn `★`, sau `12s` phát nổ `20` dmg. |
 | 68 | **El Gato Ma Cà Rồng** | `El Gato` + `Đá Ruby Cháy` | `1×2` | `LEGENDARY` | `1.9s / 0.9`: Chém `10–13` dmg + `3 Vampirism` + `2 Burn`. |
 | 69 | **Phóng Lợn Độc Dược** | `Phóng Lợn Pixel` + `Đá Emerald Độc` | `1×3` | `LEGENDARY` | `2.2s / 1.3`: Đâm `12–16` dmg xuyên `60% Block` + áp `4 Poison`. |
-| 70 | **Cà Phê Trân Châu Hoàng Gia** | `Cà Phê Sữa Đá` + `Trà Sữa Full Topping` | `1×2` | `LEGENDARY` | `3.0s`: Hồi `+2.0 Stamina`, `7 HP`, tặng `3 Haste` + `2 Regen`. |
+| 70 | **Cà Phê Trân Châu Hoàng Gia** | `Cà Phê Sữa Đá` + `Trà Sữa Full Topping` | `1×2` | `LEGENDARY` | `3.0s`: Hồi `+2.0 Stamina`, `4 HP`, tặng `3 Haste` + `1 Regen`. |
 | 71 | **Bánh Mì Siêu Cay** | `Bánh Mì Chảo` + `Ớt Chỉ Thiên` | `2×1` | `EPIC` | `3.5s`: Tặng `3 Empower`, `6 Block`, áp `3 Burn` lên địch. |
 | 72 | **Mì Tôm Phở Đặc Biệt** | `Mì Tôm Hảo Hảo` + `Phở Bò Tái Lăn` | `2×2` | `GODLY` | `3.8s`: Hồi `14 HP`, `+1.8 Stamina`, tặng `3 Empower`, `3 Regen`, `3 Luck`, `2 Poison` lên địch. |
 | 73 | **Mũ Bảo Hiểm Gai Nhọn** | `Mũ Bảo Hiểm` + `Áo Giáp Bìa Carton` | `2×2` | `EPIC` | Đầu trận nhận `28 Block` + `4 Thorns`; giảm `35%` sát thương Crit. |
@@ -1356,16 +1356,16 @@ Quyết định ánh xạ (không đổi D1–D5, A1–A3, N1–N3):
 - **`GODFATHER_MAFIA_CAT`** không giữ bonus theo Vàng của `MAFIA_CAT` (mục 5.6 không ghi). **`VAMPIRE_EL_GATO`** nhận `3 Vampirism` ở `ON_COOLDOWN` (mô tả không ghi "đánh trúng"), `2 Burn` là `ON_HIT`.
 - **`FROST_POT_LID_SHIELD`:** cả 3 hiệu ứng nằm trong `CHANCE 450`, như `POT_LID_SHIELD`. **`IMMORTAL_CONICAL_HAT`** "xóa hết Debuff" là `CLEANSE SELF DEBUFF ALL`.
 - **`GODLY_GAMING_GEAR`:** 6 ô `★` (trên, dưới, trái, phải của khối `2×1`) nhận `WEAPON`, `CAT`.
-- **`DRIFT_KING`** "món ở `★` gây `2` dmg khi kích hoạt": Relic tự gây `2` sau mỗi lần kích hoạt `ON_COOLDOWN` của món ở ô `★` (`ON_OWN_ITEM_TRIGGERED` `STAR_TARGETS`), tránh cấp `starTag` theo từng tag (món `CAT` + `WEAPON` sẽ nhận 2 lần, A2).
-- **`PYRO_CAT`:** `ON_CRIT` → `APPLY_STATUS BURN 2`; `+10%` mỗi `5 Burn` là `DAMAGE_AMPLIFY` `OWN_ITEMS` `targetTags [WEAPON, CAT]` `perStatusStacks { ENEMY, BURN, 5 }`.
+- **`DRIFT_KING`** "món ở `★` gây `3` dmg khi kích hoạt": Relic tự gây `3` sau mỗi lần kích hoạt `ON_COOLDOWN` của món ở ô `★` (`ON_OWN_ITEM_TRIGGERED` `STAR_TARGETS`), tránh cấp `starTag` theo từng tag (món `CAT` + `WEAPON` sẽ nhận 2 lần, A2).
+- **`PYRO_CAT`:** `ON_CRIT` → `APPLY_STATUS BURN 2`; `+18%` mỗi `5 Burn` là `DAMAGE_AMPLIFY` `OWN_ITEMS` `targetTags [WEAPON, CAT]` `perStatusStacks { ENEMY, BURN, 5 }`.
 - **`NITRO_CHAOS`:** ô `★` nhận `WEAPON`; quá tải là `SPEED_MODIFIER` `RANDOM_OWN_ITEM` `400` `durationMs 3000` dưới `EVERY_MS 4000`.
 - **`SHARK_TYCOON`:** `GAIN_STATUS BLOCK` `stacks 3` `perGoldHeld 2` `maxStacks 45` (mục 3.2 đã sửa chữ). Mẫu BOT mang Relic này nhận `0` Block vì BOT có `goldHeld = 0`.
 - **`GODFATHER`:** `ON_BLOCK_GAINED per 10`. **`GEM_MOGUL`:** ô `★` nhận `GEM`, `ACCESSORY`; `EFFECT_AMPLIFY 1000`; cướp Block ở `AFTER_BATTLE_START` để không phụ thuộc tung xu.
-- **`ABYSSAL_CRY`:** `ENEMY_STATUS_TICK_INTERVAL POISON 1500` thay ca đặc biệt cũ ở mục 6.1 Bước 4; `ON_ENEMY_STATUS_AT_LEAST POISON 15` → `3 Blind`, 1 lần/trận.
+- **`ABYSSAL_CRY`:** `ENEMY_STATUS_TICK_INTERVAL POISON 1700` thay ca đặc biệt cũ ở mục 6.1 Bước 4; `ON_ENEMY_STATUS_AT_LEAST POISON 15` → `3 Blind`, 1 lần/trận.
 - **`NIGHT_OWL`:** `DAMAGE_BONUS` `OWN_ITEMS` `targetTags [WEAPON, CAT]` `amount 1` `perStatusStacks { SELF, VAMPIRISM, 3 }`.
 - **`FATIGUE_MONARCH`:** `FATIGUE_DAMAGE_REDUCTION 500` thay ca đặc biệt cũ ở mục 6.1 Bước 5; `ON_FATIGUE_START` → `6 Regen`, `18 Block`.
 - **`OVERCLOCKER`:** `SPEED_MODIFIER` `OWN_ITEMS` `targetTags [FOOD, CAT] 200`; năng lượng là bộ đếm của `EVERY_NTH_TRIGGER 10` trên `ON_OWN_ITEM_TRIGGERED` `OWN_ITEMS` (D5: state nội bộ, không phải status).
-- **`ZERO_DAY_CAT`, `MECHA_FORGER`** dùng action có sẵn (`FREEZE_ITEM MOST_EXPENSIVE_ENEMY_ITEM 3500`, `STEAL_STATUS`) và mới (`DAMAGE_AMPLIFY` / `STATUS_GAIN_AMPLIFY` `OWN_CRAFTED_ITEMS 350`).
+- **`ZERO_DAY_CAT`, `MECHA_FORGER`** dùng action có sẵn (`FREEZE_ITEM MOST_EXPENSIVE_ENEMY_ITEM 2000`, `STEAL_STATUS`) và mới (`DAMAGE_AMPLIFY` / `STATUS_GAIN_AMPLIFY` `OWN_CRAFTED_ITEMS 350`).
 - **Test roster cần sửa ở T2:** `test_d4_6_each_ingredient_fills_exactly_one_recipe_slot` chỉ còn đúng cho 6 công thức MVP; `appendix_a_recipes()` và `appendix_b_blocks()` phải dừng trước `## Phụ lục B` / `## Phụ lục C`; `test_t1_items_are_46_base_plus_6_crafted_results` và `test_t1_catalog_passes_schema_validator` (thêm `subclasses.json`) theo số mới.
 
 ```json
@@ -1667,9 +1667,9 @@ Quyết định ánh xạ (không đổi D1–D5, A1–A3, N1–N3):
         "trigger": { "type": "ON_COOLDOWN" },
         "actions": [
           { "type": "STAMINA", "milliStamina": 2000 },
-          { "type": "HEAL", "amount": 7 },
+          { "type": "HEAL", "amount": 4 },
           { "type": "GAIN_STATUS", "status": "HASTE", "stacks": 3 },
-          { "type": "GAIN_STATUS", "status": "REGEN", "stacks": 2 }
+          { "type": "GAIN_STATUS", "status": "REGEN", "stacks": 1 }
         ]
       }
     ]
@@ -1929,7 +1929,7 @@ Quyết định ánh xạ (không đổi D1–D5, A1–A3, N1–N3):
       },
       {
         "trigger": { "type": "ON_OWN_ITEM_TRIGGERED", "scope": "STAR_TARGETS" },
-        "actions": [{ "type": "DAMAGE", "min": 2, "max": 2, "delivery": "RANGED" }]
+        "actions": [{ "type": "DAMAGE", "min": 3, "max": 3, "delivery": "RANGED" }]
       }
     ]
   },
@@ -1954,7 +1954,7 @@ Quyết định ánh xạ (không đổi D1–D5, A1–A3, N1–N3):
             "type": "DAMAGE_AMPLIFY",
             "target": "OWN_ITEMS",
             "targetTags": ["WEAPON", "CAT"],
-            "permille": 100,
+            "permille": 180,
             "perStatusStacks": { "hero": "ENEMY", "status": "BURN", "stacks": 5 }
           }
         ]
@@ -2020,8 +2020,8 @@ Quyết định ánh xạ (không đổi D1–D5, A1–A3, N1–N3):
       {
         "trigger": { "type": "ON_BLOCK_GAINED", "per": 10 },
         "actions": [
-          { "type": "GAIN_STATUS", "status": "THORNS", "stacks": 2 },
-          { "type": "DAMAGE", "min": 4, "max": 4, "delivery": "RANGED" }
+          { "type": "GAIN_STATUS", "status": "THORNS", "stacks": 1 },
+          { "type": "DAMAGE", "min": 3, "max": 3, "delivery": "RANGED" }
         ]
       }
     ]
@@ -2064,7 +2064,7 @@ Quyết định ánh xạ (không đổi D1–D5, A1–A3, N1–N3):
     "effects": [
       {
         "trigger": { "type": "PASSIVE" },
-        "actions": [{ "type": "ENEMY_STATUS_TICK_INTERVAL", "status": "POISON", "intervalMs": 1500 }]
+        "actions": [{ "type": "ENEMY_STATUS_TICK_INTERVAL", "status": "POISON", "intervalMs": 1700 }]
       },
       {
         "trigger": { "type": "ON_ENEMY_STATUS_AT_LEAST", "status": "POISON", "atLeast": 15 },
@@ -2156,11 +2156,11 @@ Quyết định ánh xạ (không đổi D1–D5, A1–A3, N1–N3):
     "effects": [
       {
         "trigger": { "type": "BATTLE_START" },
-        "actions": [{ "type": "FREEZE_ITEM", "selector": "MOST_EXPENSIVE_ENEMY_ITEM", "durationMs": 3500 }]
+        "actions": [{ "type": "FREEZE_ITEM", "selector": "MOST_EXPENSIVE_ENEMY_ITEM", "durationMs": 2000 }]
       },
       {
         "trigger": { "type": "EVERY_MS", "intervalMs": 4500 },
-        "actions": [{ "type": "STEAL_STATUS", "kind": "BUFF", "stacks": 2 }]
+        "actions": [{ "type": "STEAL_STATUS", "kind": "BUFF", "stacks": 1 }]
       }
     ]
   },

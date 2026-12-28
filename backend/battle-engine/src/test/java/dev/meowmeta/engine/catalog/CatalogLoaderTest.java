@@ -10,8 +10,12 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -29,8 +33,10 @@ class CatalogLoaderTest {
     }
 
     @Test
-    void t1_realCatalogLoadsFiftyTwoItemsNineBagsSixRecipesFourClasses() {
-        assertThat(catalog.items()).hasSize(52);
+    void t2_realCatalogLoadsEightyFourItemsNineBagsTwentySixRecipesFourClassesTwelveSubclasses() {
+        assertThat(catalog.items()).hasSize(84);
+        assertThat(catalog.recipes()).hasSize(26);
+        assertThat(catalog.subclasses()).hasSize(12).allSatisfy(subclass -> assertThat(subclass.relic().value()).isEqualTo(subclass.code().value()));
         assertThat(catalog.bags()).hasSize(9);
         assertThat(catalog.classes()).extracting(HeroClass::code)
                 .containsExactly(ClassCode.CHAOS, ClassCode.RICH, ClassCode.EMO, ClassCode.TECH);
@@ -38,9 +44,22 @@ class CatalogLoaderTest {
 
     @Test
     void d2_recipesKeepCatalogArrayOrderAsTieBreak() {
-        assertThat(catalog.recipes()).extracting(recipe -> recipe.code().value()).containsExactly(
+        assertThat(catalog.recipes()).extracting(recipe -> recipe.code().value()).startsWith(
                 "POP_CAT_FLAMETHROWER", "SACRED_FLAME_SANDAL", "TYCOON_BELUGA",
-                "SPIKED_HELMET", "VENOM_KING_BANANA_CAT", "ELECTRIC_FEATHER_DUSTER");
+                "SPIKED_HELMET", "VENOM_KING_BANANA_CAT", "ELECTRIC_FEATHER_DUSTER", "FROST_POP_CAT", "LEGENDARY_SANDAL");
+    }
+
+    @Test
+    void t2_everyRecipeHasAClassThatCanBuyBothIngredients() {
+        Map<ItemCode, Item> items = catalog.items().stream().collect(Collectors.toMap(Item::code, Function.identity()));
+        assertThat(catalog.recipes()).allSatisfy(recipe -> assertThat(Arrays.stream(ClassCode.values())
+                .filter(classCode -> buyable(items.get(recipe.primary()), classCode) && buyable(items.get(recipe.secondary()), classCode)))
+                .as("classes able to buy both ingredients of %s", recipe.code())
+                .isNotEmpty());
+    }
+
+    private static boolean buyable(Item item, ClassCode classCode) {
+        return item.shopEligible() && (item.classPool() == ClassPool.ALL || item.classPool().name().equals(classCode.name()));
     }
 
     @Test
@@ -101,7 +120,7 @@ class CatalogLoaderTest {
         assertThat(clover.cooldown()).isEmpty();
         assertThat(clover.starSlots()).isEmpty();
         assertThat(clover.effects()).containsExactly(
-                new Effect(new Trigger.BattleStart(), List.of(), Optional.empty(), List.of(new Action.GainStatus(StatusType.LUCK, 2))),
+                new Effect(new Trigger.BattleStart(), List.of(), Optional.empty(), List.of(new Action.GainStatus(StatusType.LUCK, 2, Optional.empty()))),
                 new Effect(new Trigger.ShopRoll(), List.of(), Optional.empty(), List.of(new Action.OnSaleChanceBonus(new Permille(100)))));
     }
 
@@ -119,7 +138,7 @@ class CatalogLoaderTest {
                 new Effect(new Trigger.OnCooldown(), List.of(), Optional.empty(),
                         List.of(new Action.Damage(3, 5, Delivery.RANGED, Optional.empty(), false))),
                 new Effect(new Trigger.Passive(), List.of(), Optional.empty(),
-                        List.of(new Action.SpeedModifier(ModifierTarget.THIS_ITEM, new Permille(100), true, Optional.empty()))));
+                        List.of(new Action.SpeedModifier(ModifierTarget.THIS_ITEM, List.of(), new Permille(100), true, Optional.empty()))));
     }
 
     @Test

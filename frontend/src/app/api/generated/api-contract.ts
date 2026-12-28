@@ -893,6 +893,44 @@ export interface components {
             /** @constant */
             type: "ON_FATIGUE_START";
         };
+        /** @description Tick 0 after every BATTLE_START of both sides: the first side's sources, then the other side's, in scan order (GDD 6.3). */
+        AfterBattleStartTrigger: {
+            /** @constant */
+            type: "AFTER_BATTLE_START";
+        };
+        /** @description Fires once, in step 3 of tick atMs / 100, in the EVERY_MS slot of its source (after the source's ON_COOLDOWN and EVERY_MS of that tick). Unaffected by item or hero speed. */
+        AtMsTrigger: {
+            /** @constant */
+            type: "AT_MS";
+            atMs: components["schemas"]["Millis"];
+        };
+        /** @description Fires after each AttackResolved with isCrit true whose attacker is the owning hero, whatever source dealt it, after that event's ON_BLOCK_DEPLETED_FIRST and ON_HP_BELOW. Parser invariant: no DAMAGE action under ON_CRIT. */
+        OnCritTrigger: {
+            /** @constant */
+            type: "ON_CRIT";
+        };
+        /** @description Fires once right after each completed ON_COOLDOWN activation (its ItemTriggered and every event of its effects, RETRIGGER re-runs included) of an owning-hero item in scope other than the source itself. STAR_TARGETS: the source's star links (2.2 dedup). OWN_ITEMS: every item of the owning hero in the grid. A nested RETRIGGER activation completes before the activation containing it. EVERY_NTH_TRIGGER counts these firings. Parser invariant: no RETRIGGER action under it. */
+        OnOwnItemTriggeredTrigger: {
+            /** @constant */
+            type: "ON_OWN_ITEM_TRIGGERED";
+            /** @enum {unknown} */
+            scope: "STAR_TARGETS" | "OWN_ITEMS";
+        };
+        /** @description Flat whole-number quantity (damage, HP, stacks, charges). */
+        Amount: number;
+        /** @description Tracks the Block the owning hero gained this battle: the sum of every StatusChanged(BLOCK) with delta > 0 on that hero. Right after each such event it fires floor(after / per) - floor(before / per) times in a row, each a separate activation. Parser invariant: no action that gains BLOCK (GAIN_STATUS BLOCK, STEAL_BLOCK) under it. */
+        OnBlockGainedTrigger: {
+            /** @constant */
+            type: "ON_BLOCK_GAINED";
+            per: components["schemas"]["Amount"];
+        };
+        /** @description Fires once per battle per effect, the first time the enemy hero holds at least `atLeast` stacks of `status`, checked right after each StatusChanged that raises that status on the enemy. */
+        OnEnemyStatusAtLeastTrigger: {
+            /** @constant */
+            type: "ON_ENEMY_STATUS_AT_LEAST";
+            status: components["schemas"]["StatusType"];
+            atLeast: components["schemas"]["Amount"];
+        };
         /** @description Shop Phase only; the battle engine parses it and never runs it. */
         ShopStartTrigger: {
             /** @constant */
@@ -908,9 +946,7 @@ export interface components {
             /** @constant */
             type: "SHOP_ROLL";
         };
-        Trigger: components["schemas"]["PassiveTrigger"] | components["schemas"]["BattleStartTrigger"] | components["schemas"]["OnCooldownTrigger"] | components["schemas"]["EveryMsTrigger"] | components["schemas"]["OnHitTrigger"] | components["schemas"]["OnHitTakenTrigger"] | components["schemas"]["OnHpBelowTrigger"] | components["schemas"]["OnBlockDepletedFirstTrigger"] | components["schemas"]["OnFatigueStartTrigger"] | components["schemas"]["ShopStartTrigger"] | components["schemas"]["ShopEndTrigger"] | components["schemas"]["ShopRollTrigger"];
-        /** @description Flat whole-number quantity (damage, HP, stacks, charges). */
-        Amount: number;
+        Trigger: components["schemas"]["PassiveTrigger"] | components["schemas"]["BattleStartTrigger"] | components["schemas"]["OnCooldownTrigger"] | components["schemas"]["EveryMsTrigger"] | components["schemas"]["OnHitTrigger"] | components["schemas"]["OnHitTakenTrigger"] | components["schemas"]["OnHpBelowTrigger"] | components["schemas"]["OnBlockDepletedFirstTrigger"] | components["schemas"]["OnFatigueStartTrigger"] | components["schemas"]["AfterBattleStartTrigger"] | components["schemas"]["AtMsTrigger"] | components["schemas"]["OnCritTrigger"] | components["schemas"]["OnOwnItemTriggeredTrigger"] | components["schemas"]["OnBlockGainedTrigger"] | components["schemas"]["OnEnemyStatusAtLeastTrigger"] | components["schemas"]["ShopStartTrigger"] | components["schemas"]["ShopEndTrigger"] | components["schemas"]["ShopRollTrigger"];
         Condition: {
             /** @constant */
             type: "HP_BELOW";
@@ -953,12 +989,14 @@ export interface components {
             /** @default false */
             cannotMiss?: boolean;
         };
-        /** @description Adds stacks to the owning hero; never reduced or negated. Emits StatusChanged. */
+        /** @description Adds stacks to the owning hero; never reduced or negated. Emits StatusChanged, nothing when 0. perGoldHeld: the gain is stacks x floor(goldHeld / perGoldHeld), goldHeld being the owning side's Loadout gold (GDD 1.3), then capped at maxStacks. */
         GainStatusAction: {
             /** @constant */
             type: "GAIN_STATUS";
             status: components["schemas"]["StatusType"];
             stacks: components["schemas"]["Amount"];
+            perGoldHeld?: components["schemas"]["Amount"];
+            maxStacks?: components["schemas"]["Amount"];
         };
         /** @description Adds stacks to the enemy hero after the enemy's REDUCE_INCOMING_STATUS, then NEGATE_INCOMING_STATUS. Emits StatusChanged with the stacks actually added, nothing when 0. */
         ApplyStatusAction: {
@@ -988,10 +1026,11 @@ export interface components {
             milliStamina: components["schemas"]["$defs-MilliStamina"];
         };
         /**
-         * @description THIS_ITEM: the owning item. STAR_TARGETS: items matched by its star slots. BAG_CONTENTS: items whose anchor cell lies on the owning bag.
+         * @description THIS_ITEM: the owning item. STAR_TARGETS: items matched by its star slots. BAG_CONTENTS: items whose anchor cell lies on the owning bag. OWN_ITEMS: every item (not bag) of the owning hero in the grid, the source included. OWN_CRAFTED_ITEMS: the OWN_ITEMS whose code is the result of a recipe in catalog/recipes.json. RANDOM_OWN_ITEM: one SeededRng draw, index draw mod n over the OWN_ITEMS with cooldownMs in anchor (y, x) order, no draw when n = 0 (parser invariant: SPEED_MODIFIER under a non-PASSIVE trigger only). targetTags, when present, keeps only targets carrying at least one listed tag, before any draw.
          * @enum {string}
          */
-        ModifierTarget: "THIS_ITEM" | "STAR_TARGETS" | "BAG_CONTENTS";
+        ModifierTarget: "THIS_ITEM" | "STAR_TARGETS" | "BAG_CONTENTS" | "OWN_ITEMS" | "OWN_CRAFTED_ITEMS" | "RANDOM_OWN_ITEM";
+        TargetTags: components["schemas"]["Tag"][];
         /** @description Fraction in thousandths: 100 = +10%, 1000 = 100%. */
         Permille: number;
         /** @description Raises cooldown speed of target items that have cooldownMs: itemSpeedPermille = 1000 + every local SPEED_MODIFIER on the item (star, owning bag, Food Combo A3), summed linearly; cooldown speed = floor(itemSpeedPermille x heroSpeedPermille / 1000). No effect on stamina regen or EVERY_MS. perStarMatch multiplies by the number of matched star targets (2.2 dedup rule applies). Under PASSIVE it holds while placed; under any other trigger fired at tick t it applies in step 2 of ticks t+1 .. t + durationMs / 100, or accumulates for the rest of the battle when durationMs is absent. */
@@ -999,6 +1038,7 @@ export interface components {
             /** @constant */
             type: "SPEED_MODIFIER";
             target: components["schemas"]["ModifierTarget"];
+            targetTags?: components["schemas"]["TargetTags"];
             permille: components["schemas"]["Permille"];
             /** @default false */
             perStarMatch?: boolean;
@@ -1013,15 +1053,25 @@ export interface components {
             /** @default false */
             perStarMatch?: boolean;
         };
-        /** @description Item-local flat bonus added to rawDamage of every DAMAGE action of the target items, before crit, whatever their tags. Unlike EMPOWER (hero-wide status, WEAPON/CAT only). Applied by a non-PASSIVE trigger it accumulates for the rest of the battle. Emits no event. perGoldHeld: the bonus is amount x floor(goldHeld / perGoldHeld), goldHeld being the owning side's Loadout gold (GDD 1.3); it excludes perStarMatch. */
+        /** @enum {string} */
+        Hero: "SELF" | "ENEMY";
+        /** @description Scales a value by floor(stacks of `status` on `hero` / stacks), read each time the value is used (each hit for damage), so it changes during the battle even under PASSIVE. Build stats read it as 0. */
+        PerStatusStacks: {
+            hero: components["schemas"]["Hero"];
+            status: components["schemas"]["StatusType"];
+            stacks: components["schemas"]["Amount"];
+        };
+        /** @description Item-local flat bonus added to rawDamage of every DAMAGE action of the target items, before crit, whatever their tags (targetTags narrows the targets). Unlike EMPOWER (hero-wide status, WEAPON/CAT only). Applied by a non-PASSIVE trigger it accumulates for the rest of the battle. Emits no event. perGoldHeld: the bonus is amount x floor(goldHeld / perGoldHeld), goldHeld being the owning side's Loadout gold (GDD 1.3). perStatusStacks: the bonus is amount x its factor at each hit. At most one of perStarMatch, perGoldHeld, perStatusStacks. */
         DamageBonusAction: {
             /** @constant */
             type: "DAMAGE_BONUS";
             target: components["schemas"]["ModifierTarget"];
+            targetTags?: components["schemas"]["TargetTags"];
             amount: components["schemas"]["Amount"];
             /** @default false */
             perStarMatch?: boolean;
             perGoldHeld?: components["schemas"]["Amount"];
+            perStatusStacks?: components["schemas"]["PerStatusStacks"];
         };
         /** @description Strengthens star-slot effects received by the target items (Balo Cap Sac +30%). Each amount, stacks, permille or milliStamina value a target receives from another item through a star (STAR_TARGETS actions, starTag effects) becomes floor(value x (1000 + total) / 1000), total = sum of every source's permille on the item. Not applied to perStarMatch on THIS_ITEM, Food Combo or bag modifiers. */
         StarEffectAmplifyAction: {
@@ -1069,7 +1119,7 @@ export interface components {
             charges: components["schemas"]["Amount"];
             minDamage: components["schemas"]["Amount"];
         };
-        /** @description D5: sets FrozenUntilTick = max(current, t + durationMs / 100) on one enemy item with cooldownMs; emits ItemFrozen. MOST_EXPENSIVE_ENEMY_ITEM: highest catalog price, ties by anchor (y, x). RANDOM_ENEMY_ITEM: one SeededRng draw, index draw mod n in anchor (y, x) order. No candidate: nothing happens and nothing is drawn. */
+        /** @description D5: sets FrozenUntilTick = min(601, max(current, t + durationMs / 100)) on one enemy item with cooldownMs (601 = MAX_TICKS + 1: frozen for the rest of the battle); emits ItemFrozen. MOST_EXPENSIVE_ENEMY_ITEM: highest catalog price, ties by anchor (y, x). RANDOM_ENEMY_ITEM: one SeededRng draw, index draw mod n in anchor (y, x) order. No candidate: nothing happens and nothing is drawn. */
         FreezeItemAction: {
             /** @constant */
             type: "FREEZE_ITEM";
@@ -1077,14 +1127,12 @@ export interface components {
             selector: "MOST_EXPENSIVE_ENEMY_ITEM" | "RANDOM_ENEMY_ITEM";
             durationMs: components["schemas"]["Millis"];
         };
-        /** @description D5: sets FrozenUntilTick = max(current, t + durationMs / 100) on the enemy hero's step-1 stamina regen; STAMINA actions still add. Emits StaminaFrozen. */
+        /** @description D5: sets FrozenUntilTick = min(601, max(current, t + durationMs / 100)) on the enemy hero's step-1 stamina regen (601 = MAX_TICKS + 1); STAMINA actions still add. Emits StaminaFrozen. */
         FreezeStaminaAction: {
             /** @constant */
             type: "FREEZE_STAMINA";
             durationMs: components["schemas"]["Millis"];
         };
-        /** @enum {string} */
-        Hero: "SELF" | "ENEMY";
         /** @enum {string} */
         StatusKind: "BUFF" | "DEBUFF";
         /** @description Removes every stack of `count` random statuses of `kind` from the `from` hero; ALL removes every one without drawing. Each pick lists present statuses in StatusType order and takes index draw mod size; no draw once none remain. BUFF: HASTE, EMPOWER, REGEN, LUCK, VAMPIRISM, THORNS. DEBUFF: POISON, BURN, BLIND, COLD. BLOCK is neither. Emits StatusChanged per removed status. */
@@ -1127,7 +1175,58 @@ export interface components {
             type: "REVIVE";
             hpPermille: components["schemas"]["Chance"];
         };
-        Action: components["schemas"]["DamageAction"] | components["schemas"]["GainStatusAction"] | components["schemas"]["ApplyStatusAction"] | components["schemas"]["HealAction"] | components["schemas"]["StaminaAction"] | components["schemas"]["DrainEnemyStaminaAction"] | components["schemas"]["SpeedModifierAction"] | components["schemas"]["CritBonusAction"] | components["schemas"]["DamageBonusAction"] | components["schemas"]["StarEffectAmplifyAction"] | components["schemas"]["ReduceIncomingDamageAction"] | components["schemas"]["IncomingCritReductionAction"] | components["schemas"]["NegateIncomingStatusAction"] | components["schemas"]["ReduceIncomingStatusAction"] | components["schemas"]["DestroyEnemyBlockAction"] | components["schemas"]["DivineShieldAction"] | components["schemas"]["FreezeItemAction"] | components["schemas"]["FreezeStaminaAction"] | components["schemas"]["CleanseAction"] | components["schemas"]["StealStatusAction"] | components["schemas"]["RetriggerAction"] | components["schemas"]["GoldAction"] | components["schemas"]["OnSaleChanceBonusAction"] | components["schemas"]["ReviveAction"];
+        /** @description Only valid under PASSIVE. Step 2 of the hit chain: rawDamage of every DAMAGE action of the target items becomes floor((rolled damage + DAMAGE_BONUS + EMPOWER) x (1000 + A) / 1000), A = sum over sources of permille, each multiplied by its perStatusStacks factor when present. Before crit. Emits no event. */
+        DamageAmplifyAction: {
+            /** @constant */
+            type: "DAMAGE_AMPLIFY";
+            target: components["schemas"]["ModifierTarget"];
+            targetTags?: components["schemas"]["TargetTags"];
+            permille: components["schemas"]["Permille"];
+            perStatusStacks?: components["schemas"]["PerStatusStacks"];
+        };
+        /** @description Only valid under PASSIVE. Every GAIN_STATUS of a listed status declared by a target item's own effects adds floor(stacks x (1000 + A) / 1000) instead, A = sum of sources for that item. Applied after perGoldHeld and maxStacks. */
+        StatusGainAmplifyAction: {
+            /** @constant */
+            type: "STATUS_GAIN_AMPLIFY";
+            target: components["schemas"]["ModifierTarget"];
+            statuses: components["schemas"]["StatusType"][];
+            permille: components["schemas"]["Permille"];
+        };
+        /** @description Only valid under PASSIVE. Strengthens what the target items give: every min, max, amount, stacks, permille and milliStamina field of an action in a target item's own effects (starTag effects included) becomes floor(value x (1000 + A) / 1000), A = sum of sources for that item, before the receiver's STAR_EFFECT_AMPLIFY and before perStarMatch. Conditions, triggers, durationMs, count, charges, minDamage, hpPermille and ignoreBlockPermille are unchanged; existing clamps still apply. Battle only: GOLD and ON_SALE_CHANCE_BONUS are unaffected. */
+        EffectAmplifyAction: {
+            /** @constant */
+            type: "EFFECT_AMPLIFY";
+            target: components["schemas"]["ModifierTarget"];
+            permille: components["schemas"]["Permille"];
+        };
+        /** @description Only valid under PASSIVE. The stamina cost a target item checks and pays on ON_COOLDOWN becomes floor(staminaCostMilli x (1000 - R) / 1000), R = sum of sources clamped to [0, 1000]. Build stats use the reduced cost. */
+        StaminaCostReductionAction: {
+            /** @constant */
+            type: "STAMINA_COST_REDUCTION";
+            target: components["schemas"]["ModifierTarget"];
+            permille: components["schemas"]["Chance"];
+        };
+        /** @description Only valid under PASSIVE. Each Fatigue tick deals floor(base x (1000 - R) / 1000) to the owning hero, base = (t - fatigue.startTick) / 10 + 1, R = sum of sources clamped to [0, 1000] (GDD 6.1 step 5). */
+        FatigueDamageReductionAction: {
+            /** @constant */
+            type: "FATIGUE_DAMAGE_REDUCTION";
+            permille: components["schemas"]["Chance"];
+        };
+        /** @description Only valid under PASSIVE. `status` on the enemy hero ticks on t mod (intervalMs / 100) = 0 instead of its GDD 4 period; with several sources the smallest intervalMs wins. Tick order stays BURN, POISON, REGEN (GDD 6.1 step 4). */
+        EnemyStatusTickIntervalAction: {
+            /** @constant */
+            type: "ENEMY_STATUS_TICK_INTERVAL";
+            /** @enum {unknown} */
+            status: "POISON";
+            intervalMs: components["schemas"]["Millis"];
+        };
+        /** @description Moves n = floor(enemy Block x permille / 1000) Block from the enemy to the owning hero: StatusChanged(BLOCK, -n) for the enemy with sourceItemId, then StatusChanged(BLOCK, +n) for the owner; nothing when n = 0. Not part of blockAbsorbed; not reduced or negated. */
+        StealBlockAction: {
+            /** @constant */
+            type: "STEAL_BLOCK";
+            permille: components["schemas"]["Chance"];
+        };
+        Action: components["schemas"]["DamageAction"] | components["schemas"]["GainStatusAction"] | components["schemas"]["ApplyStatusAction"] | components["schemas"]["HealAction"] | components["schemas"]["StaminaAction"] | components["schemas"]["DrainEnemyStaminaAction"] | components["schemas"]["SpeedModifierAction"] | components["schemas"]["CritBonusAction"] | components["schemas"]["DamageBonusAction"] | components["schemas"]["StarEffectAmplifyAction"] | components["schemas"]["ReduceIncomingDamageAction"] | components["schemas"]["IncomingCritReductionAction"] | components["schemas"]["NegateIncomingStatusAction"] | components["schemas"]["ReduceIncomingStatusAction"] | components["schemas"]["DestroyEnemyBlockAction"] | components["schemas"]["DivineShieldAction"] | components["schemas"]["FreezeItemAction"] | components["schemas"]["FreezeStaminaAction"] | components["schemas"]["CleanseAction"] | components["schemas"]["StealStatusAction"] | components["schemas"]["RetriggerAction"] | components["schemas"]["GoldAction"] | components["schemas"]["OnSaleChanceBonusAction"] | components["schemas"]["ReviveAction"] | components["schemas"]["DamageAmplifyAction"] | components["schemas"]["StatusGainAmplifyAction"] | components["schemas"]["EffectAmplifyAction"] | components["schemas"]["StaminaCostReductionAction"] | components["schemas"]["FatigueDamageReductionAction"] | components["schemas"]["EnemyStatusTickIntervalAction"] | components["schemas"]["StealBlockAction"];
         Effect: {
             trigger: components["schemas"]["Trigger"];
             /** @description Evaluated in order when the effect is reached; evaluation stops at the first false condition. */

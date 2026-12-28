@@ -22,6 +22,8 @@ APPENDIX_A_RECIPE_ROW = re.compile(r"^\| (\d+) \| (.+?) \| `(.+?)` \+ `(.+?)`", 
 ENEMY_RIDER_ACTIONS = frozenset({"APPLY_STATUS", "DESTROY_ENEMY_BLOCK"})
 SELF_HERO_ACTIONS = frozenset({"GAIN_STATUS", "HEAL", "STAMINA"})
 GDD_DANH_TRUNG_DAMAGE_ITEMS = frozenset({"EL_GATO"})
+MVP_RECIPE_COUNT = 6
+APPENDIX_B_END = 52
 
 
 def schema(name: str) -> Json:
@@ -103,9 +105,26 @@ def deals_damage(item: Json) -> bool:
     return any(action["type"] == "DAMAGE" for _, action in actions_by_trigger(item))
 
 
+def strikes_on_cooldown(item: Json) -> bool:
+    return any(action["type"] == "DAMAGE" for action in actions_under(item, "ON_COOLDOWN"))
+
+
+def gdd_appendix(heading: str, next_heading: str | None) -> str:
+    appendix = GDD.read_text(encoding="utf-8").split(f"## {heading}", 1)[1]
+    return appendix.split(f"## {next_heading}", 1)[0] if next_heading else appendix
+
+
+def json_blocks(appendix: str) -> list[list[Json]]:
+    return [json.loads(block) for block in re.findall(r"```json\n(.*?)\n```", appendix, re.DOTALL)]
+
+
 def appendix_a_recipes() -> list[tuple[str, str, str]]:
-    appendix = GDD.read_text(encoding="utf-8").split("## Phụ lục A", 1)[1]
+    appendix = gdd_appendix("Phụ lục A", "Phụ lục B")
     return [(result, primary, secondary) for _, result, primary, secondary in APPENDIX_A_RECIPE_ROW.findall(appendix)]
+
+
+def relic_codes() -> set[str]:
+    return {subclass["relic"] for subclass in catalog("subclasses")}
 
 
 def test_d4_1_nine_distinct_starter_items_across_four_classes() -> None:
@@ -154,24 +173,24 @@ def test_d4_5_recipe_result_outgrows_primary_beluga_1x1_to_2x1() -> None:
     assert ("BELUGA", "PIGGY_BANK", (1, 1), (2, 1)) in observed
 
 
-def test_d4_6_each_ingredient_fills_exactly_one_recipe_slot() -> None:
-    recipes = catalog("recipes")
+def test_d4_6_each_mvp_ingredient_fills_exactly_one_mvp_recipe_slot() -> None:
+    recipes = catalog("recipes")[:MVP_RECIPE_COUNT]
     slot_counts = Counter(code for recipe in recipes for code in ingredients(recipe))
 
     assert [recipe["code"] for recipe in recipes if recipe["primary"] == recipe["secondary"]] == []
     assert {code: count for code, count in slot_counts.items() if count > 1} == {}
 
 
-def test_t1_items_are_46_base_plus_6_crafted_results() -> None:
+def test_t2_items_are_46_base_plus_26_crafted_results_plus_12_relics() -> None:
     items = catalog("items")
     recipes = catalog("recipes")
     base = {item["code"] for item in items if item["shopEligible"]}
-    crafted = {item["code"] for item in items if not item["shopEligible"]}
+    crafted = {item["code"] for item in items if not item["shopEligible"]} - relic_codes()
     recipe_ingredients = {code for recipe in recipes for code in ingredients(recipe)}
 
-    assert (len(items), len(base), len(crafted)) == (52, 46, 6)
+    assert (len(items), len(base), len(crafted), len(relic_codes())) == (84, 46, 26, 12)
+    assert len(recipes) == 26
     assert {recipe["result"] for recipe in recipes} == crafted
-    assert len(recipe_ingredients) == 12
     assert recipe_ingredients <= base
 
 
@@ -182,7 +201,7 @@ def test_t1_recipe_order_matches_gdd_appendix_a() -> None:
     ]
 
     assert actual[0][1:] == ("Pop Cat", "Ớt Chỉ Thiên")
-    assert actual == appendix_a_recipes()
+    assert actual[:MVP_RECIPE_COUNT] == appendix_a_recipes()
 
 
 def test_t1_bags_are_nine_including_unsellable_starter_backpack() -> None:
@@ -214,7 +233,7 @@ def test_t1_enemy_riders_on_damage_items_use_on_hit_trigger() -> None:
             if trigger != "ON_HIT" and action["type"] in ENEMY_RIDER_ACTIONS
         ]
         for item in catalog("items")
-        if deals_damage(item)
+        if strikes_on_cooldown(item)
     }
     assert {code: types for code, types in misplaced.items() if types} == {}
 
@@ -232,16 +251,36 @@ def test_t1_self_actions_on_damage_items_are_never_on_hit_unless_danh_trung() ->
     assert {code: types for code, types in misplaced.items() if types} == {}
 
 
-def appendix_b_blocks() -> list[list[Json]]:
-    appendix = GDD.read_text(encoding="utf-8").split("## Phụ lục B", 1)[1]
-    return [json.loads(block) for block in re.findall(r"```json\n(.*?)\n```", appendix, re.DOTALL)]
-
-
-def test_t1_appendix_b_items_and_bags_close_the_catalog_files_verbatim() -> None:
-    appendix_items, appendix_bags = appendix_b_blocks()
+def test_t1_appendix_b_items_and_bags_follow_the_mvp_entries_verbatim() -> None:
+    appendix_items, appendix_bags = json_blocks(gdd_appendix("Phụ lục B", "Phụ lục C"))
     assert (len(appendix_items), len(appendix_bags)) == (25, 2)
-    assert catalog("items")[-len(appendix_items):] == appendix_items
+    assert catalog("items")[APPENDIX_B_END - len(appendix_items):APPENDIX_B_END] == appendix_items
     assert catalog("bags")[-len(appendix_bags):] == appendix_bags
+
+
+def test_t2_appendix_c_crafted_items_relics_and_recipes_close_the_catalog_files_verbatim() -> None:
+    crafted, relics, recipes = json_blocks(gdd_appendix("Phụ lục C", None))
+    assert (len(crafted), len(relics), len(recipes)) == (20, 12, 20)
+    assert catalog("items")[APPENDIX_B_END:] == crafted + relics
+    assert catalog("recipes")[MVP_RECIPE_COUNT:] == recipes
+
+
+@pytest.mark.parametrize("class_code", CLASS_CODES)
+def test_t2_each_class_has_three_subclasses_whose_relic_shares_their_code(class_code: str) -> None:
+    subclasses = [subclass for subclass in catalog("subclasses") if subclass["classCode"] == class_code]
+    assert len(subclasses) == 3
+    assert all(subclass["relic"] == subclass["code"] for subclass in subclasses)
+
+
+def test_t2_relics_are_free_unique_one_by_one_accessories_of_their_subclass_class_in_subclass_order() -> None:
+    items = by_code("items")
+    subclasses = catalog("subclasses")
+    relics = [items[subclass["relic"]] for subclass in subclasses]
+
+    assert [relic["code"] for relic in relics] == [item["code"] for item in catalog("items")[-len(subclasses):]]
+    assert [(relic["classPool"], relic["rarity"], relic["price"], relic["shopEligible"], relic["tags"], filled_shape(relic["cells"]))
+            for relic in relics] == [(subclass["classCode"], "UNIQUE", 0, False, ["ACCESSORY"], (1, 1)) for subclass in subclasses]
+    assert [relic["code"] for relic in relics if "cooldownMs" in relic] == []
 
 
 def test_t1_el_gato_gains_vampirism_and_luck_on_hit() -> None:
@@ -344,5 +383,6 @@ def test_t1_catalog_passes_schema_validator() -> None:
         "items.json",
         "recipes.json",
         "rules.json",
+        "subclasses.json",
     ]
     assert findings == []

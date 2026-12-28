@@ -20,10 +20,15 @@ import dev.meowmeta.engine.event.DivineShieldChanged;
 import dev.meowmeta.engine.event.FatigueTicked;
 import dev.meowmeta.engine.event.HeroHealed;
 import dev.meowmeta.engine.event.HeroRevived;
+import dev.meowmeta.engine.event.Hp;
+import dev.meowmeta.engine.event.ItemFrozen;
 import dev.meowmeta.engine.event.ItemTriggered;
+import dev.meowmeta.engine.event.PeriodicStatus;
 import dev.meowmeta.engine.event.Side;
 import dev.meowmeta.engine.event.StaminaChanged;
+import dev.meowmeta.engine.event.StaminaFrozen;
 import dev.meowmeta.engine.event.StatusChanged;
+import dev.meowmeta.engine.event.StatusTicked;
 import dev.meowmeta.engine.event.Tick;
 import dev.meowmeta.engine.layout.FoodCombo;
 import dev.meowmeta.engine.layout.InstanceId;
@@ -346,6 +351,255 @@ class ItemBehaviourTest {
             assertThat(firstAttack("duster01", solo(duster, topaz, helmet)).tick()).isEqualTo(new Tick(14));
             assertThat(side(duster, topaz, helmet).defense().critReduction()).isEqualTo(new Permille(400));
         });
+        cases.put("FROST_POP_CAT", () -> {
+            List<BattleEvent> events = solo(placed("frost001", "FROST_POP_CAT", 0, 0));
+            assertThat(firstAttack("frost001", events).rawDamage()).isBetween(5, 7);
+            assertThat(atTick(19, events)).contains(changed(19, Side.RIGHT, StatusType.COLD, 4, 4, "frost001"),
+                    new StaminaFrozen(new Tick(19), Side.RIGHT, 24));
+        });
+        cases.put("LEGENDARY_SANDAL", () -> {
+            List<BattleEvent> events = versus(List.of(placed("legend01", "LEGENDARY_SANDAL", 0, 0)), List.of(placed("huhcat01", "HUH_CAT", 0, 0)));
+            assertThat(firstAttack("legend01", events).tick()).isEqualTo(new Tick(14));
+            assertThat(firstAttack("legend01", events).rawDamage()).isBetween(6, 9);
+            assertThat(changes(events, Side.LEFT, StatusType.BLIND)).isNotEmpty();
+            assertThat(attacks("legend01", events)).noneMatch(AttackResolved::isMissed);
+            assertThat(atTick(14, events)).contains(changed(14, Side.RIGHT, StatusType.BLIND, 2, 2, "legend01"));
+        });
+        cases.put("KEYBOARD_WARRIOR", () -> {
+            List<BattleEvent> events = versus(List.of(placed("warrior1", "KEYBOARD_WARRIOR", 0, 0)), List.of(placed("duster01", "FEATHER_DUSTER", 0, 0)));
+            assertThat(atTick(20, events)).contains(changed(20, Side.RIGHT, StatusType.POISON, 2, 2, "warrior1"),
+                    changed(20, Side.RIGHT, StatusType.BLIND, 2, 2, "warrior1"));
+            long dusterHits = attacks("duster01", events).stream().filter(hit -> !hit.isMissed()).count();
+            assertThat(attacks("warrior1", events).stream().filter(attack -> attack.rawDamage() == 6)).hasSize((int) dusterHits);
+            assertThat(attacks("warrior1", events)).filteredOn(attack -> attack.rawDamage() != 6).allMatch(attack -> attack.rawDamage() >= 7);
+        });
+        cases.put("FULLSTACK_DEV_CAT", () -> {
+            List<BattleEvent> events = solo(placed("fullstk1", "FULLSTACK_DEV_CAT", 0, 0), placed("duster01", "FEATHER_DUSTER", 0, 1));
+            assertThat(eventsOf(ItemTriggered.class, atTick(24, events))).extracting(triggered -> triggered.itemInstanceId().value())
+                    .containsExactly("fullstk1", "duster01");
+            assertThat(changes(atTick(24, events), Side.LEFT, StatusType.HASTE)).last()
+                    .satisfies(haste -> assertThat(haste.sourceItemId()).contains(id("fullstk1")))
+                    .satisfies(haste -> assertThat(haste.delta()).isEqualTo(2));
+        });
+        cases.put("INVINCIBLE_THUMBS_UP_CAT", () -> {
+            PlacedItem thumbs = placed("invinc01", "INVINCIBLE_THUMBS_UP_CAT", 0, 0);
+            List<BattleEvent> hurt = simulate(fatigueFrom(1), LEFT_FIRST_SEED, loadout(10, thumbs), empty(HUGE_HP));
+            assertThat(changes(atTick(26, solo(thumbs)), Side.LEFT, StatusType.BLOCK)).extracting(StatusChanged::delta).containsExactly(9);
+            assertThat(changes(atTick(26, hurt), Side.LEFT, StatusType.BLOCK)).extracting(StatusChanged::delta).containsExactly(9, 9);
+            assertThat(changes(atTick(26, hurt), Side.LEFT, StatusType.REGEN)).extracting(StatusChanged::delta).containsExactly(3, 3);
+        });
+        cases.put("DJ_BONGO_CAT", () -> {
+            List<BattleEvent> events = solo(placed("djbongo1", "DJ_BONGO_CAT", 0, 0), placed("elgato01", "EL_GATO", 0, 2));
+            assertThat(firstAttack("djbongo1", events)).satisfies(attack -> {
+                assertThat(attack.tick()).isEqualTo(new Tick(22));
+                assertThat(attack.rawDamage()).isEqualTo(5);
+            });
+            assertThat(atTick(22, events)).contains(changed(22, Side.RIGHT, StatusType.BLIND, 2, 2, "djbongo1"));
+            assertThat(changes(atTick(22, events), Side.LEFT, StatusType.EMPOWER)).extracting(StatusChanged::delta).containsExactly(2);
+            assertThat(firstAttack("elgato01", events).tick()).isEqualTo(new Tick(18));
+        });
+        cases.put("GODFATHER_MAFIA_CAT", () -> {
+            List<BattleEvent> events = versus(List.of(placed("boss0001", "GODFATHER_MAFIA_CAT", 0, 0)), List.of(placed("huhcat01", "HUH_CAT", 0, 0)));
+            assertThat(atTick(0, events)).contains(changed(0, Side.LEFT, StatusType.BLOCK, 24, 24, "boss0001"),
+                    changed(0, Side.LEFT, StatusType.LUCK, 5, 5, "boss0001"));
+            assertThat(firstAttack("boss0001", events).tick()).isEqualTo(new Tick(28));
+            assertThat(firstAttack("boss0001", events).rawDamage()).isBetween(12, 16);
+            assertThat(changes(events, Side.LEFT, StatusType.BLIND)).isEmpty();
+        });
+        cases.put("COSMIC_MAXWELL_CAT", () -> {
+            List<BattleEvent> events = solo(placed("cosmic01", "COSMIC_MAXWELL_CAT", 0, 0), placed("duster01", "FEATHER_DUSTER", 0, 2));
+            assertThat(atTick(22, events)).contains(changed(22, Side.RIGHT, StatusType.BURN, 5, 5, "cosmic01"));
+            assertThat(attacks("cosmic01", events)).singleElement().satisfies(blast -> {
+                assertThat(blast.tick()).isEqualTo(new Tick(120));
+                assertThat(blast.rawDamage()).isEqualTo(20);
+            });
+            assertThat(firstAttack("duster01", events).tick()).isEqualTo(new Tick(13));
+        });
+        cases.put("VAMPIRE_EL_GATO", () -> {
+            List<BattleEvent> events = solo(placed("vampire1", "VAMPIRE_EL_GATO", 0, 0));
+            assertThat(firstAttack("vampire1", events).rawDamage()).isBetween(10, 13);
+            assertThat(atTick(19, events)).contains(changed(19, Side.RIGHT, StatusType.BURN, 2, 2, "vampire1"),
+                    changed(19, Side.LEFT, StatusType.VAMPIRISM, 3, 3, "vampire1"));
+        });
+        cases.put("VENOM_PIG_SPEAR", () -> {
+            List<BattleEvent> events = versus(List.of(placed("venomsp1", "VENOM_PIG_SPEAR", 0, 0)), List.of(placed("helmet01", "MOTORBIKE_HELMET", 0, 0)));
+            AttackResolved first = firstAttack("venomsp1", events);
+            assertThat(first.tick()).isEqualTo(new Tick(22));
+            assertThat(first.blockAbsorbed()).isEqualTo(4);
+            assertThat(first.hpLost()).isEqualTo(first.rawDamage() - 4);
+            assertThat(atTick(22, events)).contains(changed(22, Side.RIGHT, StatusType.POISON, 4, 4, "venomsp1"));
+        });
+        cases.put("ROYAL_PEARL_COFFEE", () -> assertThat(atTick(30, solo(placed("royal001", "ROYAL_PEARL_COFFEE", 0, 0)))).contains(
+                new HeroHealed(new Tick(30), Side.LEFT, id("royal001"), 4, 0),
+                changed(30, Side.LEFT, StatusType.HASTE, 3, 3, "royal001"),
+                changed(30, Side.LEFT, StatusType.REGEN, 1, 1, "royal001")));
+        cases.put("SPICY_BANH_MI", () -> assertThat(atTick(35, solo(placed("spicy001", "SPICY_BANH_MI", 0, 0)))).contains(
+                changed(35, Side.LEFT, StatusType.EMPOWER, 3, 3, "spicy001"),
+                changed(35, Side.LEFT, StatusType.BLOCK, 6, 6, "spicy001"),
+                changed(35, Side.RIGHT, StatusType.BURN, 3, 3, "spicy001")));
+        cases.put("SPECIAL_NOODLE_PHO", () -> assertThat(atTick(38, solo(placed("special1", "SPECIAL_NOODLE_PHO", 0, 0)))).contains(
+                new HeroHealed(new Tick(38), Side.LEFT, id("special1"), 14, 0),
+                changed(38, Side.LEFT, StatusType.EMPOWER, 3, 3, "special1"),
+                changed(38, Side.LEFT, StatusType.REGEN, 3, 3, "special1"),
+                changed(38, Side.LEFT, StatusType.LUCK, 3, 3, "special1"),
+                changed(38, Side.RIGHT, StatusType.POISON, 2, 2, "special1")));
+        cases.put("FROST_POT_LID_SHIELD", () -> {
+            List<BattleEvent> events = versus(List.of(placed("frostlid", "FROST_POT_LID_SHIELD", 0, 0)), List.of(placed("duster01", "FEATHER_DUSTER", 0, 0)));
+            List<ItemTriggered> lids = eventsOf(ItemTriggered.class, events).stream().filter(triggered -> triggered.itemInstanceId().equals(id("frostlid"))).toList();
+            assertThat(lids).isNotEmpty().allSatisfy(lid -> {
+                assertThat(events.get(events.indexOf(lid) + 1)).isInstanceOfSatisfying(StatusChanged.class, cold -> {
+                    assertThat(cold.statusType()).isEqualTo(StatusType.COLD);
+                    assertThat(cold.delta()).isEqualTo(3);
+                });
+                assertThat(events.get(events.indexOf(lid) + 2)).isInstanceOfSatisfying(StaminaChanged.class,
+                        drain -> assertThat(drain.side()).isEqualTo(Side.RIGHT));
+            });
+        });
+        cases.put("TURBO_GRAB_JACKET", () -> {
+            List<BattleEvent> events = solo(placed("turbo001", "TURBO_GRAB_JACKET", 0, 0));
+            assertThat(atTick(0, events)).contains(changed(0, Side.LEFT, StatusType.BLOCK, 22, 22, "turbo001"),
+                    changed(0, Side.LEFT, StatusType.HASTE, 6, 6, "turbo001"));
+            assertThat(atTick(30, events)).contains(changed(30, Side.LEFT, StatusType.HASTE, 2, 8, "turbo001"));
+        });
+        cases.put("IMMORTAL_CONICAL_HAT", () -> {
+            List<BattleEvent> events = simulate(fatigueFrom(1), LEFT_FIRST_SEED, loadout(20, placed("immort01", "IMMORTAL_CONICAL_HAT", 0, 0)),
+                    loadout(HUGE_HP, placed("huhcat01", "HUH_CAT", 0, 0)));
+            assertThat(atTick(0, events)).contains(changed(0, Side.LEFT, StatusType.BLOCK, 30, 30, "immort01"),
+                    changed(0, Side.LEFT, StatusType.LUCK, 5, 5, "immort01"), new DivineShieldChanged(Tick.START, Side.LEFT, 2, 2));
+            assertThat(atTick(41, events)).containsSubsequence(new FatigueTicked(new Tick(41), 5, 5),
+                    new HeroHealed(new Tick(41), Side.LEFT, id("immort01"), 15, 15),
+                    changed(41, Side.LEFT, StatusType.BLIND, -2, 0, "immort01"),
+                    changed(41, Side.LEFT, StatusType.COLD, -2, 0, "immort01"));
+        });
+        cases.put("GODLY_GAMING_GEAR", () -> {
+            List<BattleEvent> events = versus(List.of(placed("gear0001", "GODLY_GAMING_GEAR", 0, 0), placed("duster01", "FEATHER_DUSTER", 0, 1)),
+                    List.of(placed("duster02", "FEATHER_DUSTER", 0, 0)));
+            assertThat(firstAttack("duster01", events).tick()).isEqualTo(new Tick(14));
+            assertThat(firstAttack("duster01", events).rawDamage()).isBetween(7, 8);
+            long hitsTaken = attacks("duster02", events).stream().filter(hit -> !hit.isMissed()).count();
+            assertThat(attacks("gear0001", events)).hasSize((int) (hitsTaken / 3)).allMatch(counter -> counter.rawDamage() == 8);
+        });
+        cases.put("MIND_HACK_HUH_CAT", () -> assertThat(atTick(26,
+                versus(List.of(placed("hack0001", "MIND_HACK_HUH_CAT", 0, 0)), List.of(placed("clover01", "FOUR_LEAF_CLOVER", 0, 0))))).contains(
+                changed(26, Side.RIGHT, StatusType.BLIND, 4, 4, "hack0001"),
+                changed(26, Side.RIGHT, StatusType.COLD, 3, 3, "hack0001"),
+                changed(26, Side.RIGHT, StatusType.LUCK, -2, 0, "hack0001"),
+                changed(26, Side.LEFT, StatusType.BLOCK, 6, 6, "hack0001")));
+        cases.put("GALAXY_NYAN_CAT", () -> {
+            List<BattleEvent> atFirst = atTick(20, solo(placed("galaxy01", "GALAXY_NYAN_CAT", 0, 0)));
+            assertThat(atFirst.get(1)).isInstanceOfSatisfying(AttackResolved.class, laser -> assertThat(laser.rawDamage()).isEqualTo(10));
+            assertThat(atFirst.subList(2, 7)).containsExactly(changed(20, Side.LEFT, StatusType.HASTE, 3, 3, "galaxy01"),
+                    changed(20, Side.LEFT, StatusType.LUCK, 3, 3, "galaxy01"), changed(20, Side.LEFT, StatusType.REGEN, 3, 3, "galaxy01"),
+                    changed(20, Side.LEFT, StatusType.EMPOWER, 2, 2, "galaxy01"), new HeroHealed(new Tick(20), Side.LEFT, id("galaxy01"), 6, 0));
+        });
+        cases.put("SUPREME_GIGACHAD_CAT", () -> {
+            PlacedItem supreme = placed("supreme1", "SUPREME_GIGACHAD_CAT", 0, 0);
+            List<BattleEvent> events = solo(supreme);
+            assertThat(atTick(0, events)).contains(changed(0, Side.LEFT, StatusType.EMPOWER, 6, 6, "supreme1"),
+                    changed(0, Side.LEFT, StatusType.BLOCK, 20, 20, "supreme1"));
+            assertThat(firstAttack("supreme1", events).rawDamage()).isBetween(28, 34);
+            List<BattleEvent> doomed = simulate(fatigueFrom(1), LEFT_FIRST_SEED, loadout(10, supreme), empty(HUGE_HP));
+            assertThat(eventsOf(HeroRevived.class, doomed)).containsExactly(new HeroRevived(new Tick(31), Side.LEFT, id("supreme1"), new Hp(3)));
+        });
+        cases.put("DRIFT_KING", () -> {
+            List<BattleEvent> events = solo(placed("duster01", "FEATHER_DUSTER", 0, 0), placed("drift001", "DRIFT_KING", 1, 0));
+            assertThat(atTick(30, events)).contains(changed(30, Side.LEFT, StatusType.HASTE, 2, 3, "drift001"));
+            assertThat(firstAttack("duster01", events).tick()).isEqualTo(new Tick(14));
+            assertThat(attacks("drift001", events)).hasSameSizeAs(triggerTicks("duster01", events)).allMatch(zap -> zap.rawDamage() == 3);
+            assertThat(attacks("drift001", events).getFirst().tick()).isEqualTo(new Tick(14));
+        });
+        cases.put("PYRO_CAT", () -> {
+            List<BattleEvent> events = solo(placed("duster01", "FEATHER_DUSTER", 0, 0), placed("shades01", "COOL_SUNGLASSES", 1, 0),
+                    placed("pyrocat1", "PYRO_CAT", 0, 3));
+            List<AttackResolved> crits = attacks("duster01", events).stream().filter(AttackResolved::isCrit).toList();
+            assertThat(crits).isNotEmpty().allSatisfy(crit -> {
+                assertThat(events.get(events.indexOf(crit) + 1)).isInstanceOfSatisfying(ItemTriggered.class,
+                        pyro -> assertThat(pyro.itemInstanceId()).isEqualTo(id("pyrocat1")));
+                assertThat(events.get(events.indexOf(crit) + 2)).isInstanceOfSatisfying(StatusChanged.class, burn -> {
+                    assertThat(burn.statusType()).isEqualTo(StatusType.BURN);
+                    assertThat(burn.delta()).isEqualTo(2);
+                });
+            });
+            assertThat(changes(events, Side.RIGHT, StatusType.BURN)).allMatch(burn -> burn.delta() == 2 || burn.delta() == -1);
+        });
+        cases.put("NITRO_CHAOS", () -> {
+            List<BattleEvent> events = solo(placed("duster01", "FEATHER_DUSTER", 0, 0), placed("nitro001", "NITRO_CHAOS", 1, 0));
+            List<BattleEvent> plain = solo(placed("duster01", "FEATHER_DUSTER", 0, 0));
+            assertThat(eventsOf(ItemTriggered.class, events).stream().filter(triggered -> triggered.itemInstanceId().equals(id("duster01"))).findFirst()
+                    .orElseThrow().milliStaminaAfter().value()).isEqualTo(5_000 - 525);
+            assertThat(triggerTicks("duster01", events).stream().filter(tick -> tick.value() > 40 && tick.value() <= 70).count())
+                    .isGreaterThan(triggerTicks("duster01", plain).stream().filter(tick -> tick.value() > 40 && tick.value() <= 70).count());
+        });
+        cases.put("SHARK_TYCOON", () -> {
+            Loadout shark = loadout(HUGE_HP, placed("shark001", "SHARK_TYCOON", 0, 0));
+            assertThat(atTick(0, simulate(LEFT_FIRST_SEED, shark.withGoldHeld(31), empty(HUGE_HP)))).contains(
+                    changed(0, Side.LEFT, StatusType.BLOCK, 45, 45, "shark001"));
+            List<BattleEvent> broke = simulate(LEFT_FIRST_SEED, shark, empty(HUGE_HP));
+            assertThat(changes(broke, Side.LEFT, StatusType.BLOCK)).isEmpty();
+            assertThat(atTick(40, broke)).contains(changed(40, Side.LEFT, StatusType.LUCK, 2, 2, "shark001"));
+        });
+        cases.put("GODFATHER", () -> {
+            List<BattleEvent> events = solo(placed("spiked01", "SPIKED_HELMET", 0, 0), placed("godfath1", "GODFATHER", 2, 0));
+            assertThat(changes(atTick(0, events), Side.LEFT, StatusType.THORNS)).extracting(StatusChanged::delta).containsExactly(1, 1, 4);
+            assertThat(attacks("godfath1", atTick(0, events))).hasSize(2).allMatch(shot -> shot.rawDamage() == 3);
+        });
+        cases.put("GEM_MOGUL", () -> {
+            List<BattleEvent> events = versus(List.of(placed("duster01", "FEATHER_DUSTER", 0, 0), placed("ruby0001", "RUBY_GEM", 1, 0),
+                    placed("mogul001", "GEM_MOGUL", 2, 0)), List.of(placed("helmet01", "MOTORBIKE_HELMET", 0, 0)));
+            assertThat(atTick(0, events)).containsSubsequence(changed(0, Side.RIGHT, StatusType.BLOCK, 12, 12, "helmet01"),
+                    changed(0, Side.RIGHT, StatusType.BLOCK, -3, 9, "mogul001"), changed(0, Side.LEFT, StatusType.BLOCK, 3, 3, "mogul001"));
+            assertThat(changes(events, Side.RIGHT, StatusType.BURN).getFirst().delta()).isEqualTo(2);
+        });
+        cases.put("ABYSSAL_CRY", () -> {
+            List<BattleEvent> events = solo(placed("venomsp1", "VENOM_PIG_SPEAR", 0, 0), placed("abyssal1", "ABYSSAL_CRY", 1, 0));
+            assertThat(eventsOf(StatusTicked.class, events).stream().filter(ticked -> ticked.statusType() == PeriodicStatus.POISON)
+                    .map(ticked -> ticked.tick().value())).startsWith(34, 51, 68);
+            assertThat(changes(events, Side.RIGHT, StatusType.BLIND)).containsExactly(changed(88, Side.RIGHT, StatusType.BLIND, 3, 3, "abyssal1"));
+        });
+        cases.put("NIGHT_OWL", () -> {
+            List<BattleEvent> events = solo(placed("duster01", "FEATHER_DUSTER", 0, 0), placed("nightowl", "NIGHT_OWL", 1, 0));
+            assertThat(atTick(0, events)).contains(changed(0, Side.LEFT, StatusType.VAMPIRISM, 4, 4, "nightowl"));
+            assertThat(firstAttack("duster01", events).rawDamage() - firstAttack("duster01", solo(placed("duster01", "FEATHER_DUSTER", 0, 0))).rawDamage())
+                    .isEqualTo(1);
+        });
+        cases.put("FATIGUE_MONARCH", () -> {
+            List<BattleEvent> events = simulate(fatigueFrom(1), LEFT_FIRST_SEED, loadout(HUGE_HP, placed("monarch1", "FATIGUE_MONARCH", 0, 0)), empty(HUGE_HP));
+            assertThat(atTick(1, events)).containsSubsequence(changed(1, Side.LEFT, StatusType.REGEN, 6, 6, "monarch1"),
+                    changed(1, Side.LEFT, StatusType.BLOCK, 18, 18, "monarch1"), new FatigueTicked(new Tick(1), 0, 1));
+            assertThat(eventsOf(FatigueTicked.class, events).get(3)).isEqualTo(new FatigueTicked(new Tick(31), 2, 4));
+        });
+        cases.put("OVERCLOCKER", () -> {
+            List<BattleEvent> events = solo(placed("popcat01", "POP_CAT", 0, 0), placed("duster01", "FEATHER_DUSTER", 2, 0),
+                    placed("overclk1", "OVERCLOCKER", 4, 0));
+            assertThat(firstAttack("popcat01", events).tick()).isEqualTo(new Tick(17));
+            assertThat(firstAttack("duster01", events).tick()).isEqualTo(new Tick(16));
+            int activations = triggerTicks("popcat01", events).size() + triggerTicks("duster01", events).size();
+            assertThat(attacks("overclk1", events)).hasSize(activations / 10).allMatch(laser -> laser.rawDamage() == 12);
+        });
+        cases.put("ZERO_DAY_CAT", () -> {
+            List<BattleEvent> events = versus(List.of(placed("zeroday1", "ZERO_DAY_CAT", 0, 0)), List.of(placed("duster01", "FEATHER_DUSTER", 0, 0),
+                    placed("elgato01", "EL_GATO", 1, 0), placed("clover01", "FOUR_LEAF_CLOVER", 2, 0)));
+            assertThat(eventsOf(ItemFrozen.class, events)).containsExactly(new ItemFrozen(Tick.START, Side.RIGHT, id("elgato01"), 20));
+            List<StatusChanged> steal = eventsOf(StatusChanged.class, atTick(45, events)).stream()
+                    .filter(change -> change.sourceItemId().equals(Optional.of(id("zeroday1")))).toList();
+            assertThat(steal).hasSize(2);
+            assertThat(steal.getFirst()).satisfies(taken -> {
+                assertThat(taken.side()).isEqualTo(Side.RIGHT);
+                assertThat(taken.delta()).isEqualTo(-1);
+            });
+            assertThat(steal.getLast()).satisfies(gained -> {
+                assertThat(gained.side()).isEqualTo(Side.LEFT);
+                assertThat(gained.statusType()).isEqualTo(steal.getFirst().statusType());
+                assertThat(gained.delta()).isEqualTo(1);
+            });
+        });
+        cases.put("MECHA_FORGER", () -> {
+            List<BattleEvent> events = solo(placed("electro1", "ELECTRIC_FEATHER_DUSTER", 0, 0), placed("spiked01", "SPIKED_HELMET", 1, 0),
+                    placed("helmet01", "MOTORBIKE_HELMET", 3, 0), placed("forger01", "MECHA_FORGER", 5, 0));
+            assertThat(atTick(0, events)).contains(changed(0, Side.LEFT, StatusType.BLOCK, 37, 37, "spiked01"),
+                    changed(0, Side.LEFT, StatusType.BLOCK, 12, 49, "helmet01"), changed(0, Side.LEFT, StatusType.BLOCK, 20, 69, "forger01"));
+            assertThat(firstAttack("electro1", events).rawDamage()).isBetween(6, 8);
+        });
         return cases;
     }
 
@@ -358,7 +612,7 @@ class ItemBehaviourTest {
     }
 
     private static SideRuntime side(PlacedItem... items) {
-        return SideRuntime.of(Side.LEFT, loadout(HUGE_HP, items), FOOD_COMBO);
+        return SideRuntime.of(Side.LEFT, loadout(HUGE_HP, items), BattleFixtures.RULES);
     }
 
     private static List<AttackResolved> attacks(String instanceId, List<BattleEvent> events) {

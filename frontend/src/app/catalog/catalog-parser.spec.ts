@@ -208,6 +208,55 @@ describe('parseCatalog', () => {
     expect(() => parseCatalog(withFirstItem({ code: 'pop-cat' }))).toThrowError(ContractViolation);
   });
 
+  it('parses the Subclass relic DSL: new triggers, own-item targets, tag filters and status scaling', () => {
+    expect(catalog.items.get(itemCode('PYRO_CAT'))?.effects).toEqual([
+      {
+        trigger: { type: 'ON_CRIT' },
+        actions: [{ type: 'APPLY_STATUS', status: 'BURN', stacks: 2 }],
+      },
+      {
+        trigger: { type: 'PASSIVE' },
+        actions: [
+          {
+            type: 'DAMAGE_AMPLIFY',
+            target: 'OWN_ITEMS',
+            targetTags: ['WEAPON', 'CAT'],
+            permille: 180,
+            perStatusStacks: { hero: 'ENEMY', status: 'BURN', stacks: 5 },
+          },
+        ],
+      },
+    ]);
+    expect(catalog.items.get(itemCode('SHARK_TYCOON'))?.effects[0]?.actions).toEqual([
+      { type: 'GAIN_STATUS', status: 'BLOCK', stacks: 3, perGoldHeld: 2, maxStacks: 45 },
+    ]);
+    expect(catalog.items.get(itemCode('OVERCLOCKER'))?.effects[1]?.trigger).toEqual({
+      type: 'ON_OWN_ITEM_TRIGGERED',
+      scope: 'OWN_ITEMS',
+    });
+  });
+  it('rejects maxStacks on a GAIN_STATUS without perGoldHeld', () => {
+    const effects = [
+      {
+        trigger: { type: 'BATTLE_START' },
+        actions: [{ type: 'GAIN_STATUS', status: 'BLOCK', stacks: 3, maxStacks: 45 }],
+      },
+    ];
+    expect(() => parseCatalog(withFirstItem({ effects }))).toThrowError(
+      /^\$\.items\[0\]\.effects\[0\]\.actions\[0\]\.maxStacks: expected maxStacks only with perGoldHeld/,
+    );
+  });
+  it('rejects ENEMY_STATUS_TICK_INTERVAL for a status other than POISON', () => {
+    const effects = [
+      {
+        trigger: { type: 'PASSIVE' },
+        actions: [{ type: 'ENEMY_STATUS_TICK_INTERVAL', status: 'BURN', intervalMs: 1500 }],
+      },
+    ];
+    expect(() => parseCatalog(withFirstItem({ effects }))).toThrowError(
+      /^\$\.items\[0\]\.effects\[0\]\.actions\[0\]\.status: expected one of POISON/,
+    );
+  });
   it('rejects a document that is not an object', () => {
     expect(() => parseCatalog([])).toThrowError(ContractViolation);
   });

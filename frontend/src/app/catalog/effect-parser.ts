@@ -27,6 +27,12 @@ const TRIGGER_TYPES = allOf<Trigger['type']>()([
   'ON_HP_BELOW',
   'ON_BLOCK_DEPLETED_FIRST',
   'ON_FATIGUE_START',
+  'AFTER_BATTLE_START',
+  'AT_MS',
+  'ON_CRIT',
+  'ON_OWN_ITEM_TRIGGERED',
+  'ON_BLOCK_GAINED',
+  'ON_ENEMY_STATUS_AT_LEAST',
   'SHOP_START',
   'SHOP_END',
   'SHOP_ROLL',
@@ -65,12 +71,27 @@ const ACTION_TYPES = allOf<Action['type']>()([
   'GOLD',
   'ON_SALE_CHANCE_BONUS',
   'REVIVE',
+  'DAMAGE_AMPLIFY',
+  'STATUS_GAIN_AMPLIFY',
+  'EFFECT_AMPLIFY',
+  'STAMINA_COST_REDUCTION',
+  'FATIGUE_DAMAGE_REDUCTION',
+  'ENEMY_STATUS_TICK_INTERVAL',
+  'STEAL_BLOCK',
 ]);
 const MODIFIER_TARGETS = allOf<Schemas['ModifierTarget']>()([
   'THIS_ITEM',
   'STAR_TARGETS',
   'BAG_CONTENTS',
+  'OWN_ITEMS',
+  'OWN_CRAFTED_ITEMS',
+  'RANDOM_OWN_ITEM',
 ]);
+const OWN_ITEM_SCOPES = allOf<Schemas['OnOwnItemTriggeredTrigger']['scope']>()([
+  'STAR_TARGETS',
+  'OWN_ITEMS',
+]);
+const RETIMED_STATUSES = allOf<Schemas['EnemyStatusTickIntervalAction']['status']>()(['POISON']);
 const DELIVERIES = allOf<Schemas['DamageAction']['delivery']>()(['MELEE', 'RANGED']);
 const FREEZE_SELECTORS = allOf<Schemas['FreezeItemAction']['selector']>()([
   'MOST_EXPENSIVE_ENEMY_ITEM',
@@ -87,6 +108,21 @@ const permille = (json: JsonReader) => json.int({ min: MIN_QUANTITY, max: MAX_MO
 const millis = (json: JsonReader) => json.int({ min: MIN_MILLIS, max: MAX_MILLIS });
 const milliStamina = (json: JsonReader) => json.int({ min: MIN_QUANTITY, max: MAX_MILLI_STAMINA });
 const statuses = (json: JsonReader) => json.nonEmptyArray((status) => status.oneOf(STATUS_TYPES));
+const target = (json: JsonReader) => json.field('target').oneOf(MODIFIER_TARGETS);
+const targetTags = (json: JsonReader) => {
+  const tags = json.optional('targetTags', (field) =>
+    field.nonEmptyArray((tag) => tag.oneOf(TAGS)),
+  );
+  return tags === undefined ? {} : { targetTags: tags };
+};
+const perStatusStacks = (json: JsonReader) => {
+  const scaling = json.optional('perStatusStacks', (field) => ({
+    hero: field.field('hero').oneOf(HEROES),
+    status: field.field('status').oneOf(STATUS_TYPES),
+    stacks: amount(field.field('stacks')),
+  }));
+  return scaling === undefined ? {} : { perStatusStacks: scaling };
+};
 const perStarMatch = (json: JsonReader) => {
   const value = json.optional('perStarMatch', (field) => field.boolean());
   return value === undefined ? {} : { perStarMatch: value };
@@ -103,6 +139,20 @@ function trigger(json: JsonReader): Trigger {
     }
     case 'ON_HP_BELOW':
       return { type, permille: chance(json.field('permille')) };
+    case 'AT_MS':
+      return { type, atMs: millis(json.field('atMs')) };
+    case 'ON_OWN_ITEM_TRIGGERED':
+      return { type, scope: json.field('scope').oneOf(OWN_ITEM_SCOPES) };
+    case 'ON_BLOCK_GAINED':
+      return { type, per: amount(json.field('per')) };
+    case 'ON_ENEMY_STATUS_AT_LEAST':
+      return {
+        type,
+        status: json.field('status').oneOf(STATUS_TYPES),
+        atLeast: amount(json.field('atLeast')),
+      };
+    case 'AFTER_BATTLE_START':
+    case 'ON_CRIT':
     case 'PASSIVE':
     case 'BATTLE_START':
     case 'ON_COOLDOWN':
@@ -154,12 +204,31 @@ function damage(json: JsonReader): Action {
   };
 }
 
+function gainStatus(json: JsonReader): Action {
+  const perGoldHeld = json.optional('perGoldHeld', amount);
+  const maxStacks = json.optional('maxStacks', amount);
+  if (maxStacks !== undefined && perGoldHeld === undefined)
+    throw new ContractViolation(
+      json.field('maxStacks').path,
+      'maxStacks only with perGoldHeld',
+      maxStacks,
+    );
+  return {
+    type: 'GAIN_STATUS',
+    status: json.field('status').oneOf(STATUS_TYPES),
+    stacks: amount(json.field('stacks')),
+    ...(perGoldHeld === undefined ? {} : { perGoldHeld }),
+    ...(maxStacks === undefined ? {} : { maxStacks }),
+  };
+}
+
 function action(json: JsonReader): Action {
   const type = json.field('type').oneOf(ACTION_TYPES);
   switch (type) {
     case 'DAMAGE':
       return damage(json);
     case 'GAIN_STATUS':
+      return gainStatus(json);
     case 'APPLY_STATUS':
       return {
         type,
@@ -178,7 +247,8 @@ function action(json: JsonReader): Action {
       const durationMs = json.optional('durationMs', millis);
       return {
         type,
-        target: json.field('target').oneOf(MODIFIER_TARGETS),
+        target: target(json),
+        ...targetTags(json),
         permille: permille(json.field('permille')),
         ...perStarMatch(json),
         ...(durationMs === undefined ? {} : { durationMs }),
@@ -195,10 +265,12 @@ function action(json: JsonReader): Action {
       const perGoldHeld = json.optional('perGoldHeld', amount);
       return {
         type,
-        target: json.field('target').oneOf(MODIFIER_TARGETS),
+        target: target(json),
+        ...targetTags(json),
         amount: amount(json.field('amount')),
         ...perStarMatch(json),
         ...(perGoldHeld === undefined ? {} : { perGoldHeld }),
+        ...perStatusStacks(json),
       };
     }
     case 'STAR_EFFECT_AMPLIFY':
@@ -256,6 +328,34 @@ function action(json: JsonReader): Action {
       return { type, permille: chance(json.field('permille')) };
     case 'REVIVE':
       return { type, hpPermille: chance(json.field('hpPermille')) };
+    case 'DAMAGE_AMPLIFY':
+      return {
+        type,
+        target: target(json),
+        ...targetTags(json),
+        permille: permille(json.field('permille')),
+        ...perStatusStacks(json),
+      };
+    case 'STATUS_GAIN_AMPLIFY':
+      return {
+        type,
+        target: target(json),
+        statuses: statuses(json.field('statuses')),
+        permille: permille(json.field('permille')),
+      };
+    case 'EFFECT_AMPLIFY':
+      return { type, target: target(json), permille: permille(json.field('permille')) };
+    case 'STAMINA_COST_REDUCTION':
+      return { type, target: target(json), permille: chance(json.field('permille')) };
+    case 'FATIGUE_DAMAGE_REDUCTION':
+    case 'STEAL_BLOCK':
+      return { type, permille: chance(json.field('permille')) };
+    case 'ENEMY_STATUS_TICK_INTERVAL':
+      return {
+        type,
+        status: json.field('status').oneOf(RETIMED_STATUSES),
+        intervalMs: millis(json.field('intervalMs')),
+      };
   }
 }
 

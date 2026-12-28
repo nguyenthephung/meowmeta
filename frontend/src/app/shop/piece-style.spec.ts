@@ -46,8 +46,8 @@ describe('piece sprites', () => {
   it('uses 64px grid cells', () => {
     expect(CELL_PX).toBe(64);
   });
-  it('maps all 52 items and 9 bags of the catalog to assets/sprites/<CODE>.png', () => {
-    expect(realCatalog.items.size).toBe(52);
+  it('maps all 84 items and 9 bags of the catalog to assets/sprites/<CODE>.png', () => {
+    expect(realCatalog.items.size).toBe(84);
     expect(realCatalog.bags.size).toBe(9);
     for (const piece of pieces) {
       const thumbnail = pieceThumbnail(realCatalog, piece.code, STORAGE_SLOT_FRAME);

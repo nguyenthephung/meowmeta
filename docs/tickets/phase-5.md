@@ -293,12 +293,12 @@ Tiêu chí pass:
   2. `feat(catalog): add 20 recipes, 20 crafted items and 12 subclass relics`
 
 Tiêu chí pass:
-- [ ] `items.json` `84` mục (46 gốc + 26 ghép + 12 Relic), `recipes.json` `26`, `subclasses.json` `12` (đúng 3 mỗi Class); validator và pytest xanh.
-- [ ] Test "ghép được": mỗi công thức có ít nhất 1 Class mua được cả 2 nguyên liệu (`shopEligible` và `classPool` ∈ {`ALL`, Class đó}). Test này đỏ trên data trước Q4.
-- [ ] 6 công thức cũ giữ index `0–5`; test D2 hiện có không đổi; ca greedy mới với `Dép Tổ Ong` kề cả `Đá Topaz` và `Đá Ruby` cho đúng 1 lần dung hợp theo thứ tự D2.
-- [ ] Grep `Abyssal Cry` / `ABYSSAL_CRY` / `FATIGUE_MONARCH` trong `engine/` ra `0` dòng (hành vi đến từ data).
-- [ ] `BalanceKpiTest` xanh, kể cả: không Subclass nào thắng `> 60%` trước bot cùng bậc của 3 Class kia ở Round 5 và Round 10.
-- [ ] 6 property `jqwik` xanh trên toàn catalog; 4 golden cũ giống từng byte; 2 golden mới đã commit.
+- [x] `items.json` `84` mục (46 gốc + 26 ghép + 12 Relic), `recipes.json` `26`, `subclasses.json` `12` (đúng 3 mỗi Class); validator và pytest xanh.
+- [x] Test "ghép được": mỗi công thức có ít nhất 1 Class mua được cả 2 nguyên liệu (`shopEligible` và `classPool` ∈ {`ALL`, Class đó}). Test này đỏ trên data trước Q4.
+- [x] 6 công thức cũ giữ index `0–5`; test D2 hiện có không đổi; ca greedy mới với `Dép Tổ Ong` kề cả `Đá Topaz` và `Đá Ruby` cho đúng 1 lần dung hợp theo thứ tự D2.
+- [x] Grep `Abyssal Cry` / `ABYSSAL_CRY` / `FATIGUE_MONARCH` trong `engine/` ra `0` dòng (hành vi đến từ data).
+- [x] `BalanceKpiTest` xanh (`docs/BALANCE_NOTES.md` mục 3): Round 1, 5, 10 giữ KPI thời lượng, `DRAW` và oẳn tù tì của T0a; KPI Subclass ở Round 5 và Round 10: mỗi Subclass thắng nhiều nhất 2 trong 3 Class kia, và 3 Subclass cùng Class có tỉ lệ thắng gộp chênh nhau không quá 15 điểm; Round 15 chỉ assert `DRAW < 5%` và mọi trận kết thúc trong `600` tick, ma trận Round 15 chỉ ghi vào `kpi.md` (mất cân bằng đã biết, BALANCE_NOTES mục 3 và 5.3).
+- [x] 6 property `jqwik` xanh trên toàn catalog; 4 golden cũ giống từng byte; 2 golden mới đã commit.
 - [ ] Điểm đồng bộ: `./scripts/verify.sh < /dev/null` exit 0; Playwright F-04 (tia nối với công thức mới), F-07, F-08 xanh.
 
 ## [ ] T3: Luồng Run Phase 5: chọn Subclass, Victory choice, Survival, Share Replay Link

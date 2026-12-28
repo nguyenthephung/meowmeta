@@ -2,7 +2,7 @@ import { catalogBag, catalogItem, realCatalog } from '../../../testing/catalog-f
 import { placeTooltip, tooltipView, TOOLTIP_WIDTH_PX } from './tooltip-view';
 
 describe('tooltipView', () => {
-  it('shows every catalog field of POP_CAT and the recipe it starts', () => {
+  it('shows every catalog field of POP_CAT and the recipes it starts', () => {
     expect(tooltipView(catalogItem('POP_CAT'), realCatalog.recipes)).toEqual({
       code: 'POP_CAT',
       name: 'Pop Cat',
@@ -17,7 +17,10 @@ describe('tooltipView', () => {
         'Khi hồi chiêu xong: 3–5 sát thương tầm xa',
         'Bị động: +10% tốc độ món này mỗi ô ★ khớp',
       ],
-      recipes: ['Ghép với Ớt Chỉ Thiên → Pop Cat Phun Lửa'],
+      recipes: [
+        'Ghép với Ớt Chỉ Thiên → Pop Cat Phun Lửa',
+        'Ghép với Kem Chuối → Pop Cat Băng Giá',
+      ],
     });
   });
 
@@ -26,7 +29,10 @@ describe('tooltipView', () => {
     expect(view.cooldown).toBe('3.0 giây');
     expect(view.stamina).toBeUndefined();
     expect(view.starSlots).toBeUndefined();
-    expect(view.recipes).toEqual(['Ghép với Pop Cat → Pop Cat Phun Lửa']);
+    expect(view.recipes).toEqual([
+      'Ghép với Pop Cat → Pop Cat Phun Lửa',
+      'Ghép với Bánh Mì Chảo → Bánh Mì Siêu Cay',
+    ]);
   });
 
   it('lists each accepted star tag once', () => {
