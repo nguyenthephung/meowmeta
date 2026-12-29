@@ -15,6 +15,11 @@ Every PNG in this directory uses only the Endesga 32 palette.
 | `pocket-tile-RICH.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
 | `pocket-tile-EMO.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
 | `pocket-tile-TECH.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `pocket-tile-dark.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `pocket-tile-dark-CHAOS.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `pocket-tile-dark-RICH.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `pocket-tile-dark-EMO.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `pocket-tile-dark-TECH.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
 | `bag-flap.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
 | `cell-locked.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
 | `btn-fight-idle.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |

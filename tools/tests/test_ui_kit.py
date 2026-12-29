@@ -219,6 +219,9 @@ TITLE_OUTLINED = (
     "title/logo-crown.png",
     "bag-flap.png",
 )
+DARK_POCKETS = ("pocket-tile-dark.png", *(f"pocket-tile-dark-{code}.png" for code in CLASS_POCKETS))
+W3_MANIFEST: tuple[Asset, ...] = tuple(Asset(path, (64, 64), Fill.OPAQUE, None, Source.CODE) for path in DARK_POCKETS)
+
 MANIFEST = (
     *T1_MANIFEST,
     *T2_MANIFEST,
@@ -233,6 +236,7 @@ MANIFEST = (
     *MARKET_GEMINI_MANIFEST,
     *ROUND_MANIFEST,
     *TITLE_MANIFEST,
+    *W3_MANIFEST,
 )
 CODE_DRAWN = tuple(asset for asset in MANIFEST if asset.source is Source.CODE)
 
@@ -750,6 +754,64 @@ def test_pocket_pad_is_textured_leather_or_canvas_in_its_own_palette(name: str) 
 def test_class_pocket_pads_are_distinct() -> None:
     pads = [build_ui_kit.POCKET_TINTS[name].pad for name in build_ui_kit.POCKET_TINTS]
     assert len(set(pads)) == len(pads)
+
+
+DARK_POCKET_FACE: frozenset[Rgb] = frozenset({rgb("733e39"), rgb("3e2731")})
+POCKET_PAD_BOUNDS = (7, 7, 57, 57)
+BATTLE_POCKET_MAX_RELATIVE_LUMINANCE = 0.08
+
+
+def light_pocket_of(dark_path: str) -> Image.Image:
+    return load(named(dark_path.replace("pocket-tile-dark", "pocket-tile")))
+
+
+def changed_pixels(before: Image.Image, after: Image.Image) -> set[tuple[int, int]]:
+    return {
+        (x, y)
+        for y in range(before.height)
+        for x in range(before.width)
+        if before.getpixel((x, y)) != after.getpixel((x, y))
+    }
+
+
+def dark_pocket_pad() -> set[tuple[int, int]]:
+    return changed_pixels(load(named("pocket-tile.png")), load(named("pocket-tile-dark.png")))
+
+
+def mean_colour(image: Image.Image) -> Rgb:
+    pixels = [pixel[:3] for pixel in image.getdata()]
+    red, green, blue = (round(sum(pixel[channel] for pixel in pixels) / len(pixels)) for channel in range(3))
+    return red, green, blue
+
+
+def test_gdd71_w3_dark_pocket_repaints_exactly_the_pad_of_the_shop_pocket() -> None:
+    pad = dark_pocket_pad()
+    columns, rows = {x for x, _ in pad}, {y for _, y in pad}
+    assert (min(columns), min(rows), max(columns) + 1, max(rows) + 1) == POCKET_PAD_BOUNDS
+
+
+@pytest.mark.parametrize("path", DARK_POCKETS)
+def test_gdd71_w3_dark_pocket_face_uses_only_733e39_and_3e2731_in_one_weave(path: str) -> None:
+    pad = dark_pocket_pad()
+    dark, base_dark = load(named(path)), load(named("pocket-tile-dark.png"))
+    assert {dark.getpixel(p)[:3] for p in pad} == DARK_POCKET_FACE
+    assert all(dark.getpixel(p) == base_dark.getpixel(p) for p in pad)
+
+
+@pytest.mark.parametrize("path", DARK_POCKETS)
+def test_gdd71_w3_dark_pocket_keeps_the_rim_and_class_stitching_of_the_shop_pocket(path: str) -> None:
+    dark, light = load(named(path)), light_pocket_of(path)
+    assert dark.size == light.size
+    assert changed_pixels(light, dark) <= dark_pocket_pad()
+
+
+@pytest.mark.parametrize("path", DARK_POCKETS)
+def test_gdd71_w3_dark_pocket_mean_colour_has_relative_luminance_at_most_0_08(path: str) -> None:
+    assert relative_luminance(mean_colour(load(named(path)))) <= BATTLE_POCKET_MAX_RELATIVE_LUMINANCE
+
+
+def test_gdd71_w3_shop_pocket_is_brighter_than_the_battle_limit() -> None:
+    assert relative_luminance(mean_colour(load(named("pocket-tile.png")))) > BATTLE_POCKET_MAX_RELATIVE_LUMINANCE
 
 
 def test_cursor_hotspots() -> None:

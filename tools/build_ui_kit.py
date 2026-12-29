@@ -11,7 +11,7 @@ import enum
 import math
 import sys
 from collections.abc import Callable, Iterable, Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from PIL import Image
@@ -119,6 +119,12 @@ POCKET_TINTS: Mapping[str, PocketTint] = {
         pad_shadow=IRON_DARK,
         pad_light=IRON_LIGHT,
     ),
+}
+DARK_POCKET_TINTS: Mapping[str, PocketTint] = {
+    name.replace("pocket-tile", "pocket-tile-dark"): replace(
+        tint, pad=PLUM, weave=BARK, pad_shadow=PLUM, pad_light=BARK
+    )
+    for name, tint in POCKET_TINTS.items()
 }
 POCKET_FACE: Hex = TAN
 POCKET_PX = 64
@@ -2693,7 +2699,7 @@ DRAWN: Mapping[str, Callable[[], Image.Image]] = {
     "frame-tooltip": frame_tooltip,
     "frame-well": frame_well,
     "ribbon-banner": ribbon_banner,
-    **{name: (lambda tint=tint: pocket_tile(tint)) for name, tint in POCKET_TINTS.items()},
+    **{name: (lambda tint=tint: pocket_tile(tint)) for name, tint in {**POCKET_TINTS, **DARK_POCKET_TINTS}.items()},
     "bag-flap": bag_flap,
     "cell-locked": cell_locked,
     **{
