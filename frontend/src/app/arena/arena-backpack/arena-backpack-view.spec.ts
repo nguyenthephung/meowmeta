@@ -50,11 +50,11 @@ describe('arenaBackpackView', () => {
     expect(Math.min(...cells.map((cell) => cell.y))).toBe(0);
   });
 
-  it('draws class bag cells with the class pocket tile', () => {
+  it('draws bag cells with the dark battle pocket tile of the bag class', () => {
     const view = arenaBackpackView(leftGrid, realCatalog, 32);
     expect(view.bags.map((bag) => bag.pocket)).toEqual([
-      'assets/ui/pocket-tile.png',
-      'assets/ui/pocket-tile-CHAOS.png',
+      'assets/ui/pocket-tile-dark.png',
+      'assets/ui/pocket-tile-dark-CHAOS.png',
     ]);
   });
 

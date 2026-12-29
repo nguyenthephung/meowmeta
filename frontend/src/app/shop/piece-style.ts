@@ -48,6 +48,12 @@ export function pocketTileSrc(classPool: ClassPool): PocketTileSrc {
     ? 'assets/ui/pocket-tile.png'
     : `assets/ui/pocket-tile-${classPool}.png`;
 }
+export type BattlePocketTileSrc = `assets/ui/pocket-tile-dark${'' | `-${ClassCode}`}.png`;
+export function battlePocketTileSrc(classPool: ClassPool): BattlePocketTileSrc {
+  return classPool === 'ALL'
+    ? 'assets/ui/pocket-tile-dark.png'
+    : `assets/ui/pocket-tile-dark-${classPool}.png`;
+}
 export interface Footprint {
   readonly columns: number;
   readonly rows: number;

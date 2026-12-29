@@ -1,5 +1,5 @@
 import { restLook, type RestLook } from '../rarity-rest';
-import type { InstanceId, ItemCode, Rarity } from '../../api/contract';
+import type { ClassPool, InstanceId, ItemCode, Rarity } from '../../api/contract';
 import { GRID_COLUMNS, GRID_ROWS } from '../../api/contract-limits';
 import type { Backpack, RecipeLink } from '../../api/run-state';
 import type { GameCatalog } from '../../catalog/catalog-parser';
@@ -43,6 +43,7 @@ export interface BagView {
   readonly name: string;
   readonly cells: readonly PieceCell[];
   readonly sprite: SpriteBox;
+  readonly classPool: ClassPool;
   readonly pocket: PocketTileSrc;
 }
 
@@ -194,6 +195,7 @@ export function backpackView(
           origin: boundingBox(cells),
           cellPx,
         }),
+        classPool: bag.def.classPool,
         pocket: pocketTileSrc(bag.def.classPool),
       };
     }),

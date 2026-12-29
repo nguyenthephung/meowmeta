@@ -4,6 +4,7 @@ import { expect, test, type Locator } from '@playwright/test';
 import { startFight } from './support/run-flow';
 import { goldenBattle } from './support/golden-battle';
 import { collectErrorsWithImages } from './support/page-errors';
+import { screenPixels } from './support/screen-pixels';
 
 const VIEWPORTS = [
   { width: 1280, height: 720 },
@@ -19,6 +20,8 @@ const COOLDOWN_SHADE = 'rgba(24, 20, 37, 0.35)';
 const BREATH_DURATION = '1.2s';
 const SPEEDS = ['1x', '2x', '4x'] as const;
 const GOLDEN_STATUS_ICONS = 2;
+const MAX_EMPTY_POCKET_LUMINANCE = 0.08;
+const STACK_FONT_SIZE = '20px';
 const EVIDENCE_DIR = join(__dirname, '..', '..', '.verify', 'phase-4.5', 'T3');
 
 interface Rect {
@@ -41,6 +44,16 @@ function overlaps(a: Rect, b: Rect): boolean {
   return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 }
 
+function relativeLuminanceOfMean(colours: readonly string[]): number {
+  const linear = (channel: number) => {
+    const share = channel / 255;
+    return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+  };
+  const mean = (shift: number) =>
+    colours.reduce((sum, colour) => sum + ((parseInt(colour.slice(1), 16) >> shift) & 0xff), 0) /
+    colours.length;
+  return 0.2126 * linear(mean(16)) + 0.7152 * linear(mean(8)) + 0.0722 * linear(mean(0));
+}
 async function breathOf(hero: Locator): Promise<readonly string[]> {
   return hero
     .getByRole('img')
@@ -194,7 +207,7 @@ for (const viewport of VIEWPORTS) {
       leftPanel: await rectOf(panels.nth(0)),
       rightPanel: await rectOf(panels.nth(1)),
     };
-    expect([centreX(settled.leftHero), centreX(settled.rightHero)]).toEqual([560, 720]);
+    expect([centreX(settled.leftHero), centreX(settled.rightHero)]).toEqual([544, 736]);
     for (const hero of [settled.leftHero, settled.rightHero]) {
       expect(centreX(hero)).toBeGreaterThanOrEqual(HERO_CENTRE_BAND.left);
       expect(centreX(hero)).toBeLessThanOrEqual(HERO_CENTRE_BAND.right);
@@ -271,5 +284,49 @@ test('every buff and debuff icon on the Hero panels explains itself on focus and
     await expect(tooltip.getByTestId('status-tooltip-rule')).not.toBeEmpty();
     await icon.blur();
   }
+  expect(errors).toEqual([]);
+});
+test('the Battle draws Bag cells with the dark pocket tiles and status stacks at 20px (W3)', async ({
+  page,
+}) => {
+  const errors = collectErrorsWithImages(page);
+  const golden = goldenBattle();
+  await page.route(/\/api\/runs\/[0-9a-f-]{36}\/battles$/, async (route) => {
+    const response = await route.fetch();
+    const real = await response.json();
+    return route.fulfill({ response, json: { ...real, ...golden, crafted: [] } });
+  });
+  await page.goto('/');
+  await page.locator('button[data-class-code="CHAOS"]').click();
+  await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
+  await startFight(page);
+  await expect(page.getByTestId('status-icon')).toHaveCount(GOLDEN_STATUS_ICONS);
+  for (const stacks of await page.getByTestId('status-stacks').all()) {
+    await expect(stacks).toHaveCSS('font-size', STACK_FONT_SIZE);
+  }
+  const pockets = await page.getByTestId('arena-pocket').all();
+  expect(pockets.length).toBeGreaterThan(0);
+  for (const pocket of pockets) {
+    await expect(pocket).toHaveCSS(
+      'background-image',
+      /\/assets\/ui\/pocket-tile-dark(-[A-Z]+)?\.png"\)$/,
+    );
+  }
+  const items = await Promise.all(
+    (await page.getByTestId('arena-item-sprite').all()).map((sprite) => rectOf(sprite)),
+  );
+  const cells = await Promise.all(pockets.map((pocket) => rectOf(pocket)));
+  const empty = cells.filter((cell) => !items.some((item) => overlaps(cell, item)));
+  expect(empty.length).toBeGreaterThan(0);
+  const luminances: number[] = [];
+  for (const { left, top, width, height } of empty) {
+    const colours = await screenPixels(page, { x: left, y: top, width, height });
+    luminances.push(relativeLuminanceOfMean(colours));
+  }
+  test.info().annotations.push({
+    type: 'empty arena-pocket relative luminance',
+    description: `max ${Math.max(...luminances).toFixed(4)}, min ${Math.min(...luminances).toFixed(4)} over ${luminances.length} cells`,
+  });
+  expect(Math.max(...luminances)).toBeLessThanOrEqual(MAX_EMPTY_POCKET_LUMINANCE);
   expect(errors).toEqual([]);
 });

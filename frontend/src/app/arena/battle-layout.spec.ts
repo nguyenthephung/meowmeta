@@ -30,13 +30,23 @@ describe('battleLayout', () => {
     expect(small.backpack.LEFT).toEqual({ x: 96, y: 176, width: 288, height: 224 });
     expect(small.backpack.RIGHT).toEqual({ x: 1024, y: 272, width: 32, height: 32 });
   });
-  it('faces the two 160×240 class heroes off around x 560 and x 720 with feet at y 456', () => {
+  it('faces the two 160×240 class heroes off around x 544 and x 736 with feet at y 456', () => {
     expect(layout.hero).toEqual({
-      LEFT: { x: 480, y: 216, width: 160, height: 240 },
-      RIGHT: { x: 640, y: 216, width: 160, height: 240 },
+      LEFT: { x: 464, y: 216, width: 160, height: 240 },
+      RIGHT: { x: 656, y: 216, width: 160, height: 240 },
     });
-    expect(centreOf(layout.hero.LEFT).x).toBe(560);
-    expect(centreOf(layout.hero.RIGHT).x).toBe(720);
+    expect(centreOf(layout.hero.LEFT).x).toBe(544);
+    expect(centreOf(layout.hero.RIGHT).x).toBe(736);
+  });
+  it('leaves a 32px gap between the heroes and keeps both off the Backpack zones', () => {
+    const { hero, backpackZone } = layout;
+    expect(hero.RIGHT.x - (hero.LEFT.x + hero.LEFT.width)).toBe(32);
+    expect([backpackZone.LEFT.x, backpackZone.LEFT.x + backpackZone.LEFT.width]).toEqual([16, 464]);
+    expect([backpackZone.RIGHT.x, backpackZone.RIGHT.x + backpackZone.RIGHT.width]).toEqual([
+      816, 1264,
+    ]);
+    expect(overlaps(hero.LEFT, backpackZone.LEFT)).toBe(false);
+    expect(overlaps(hero.RIGHT, backpackZone.RIGHT)).toBe(false);
   });
   it('sets the 430px Hero panels under the zones at y 520–712', () => {
     expect(layout.heroPanel).toEqual({
