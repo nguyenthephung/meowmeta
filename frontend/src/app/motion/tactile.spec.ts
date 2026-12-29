@@ -58,6 +58,16 @@ describe('installTactile', () => {
     key(target, 'keydown', 'r');
     expect(target.dataset['pressed']).toBeUndefined();
   });
+  it('keeps an Enter press while the pointer leaves some other element', () => {
+    document.body.innerHTML =
+      '<div id="elsewhere"></div><button class="btn-pixel">Công thức</button>';
+    const target = document.querySelector('button');
+    const elsewhere = document.getElementById('elsewhere');
+    if (target === null || elsewhere === null) throw new Error('fixture missing');
+    key(target, 'keydown', 'Enter');
+    press(elsewhere, 'pointerout', { relatedTarget: document.body });
+    expect(target.dataset['pressed']).toBe('');
+  });
   it('never presses a disabled button or with a non-primary button', () => {
     const target = button('<button class="btn-pixel" disabled>FIGHT!</button>');
     press(target, 'pointerdown');

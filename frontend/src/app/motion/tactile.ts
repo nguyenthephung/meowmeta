@@ -31,8 +31,10 @@ export function installTactile(document: Document, reducedMotion: () => boolean)
     if (element !== undefined) press(element);
   };
   const onPointerOut = (event: PointerEvent) => {
+    if (pressed === undefined || !(event.target instanceof Node)) return;
+    if (!pressed.contains(event.target)) return;
     const related = event.relatedTarget;
-    if (pressed !== undefined && !(related instanceof Node && pressed.contains(related))) release();
+    if (!(related instanceof Node && pressed.contains(related))) release();
   };
   const onKeyDown = (event: KeyboardEvent) => {
     if (event.repeat || !PRESS_KEYS.has(event.key)) return;
