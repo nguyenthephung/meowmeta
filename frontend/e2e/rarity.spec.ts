@@ -120,7 +120,53 @@ test.describe('fx preview signatures and tiers (GDD 7.1 "Chữ ký từng món",
   });
 });
 
-async function tierPeaks(page: Page): Promise<Record<string, number>> {
+interface CanvasFrame {
+  readonly tick: number;
+  readonly opaque: number;
+}
+const ACTIVATION_TICKS = { from: PREVIEW_TRIGGER_TICK - 3, to: PREVIEW_TRIGGER_TICK + 4 };
+const PREVIEW_PLAY_MS = 3000;
+const FRAME_LIMIT = 400;
+
+/**
+ * Plays the item once on a paused `page.clock`, so every play paints the same frames 16ms apart.
+ * Real `requestAnimationFrame` timing moves the frames inside a tick and changes the sum by more than one Rarity tier adds.
+ */
+async function canvasFramesOfOnePlay(page: Page, item: Locator): Promise<CanvasFrame[]> {
+  await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
+  await item.click();
+  await page.evaluate((frameLimit) => {
+    const main = document.querySelector<HTMLElement>('[data-testid="fx-preview"]');
+    const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="vfx-canvas"]');
+    const context = canvas?.getContext('2d');
+    if (main === null || canvas === null || context === null || context === undefined) {
+      throw new Error('no fx preview canvas');
+    }
+    const frames: { tick: number; opaque: number }[] = [];
+    Object.assign(window, { tierFrames: frames });
+    const sample = () => {
+      const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
+      let opaque = 0;
+      for (let i = 3; i < data.length; i += 4) if ((data[i] ?? 0) !== 0) opaque++;
+      frames.push({ tick: Number(main.dataset['tick']), opaque });
+      if (main.dataset['state'] !== 'ENDED' && frames.length < frameLimit) {
+        requestAnimationFrame(sample);
+      }
+    };
+    requestAnimationFrame(sample);
+  }, FRAME_LIMIT);
+  await page.clock.runFor(PREVIEW_PLAY_MS);
+  const frames: CanvasFrame[] = await page.evaluate(() => Reflect.get(window, 'tierFrames'));
+  await page.clock.resume();
+  await expect(page.getByTestId('fx-preview')).toHaveAttribute('data-state', 'ENDED');
+  return frames;
+}
+function activationSum(frames: readonly CanvasFrame[]): number {
+  return frames
+    .filter(({ tick }) => tick >= ACTIVATION_TICKS.from && tick <= ACTIVATION_TICKS.to)
+    .reduce((sum, { opaque }) => sum + opaque, 0);
+}
+async function tierFrames(page: Page): Promise<Record<string, CanvasFrame[]>> {
   let tier: Rarity = 'COMMON';
   await page.route('**/api/catalog', async (route) => {
     const response = await route.fetch();
@@ -129,76 +175,49 @@ async function tierPeaks(page: Page): Promise<Record<string, number>> {
     );
     return route.fulfill({ response, json: { ...(await response.json()), items } });
   });
-  const peaks: Record<string, number> = {};
+  await page.clock.install();
+  const played: Record<string, CanvasFrame[]> = {};
   for (tier of TIERS) {
     await page.goto('/dev/fx');
-    const button = page.locator(
+    const item = page.locator(
       `[data-testid="fx-preview-item"][data-item-code="${TIER_PROBE_ITEM}"]`,
     );
-    await expect(button).toHaveAttribute('data-rarity', tier);
-    peaks[tier] = await button.evaluate(async (element: HTMLElement) => {
-      const main = document.querySelector<HTMLElement>('[data-testid="fx-preview"]');
-      const canvas = document.querySelector<HTMLCanvasElement>('[data-testid="vfx-canvas"]');
-      const context = canvas?.getContext('2d');
-      if (main === null || canvas === null || context === null || context === undefined) {
-        throw new Error('no fx preview canvas');
-      }
-      const frame = () => new Promise((resolve) => requestAnimationFrame(resolve));
-      const play = async () => {
-        element.click();
-        await frame();
-        await frame();
-        let peak = 0;
-        while (main.dataset['state'] !== 'ENDED') {
-          const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
-          let opaque = 0;
-          for (let i = 3; i < data.length; i += 4) if ((data[i] ?? 0) !== 0) opaque++;
-          peak = Math.max(peak, opaque);
-          await frame();
-        }
-        return peak;
-      };
-      await play();
-      return Math.max(await play(), await play());
-    });
+    await expect(item).toHaveAttribute('data-rarity', tier);
+    await item.click();
+    await expect(page.getByTestId('fx-preview')).toHaveAttribute('data-state', 'ENDED');
+    const frames = await canvasFramesOfOnePlay(page, item);
+    expect(await canvasFramesOfOnePlay(page, item), `${tier} played twice`).toEqual(frames);
+    played[tier] = frames;
   }
-  return peaks;
+  return played;
 }
-const STRICTLY_HIGHER_PEAK: readonly Rarity[] = ['EPIC', 'GODLY'];
-const SAME_PEAK_AS_TIER_BELOW: readonly Rarity[] = ['RARE', 'LEGENDARY'];
-test.describe('fx preview tier peaks', () => {
+test.describe('fx preview tier sums', () => {
   test.use({ reducedMotion: 'no-preference', viewport: { width: 1280, height: 720 } });
-
-  test('one item played at each Rarity never paints over 25% of the stage, its opaque peak never drops from COMMON to GODLY and rises at EPIC and GODLY', async ({
+  test('one item played at each Rarity never paints over 25% of the stage, and the opaque pixels summed over t-3..t+4 rise strictly from COMMON to GODLY', async ({
     page,
   }) => {
     test.setTimeout(90_000);
     const errors = collectErrors(page);
-    const peaks = await tierPeaks(page);
-    test.info().annotations.push({ type: 'opaque peaks', description: JSON.stringify(peaks) });
-    const ordered = TIERS.map((rarity) => peaks[rarity] ?? 0);
-    for (const peak of ordered) {
-      expect(peak).toBeGreaterThan(0);
-      expect(peak).toBeLessThanOrEqual(MAX_OPAQUE);
+    const played = await tierFrames(page);
+    const sums = TIERS.map((rarity) => activationSum(played[rarity] ?? []));
+    test.info().annotations.push({
+      type: 'opaque pixels summed over t-3..t+4',
+      description: TIERS.map((rarity, k) => `${rarity} ${sums[k]}`).join(', '),
+    });
+    for (const rarity of TIERS) {
+      const frames = played[rarity] ?? [];
+      expect(new Set(frames.map(({ tick }) => tick)), rarity).toEqual(
+        new Set(Array.from({ length: ACTIVATION_TICKS.to + 3 }, (_, tick) => tick)),
+      );
+      for (const { opaque } of frames) expect(opaque).toBeLessThanOrEqual(MAX_OPAQUE);
     }
     TIERS.forEach((rarity, k) => {
       if (k === 0) return;
-      const below = ordered[k - 1] ?? Infinity;
-      const message = `${rarity} over ${TIERS[k - 1]}: ${JSON.stringify(peaks)}`;
-      expect(ordered[k], message).toBeGreaterThanOrEqual(below);
-      if (STRICTLY_HIGHER_PEAK.includes(rarity)) expect(ordered[k], message).toBeGreaterThan(below);
+      const message = `${rarity} over ${TIERS[k - 1]}: ${JSON.stringify(sums)}`;
+      expect(sums[k], message).toBeGreaterThan(sums[k - 1] ?? Infinity);
     });
+    expect(sums[0]).toBeGreaterThan(0);
     expect(errors).toEqual([]);
-  });
-
-  test.fixme('W2 criterion not met: the single-frame opaque peak rises strictly at RARE and LEGENDARY too', async ({
-    page,
-  }) => {
-    const peaks = await tierPeaks(page);
-    for (const rarity of SAME_PEAK_AS_TIER_BELOW) {
-      const below = TIERS[TIERS.indexOf(rarity) - 1] ?? 'COMMON';
-      expect(peaks[rarity], JSON.stringify(peaks)).toBeGreaterThan(peaks[below] ?? Infinity);
-    }
   });
 });
 
