@@ -1,4 +1,4 @@
-import { FX_WAVES } from '../api/contract';
+import { FX_WAVES, MATERIALS, type Material } from '../api/contract';
 import { ContractViolation, JsonReader } from '../api/json-reader';
 import type { AudioChannel } from './audio-settings';
 import type { Synth } from './synth';
@@ -14,30 +14,17 @@ export const NAMED_CUE_IDS = [
   'voice.cageMeow',
 ] as const;
 
-export const FOLEY_MATERIALS = [
-  'METAL',
-  'CLOTH',
-  'LEATHER',
-  'PAPER',
-  'WOOD',
-  'GLASS',
-  'CERAMIC',
-  'FOOD',
-  'CAT',
-] as const;
-
 export const FOLEY_GROUPS = ['HANDLE', 'IMPACT'] as const;
 const FOLEY_VARIANTS = { min: 2, max: 3 } as const;
 export type LoopCueId = (typeof LOOP_CUE_IDS)[number];
 export type StingerCueId = (typeof STINGER_CUE_IDS)[number];
 export type NamedCueId = (typeof NAMED_CUE_IDS)[number];
-export type FoleyMaterial = (typeof FOLEY_MATERIALS)[number];
 export type FoleyGroup = (typeof FOLEY_GROUPS)[number];
-export type FoleyCueId = `foley.${FoleyMaterial}.${FoleyGroup}.${number}`;
+export type FoleyCueId = `foley.${Material}.${FoleyGroup}.${number}`;
 export type CueId = NamedCueId | FoleyCueId;
 
 interface FoleyCue {
-  readonly material: FoleyMaterial;
+  readonly material: Material;
   readonly group: FoleyGroup;
   readonly variant: number;
 }
@@ -88,7 +75,7 @@ const SYNTH_NOTES = { min: 1, max: 32 } as const;
 const REST_HZ = 0;
 
 const FOLEY_ID = new RegExp(
-  `^foley\\.(${FOLEY_MATERIALS.join('|')})\\.(${FOLEY_GROUPS.join('|')})\\.(0|[1-9]\\d*)$`,
+  `^foley\\.(${MATERIALS.join('|')})\\.(${FOLEY_GROUPS.join('|')})\\.(0|[1-9]\\d*)$`,
 );
 
 const NAMED: ReadonlySet<string> = new Set(NAMED_CUE_IDS);
@@ -105,11 +92,21 @@ export function foleyCueId({ material, group, variant }: FoleyCue): FoleyCueId {
 export function foleyCueOf(cueId: CueId): FoleyCue | undefined {
   const match = FOLEY_ID.exec(cueId);
   if (match === null) return undefined;
-  const material = FOLEY_MATERIALS.find((candidate) => candidate === match[1]);
+  const material = MATERIALS.find((candidate) => candidate === match[1]);
   const group = FOLEY_GROUPS.find((candidate) => candidate === match[2]);
   return material === undefined || group === undefined
     ? undefined
     : { material, group, variant: Number(match[3]) };
+}
+
+export function foleyVariants(
+  { cues }: AudioManifest,
+  material: Material,
+  group: FoleyGroup,
+): number {
+  let variants = 0;
+  while (cues.has(foleyCueId({ material, group, variant: variants }))) variants++;
+  return variants;
 }
 
 export function channelOfCue(cueId: CueId): AudioChannel {
@@ -187,7 +184,7 @@ function cueOf(cueId: CueId, field: JsonReader): Cue {
 function missingCueId(cues: ReadonlyMap<CueId, Cue>): CueId | undefined {
   const missingNamed = NAMED_CUE_IDS.find((cueId) => !cues.has(cueId));
   if (missingNamed !== undefined) return missingNamed;
-  for (const material of FOLEY_MATERIALS) {
+  for (const material of MATERIALS) {
     for (const group of FOLEY_GROUPS) {
       const variants = [...cues.keys()].filter((cueId) => {
         const foley = foleyCueOf(cueId);

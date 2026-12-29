@@ -1,10 +1,5 @@
-import {
-  FOLEY_GROUPS,
-  FOLEY_MATERIALS,
-  NAMED_CUE_IDS,
-  channelOfCue,
-  foleyCueId,
-} from '../audio-manifest';
+import { MATERIALS } from '../../api/contract';
+import { FOLEY_GROUPS, NAMED_CUE_IDS, channelOfCue, foleyCueId } from '../audio-manifest';
 import type { CueId, NamedCueId } from '../audio-manifest';
 
 export type CueJson = Readonly<Record<string, unknown>>;
@@ -57,7 +52,7 @@ export function fileCueJson(cueId: CueId, path: string): CueJson {
 }
 
 export function foleyCueIds(variants: number): CueId[] {
-  return FOLEY_MATERIALS.flatMap((material) =>
+  return MATERIALS.flatMap((material) =>
     FOLEY_GROUPS.flatMap((group) =>
       Array.from({ length: variants }, (_, variant) => foleyCueId({ material, group, variant })),
     ),

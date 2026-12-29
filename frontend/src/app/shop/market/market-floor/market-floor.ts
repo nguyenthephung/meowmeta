@@ -238,7 +238,7 @@ export class MarketFloor {
       ...hoverOver(card, event),
     });
     if (slot.offer === undefined || this.holding()) return;
-    if (slot.area === 'CAGE') this.sfx.shop('MEOW');
+    if (slot.area === 'CAGE') this.sfx.cageMeow(slot.slotIndex);
     this.browse.emit(slot.slotIndex);
   }
   protected onTilt(slotIndex: ShopSlotIndex, card: Element, event: PointerEvent): void {

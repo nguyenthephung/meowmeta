@@ -33,6 +33,7 @@ import {
   IDLE,
   afterServerChange,
   transition,
+  type Board,
   type DragEffect,
   type DragEvent,
   type DragState,
@@ -41,6 +42,7 @@ import {
   type Transition,
 } from '../interaction/drag-machine';
 import { dragScene } from '../interaction/drag-scene';
+import { dragFoley, type DragFoley } from '../interaction/drag-foley';
 import { dropFeedback, type DropFeedback } from '../interaction/drop-feedback';
 import { FightCountdown } from '../fight-countdown';
 import { FIGHT_COUNTDOWN_MS, countdownSeconds, fightPhase } from '../fight-phase';
@@ -356,7 +358,7 @@ export class ShopScreen {
     if (battle?.kind !== 'REPLAY' || this.store.battle() !== undefined || run === undefined) return;
     if (this.fullScreen() !== undefined) return;
     this.fx.rewarded(battle.before.gold, run.gold);
-    this.sfx.shop('COIN');
+    this.sfx.coin();
     const catalog = this.store.catalog();
     if (catalog === undefined) throw new Error('the catalog left the store during a battle');
     const evolutions = craftEvolutions(
@@ -506,6 +508,7 @@ export class ShopScreen {
     const held = this.drag();
     const next = transition(held, event, board);
     this.take(next);
+    this.sound(dragFoley(held, next), board);
     const feedback = event.type === 'RELEASE' ? dropFeedback(held, next.effect) : undefined;
     if (event.type === 'RELEASE') this.signItem(held, next.effect, feedback);
     if (feedback === undefined) return;
@@ -531,9 +534,16 @@ export class ShopScreen {
       this.fx.signed(fx, { kind: 'STORAGE' });
     }
   }
+  private sound(foley: DragFoley | undefined, { run }: Board): void {
+    if (foley === undefined) return;
+    this.sfx.foley(foley.material, foley.action, { runId: run.runId, round: run.round });
+  }
   private serverCommitted(commit: StateCommit): void {
     const { change, before, after } = commit;
-    this.take(afterServerChange(this.drag(), change, before, after));
+    const held = this.drag();
+    const next = afterServerChange(held, change, before, after);
+    this.take(next);
+    this.sound(dragFoley(held, next), after);
     if (change.kind === 'ANSWERED') this.celebrate(commit);
   }
 
@@ -546,11 +556,10 @@ export class ShopScreen {
     switch (command.kind) {
       case 'BUY':
         this.fx.bought(-gained);
-        this.sfx.shop('COIN');
+        this.sfx.coin();
         return;
       case 'SELL':
         this.fx.sold(gained);
-        this.sfx.shop('COIN');
         return;
       case 'ROLL':
         this.rolls.update((rolls) => rolls + 1);

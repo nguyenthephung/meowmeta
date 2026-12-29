@@ -1,10 +1,5 @@
-import {
-  foleyCueOf,
-  type CueId,
-  type FoleyGroup,
-  type FoleyMaterial,
-  type NamedCueId,
-} from './audio-manifest';
+import type { Material } from '../api/contract';
+import { foleyCueOf, type CueId, type FoleyGroup, type NamedCueId } from './audio-manifest';
 import type { Synth, SynthWave } from './synth';
 
 const synth = (wave: SynthWave, stepMs: number, notesHz: readonly number[]): Synth => ({
@@ -34,7 +29,7 @@ interface FoleyTone {
   readonly impactHz: number;
 }
 
-const FOLEY_TONES: Readonly<Record<FoleyMaterial, FoleyTone>> = {
+const FOLEY_TONES: Readonly<Record<Material, FoleyTone>> = {
   METAL: { wave: 'TRIANGLE', handleHz: 1400, impactHz: 900 },
   CLOTH: { wave: 'NOISE', handleHz: 500, impactHz: 300 },
   LEATHER: { wave: 'NOISE', handleHz: 320, impactHz: 200 },
@@ -54,7 +49,7 @@ const FOLEY_SECOND_NOTE_PERMILLE: Readonly<Record<FoleyGroup, number>> = {
   IMPACT: 700,
 };
 
-function foleyFallback(material: FoleyMaterial, group: FoleyGroup, variant: number): Synth {
+function foleyFallback(material: Material, group: FoleyGroup, variant: number): Synth {
   const { wave, handleHz, impactHz } = FOLEY_TONES[material];
   const first = (group === 'HANDLE' ? handleHz : impactHz) + variant * FOLEY_VARIANT_STEP_HZ;
   const second = Math.round((first * FOLEY_SECOND_NOTE_PERMILLE[group]) / 1000);

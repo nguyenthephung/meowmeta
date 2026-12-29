@@ -14,6 +14,11 @@ export interface ProbeStart {
   readonly bufferMs: number | undefined;
   readonly loop: boolean;
   readonly delayMs: number;
+  readonly playbackRate: number | undefined;
+  readonly levelGain: number | undefined;
+  readonly decoded: boolean;
+  readonly lowpassHz: number | undefined;
+  readonly frame: number | undefined;
 }
 
 export interface ProbeParam {
@@ -30,6 +35,7 @@ export interface AudioProbe {
   readonly contexts: AudioContext[];
   resumes: number;
   decodes: number;
+  decodesDone: number;
   firstGestureAtMs: number | undefined;
   runningLoops: number;
   maxRunningLoops: number;
@@ -96,11 +102,35 @@ function installAudioProbe(): void {
     }
     return 'none';
   };
+  const lowpassOf = (node: AudioNode): number | undefined => {
+    const seen = new Set<AudioNode>();
+    const queue: AudioNode[] = [node];
+    for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
+      if (seen.has(next)) continue;
+      seen.add(next);
+      if (next instanceof BiquadFilterNode && next.type === 'lowpass') return next.frequency.value;
+      queue.push(...(edges.get(next) ?? []));
+    }
+    return undefined;
+  };
+  const decodedBuffers = new WeakSet<AudioBuffer>();
+  let frame: number | undefined;
+  const requestFrame = window.requestAnimationFrame.bind(window);
+  window.requestAnimationFrame = (callback) =>
+    requestFrame((timestamp) => {
+      frame = timestamp;
+      try {
+        callback(timestamp);
+      } finally {
+        frame = undefined;
+      }
+    });
 
   const probe: AudioProbe = {
     contexts: [],
     resumes: 0,
     decodes: 0,
+    decodesDone: 0,
     firstGestureAtMs: undefined,
     runningLoops: 0,
     maxRunningLoops: 0,
@@ -137,7 +167,11 @@ function installAudioProbe(): void {
     ...args: Parameters<BaseAudioContext['decodeAudioData']>
   ) {
     probe.decodes += 1;
-    return decode.apply(this, args);
+    return decode.apply(this, args).then((buffer) => {
+      decodedBuffers.add(buffer);
+      probe.decodesDone += 1;
+      return buffer;
+    });
   };
 
   const createGain = BaseAudioContext.prototype.createGain;
@@ -170,6 +204,12 @@ function installAudioProbe(): void {
       bufferMs: buffered?.buffer == null ? undefined : Math.round(buffered.buffer.duration * 1000),
       loop,
       delayMs: Math.round(Math.max(0, (when ?? 0) - source.context.currentTime) * 1000),
+      playbackRate: buffered?.playbackRate.value,
+      levelGain: edges.get(source)?.find((node): node is GainNode => node instanceof GainNode)?.gain
+        .value,
+      decoded: buffered?.buffer != null && decodedBuffers.has(buffered.buffer),
+      lowpassHz: lowpassOf(source),
+      frame,
     });
     if (!loop) return;
     probe.runningLoops += 1;

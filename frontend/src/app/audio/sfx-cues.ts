@@ -1,5 +1,5 @@
 import type { BattleEvent, EventOf } from '../api/battle-replay';
-import type { InstanceId, ItemCode, Side } from '../api/contract';
+import type { InstanceId, ItemCode, Material, Side } from '../api/contract';
 import {
   damageVisual,
   type DamageVisual,
@@ -28,11 +28,24 @@ export type SfxSource =
       readonly family: 'ITEM';
       readonly itemCode: ItemCode;
       readonly voice: FxVoice;
+    }
+  | {
+      readonly tick: number;
+      readonly family: 'IMPACT';
+      readonly material: Material;
+      readonly eventIndex: number;
     };
 export type SfxCue = SfxSource & { readonly step: number; readonly pitchRatio: number };
-type ChainKey = SfxFamily | ItemCode;
+type ChainKey = SfxFamily | ItemCode | `IMPACT:${Material}`;
 function chainKey(source: SfxSource): ChainKey {
-  return source.family === 'ITEM' ? source.itemCode : source.family;
+  switch (source.family) {
+    case 'ITEM':
+      return source.itemCode;
+    case 'IMPACT':
+      return `IMPACT:${source.material}`;
+    default:
+      return source.family;
+  }
 }
 export const CHAIN_GAP_TICKS = 3;
 export const CHAIN_STEP_CAP = 12;
@@ -95,14 +108,33 @@ function familiesOf(
 function instanceKey(side: Side, id: InstanceId): string {
   return `${side}:${id}`;
 }
-/** An item with `fx` sounds its own `fx.voice` on ItemTriggered, which replaces the plain HIT of its attacks. */
+function fielded(started: EventOf<'BattleStarted'>): ReadonlyMap<string, ItemCode> {
+  const side = (name: Side, grid: EventOf<'BattleStarted'>['leftGrid']) =>
+    grid.items.map(
+      ({ itemInstanceId, itemCode }) => [instanceKey(name, itemInstanceId), itemCode] as const,
+    );
+  return new Map([...side('LEFT', started.leftGrid), ...side('RIGHT', started.rightGrid)]);
+}
+/**
+ * An item with `fx` sounds its own `fx.voice` on ItemTriggered, which replaces the plain HIT of its attacks.
+ * Every attack that lands also sounds the IMPACT foley of the attacking item's material.
+ */
 export function sfxSources(
   events: readonly BattleEvent[],
   itemDefOf: (code: ItemCode) => ItemDef | undefined,
 ): readonly SfxSource[] {
   const voiced = new Set<string>();
-  return events.flatMap((event): SfxSource[] => {
+  let codes: ReadonlyMap<string, ItemCode> = new Map();
+  return events.flatMap((event, eventIndex): SfxSource[] => {
     const own: SfxSource[] = [];
+    if (event.type === 'BattleStarted') codes = fielded(event);
+    if (event.type === 'AttackResolved' && !event.isMissed) {
+      const code = codes.get(instanceKey(event.side, event.itemInstanceId));
+      const material = code === undefined ? undefined : itemDefOf(code)?.material;
+      if (material !== undefined) {
+        own.push({ tick: event.tick, family: 'IMPACT', material, eventIndex });
+      }
+    }
     if (event.type === 'ItemTriggered') {
       const fx = itemDefOf(event.itemCode)?.fx;
       if (fx !== undefined) {

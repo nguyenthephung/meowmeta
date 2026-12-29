@@ -111,6 +111,65 @@ describe('sfxSources with item fx', () => {
     }
   });
 });
+describe('sfxSources with material foley', () => {
+  const replay = goldenReplay('emo-vs-tech');
+  const sources = sfxSources(replay.events, (code) => realCatalog.items.get(code));
+  const impacts = sources.flatMap((source) => (source.family === 'IMPACT' ? [source] : []));
+  it('sounds one IMPACT per attack that landed, indexed by its place in the replay events', () => {
+    const landed = replay.events.flatMap((event, eventIndex) =>
+      event.type === 'AttackResolved' && !event.isMissed ? [{ event, eventIndex }] : [],
+    );
+    expect(landed.length).toBeGreaterThan(0);
+    expect(impacts.map(({ tick, eventIndex }) => [tick, eventIndex])).toEqual(
+      landed.map(({ event, eventIndex }) => [event.tick, eventIndex]),
+    );
+  });
+  it('takes the material of the attacking item from the grid of its side', () => {
+    const { leftGrid, rightGrid } = replay.started;
+    for (const impact of impacts) {
+      const attack = replay.events[impact.eventIndex];
+      if (attack?.type !== 'AttackResolved') throw new Error('an IMPACT must index an attack');
+      const grid = attack.side === 'LEFT' ? leftGrid : rightGrid;
+      const attacker = grid.items.find(
+        ({ itemInstanceId }) => itemInstanceId === attack.itemInstanceId,
+      );
+      if (attacker === undefined) throw new Error('the attacker is on its grid');
+      expect(impact.material).toBe(realCatalog.items.get(attacker.itemCode)?.material);
+    }
+  });
+  it('sounds no IMPACT for an attack that missed', () => {
+    const golden = GOLDEN_EVENTS['chaos-vs-rich'];
+    const hit = golden.find((event) => event.type === 'AttackResolved');
+    const missed = parseBattleReplay(
+      replayDocument([
+        golden[0],
+        { ...hit, tick: 1, isMissed: true },
+        { ...hit, tick: 2, isMissed: false },
+        { ...golden.at(-1), tick: 3, totalTicks: 3 },
+      ]),
+    );
+    const families = sfxSources(missed.events, (code) => realCatalog.items.get(code));
+    expect(families.filter(({ family }) => family === 'IMPACT').map(({ tick }) => tick)).toEqual([
+      2,
+    ]);
+  });
+  it('chains each material on its own and merges one material in one tick at 4x', () => {
+    const impact = (tick: number, material: 'METAL' | 'WOOD', eventIndex: number): SfxSource => ({
+      tick,
+      family: 'IMPACT',
+      material,
+      eventIndex,
+    });
+    const cues = sfxCues(
+      [impact(5, 'METAL', 1), impact(5, 'WOOD', 2), impact(5, 'METAL', 3), impact(6, 'METAL', 4)],
+      0,
+      99,
+    );
+    expect(cues.map(({ step }) => step)).toEqual([0, 0, 1, 2]);
+    expect(frameVoices(cues.slice(0, 3), 4).map((cue) => cue.family)).toEqual(['IMPACT', 'IMPACT']);
+    expect(frameVoices(cues.slice(0, 3), 1)).toHaveLength(3);
+  });
+});
 describe('frameCues', () => {
   const frame = (tick: number, speed: 1 | 2 | 4, skippedTo?: number) => ({
     tick: asTick(tick),

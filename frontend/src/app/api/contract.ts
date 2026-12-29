@@ -16,6 +16,8 @@ export type ClassCode = Schemas['ClassCode'];
 export type ClassPool = Schemas['ClassPool'];
 export type Rarity = Schemas['Rarity'];
 export type Tag = Schemas['Tag'];
+export type Material = Schemas['Material'];
+export type BagMaterial = Schemas['Bag']['material'];
 export type Rotation = Schemas['Rotation'];
 export type ErrorCode = Schemas['ErrorCode'];
 export type GridPoint = Readonly<Schemas['GridPoint']>;
@@ -88,6 +90,18 @@ export const CLASS_CODES = allOf<ClassCode>()(['CHAOS', 'RICH', 'EMO', 'TECH']);
 export const CLASS_POOLS = allOf<ClassPool>()(['ALL', ...CLASS_CODES]);
 export const RARITIES = allOf<Rarity>()(['COMMON', 'RARE', 'EPIC', 'LEGENDARY', 'GODLY', 'UNIQUE']);
 export const TAGS = allOf<Tag>()(['CAT', 'WEAPON', 'FOOD', 'ARMOR', 'GEM', 'ACCESSORY', 'BAG']);
+export const MATERIALS = allOf<Material>()([
+  'METAL',
+  'CLOTH',
+  'LEATHER',
+  'PAPER',
+  'WOOD',
+  'GLASS',
+  'CERAMIC',
+  'FOOD',
+  'CAT',
+]);
+export const BAG_MATERIALS = allOf<BagMaterial>()(['CLOTH', 'LEATHER']);
 export const ROTATIONS = allOf<Rotation>()([0, 90, 180, 270]);
 export const RUN_STATUSES = allOf<Schemas['RunStatus']>()([
   'IN_PROGRESS',

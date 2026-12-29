@@ -1,8 +1,9 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { realCatalog } from '../../../../testing/catalog-fixture';
-import { RECORDING_SFX } from '../../../../testing/recording-sfx';
+import { RECORDING_SFX, RecordingSfx } from '../../../../testing/recording-sfx';
 import { chaosRun } from '../../../../testing/run-fixture';
+import { Sfx } from '../../../audio/sfx';
 import { REDUCED_MOTION } from '../../../motion/reduced-motion';
 import { MarketFloor } from './market-floor';
 const COMMON_STALL = chaosRun().shop;
@@ -115,5 +116,20 @@ describe('MarketFloor rare tilt', () => {
     expect(skin?.style.transform).toBe('');
     const common = root.querySelector<HTMLElement>('[data-slot="2"] .skin');
     expect(common?.classList.contains('card-lift')).toBe(true);
+  });
+});
+describe('MarketFloor cage', () => {
+  it('asks for the cage meow of the hovered cat compartment and none on the mat', () => {
+    const { root } = render(false);
+    const enter = (slotIndex: number) =>
+      root
+        .querySelector(`[data-slot="${slotIndex}"]`)
+        ?.dispatchEvent(new PointerEvent('pointerenter'));
+    enter(0);
+    enter(4);
+    enter(4);
+    const sfx = TestBed.inject(Sfx);
+    if (!(sfx instanceof RecordingSfx)) throw new Error('this spec records Sfx');
+    expect(sfx.meows).toEqual([4, 4]);
   });
 });

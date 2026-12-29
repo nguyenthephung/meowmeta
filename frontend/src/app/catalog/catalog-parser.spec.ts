@@ -25,6 +25,7 @@ describe('parseCatalog', () => {
       code: 'POP_CAT',
       name: { vi: 'Pop Cat', en: 'Pop Cat' },
       tags: ['CAT', 'WEAPON'],
+      material: 'CAT',
       rarity: 'COMMON',
       price: 4,
       sellRefundPermille: 500,
@@ -251,6 +252,32 @@ describe('parseCatalog', () => {
     );
   });
 
+  it('reads the material of every item and bag (GDD Phụ lục D)', () => {
+    for (const { code, material } of [...catalogDocument.items, ...catalogDocument.bags]) {
+      expect(catalog.piece(itemCode(code))?.material, code).toBe(material);
+    }
+    expect(catalog.items.get(itemCode('DRIED_FISH'))?.material).toBe('FOOD');
+    expect(catalog.bags.get(itemCode('STARTER_BACKPACK'))?.material).toBe('CLOTH');
+  });
+  it('rejects an item without a material and one outside the contract enum', () => {
+    expect(() => parseCatalog(withFirstItem({ material: undefined }))).toThrowError(
+      ContractViolation,
+    );
+    expect(() => parseCatalog(withFirstItem({ material: 'PLASTIC' }))).toThrowError(
+      new ContractViolation(
+        '$.items[0].material',
+        'one of METAL, CLOTH, LEATHER, PAPER, WOOD, GLASS, CERAMIC, FOOD, CAT',
+        'PLASTIC',
+      ),
+    );
+  });
+  it('rejects a bag made of anything but CLOTH or LEATHER', () => {
+    const [first, ...rest] = catalogDocument.bags;
+    const metalBag = { ...catalogDocument, bags: [{ ...first, material: 'METAL' }, ...rest] };
+    expect(() => parseCatalog(metalBag)).toThrowError(
+      new ContractViolation('$.bags[0].material', 'one of CLOTH, LEATHER', 'METAL'),
+    );
+  });
   it('rejects an item with no cells', () => {
     expect(() => parseCatalog(withFirstItem({ cells: [] }))).toThrowError(ContractViolation);
   });

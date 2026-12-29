@@ -7,7 +7,13 @@ import {
   type AudioSettings,
   type Volume,
 } from '../../src/app/audio/audio-settings';
-import { synthManifest, type ManifestJson } from '../../src/app/audio/testing/manifest-fixture';
+import type { CueId } from '../../src/app/audio/audio-manifest';
+import {
+  fileCueJson,
+  foleyCueIds,
+  synthManifest,
+  type ManifestJson,
+} from '../../src/app/audio/testing/manifest-fixture';
 
 const MANIFEST_ROUTE = '**/assets/audio/audio-manifest.json';
 const WAV_RATE = 8000;
@@ -61,6 +67,54 @@ export async function serveAudioFiles(
       : route.fulfill({ status: 200, contentType: 'audio/wav', body });
   });
   return requested;
+}
+
+const SFX_FILE_FIRST_MS = 40;
+const SFX_FILE_STEP_MS = 5;
+
+export interface SfxFiles {
+  readonly manifest: ManifestJson;
+  readonly msOfPath: ReadonlyMap<string, number>;
+  readonly cueIdOfMs: ReadonlyMap<number, CueId>;
+}
+
+/** Every foley cue, `sfx.coin` and `sfx.misplace` as a FILE of its own length, so a buffer's duration names its cue. */
+export function sfxFileManifest(): SfxFiles {
+  const cueIds: CueId[] = [...foleyCueIds(2), 'sfx.coin', 'sfx.misplace'];
+  const files = cueIds.map((cueId, index) => ({
+    cueId,
+    path: `sfx/${cueId}.wav`,
+    ms: SFX_FILE_FIRST_MS + index * SFX_FILE_STEP_MS,
+  }));
+  const base = synthManifest();
+  return {
+    manifest: {
+      ...base,
+      cues: {
+        ...base.cues,
+        ...Object.fromEntries(files.map(({ cueId, path }) => [cueId, fileCueJson(cueId, path)])),
+      },
+    },
+    msOfPath: new Map(files.map(({ path, ms }) => [path, ms])),
+    cueIdOfMs: new Map(files.map(({ cueId, ms }) => [ms, cueId])),
+  };
+}
+
+/** Serves the manifest and the files of `sfxFileManifest`. */
+export async function serveSfxFiles(page: Page, files: SfxFiles): Promise<void> {
+  await serveManifest(page, files.manifest);
+  await serveAudioFiles(page, (path) => {
+    const ms = files.msOfPath.get(path);
+    return ms === undefined ? undefined : wavFile(ms);
+  });
+}
+
+/** Resolves once the page has decoded every file of `sfxFileManifest`, which starts at the first gesture. */
+export async function sfxFilesDecoded(page: Page, files: SfxFiles): Promise<void> {
+  await page.waitForFunction(
+    (count) => window.audioProbe.decodesDone >= count,
+    files.msOfPath.size,
+  );
 }
 
 function volumeOf(value: number): Volume {

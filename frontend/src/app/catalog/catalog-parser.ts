@@ -1,9 +1,11 @@
 import {
+  BAG_MATERIALS,
   CLASS_CODES,
   CLASS_POOLS,
   FX_SIZES,
   FX_STYLES,
   FX_WAVES,
+  MATERIALS,
   RARITIES,
   TAGS,
   isItemCode,
@@ -35,7 +37,10 @@ import type { Offset, Shape, StarSlot, Tag } from '../grid-geometry/polyomino';
 import { effect, type Effect } from './effect-parser';
 
 export type ItemDef = Branded<
-  Pick<Schemas['Item'], 'name' | 'rarity' | 'price' | 'cooldownMs' | 'staminaCostMilli'>
+  Pick<
+    Schemas['Item'],
+    'name' | 'material' | 'rarity' | 'price' | 'cooldownMs' | 'staminaCostMilli'
+  >
 > & {
   readonly kind: 'ITEM';
   readonly code: ItemCode;
@@ -51,7 +56,10 @@ export type FxVoice = Readonly<Schemas['FxVoice']>;
 export type Fx = Readonly<Omit<Schemas['Fx'], 'voice'>> & { readonly voice: FxVoice };
 
 export type BagDef = Branded<
-  Pick<Schemas['Bag'], 'name' | 'rarity' | 'classPool' | 'price' | 'sellable' | 'movable'>
+  Pick<
+    Schemas['Bag'],
+    'name' | 'material' | 'rarity' | 'classPool' | 'price' | 'sellable' | 'movable'
+  >
 > & {
   readonly kind: 'BAG';
   readonly code: ItemCode;
@@ -152,6 +160,7 @@ function item(json: JsonReader): ItemDef {
     code: code(json.field('code')),
     name: localizedName(json.field('name')),
     tags: json.field('tags').nonEmptyArray((tag) => tag.oneOf(TAGS)),
+    material: json.field('material').oneOf(MATERIALS),
     rarity: json.field('rarity').oneOf(RARITIES),
     price: json.field('price').int({ min: 0, max: MAX_GOLD }),
     cells: json.field('cells').nonEmptyArray(cell),
@@ -172,6 +181,7 @@ function bag(json: JsonReader): BagDef {
     kind: 'BAG',
     code: code(json.field('code')),
     name: localizedName(json.field('name')),
+    material: json.field('material').oneOf(BAG_MATERIALS),
     rarity: json.field('rarity').oneOf(RARITIES),
     classPool: json.field('classPool').oneOf(CLASS_POOLS),
     price: json.field('price').int({ min: 0, max: MAX_GOLD }),

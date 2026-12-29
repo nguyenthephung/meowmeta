@@ -338,6 +338,11 @@ export interface components {
         StatusType: "BLOCK" | "HASTE" | "EMPOWER" | "REGEN" | "LUCK" | "VAMPIRISM" | "THORNS" | "POISON" | "BURN" | "BLIND" | "COLD";
         /** @enum {string} */
         Rarity: "COMMON" | "RARE" | "EPIC" | "LEGENDARY" | "GODLY" | "UNIQUE";
+        /**
+         * @description What an item or bag is made of. Client-only: picks the foley sample group (GDD 7.1.1 "Âm thanh", values per item and bag in GDD Phụ lục D). battle-engine and game-server read it and ignore it.
+         * @enum {string}
+         */
+        Material: "METAL" | "CLOTH" | "LEATHER" | "PAPER" | "WOOD" | "GLASS" | "CERAMIC" | "FOOD" | "CAT";
         Gold: number;
         /** Format: uuid */
         RunId: string;
@@ -1324,6 +1329,8 @@ export interface components {
             code: components["schemas"]["ItemCode"];
             name: components["schemas"]["LocalizedName"];
             tags: components["schemas"]["Tag"][];
+            /** @description Foley material (GDD 7.1.1 "Âm thanh", GDD Phụ lục D). tools/validate_catalog.py enforces: an item tagged CAT has material CAT; an item tagged FOOD has material FOOD. */
+            material: components["schemas"]["Material"];
             rarity: components["schemas"]["Rarity"];
             classPool: components["schemas"]["ClassPool"];
             price: components["schemas"]["Gold"];
@@ -1356,6 +1363,8 @@ export interface components {
         Bag: {
             code: components["schemas"]["ItemCode"];
             name: components["schemas"]["LocalizedName"];
+            /** @description Foley material of the bag (GDD 7.1.1 "Âm thanh", GDD Phụ lục D). Bags are CLOTH or LEATHER only (QV7). */
+            material: components["schemas"]["Material"] & ("CLOTH" | "LEATHER");
             rarity: components["schemas"]["Rarity"];
             classPool: components["schemas"]["ClassPool"];
             price: components["schemas"]["Gold"];

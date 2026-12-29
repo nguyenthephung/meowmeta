@@ -8,7 +8,7 @@ export interface SfxVoice {
   readonly gain: number;
   readonly endPitchRatio: number;
 }
-export type ShopSfx = 'COIN' | 'ROPE' | 'TARP' | 'CRATE' | 'MEOW' | 'EVOLVE' | 'TAP' | 'BROKE';
+export type ShopSfx = 'ROPE' | 'TARP' | 'CRATE' | 'EVOLVE' | 'TAP' | 'BROKE';
 
 const voice = (
   wave: SfxWave,
@@ -46,11 +46,9 @@ export function itemVoice({ wave, pitchHz, durationMs }: FxVoice): SfxVoice {
   return voice(FX_WAVE[wave], pitchHz, durationMs, FX_VOICE_GAIN);
 }
 export const SHOP_VOICES: Readonly<Record<ShopSfx, SfxVoice>> = {
-  COIN: voice('square', 1320, 90, 0.2, 1.5),
   ROPE: voice('sawtooth', 160, 120, 0.2, 1.8),
   TARP: voice('noise', 400, 260, 0.2, 0.5),
   CRATE: voice('triangle', 140, 200, 0.3, 0.7),
-  MEOW: voice('sawtooth', 700, 320, 0.15, 0.6),
   EVOLVE: voice('triangle', 440, 500, 0.3, 2),
   TAP: voice('square', 600, 40, 0.12, 0.8),
   BROKE: voice('square', 240, 300, 0.2, 0.5),

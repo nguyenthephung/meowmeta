@@ -12,6 +12,8 @@ import { firstValueFrom } from 'rxjs';
 import { AUDIO_TEXT } from '../i18n/strings.vi';
 import { applySettings, monoBuffer, openGraph, type AudioGraph, type Sound } from './audio-graph';
 import {
+  channelOfCue,
+  foleyVariants,
   readAudioManifest,
   type AudioManifest,
   type Cue,
@@ -40,6 +42,7 @@ import {
   type Volume,
 } from './audio-settings';
 import { fallbackSynth } from './cue-fallbacks';
+import type { FoleyVariants } from './foley';
 import { MusicDeck } from './music-deck';
 import { synthSamples, type Synth } from './synth';
 
@@ -58,6 +61,13 @@ export interface ChannelOutput {
   readonly destination: AudioNode;
   readonly noise: AudioBuffer;
 }
+
+export interface CueShape {
+  readonly playbackRate: number;
+  readonly gain: number;
+}
+
+const PLAIN: CueShape = { playbackRate: 1, gain: 1 };
 
 interface Output {
   readonly graph: AudioGraph;
@@ -157,24 +167,45 @@ export class AudioManager {
     return { context: graph.context, destination: graph.channels[channel], noise: graph.noise };
   }
 
+  foleyVariants(): FoleyVariants | undefined {
+    const manifest = this.output?.manifest;
+    return manifest === undefined
+      ? undefined
+      : (material, group) => foleyVariants(manifest, material, group);
+  }
+
+  /** Starts a decoded cue on its channel now. A cue still loading, or a muted channel, plays nothing. */
+  playCue(cueId: CueId, shape: CueShape = PLAIN): void {
+    const sound = this.decoded.get(cueId);
+    if (sound !== undefined) this.start(sound, channelOfCue(cueId), shape);
+  }
+
   async preview(cueId: CueId): Promise<void> {
     const output = this.output;
     if (output === undefined) return;
     const { channel } = this.cue(output.manifest, cueId);
     const sound = await this.sound(output, cueId);
     this.previewing?.stop();
-    this.previewing = undefined;
+    this.previewing = this.start(sound, channel, PLAIN);
+  }
+
+  private start(
+    sound: Sound,
+    channel: AudioChannel,
+    { playbackRate, gain }: CueShape,
+  ): AudioBufferSourceNode | undefined {
     const out = this.channelOutput(channel);
-    if (out === undefined) return;
+    if (out === undefined) return undefined;
     const source = out.context.createBufferSource();
     source.buffer = sound.buffer;
+    source.playbackRate.value = playbackRate;
     const level = out.context.createGain();
-    level.gain.value = sound.gain;
+    level.gain.value = sound.gain * gain;
     source.connect(level);
     level.connect(out.destination);
     source.onended = () => level.disconnect();
     source.start();
-    this.previewing = source;
+    return source;
   }
 
   private async readManifest(): Promise<void> {
@@ -211,7 +242,7 @@ export class AudioManager {
     if (loop !== undefined) await this.sound(output, loop);
     this.syncLoop(output);
     for (const [cueId, cue] of output.manifest.cues) {
-      if (cue.source === 'FILE' && cue.channel !== 'music') void this.sound(output, cueId);
+      if (cue.channel !== 'music') void this.sound(output, cueId);
     }
   }
 

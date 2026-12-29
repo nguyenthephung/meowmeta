@@ -13,7 +13,8 @@ import { GOLDEN_EVENTS, replayDocument } from '../../../testing/replay-fixture';
 import { ANIMATION_FRAMES } from '../../arena/replay/battle-replay-scheduler';
 import { routes } from '../../app.routes';
 import { REDUCED_MOTION } from '../../motion/reduced-motion';
-import { RECORDING_SFX } from '../../../testing/recording-sfx';
+import { RECORDING_SFX, RecordingSfx } from '../../../testing/recording-sfx';
+import { Sfx } from '../../audio/sfx';
 import { CELL_PX } from '../piece-style';
 import { FIGHT_COUNTDOWN_MS } from '../fight-phase';
 import { ROPE_HOLD_MS } from '../market/rope-pull';
@@ -1271,31 +1272,70 @@ describe('ShopScreen', () => {
     TestBed.inject(HttpTestingController).expectNone(`${RUN_URL}/shop/roll`);
   });
 
-  describe('a server reply landing while a piece is held (STATECHART 2)', () => {
-    const fishSlot = 3;
-    const fishBoughtAt44 = {
-      ...richRoundOne,
-      gold: 8,
-      backpack: {
-        ...richRoundOne.backpack,
-        items: [
-          ...richRoundOne.backpack.items,
-          {
-            itemInstanceId: 'fish0001',
-            itemCode: 'DRIED_FISH',
-            anchor: { x: 4, y: 4 },
-            rotation: 0,
-          },
-        ],
-      },
-      shop: {
-        ...richRoundOne.shop,
-        slots: richRoundOne.shop.slots.map((slot) =>
-          slot.slotIndex === fishSlot ? { slotIndex: fishSlot, reserved: false } : slot,
-        ),
-      },
-    };
+  const fishSlot = 3;
+  const fishBoughtAt44 = {
+    ...richRoundOne,
+    gold: 8,
+    backpack: {
+      ...richRoundOne.backpack,
+      items: [
+        ...richRoundOne.backpack.items,
+        {
+          itemInstanceId: 'fish0001',
+          itemCode: 'DRIED_FISH',
+          anchor: { x: 4, y: 4 },
+          rotation: 0,
+        },
+      ],
+    },
+    shop: {
+      ...richRoundOne.shop,
+      slots: richRoundOne.shop.slots.map((slot) =>
+        slot.slotIndex === fishSlot ? { slotIndex: fishSlot, reserved: false } : slot,
+      ),
+    },
+  };
 
+  describe('material foley (GDD 7.1.1)', () => {
+    const round = { runId: RUN_ID, round: 1 };
+    afterEach(() => {
+      Reflect.deleteProperty(document, 'elementsFromPoint');
+    });
+    function recorded(): RecordingSfx {
+      const sfx = TestBed.inject(Sfx);
+      if (!(sfx instanceof RecordingSfx)) throw new Error('this spec records Sfx');
+      return sfx;
+    }
+    it('sounds the material of the piece on pick up, valid drop and wrong drop', async () => {
+      const root = await openRun(richRoundOne);
+      stubElementsFromPoint(root);
+      pointer(slotOf(root, fishSlot), 'pointerdown', OUTSIDE);
+      expect(recorded().foleys).toEqual([{ material: 'FOOD', action: 'PICK_UP', round }]);
+      pointer(document, 'pointerup', over({ x: 4, y: 4 }));
+      await nextMutation('shop/buy');
+      await settle();
+      pointer(gridOf(root), 'pointerdown', over({ x: 2, y: 2 }));
+      pointer(document, 'pointerup', OUTSIDE);
+      expect(recorded().foleys).toEqual([
+        { material: 'FOOD', action: 'PICK_UP', round },
+        { material: 'FOOD', action: 'PLACE', round },
+        { material: 'CAT', action: 'PICK_UP', round },
+        { material: 'CAT', action: 'MISPLACE', round },
+      ]);
+    });
+    it('drops one coin when the server confirms a buy, not before', async () => {
+      const root = await openRun(richRoundOne);
+      stubElementsFromPoint(root);
+      pointer(slotOf(root, fishSlot), 'pointerdown', OUTSIDE);
+      pointer(document, 'pointerup', over({ x: 4, y: 4 }));
+      const buy = await nextMutation('shop/buy');
+      expect(recorded().coins).toBe(0);
+      buy.flush(fishBoughtAt44);
+      await settle();
+      expect(recorded().coins).toBe(1);
+    });
+  });
+  describe('a server reply landing while a piece is held (STATECHART 2)', () => {
     afterEach(() => {
       Reflect.deleteProperty(document, 'elementsFromPoint');
     });
