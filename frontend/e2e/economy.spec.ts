@@ -2,7 +2,14 @@ import { expect, test, type Locator, type Page, type Response } from '@playwrigh
 import { parseBattleReplay, type BattleOutcome } from '../src/app/api/battle-replay';
 import { CLASS_CODES, type ClassCode } from '../src/app/api/contract';
 import type { RunState } from '../src/app/api/run-state';
-import { collectErrors, pullRope, readRun, runOf, startFight } from './support/run-flow';
+import {
+  collectErrors,
+  continueFromRoundResult,
+  pullRope,
+  readRun,
+  runOf,
+  startFight,
+} from './support/run-flow';
 const ROUND_ONE_INCOME = { base: 7, interest: 0, streak: 0 } as const;
 const RICH_SUITCASE_GOLD = 1;
 const ROLL_COST = 2;
@@ -59,7 +66,7 @@ async function fight(page: Page): Promise<BattleOutcome> {
   expect(response.status()).toBe(201);
   const { outcome } = parseBattleReplay(await response.json());
   await page.getByTestId('skip-button').click();
-  await page.getByTestId('combat-log-close').click();
+  await continueFromRoundResult(page);
   const craftClose = page.getByTestId('craft-overlay-close');
   const next = craftClose.or(page.locator('[data-testid="fight-button"]:enabled'));
   await expect(next.first()).toBeVisible();

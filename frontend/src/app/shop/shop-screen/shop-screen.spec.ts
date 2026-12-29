@@ -208,6 +208,27 @@ async function settle(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve));
   await TestBed.inject(ApplicationRef).whenStable();
 }
+let pendingFrame: ((timestampMs: number) => void) | undefined;
+const FRAMES = {
+  request: (callback: (timestampMs: number) => void) => {
+    pendingFrame = callback;
+    return 1;
+  },
+  cancel: () => {
+    pendingFrame = undefined;
+  },
+};
+const IGNORED_CANVAS = new Proxy({}, { get: () => () => undefined });
+async function paintFrame(): Promise<void> {
+  const frame = pendingFrame;
+  pendingFrame = undefined;
+  const canvas = vi
+    .spyOn(HTMLCanvasElement.prototype, 'getContext')
+    .mockReturnValue(IGNORED_CANVAS as CanvasRenderingContext2D);
+  frame?.(0);
+  canvas.mockRestore();
+  await settle();
+}
 
 const SUBCLASS_SELECT = {
   phase: 'SUBCLASS_SELECT',
@@ -227,13 +248,14 @@ let reported: unknown[] = [];
 describe('ShopScreen', () => {
   beforeEach(() => {
     reported = [];
+    pendingFrame = undefined;
     localStorage.clear();
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes, withComponentInputBinding()),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: ANIMATION_FRAMES, useValue: { request: () => 1, cancel: () => undefined } },
+        { provide: ANIMATION_FRAMES, useValue: FRAMES },
         { provide: REDUCED_MOTION, useValue: signal(true).asReadonly() },
         RECORDING_SFX,
         {
@@ -738,22 +760,60 @@ describe('ShopScreen', () => {
           .map((name) => row.getAttribute(name))
           .join(' '),
       );
-    async function readRoundTwo(root: HTMLElement, run: object = roundTwo): Promise<void> {
+    async function skipToEnded(root: HTMLElement): Promise<void> {
+      click(root, 'skip-button');
+      await settle();
+      await paintFrame();
+    }
+    async function readAfterBattle(run: object = roundTwo): Promise<void> {
       TestBed.inject(HttpTestingController).expectOne({ method: 'GET', url: RUN_URL }).flush(run);
       await settle();
+    }
+    async function endBattle(root: HTMLElement, run: object = roundTwo): Promise<void> {
+      await skipToEnded(root);
+      await readAfterBattle(run);
+    }
+    function expectRoundTwo(root: HTMLElement): void {
       expect(root.querySelector('[data-testid="arena-screen"]')).toBeNull();
       expect(text(root, 'hud-round')).toBe('Round 2');
       expect(text(root, 'hud-gold')).toContain('12');
       expect(text(root, 'hud-hearts')).toContain('4/5');
     }
-    it('opens the Combat Log in summary order once the replay ends, with Open Log disabled until then', async () => {
+    it('reads the run at Ended and shows the round result instead of the Combat Log, with Open Log disabled', async () => {
       const root = await openRun(richRoundOne);
       await fight(root);
-      expect(root.querySelector('[data-testid="combat-log"]')).toBeNull();
       expect(root.querySelector<HTMLButtonElement>('[data-testid="open-log"]')?.disabled).toBe(
         true,
       );
-      click(root, 'skip-button');
+      await skipToEnded(root);
+      expect(root.querySelector('[data-testid="round-result"]')).toBeNull();
+      await readAfterBattle({
+        ...roundTwo,
+        economy: { winStreak: 0, lossStreak: 1, lastIncome: { base: 8, interest: 2, streak: 0 } },
+      });
+      expect(root.querySelector('[data-testid="combat-log"]')).toBeNull();
+      const result = root.querySelector('[data-testid="round-result"]');
+      expect(result?.getAttribute('data-outcome')).toBe('LOSS');
+      expect(result?.getAttribute('data-hearts')).toBe('4');
+      expect(result?.getAttribute('data-trophies')).toBe('0');
+      expect(text(root, 'round-result-banner')).toBe('Thua!');
+      expect(root.querySelectorAll('[data-testid="round-trophy-slot"]')).toHaveLength(10);
+      expect(
+        [...root.querySelectorAll('[data-testid="round-heart-slot"]')].map((slot) =>
+          slot.getAttribute('data-slot'),
+        ),
+      ).toEqual(['FULL', 'FULL', 'FULL', 'FULL', 'BROKEN']);
+      expect(text(root, 'round-result-income')).toBe('+10g');
+      expect(text(root, 'battle-result')).toBe('Thua');
+      expect(root.querySelector<HTMLButtonElement>('[data-testid="open-log"]')?.disabled).toBe(
+        true,
+      );
+    });
+    it('opens the Combat Log in summary order from Nhật ký trận and returns to the round result', async () => {
+      const root = await openRun(richRoundOne);
+      await fight(root);
+      await endBattle(root);
+      click(root, 'round-result-log');
       await settle();
       expect(logRows(root)).toEqual([
         'LEFT BELUGA 89 18 0',
@@ -761,15 +821,20 @@ describe('ShopScreen', () => {
         'RIGHT BANANA_CAT 0 0 21',
         'RIGHT MEDICAL_MASK 0 4 0',
       ]);
-      expect(text(root, 'battle-result')).toBe('Thua');
+      click(root, 'combat-log-close');
+      await settle();
+      expect(root.querySelector('[data-testid="combat-log"]')).toBeNull();
+      expect(root.querySelector('[data-testid="round-result"]')).not.toBeNull();
+      TestBed.inject(HttpTestingController).expectNone({ method: 'GET', url: RUN_URL });
     });
-    it('returns to the Shop of the RunState read after closing the Combat Log when nothing was crafted', async () => {
+    it('returns to the Shop of the RunState read at Ended on Tiếp tục when nothing was crafted', async () => {
       const root = await openRun(richRoundOne);
       await fight(root);
-      click(root, 'skip-button');
+      await endBattle(root);
+      click(root, 'round-result-continue');
       await settle();
-      click(root, 'combat-log-close');
-      await readRoundTwo(root);
+      TestBed.inject(HttpTestingController).expectNone({ method: 'GET', url: RUN_URL });
+      expectRoundTwo(root);
     });
     it('copies the replay link of the battle from the Combat Log', async () => {
       const writeText = vi.fn(() => Promise.resolve());
@@ -779,7 +844,8 @@ describe('ShopScreen', () => {
       });
       const root = await openRun(richRoundOne);
       await fight(root);
-      click(root, 'skip-button');
+      await endBattle(root);
+      click(root, 'round-result-log');
       await settle();
       const share = root.querySelector('[data-testid="share-replay"]');
       expect(share?.querySelector('img')?.getAttribute('src')).toBe('/assets/ui/icon-share.png');
@@ -793,26 +859,20 @@ describe('ShopScreen', () => {
     it('opens the Subclass pick when the RunState read after the battle is in SUBCLASS_SELECT', async () => {
       const root = await openRun({ ...richRoundOne, round: 4 });
       await fight(root);
-      click(root, 'skip-button');
-      await settle();
-      click(root, 'combat-log-close');
-      TestBed.inject(HttpTestingController)
-        .expectOne({ method: 'GET', url: RUN_URL })
-        .flush({ ...richRoundOne, round: 5, ...SUBCLASS_SELECT });
+      await endBattle(root, { ...richRoundOne, round: 5, hearts: 4, ...SUBCLASS_SELECT });
+      expect(text(root, 'round-result-income')).toBe('+7g');
+      click(root, 'round-result-continue');
       await settle();
       expect(root.querySelector('[data-testid="arena-screen"]')).toBeNull();
       expect(cardCodes(root)).toEqual(['SHARK_TYCOON', 'GODFATHER', 'GEM_MOGUL']);
       expect(text(root, 'hud-round')).toBe('Round 5');
     });
-    it('opens the Game Over summary when the RunState read after the battle has ended', async () => {
+    it('opens the Game Over summary with its trophy and heart rows when the RunState read after the battle has ended', async () => {
       const root = await openRun(richRoundOne);
       await fight(root);
-      click(root, 'skip-button');
-      await settle();
-      click(root, 'combat-log-close');
-      TestBed.inject(HttpTestingController)
-        .expectOne({ method: 'GET', url: RUN_URL })
-        .flush({ ...roundTwo, hearts: 0, status: 'GAME_OVER', phase: 'ENDED' });
+      await endBattle(root, { ...roundTwo, hearts: 0, status: 'GAME_OVER', phase: 'ENDED' });
+      expect(root.querySelector('[data-testid="round-result-income"]')).toBeNull();
+      click(root, 'round-result-continue');
       await settle();
       expect(root.querySelector('[data-testid="arena-screen"]')).toBeNull();
       expect(root.querySelector('[data-testid="fight-button"]')).toBeNull();
@@ -820,6 +880,11 @@ describe('ShopScreen', () => {
       expect(text(root, 'run-end-reason')).toBe('Hết Tim');
       expect(text(root, 'run-end-round')).toBe('Round 2');
       expect(text(root, 'run-end-hearts')).toBe('Tim 0/5');
+      expect(root.querySelector('[data-testid="round-hearts"]')?.getAttribute('data-value')).toBe(
+        '0',
+      );
+      expect(root.querySelectorAll('[data-testid="round-trophy-slot"]')).toHaveLength(10);
+      expect(root.querySelectorAll('[data-testid="round-heart-slot"]')).toHaveLength(5);
     });
     it('shows the craft overlay between the Combat Log and the next RunState', async () => {
       const tycoonLine = {
@@ -860,19 +925,7 @@ describe('ShopScreen', () => {
         created,
       );
       await settle();
-      click(root, 'skip-button');
-      await settle();
-      click(root, 'combat-log-close');
-      await settle();
-      http.expectNone({ method: 'GET', url: RUN_URL });
-      expect(root.querySelector('[data-testid="combat-log"]')).toBeNull();
-      const line = root.querySelector('[data-testid="craft-line"]');
-      expect(line?.getAttribute('data-item-code')).toBe('TYCOON_BELUGA');
-      expect(line?.getAttribute('data-placed-in')).toBe('STORAGE');
-      expect(line?.textContent).toContain('Beluga Tỉ Phú');
-      expect(line?.textContent).toContain('Sọt cất đồ');
-      click(root, 'craft-overlay-close');
-      await readRoundTwo(root, {
+      await endBattle(root, {
         ...roundTwo,
         backpack: {
           ...richRoundOne.backpack,
@@ -880,6 +933,18 @@ describe('ShopScreen', () => {
           storage: [{ instanceId: 'crafted1', itemCode: 'TYCOON_BELUGA' }],
         },
       });
+      click(root, 'round-result-continue');
+      await settle();
+      http.expectNone({ method: 'GET', url: RUN_URL });
+      expect(root.querySelector('[data-testid="round-result"]')).toBeNull();
+      const line = root.querySelector('[data-testid="craft-line"]');
+      expect(line?.getAttribute('data-item-code')).toBe('TYCOON_BELUGA');
+      expect(line?.getAttribute('data-placed-in')).toBe('STORAGE');
+      expect(line?.textContent).toContain('Beluga Tỉ Phú');
+      expect(line?.textContent).toContain('Sọt cất đồ');
+      click(root, 'craft-overlay-close');
+      await settle();
+      expectRoundTwo(root);
     });
     it('records a first craft before the replay plays, names it in the Recipe Book and shows the still new-recipe banner for 1100ms', async () => {
       const tycoonLine = {
@@ -929,13 +994,7 @@ describe('ShopScreen', () => {
       );
       await settle();
       expect(localStorage.getItem('meowmeta.discoveredRecipes.v1')).toBe('["TYCOON_BELUGA"]');
-      click(root, 'skip-button');
-      await settle();
-      click(root, 'combat-log-close');
-      await settle();
-      click(root, 'craft-overlay-close');
-      const timers = vi.spyOn(globalThis, 'setTimeout');
-      await readRoundTwo(root, {
+      await endBattle(root, {
         ...roundTwo,
         backpack: {
           ...richRoundOne.backpack,
@@ -943,6 +1002,12 @@ describe('ShopScreen', () => {
           storage: [{ instanceId: 'crafted1', itemCode: 'TYCOON_BELUGA' }],
         },
       });
+      click(root, 'round-result-continue');
+      await settle();
+      const timers = vi.spyOn(globalThis, 'setTimeout');
+      click(root, 'craft-overlay-close');
+      await settle();
+      expectRoundTwo(root);
       expect(text(root, 'evolution-banner')).toContain('Công thức mới!');
       expect(timers).toHaveBeenCalledWith(expect.any(Function), 1100);
       timers.mockRestore();
@@ -957,12 +1022,10 @@ describe('ShopScreen', () => {
       );
       expect(tycoon?.textContent?.trim()).toBe('Beluga Tỉ Phú');
     });
-    it('keeps the ended replay after a failed RunState read, with Open Log and Tiếp tục to retry', async () => {
+    it('keeps the ended replay after a failed read at Ended, with Open Log and Tiếp tục to read again', async () => {
       const root = await openRun(richRoundOne);
       await fight(root);
-      click(root, 'skip-button');
-      await settle();
-      click(root, 'combat-log-close');
+      await skipToEnded(root);
       TestBed.inject(HttpTestingController)
         .expectOne({ method: 'GET', url: RUN_URL })
         .flush(
@@ -971,6 +1034,7 @@ describe('ShopScreen', () => {
         );
       await settle();
       expect(text(root, 'arena-message')).not.toBe('');
+      expect(root.querySelector('[data-testid="round-result"]')).toBeNull();
       expect(root.querySelector<HTMLButtonElement>('[data-testid="open-log"]')?.disabled).toBe(
         false,
       );
@@ -978,7 +1042,14 @@ describe('ShopScreen', () => {
       await settle();
       expect(logRows(root)).toHaveLength(4);
       click(root, 'combat-log-close');
-      await readRoundTwo(root);
+      await settle();
+      click(root, 'continue-button');
+      await settle();
+      await readAfterBattle();
+      expect(root.querySelector('[data-testid="arena-message"]')).toBeNull();
+      click(root, 'round-result-continue');
+      await settle();
+      expectRoundTwo(root);
     });
     it('stays in the Shop and reports a rejected FIGHT', async () => {
       const root = await openRun(richRoundOne);

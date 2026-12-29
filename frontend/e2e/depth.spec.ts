@@ -12,7 +12,13 @@ import {
   CHAOS_ROUND_1_SHOP,
   pinnedSlot,
 } from './support/fixtures';
-import { openFixtureRun, pullRope, runOf, startFight } from './support/run-flow';
+import {
+  continueFromRoundResult,
+  openFixtureRun,
+  pullRope,
+  runOf,
+  startFight,
+} from './support/run-flow';
 const RUN_PATH = /^\/api\/runs\/[0-9a-f-]{36}$/;
 const isRunUrl = (url: URL): boolean => RUN_PATH.test(url.pathname);
 const ROLL_PATH = /\/shop\/roll$/;
@@ -276,21 +282,21 @@ async function craftPopCatFlamethrower(page: Page): Promise<void> {
     run.backpack.recipeLinks = [];
     return route.fulfill({ response, json: run });
   });
+  const read = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'GET' && RUN_PATH.test(new URL(response.url()).pathname),
+  );
   await startFight(page);
   await page.getByTestId('skip-button').click();
-  await page.getByTestId('combat-log-close').click();
+  await read;
+  await continueFromRoundResult(page);
   await expect(page.getByTestId('craft-line')).toHaveAttribute(
     'data-item-code',
     'POP_CAT_FLAMETHROWER',
   );
 }
 async function closeCraftOverlay(page: Page): Promise<void> {
-  const read = page.waitForResponse(
-    (response) =>
-      response.request().method() === 'GET' && RUN_PATH.test(new URL(response.url()).pathname),
-  );
   await page.getByTestId('craft-overlay-close').click();
-  await read;
   await expect(page.locator('[data-testid="fight-button"]:enabled')).toBeVisible();
 }
 function installEvolutionProbe(): void {

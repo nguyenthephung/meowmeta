@@ -266,6 +266,7 @@ test('Battle buttons draw their sets and a disabled button uses btn-disabled', a
   await expectHudIcon(page.getByTestId('arena-hearts'), 'icon-heart.png', /^Tim \d+\/\d+$/);
   await expectButtonStates(page, page.getByTestId('skip-button'), 'blue', 'skip');
   await page.getByTestId('skip-button').click();
+  await page.getByTestId('round-result-log').click();
   await expect(page.getByTestId('combat-log')).toBeVisible();
   expect(await frameFile(page.getByTestId('combat-log-close'))).toBe('btn-wood-idle.png');
   await snap(page.getByTestId('arena-screen'), 'combat-log');

@@ -5,8 +5,8 @@ import {
   computed,
   inject,
   input,
+  linkedSignal,
   output,
-  signal,
   type OnInit,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
@@ -71,15 +71,17 @@ import { REDUCED_MOTION } from '../../motion/reduced-motion';
 import { SpeedControls } from '../speed-controls/speed-controls';
 import { VfxCanvas } from '../vfx/vfx-canvas';
 import { pixelCentre, vfxEvents, vfxStage } from '../vfx/vfx-events';
-import { afterClose, type PostBattleStep } from './post-battle';
+import { afterCombatLog, afterRoundResult, firstStep, type PostBattleStep } from './post-battle';
 import { ARENA_TEXT, COMMON_TEXT } from '../../i18n/strings.vi';
+import { RoundResult } from '../../round-result/round-result';
+import type { RoundResultRead } from '../../round-result/round-result-view';
 
 export type ArenaSession =
   | {
       readonly kind: 'RUN';
       readonly run: RunState;
       readonly crafted: BattleReplay['crafted'];
-      readonly returning: boolean;
+      readonly result: RoundResultRead;
     }
   | { readonly kind: 'SHARED' };
 
@@ -125,6 +127,7 @@ function settled(items: ReadonlyMap<InstanceId, ItemFx>): ReadonlyMap<InstanceId
     DamageNumbers,
     HeroPanel,
     HeroSprite,
+    RoundResult,
     SfxToggle,
     SpeedControls,
     VfxCanvas,
@@ -141,6 +144,8 @@ export class ArenaScreen implements OnInit {
   readonly catalog = input.required<GameCatalog>();
   readonly notice = input<string>();
   readonly leave = output();
+  readonly roundEnded = output();
+  readonly readRunAgain = output();
   protected readonly scheduler = inject(BattleReplayScheduler);
   protected readonly reducedMotion = inject(REDUCED_MOTION);
   protected readonly maxHearts = MAX_HEARTS;
@@ -151,9 +156,9 @@ export class ArenaScreen implements OnInit {
       ? { trophies: trophySlot(session.run), hearts: session.run.hearts }
       : undefined;
   });
-  protected readonly returning = computed(() => {
+  protected readonly runResult = computed(() => {
     const session = this.session();
-    return session.kind === 'RUN' && session.returning;
+    return session.kind === 'RUN' ? session.result : undefined;
   });
   protected readonly crafted = computed(() => {
     const session = this.session();
@@ -162,8 +167,20 @@ export class ArenaScreen implements OnInit {
   private readonly frames = computed(() => replayFrames(this.replay()));
   protected readonly frame = computed(() => this.frames().frame(this.scheduler.tick()));
   protected readonly ended = this.scheduler.ended;
-  private readonly step = signal<PostBattleStep>('COMBAT_LOG');
+  private readonly sessionKind = computed(() => this.session().kind);
+  private readonly step = linkedSignal<PostBattleStep>(() => firstStep(this.sessionKind()));
   protected readonly postBattle = computed(() => (this.ended() ? this.step() : undefined));
+  protected readonly roundResult = computed(() => {
+    const result = this.runResult();
+    const step = this.postBattle();
+    if (result?.kind !== 'READY') return undefined;
+    return step === 'ROUND_RESULT' || step === 'COMBAT_LOG' ? result.view : undefined;
+  });
+  protected readonly logAvailable = computed(() => {
+    const step = this.postBattle();
+    return step === 'DONE' || (step === 'ROUND_RESULT' && this.runResult()?.kind === 'FAILED');
+  });
+  private endAnnounced = false;
   private readonly fx = computed(() => {
     const catalog = this.catalog();
     return battleFx(this.replay(), {
@@ -418,7 +435,9 @@ export class ArenaScreen implements OnInit {
 
   constructor() {
     const sfx = battleSfxPainter(inject(Sfx), () => this.sfxSources());
-    inject(DestroyRef).onDestroy(this.scheduler.registerPainter(sfx));
+    const destroyRef = inject(DestroyRef);
+    destroyRef.onDestroy(this.scheduler.registerPainter(sfx));
+    destroyRef.onDestroy(this.scheduler.registerPainter(() => this.announceEnd()));
   }
 
   ngOnInit(): void {
@@ -435,10 +454,23 @@ export class ArenaScreen implements OnInit {
   protected openLog(): void {
     this.step.set('COMBAT_LOG');
   }
-  protected close(step: Exclude<PostBattleStep, 'LEAVE_FOR_NEXT_RUN'>): void {
-    const next = afterClose(step, this.crafted().length);
-    this.step.set(next);
-    if (next === 'LEAVE_FOR_NEXT_RUN' && this.session().kind === 'RUN') this.leave.emit();
+  protected closeLog(): void {
+    this.step.set(afterCombatLog(this.session().kind));
+  }
+  protected continueAfterResult(): void {
+    this.goTo(afterRoundResult(this.crafted().length));
+  }
+  protected closeCraft(): void {
+    this.goTo('DONE');
+  }
+  private goTo(step: PostBattleStep): void {
+    this.step.set(step);
+    if (step === 'DONE' && this.session().kind === 'RUN') this.leave.emit();
+  }
+  private announceEnd(): void {
+    if (this.endAnnounced || !this.scheduler.ended()) return;
+    this.endAnnounced = true;
+    this.roundEnded.emit();
   }
 
   private className(code: ClassCode): string {

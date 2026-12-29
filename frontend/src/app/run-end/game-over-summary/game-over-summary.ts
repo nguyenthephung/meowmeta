@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import type { RunState } from '../../api/run-state';
+import { RoundTally } from '../../round-result/round-tally/round-tally';
 import type { HeroClassDef } from '../../catalog/catalog-parser';
 import { gameOverReason, runEndView } from '../run-end-view';
 import { COMMON_TEXT, RUN_END_TEXT } from '../../i18n/strings.vi';
 @Component({
   selector: 'mm-game-over-summary',
-  imports: [RouterLink],
+  imports: [RouterLink, RoundTally],
   templateUrl: './game-over-summary.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

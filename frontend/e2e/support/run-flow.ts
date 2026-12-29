@@ -1,4 +1,4 @@
-import { expect, type Page, type Response } from '@playwright/test';
+import { expect, type Locator, type Page, type Response } from '@playwright/test';
 import type { Schemas } from '../../src/app/api/contract';
 import { parseRunState, type RunState } from '../../src/app/api/run-state';
 import { FIGHT_COUNTDOWN_MS } from '../../src/app/shop/fight-phase';
@@ -62,10 +62,33 @@ export async function pullRope(page: Page, dy: number = ROPE_ROLL_PX): Promise<v
   await page.mouse.move(x, y + dy, { steps: 6 });
   await page.mouse.up();
 }
-export async function fightToNextScreen(page: Page): Promise<void> {
+/** Presses Continue (`round-result-continue`) on the round result shown after `Ended` (GDD 7.1, QV12). */
+export async function continueFromRoundResult(page: Page): Promise<void> {
+  await page.getByTestId('round-result-continue').click();
+}
+/** Clicks an empty corner of the round result so every animation of the screen jumps to its end. */
+export async function settleRoundResult(page: Page): Promise<void> {
+  const screen = page.getByTestId('round-result');
+  await screen.click({ position: { x: 4, y: 4 } });
+  await expect
+    .poll(() => screen.evaluate((element) => element.getAnimations({ subtree: true }).length))
+    .toBe(0);
+}
+/** FIGHT, Skip, and wait for the round result read at `Ended` (STATECHART 5 `ReadRun`). */
+export async function fightToRoundResult(page: Page): Promise<Locator> {
   await startFight(page);
   await page.getByTestId('skip-button').click();
-  await page.getByTestId('combat-log-close').click();
+  const screen = page.getByTestId('round-result');
+  await expect(screen).toBeVisible();
+  return screen;
+}
+export async function fightToNextScreen(page: Page): Promise<void> {
+  await fightToRoundResult(page);
+  await continueToNextScreen(page);
+}
+/** Continue on the round result, then close the craft overlay if one opens. */
+export async function continueToNextScreen(page: Page): Promise<void> {
+  await continueFromRoundResult(page);
   const craftClose = page.getByTestId('craft-overlay-close');
   const next = craftClose
     .or(page.getByTestId('run-end'))

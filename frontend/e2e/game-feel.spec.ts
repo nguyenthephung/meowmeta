@@ -8,7 +8,13 @@ import {
   CHAOS_ROUND_1_SHOP,
   pinnedSlot,
 } from './support/fixtures';
-import { openFixtureRun, pullRope, startFight } from './support/run-flow';
+import {
+  continueFromRoundResult,
+  openFixtureRun,
+  pullRope,
+  settleRoundResult,
+  startFight,
+} from './support/run-flow';
 
 const EVIDENCE_DIR = join(__dirname, '..', '..', '.verify', 'phase-4.5', 'T3b');
 const RUN_PATH = /\/api\/runs\/[0-9a-f-]{36}$/;
@@ -480,20 +486,20 @@ async function craftAfterBattle(page: Page): Promise<string[]> {
       .sort();
     return route.fulfill({ response, json: run });
   });
+  const read = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'GET' && RUN_PATH.test(new URL(response.url()).pathname),
+  );
   await startFight(page);
   await page.getByTestId('skip-button').click();
-  await page.getByTestId('combat-log-close').click();
+  await read;
+  await continueFromRoundResult(page);
   await expect(page.getByTestId('craft-line')).toHaveAttribute(
     'data-item-code',
     'POP_CAT_FLAMETHROWER',
   );
   await resetLog(page);
-  const read = page.waitForResponse(
-    (response) =>
-      response.request().method() === 'GET' && RUN_PATH.test(new URL(response.url()).pathname),
-  );
   await page.getByTestId('craft-overlay-close').click();
-  await read;
   await expect(page.locator('[data-testid="fight-button"]:enabled')).toBeVisible();
   return served;
 }
@@ -579,8 +585,9 @@ test.describe('with motion', () => {
     const before = (await shownGold(page)).value;
     await startFight(page);
     await page.getByTestId('skip-button').click();
+    await settleRoundResult(page);
     await resetLog(page);
-    await page.getByTestId('combat-log-close').click();
+    await continueFromRoundResult(page);
     const craftClose = page.getByTestId('craft-overlay-close');
     const fight = page.locator('[data-testid="fight-button"]:enabled');
     await expect(craftClose.or(fight).first()).toBeVisible();

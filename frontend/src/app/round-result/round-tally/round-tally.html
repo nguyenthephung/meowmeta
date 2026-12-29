@@ -1,0 +1,59 @@
+@let tally = rows();
+<div class="flex flex-col gap-2" data-testid="round-tally">
+  <div
+    class="flex items-center gap-2"
+    role="img"
+    [attr.aria-label]="trophyLabel()"
+    data-testid="round-trophies"
+    [attr.data-value]="trophies()"
+  >
+    <span class="flex w-16 items-baseline justify-between text-ui">
+      {{ text.trophies }}
+      <span
+        class="tally-count"
+        data-testid="round-trophy-count"
+        [style.--tally]="trophies()"
+      ></span>
+    </span>
+    <span class="flex gap-0.5">
+      @for (slot of tally.trophySlots; track $index) {
+        <img
+          class="pixelated"
+          [src]="trophySrc[slot]"
+          alt=""
+          width="48"
+          height="48"
+          data-testid="round-trophy-slot"
+          [attr.data-slot]="slot"
+          [attr.data-index]="$index"
+        />
+      }
+    </span>
+    @if (tally.trophyExtra; as extra) {
+      <span class="text-ui" data-testid="round-trophy-extra">{{ text.trophyExtra(extra) }}</span>
+    }
+  </div>
+  <div
+    class="flex items-center gap-2"
+    role="img"
+    [attr.aria-label]="heartLabel()"
+    data-testid="round-hearts"
+    [attr.data-value]="hearts()"
+  >
+    <span class="flex w-16 items-baseline justify-between text-ui">
+      {{ text.hearts }}
+      <span class="tally-count" data-testid="round-heart-count" [style.--tally]="hearts()"></span>
+    </span>
+    <span class="flex gap-0.5">
+      @for (slot of tally.heartSlots; track $index) {
+        <span
+          class="pixelated block size-12 bg-no-repeat"
+          [style.background-image]="'url(' + heartSrc[slot] + ')'"
+          data-testid="round-heart-slot"
+          [attr.data-slot]="slot"
+          [attr.data-index]="$index"
+        ></span>
+      }
+    </span>
+  </div>
+</div>

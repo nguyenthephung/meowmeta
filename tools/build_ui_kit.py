@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import enum
+import math
 import sys
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
@@ -285,59 +286,83 @@ def frame_well() -> Image.Image:
     return nine_slice(8, well_rim, well_middle, {})
 
 
-RIBBON_SIZE = (160, 40)
-RIBBON_TOP, RIBBON_BOTTOM = 5, 34
-RIBBON_BAND_START = 12
-TAIL_TOP, TAIL_BOTTOM, TAIL_RIGHT = 12, 39, 22
-NOTCH_ROW, NOTCH_DEPTH = 26, 8
+@dataclass(frozen=True)
+class RibbonShape:
+    size: tuple[int, int]
+    top: int
+    bottom: int
+    band_start: int
+    tail_top: int
+    tail_bottom: int
+    tail_right: int
+    notch_row: int
+    notch_depth: int
 
 
-def ribbon_band(x: int, y: int) -> Hex:
-    match y - RIBBON_TOP:
-        case 0:
-            return OUTLINE
-        case 1:
-            return BLUSH
-        case 2:
-            return BUTTER if x % 4 == 0 else EMBER
-        case 3 | 26 | 28:
-            return CRIMSON
-        case 27:
-            return EMBER if x % 4 == 2 else COPPER
-        case 29:
-            return OUTLINE
-        case _:
-            return CRIMSON if (x + 2 * y) % 16 == 0 else RED
+@dataclass(frozen=True)
+class RibbonTint:
+    highlight: Hex
+    stitch_lit: Hex
+    stitch: Hex
+    body: Hex
+    shade: Hex
+    hem_lit: Hex
+    hem: Hex
+    tail: Hex
+    tail_dark: Hex
 
 
-def in_tail(mx: int, y: int) -> bool:
-    if not (TAIL_TOP <= y <= TAIL_BOTTOM and 0 <= mx <= TAIL_RIGHT):
-        return False
-    if mx < NOTCH_DEPTH - abs(y - NOTCH_ROW):
-        return False
-    return mx - RIBBON_BAND_START <= (TAIL_BOTTOM - y) * 2
+NAME_RIBBON = RibbonShape((160, 40), 5, 34, 12, 12, 39, 22, 26, 8)
+RED_RIBBON = RibbonTint(BLUSH, BUTTER, EMBER, RED, CRIMSON, EMBER, COPPER, CRIMSON, PLUM)
 
 
-def in_band(mx: int, y: int) -> bool:
-    return mx >= RIBBON_BAND_START and RIBBON_TOP <= y <= RIBBON_BOTTOM
-
-
-def ribbon_pixel(x: int, y: int) -> Hex | None:
-    mx = x if x < RIBBON_SIZE[0] // 2 else RIBBON_SIZE[0] - 1 - x
-    if in_band(mx, y):
-        return OUTLINE if mx == RIBBON_BAND_START else ribbon_band(x, y)
-    if not in_tail(mx, y):
-        return None
-    neighbours = ((mx - 1, y), (mx + 1, y), (mx, y - 1), (mx, y + 1))
-    if any(not in_tail(nx, ny) and not in_band(nx, ny) for nx, ny in neighbours):
+def ribbon_band(tint: RibbonTint, shape: RibbonShape, x: int, y: int) -> Hex:
+    if y == shape.top or y == shape.bottom:
         return OUTLINE
-    if mx >= RIBBON_BAND_START - 2:
-        return PLUM
-    return PLUM if (x + 2 * y) % 16 == 0 else CRIMSON
+    match y - shape.top, shape.bottom - y:
+        case 1, _:
+            return tint.highlight
+        case 2, _:
+            return tint.stitch_lit if x % 4 == 0 else tint.stitch
+        case (3, _) | (_, 1) | (_, 3):
+            return tint.shade
+        case _, 2:
+            return tint.hem_lit if x % 4 == 2 else tint.hem
+        case _:
+            return tint.shade if (x + 2 * y) % 16 == 0 else tint.body
+
+
+def in_tail(shape: RibbonShape, mx: int, y: int) -> bool:
+    if not (shape.tail_top <= y <= shape.tail_bottom and 0 <= mx <= shape.tail_right):
+        return False
+    if mx < shape.notch_depth - abs(y - shape.notch_row):
+        return False
+    return mx - shape.band_start <= (shape.tail_bottom - y) * 2
+
+
+def in_band(shape: RibbonShape, mx: int, y: int) -> bool:
+    return mx >= shape.band_start and shape.top <= y <= shape.bottom
+
+
+def ribbon_pixel(shape: RibbonShape, tint: RibbonTint) -> ColourAt:
+    def colour_at(x: int, y: int) -> Hex | None:
+        mx = x if x < shape.size[0] // 2 else shape.size[0] - 1 - x
+        if in_band(shape, mx, y):
+            return OUTLINE if mx == shape.band_start else ribbon_band(tint, shape, x, y)
+        if not in_tail(shape, mx, y):
+            return None
+        neighbours = ((mx - 1, y), (mx + 1, y), (mx, y - 1), (mx, y + 1))
+        if any(not in_tail(shape, nx, ny) and not in_band(shape, nx, ny) for nx, ny in neighbours):
+            return OUTLINE
+        if mx >= shape.band_start - 2:
+            return tint.tail_dark
+        return tint.tail_dark if (x + 2 * y) % 16 == 0 else tint.tail
+
+    return colour_at
 
 
 def ribbon_banner() -> Image.Image:
-    return paint(RIBBON_SIZE, ribbon_pixel)
+    return paint(NAME_RIBBON.size, ribbon_pixel(NAME_RIBBON, RED_RIBBON))
 
 
 def pocket_tile(tint: PocketTint) -> Image.Image:
@@ -813,6 +838,8 @@ PAW_LEGEND: Mapping[str, Hex] = {
 
 PINE: Hex = "265c42"
 SLATE: Hex = "193c3e"
+LEAF: Hex = "3e8948"
+LIME: Hex = "63c74d"
 
 ONE_STEP_DARKER: Mapping[Hex, Hex] = {
     PARCHMENT: PEACH,
@@ -2043,6 +2070,212 @@ def rarity_symbol(rarity: str) -> Image.Image:
     return outlined_icon(RARITY_SYMBOL_PX, RARITY_SYMBOLS[rarity], {"L": tint.light, "B": tint.base, "S": tint.shade})
 
 
+ROUND_ICON_PX = 48
+HEART_LOBE_U, HEART_LOBE_V, HEART_LOBE_R = 19, 33, 21
+HEART_TIP_V = 85
+HEART_WIDEST_U = HEART_LOBE_U + HEART_LOBE_R
+HEART_GLEAM = frozenset({(10, 10), (11, 10), (12, 10), (9, 11), (8, 12), (8, 13), (14, 9)})
+CRACK_TOP_ROW = 11
+CRACK_COLUMNS = (
+    23, 24, 25, 26, 25, 24, 23, 22, 21, 22, 23, 24, 25, 26, 27, 26,
+    25, 24, 23, 22, 23, 24, 25, 24, 23, 22, 23, 24, 24, 23, 23,
+)
+CRACK_BRANCHES = ((22, 22), (21, 23), (20, 23), (19, 24), (26, 28), (27, 28), (28, 29), (29, 30))
+BROKEN_LEFT_SHIFT, BROKEN_RIGHT_SHIFT = (-2, 1), (2, 2)
+
+
+@dataclass(frozen=True)
+class HeartLook:
+    gleam: Hex
+    lit: Hex
+    body: Hex
+    dither: Hex
+    shade: Hex
+    deep: Hex
+
+
+LIVE_HEART = HeartLook(WHITE, PEACH, BLUSH, RED, RED, CRIMSON)
+DEAD_HEART = HeartLook(RED, RED, CRIMSON, PLUM, PLUM, PLUM)
+
+
+def crack_path(rows: int) -> frozenset[tuple[int, int]]:
+    return frozenset((column, CRACK_TOP_ROW + i) for i, column in enumerate(CRACK_COLUMNS[:rows]))
+
+
+HEART_CRACKS: Mapping[str, frozenset[tuple[int, int]]] = {
+    "heart-full": frozenset(),
+    "heart-crack-1": crack_path(8),
+    "heart-crack-2": crack_path(26)
+    | frozenset((x + 1, y) for x, y in crack_path(5))
+    | frozenset(CRACK_BRANCHES),
+}
+
+
+def in_heart(x: int, y: int) -> bool:
+    u, v = abs(2 * x + 1 - ROUND_ICON_PX), 2 * y + 1
+    if (u - HEART_LOBE_U) ** 2 + (v - HEART_LOBE_V) ** 2 <= HEART_LOBE_R**2:
+        return True
+    return HEART_LOBE_V <= v and u * (HEART_TIP_V - HEART_LOBE_V) <= HEART_WIDEST_U * (HEART_TIP_V - v)
+
+
+def heart_shading(look: HeartLook, crack: frozenset[tuple[int, int]], x: int, y: int) -> Hex | None:
+    if not in_heart(x, y):
+        return None
+    if (x, y) in crack:
+        return OUTLINE
+    if (x, y) in HEART_GLEAM:
+        return look.gleam
+    if not in_heart(x + 1, y + 1):
+        return look.deep
+    if not in_heart(x + 2, y + 2) or (x - 1, y) in crack:
+        return look.shade
+    if not in_heart(x - 1, y - 1):
+        return look.lit
+    if not in_heart(x + 4, y + 4) and (x + y) % 2 == 0:
+        return look.dither
+    return look.body
+
+
+def heart(crack: frozenset[tuple[int, int]]) -> Image.Image:
+    return outlined((ROUND_ICON_PX, ROUND_ICON_PX), lambda x, y: heart_shading(LIVE_HEART, crack, x, y))
+
+
+def split_column(y: int) -> int | None:
+    row = y - CRACK_TOP_ROW
+    return CRACK_COLUMNS[row] if 0 <= row < len(CRACK_COLUMNS) else None
+
+
+def in_left_half(x: int, y: int) -> bool:
+    column = split_column(y)
+    return x < column if column is not None else 2 * x + 1 < ROUND_ICON_PX
+
+
+def in_right_half(x: int, y: int) -> bool:
+    column = split_column(y)
+    return x > column if column is not None else 2 * x + 1 > ROUND_ICON_PX
+
+
+HEART_SPLIT = crack_path(len(CRACK_COLUMNS))
+
+
+def broken_heart_pixel(x: int, y: int) -> Hex | None:
+    for (dx, dy), half in ((BROKEN_LEFT_SHIFT, in_left_half), (BROKEN_RIGHT_SHIFT, in_right_half)):
+        sx, sy = x - dx, y - dy
+        if half(sx, sy):
+            colour = heart_shading(DEAD_HEART, HEART_SPLIT, sx, sy)
+            if colour is not None:
+                return colour
+    return None
+
+
+def broken_heart() -> Image.Image:
+    return outlined((ROUND_ICON_PX, ROUND_ICON_PX), broken_heart_pixel)
+
+
+@dataclass(frozen=True)
+class TrophyLook:
+    glint: Hex
+    light: Hex
+    body: Hex
+    shade: Hex
+    edge: Hex
+    wood_light: Hex
+    wood: Hex
+    wood_dark: Hex
+
+
+GOLD_TROPHY = TrophyLook(WHITE, BUTTER, EMBER, ORANGE, RUST, SAND, COPPER, BARK)
+EMPTY_TROPHY = TrophyLook(IRON_LIGHT, IRON, IRON_DARK, IRON_DARK, IRON_DARK, IRON, IRON_DARK, IRON_DARK)
+TROPHY_LIP_ROWS = range(7, 10)
+TROPHY_BOWL_ROWS = range(10, 28)
+TROPHY_BOWL_ROUND_FROM, TROPHY_BOWL_HALF = 17, 14
+TROPHY_PLATE_ROWS = range(36, 38)
+TROPHY_PLINTH_ROWS = range(38, 43)
+TROPHY_PLINTH_HALF, TROPHY_PLAQUE_HALF = 11, 5
+TROPHY_HANDLE_CENTRE, TROPHY_HANDLE_ROW = 31, 15
+TROPHY_HANDLE_INNER2, TROPHY_HANDLE_OUTER2 = 36, 144
+TROPHY_GLINT = frozenset({*((x, y) for x in (13, 14) for y in range(12, 20)), (13, 21)})
+TROPHY_STEM_HALVES: Mapping[int, int] = {28: 2, 29: 2, 30: 2, 31: 2, 32: 4, 33: 4, 34: 2, 35: 2}
+
+
+def cup_half_width(y: int) -> int | None:
+    if y in TROPHY_LIP_ROWS:
+        return TROPHY_BOWL_HALF + 1
+    if y in TROPHY_BOWL_ROWS:
+        drop = max(0, y - TROPHY_BOWL_ROUND_FROM) * TROPHY_BOWL_HALF // (TROPHY_BOWL_ROWS.stop - TROPHY_BOWL_ROUND_FROM)
+        return math.isqrt(TROPHY_BOWL_HALF**2 - drop**2)
+    if y in TROPHY_PLATE_ROWS:
+        return 8
+    return TROPHY_STEM_HALVES.get(y)
+
+
+def metal_tone(look: TrophyLook, u: int, half: int) -> Hex:
+    t = u * 8 // (2 * half)
+    if t < -6:
+        return look.body
+    if t < -3:
+        return look.light
+    if t < 3:
+        return look.body
+    return look.shade if t < 6 else look.edge
+
+
+def trophy_pixel(look: TrophyLook) -> ColourAt:
+    def colour_at(x: int, y: int) -> Hex | None:
+        u = 2 * x + 1 - ROUND_ICON_PX
+        d = abs(u)
+        half = cup_half_width(y)
+        if half is not None and d < 2 * half:
+            if (x, y) in TROPHY_GLINT:
+                return look.glint
+            if y == TROPHY_LIP_ROWS.start or y == TROPHY_PLATE_ROWS.start:
+                return look.light
+            if y == TROPHY_LIP_ROWS.stop - 1 or y == TROPHY_PLATE_ROWS.stop - 1:
+                return look.shade
+            return metal_tone(look, u, half)
+        if y in TROPHY_PLINTH_ROWS and d < 2 * TROPHY_PLINTH_HALF:
+            if y == TROPHY_PLINTH_ROWS.start:
+                return look.wood_light
+            if y == TROPHY_PLINTH_ROWS.stop - 1:
+                return look.wood_dark
+            if d < 2 * TROPHY_PLAQUE_HALF:
+                return look.shade if y == TROPHY_PLINTH_ROWS.stop - 2 else look.body
+            return look.wood_dark if (x + 3 * y) % 11 == 0 or u * 8 >= 5 * 2 * TROPHY_PLINTH_HALF else look.wood
+        ring2 = (d - TROPHY_HANDLE_CENTRE) ** 2 + (2 * (y - TROPHY_HANDLE_ROW)) ** 2
+        if TROPHY_HANDLE_INNER2 < ring2 <= TROPHY_HANDLE_OUTER2:
+            if y < TROPHY_HANDLE_ROW - 1:
+                return look.light
+            return look.body if y <= TROPHY_HANDLE_ROW + 1 else look.shade
+        return None
+
+    return colour_at
+
+
+def trophy(look: TrophyLook) -> Image.Image:
+    return outlined((ROUND_ICON_PX, ROUND_ICON_PX), trophy_pixel(look))
+
+
+def round_banner(tint: RibbonTint) -> Image.Image:
+    return paint(ROUND_BANNER.size, ribbon_pixel(ROUND_BANNER, tint))
+
+
+ROUND_BANNER = RibbonShape((240, 64), 6, 51, 18, 16, 63, 42, 39, 12)
+ROUND_BANNER_TINTS: Mapping[str, RibbonTint] = {
+    "banner-win": RibbonTint(LIME, BUTTER, EMBER, LEAF, PINE, EMBER, COPPER, PINE, SLATE),
+    "banner-lose": RED_RIBBON,
+    "banner-draw": RibbonTint(STEEL, SILVER, STEEL, IRON_LIGHT, IRON, SILVER, STEEL, IRON, IRON_DARK),
+}
+
+
+ROUND_DRAWN: Mapping[str, Callable[[], Image.Image]] = {
+    **{name: (lambda crack=crack: heart(crack)) for name, crack in HEART_CRACKS.items()},
+    "heart-broken": broken_heart,
+    "trophy-empty": lambda: trophy(EMPTY_TROPHY),
+    "trophy-full": lambda: trophy(GOLD_TROPHY),
+    **{name: (lambda tint=tint: round_banner(tint)) for name, tint in ROUND_BANNER_TINTS.items()},
+}
+
+
 DRAWN: Mapping[str, Callable[[], Image.Image]] = {
     "page-bg-tile": page_bg_tile,
     "frame-wood": frame_wood,
@@ -2070,6 +2303,7 @@ DRAWN: Mapping[str, Callable[[], Image.Image]] = {
     "cursor-default": lambda: pixel_art(CURSOR_PX, ARROW, ARROW_LEGEND, (0, 0)),
     "cursor-grab": lambda: pixel_art(CURSOR_PX, GRABBING_PAW, PAW_LEGEND, GRAB_ORIGIN),
     **{f"market/{name}": draw for name, draw in MARKET_DRAWN.items()},
+    **{f"round/{name}": draw for name, draw in ROUND_DRAWN.items()},
 }
 
 

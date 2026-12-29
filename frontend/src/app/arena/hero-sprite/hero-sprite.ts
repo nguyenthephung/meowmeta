@@ -6,7 +6,8 @@ export type HeroSpriteSrc = `assets/sprites/heroes/${ClassCode}.png`;
 @Component({
   selector: 'mm-hero-sprite',
   template: `<img
-    class="pixelated block origin-bottom animate-hero-breathe"
+    class="pixelated block origin-bottom"
+    [class.animate-hero-breathe]="breathing()"
     [src]="src()"
     [alt]="name()"
     width="160"
@@ -23,6 +24,7 @@ export class HeroSprite {
   readonly classCode = input.required<ClassCode>();
   readonly side = input.required<Side>();
   readonly name = input.required<string>();
+  readonly breathing = input(true);
   protected readonly src = computed(
     (): HeroSpriteSrc => `assets/sprites/heroes/${this.classCode()}.png`,
   );

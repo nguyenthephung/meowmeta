@@ -60,7 +60,7 @@
           <button
             type="button"
             class="btn-pixel h-9 gap-1 text-ui"
-            [disabled]="postBattle() !== 'LEAVE_FOR_NEXT_RUN' || returning()"
+            [disabled]="!logAvailable()"
             data-testid="open-log"
             (click)="openLog()"
           >
@@ -114,28 +114,25 @@
               >
                 {{ outcomeText() }}
               </h2>
-              @if (postBattle() === 'LEAVE_FOR_NEXT_RUN') {
-                @switch (session().kind) {
-                  @case ('RUN') {
-                    <button
-                      type="button"
-                      class="btn-pixel btn-ember h-9 text-ui"
-                      [disabled]="returning()"
-                      data-testid="continue-button"
-                      (click)="leave.emit()"
-                    >
-                      {{ text.continue }}
-                    </button>
-                  }
-                  @case ('SHARED') {
-                    <a
-                      class="btn-pixel btn-ember h-9 text-ui"
-                      routerLink="/"
-                      data-testid="shared-home"
-                      >{{ common.home }}</a
-                    >
-                  }
+              @if (runResult(); as result) {
+                @if (result.kind !== 'READY') {
+                  <button
+                    type="button"
+                    class="btn-pixel btn-ember h-9 text-ui"
+                    [disabled]="result.kind === 'READING'"
+                    data-testid="continue-button"
+                    (click)="readRunAgain.emit()"
+                  >
+                    {{ text.continue }}
+                  </button>
                 }
+              } @else if (postBattle() === 'DONE') {
+                <a
+                  class="btn-pixel btn-ember h-9 text-ui"
+                  routerLink="/"
+                  data-testid="shared-home"
+                  >{{ common.home }}</a
+                >
               }
             </div>
           } @else {
@@ -201,6 +198,7 @@
           [side]="side"
           [classCode]="hero.classCode"
           [name]="hero.name"
+          [breathing]="roundResult() === undefined"
           [style.translate]="look.character"
           [style.filter]="look.filter"
           [attr.data-hit]="look.hit"
@@ -290,6 +288,9 @@
       </div>
     </div>
     <mm-crit-flash [flash]="crit()" />
+    @if (roundResult(); as view) {
+      <mm-round-result [view]="view" (continued)="continueAfterResult()" (logOpened)="openLog()" />
+    }
     @switch (postBattle()) {
       @case ('COMBAT_LOG') {
         <mm-combat-log
@@ -300,15 +301,11 @@
           [battleId]="replay().battleId"
           [outcome]="outcome()"
           [outcomeText]="outcomeText()"
-          (closed)="close('COMBAT_LOG')"
+          (closed)="closeLog()"
         />
       }
       @case ('CRAFT_OVERLAY') {
-        <mm-craft-overlay
-          [crafted]="crafted()"
-          [catalog]="catalog()"
-          (closed)="close('CRAFT_OVERLAY')"
-        />
+        <mm-craft-overlay [crafted]="crafted()" [catalog]="catalog()" (closed)="closeCraft()" />
       }
     }
   </main>

@@ -5,6 +5,8 @@
     [catalog]="arena.catalog"
     [notice]="arena.notice"
     (leave)="leaveBattle()"
+    (roundEnded)="readRoundResult()"
+    (readRunAgain)="readRoundResult()"
   />
 } @else if (fullScreen(); as end) {
   @switch (end.kind) {

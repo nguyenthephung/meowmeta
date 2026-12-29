@@ -195,6 +195,18 @@ export const RUN_END_TEXT = {
   outOfRounds: (maxRound: number) => `Hết Round ${maxRound}`,
   trophyGoal: (goal: number) => `Đủ ${goal} Cúp`,
 } as const;
+export const ROUND_RESULT_TEXT = {
+  label: 'Kết quả Round',
+  banner: { WIN: 'Thắng!', LOSS: 'Thua!', DRAW: 'Hòa' },
+  trophies: 'Cúp',
+  hearts: 'Tim',
+  trophyExtra: (extra: number) => `+${extra}`,
+  income: (gold: number) => `+${gold}g`,
+  incomeLabel: 'Vàng Round mới',
+  continue: 'Tiếp tục',
+  log: 'Nhật ký trận',
+  retry: 'Thử lại',
+} as const;
 export const ARENA_TEXT = {
   label: 'Trận đấu',
   openLog: 'Nhật ký trận',

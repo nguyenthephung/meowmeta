@@ -56,6 +56,7 @@ test('F-11 shares a replay link that replays the battle in a new browser context
   await startFight(page);
   const replay = parseBattleReplay(await (await fought).json());
   await page.getByTestId('skip-button').click();
+  await page.getByTestId('round-result-log').click();
   await page.getByTestId('share-replay').click();
   await expect(page.getByTestId('share-status')).toHaveText('Đã chép link');
   const link = await page.evaluate(() => navigator.clipboard.readText());

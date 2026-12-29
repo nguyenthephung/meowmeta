@@ -1,11 +1,33 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 import { MAX_HEARTS, MAX_ROUND, TROPHY_GOAL } from '../src/app/api/contract-limits';
 import { parseRunState, type RunState } from '../src/app/api/run-state';
 import { CHAOS_ROUND_1 } from './support/fixtures';
-import { collectErrors, fightToNextScreen, openFixtureRun, readRun } from './support/run-flow';
+import {
+  collectErrors,
+  continueToNextScreen,
+  fightToRoundResult,
+  openFixtureRun,
+  readRun,
+} from './support/run-flow';
 const START_CLASS = 'CHAOS';
 const END_SCREEN = { VICTORY: 'victory-modal', GAME_OVER: 'game-over-summary' } as const;
 const ROUND_ONE_GOLD = 7;
+const SETTLE_MS = 1000;
+async function expectTallyRows(screen: Locator, run: RunState): Promise<void> {
+  await expect(screen.getByTestId('round-trophies')).toHaveAttribute(
+    'data-value',
+    `${run.trophies}`,
+  );
+  await expect(screen.getByTestId('round-hearts')).toHaveAttribute('data-value', `${run.hearts}`);
+  await expect(screen.getByTestId('round-trophy-slot')).toHaveCount(TROPHY_GOAL);
+  await expect(screen.locator('[data-testid="round-trophy-slot"][data-slot="FULL"]')).toHaveCount(
+    Math.min(run.trophies, TROPHY_GOAL),
+  );
+  await expect(screen.getByTestId('round-heart-slot')).toHaveCount(MAX_HEARTS);
+  await expect(screen.locator('[data-testid="round-heart-slot"][data-slot="FULL"]')).toHaveCount(
+    run.hearts,
+  );
+}
 async function expectShopOf(page: Page, run: RunState): Promise<void> {
   await expect(page.getByTestId('hud-round')).toHaveText(`Round ${run.round}`);
   await expect(page.getByTestId('hud-gold')).toHaveAttribute('data-value', `${run.gold}`);
@@ -54,6 +76,9 @@ async function expectEndScreen(page: Page, run: RunState): Promise<void> {
   await expect(screen.getByTestId('run-end-class')).toContainText(`· ${run.classCode}`);
   await expect(page.getByText(/survival/i)).toHaveCount(0);
   await expect(page.getByTestId('fight-button')).toHaveCount(0);
+  await expectTallyRows(screen, run);
+  await page.waitForTimeout(SETTLE_MS);
+  expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
 }
 test('the HUD Ván mới asks first, Ở lại and Esc keep the run, Bỏ Run leaves without POST /api/runs', async ({
   page,
@@ -152,7 +177,11 @@ test('plays one run from the class screen to its end screen and starts a new run
       continue;
     }
     expect(battles, `the run must end within ${MAX_ROUND} Rounds`).toBeLessThan(MAX_ROUND);
-    await fightToNextScreen(page);
+    const result = await fightToRoundResult(page);
+    const fought = await readRun(page, runId);
+    await expect(result).toHaveAttribute('data-trophies', `${fought.trophies}`);
+    await expect(result).toHaveAttribute('data-hearts', `${fought.hearts}`);
+    await continueToNextScreen(page);
     battles += 1;
     if (await fightReady.isVisible()) await expectShopOf(page, await readRun(page, runId));
   }

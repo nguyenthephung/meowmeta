@@ -96,6 +96,10 @@ BUTTON_SETS = ("fight", "gold", "wood", "blue")
 BUTTON_STATES = ("idle", "hover", "pressed")
 RARITIES = ("common", "rare", "epic", "legendary", "godly", "unique")
 SFX_ICONS = ("icon-sfx-on.png", "icon-sfx-off.png")
+HEART_FRAMES = ("heart-full", "heart-crack-1", "heart-crack-2", "heart-broken")
+TROPHIES = ("trophy-empty", "trophy-full")
+BANNERS = ("banner-win", "banner-lose", "banner-draw")
+ROUND_OUTLINED = tuple(f"round/{name}.png" for name in (*HEART_FRAMES, *TROPHIES))
 OUTLINED_ICONS = ("icon-gold.png", "icon-heart.png", "icon-trophy.png", "icon-craft.png", "icon-share.png", *SFX_ICONS)
 FX_SPRITES = ("fx-projectile.png", "fx-impact.png")
 
@@ -172,6 +176,13 @@ MARKET_GEMINI_MANIFEST: tuple[Asset, ...] = (
         for mood in ("idle", *SHOPKEEPER_MOODS)
     ),
 )
+ROUND_MANIFEST: tuple[Asset, ...] = (
+    *(Asset(path, (48, 48), Fill.TRANSPARENT, None, Source.CODE) for path in ROUND_OUTLINED),
+    *(
+        Asset(f"round/{name}.png", (240, 64), Fill.TRANSPARENT, ThreeSlice(64, 112, 64, range(10, 48)), Source.CODE)
+        for name in BANNERS
+    ),
+)
 MARKET_OUTLINED = (
     "market/cage-sign.png",
     "market/sale-sign.png",
@@ -198,6 +209,7 @@ MANIFEST = (
     *MARKET_T4B_MANIFEST,
     *MARKET_T5_MANIFEST,
     *MARKET_GEMINI_MANIFEST,
+    *ROUND_MANIFEST,
 )
 CODE_DRAWN = tuple(asset for asset in MANIFEST if asset.source is Source.CODE)
 
@@ -656,7 +668,7 @@ def test_shopkeeper_chair_stays_within_2px_of_idle(asset: Asset) -> None:
     assert shift_x2 <= 2 * SHOPKEEPER_MAX_CHAIR_SHIFT_PX, f"chair centre moved {shift_x2 / 2}px from idle"
 
 
-@pytest.mark.parametrize("path", (*OUTLINED_ICONS, *FX_SPRITES, *CURSORS, *MARKET_OUTLINED))
+@pytest.mark.parametrize("path", (*OUTLINED_ICONS, *FX_SPRITES, *CURSORS, *MARKET_OUTLINED, *ROUND_OUTLINED))
 def test_icon_has_a_1px_dark_outline(path: str) -> None:
     image = load(named(path))
     width, height = image.size
@@ -756,3 +768,77 @@ def test_gdd71_sfx_icons_share_one_speaker_and_only_off_carries_the_red_cross() 
         return any(image.getpixel((x, y))[:3] == red for y in range(image.height) for x in range(image.width))
 
     assert has_red(sound_off) and not has_red(sound_on)
+
+
+def round_image(name: str) -> Image.Image:
+    return load(named(f"round/{name}.png"))
+
+
+def opaque_components(image: Image.Image) -> int:
+    width, height = image.size
+    unseen = {(x, y) for y in range(height) for x in range(width) if image.getpixel((x, y))[3] == 255}
+    components = 0
+    while unseen:
+        components += 1
+        stack = [unseen.pop()]
+        while stack:
+            x, y = stack.pop()
+            for neighbour in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+                if neighbour in unseen:
+                    unseen.remove(neighbour)
+                    stack.append(neighbour)
+    return components
+
+
+def interior_outline_count(image: Image.Image) -> int:
+    width, height = image.size
+    def opaque(x: int, y: int) -> bool:
+        return 0 <= x < width and 0 <= y < height and image.getpixel((x, y))[3] == 255
+    return sum(
+        image.getpixel((x, y))[:3] == OUTLINE and all(opaque(x + dx, y + dy) for dx in (-2, 0, 2) for dy in (-2, 0, 2))
+        for y in range(height)
+        for x in range(width)
+    )
+
+
+def most_common_colour(image: Image.Image) -> Rgb:
+    counts = Counter(pixel[:3] for pixel in image.getdata() if pixel[3] == 255 and pixel[:3] != OUTLINE)
+    return counts.most_common(1)[0][0]
+
+
+def test_gdd71_heart_frames_are_four_distinct_images() -> None:
+    frames = [round_image(name).tobytes() for name in HEART_FRAMES]
+    assert len(set(frames)) == len(HEART_FRAMES)
+
+
+def test_gdd71_heart_cracks_grow_frame_by_frame_on_one_silhouette() -> None:
+    full, crack_1, crack_2 = (round_image(name) for name in HEART_FRAMES[:3])
+    assert full.getchannel("A").tobytes() == crack_1.getchannel("A").tobytes() == crack_2.getchannel("A").tobytes()
+    cracks = [interior_outline_count(image) for image in (full, crack_1, crack_2)]
+    assert cracks[0] == 0 and cracks[0] < cracks[1] < cracks[2], f"crack pixels per frame: {cracks}"
+
+
+def test_gdd71_broken_heart_is_two_separate_darker_halves() -> None:
+    full, broken = round_image("heart-full"), round_image("heart-broken")
+    assert opaque_components(full) == 1
+    assert opaque_components(broken) == 2
+    assert luminance(most_common_colour(broken)) < luminance(most_common_colour(full))
+
+
+def test_gdd71_full_heart_is_pink() -> None:
+    assert most_common_colour(round_image("heart-full")) == rgb("f6757a")
+
+
+def test_gdd71_trophies_share_one_silhouette_gold_full_dark_empty() -> None:
+    empty, full = (round_image(name) for name in TROPHIES)
+    assert empty.getchannel("A").tobytes() == full.getchannel("A").tobytes()
+    assert most_common_colour(full) == rgb("feae34")
+    brightest_empty = max(luminance(p[:3]) for p in empty.getdata() if p[3] == 255)
+    assert brightest_empty <= luminance(rgb("5a6988"))
+
+
+def test_gdd71_banners_share_one_silhouette_and_lose_is_red() -> None:
+    banners = {name: round_image(name) for name in BANNERS}
+    assert len({image.getchannel("A").tobytes() for image in banners.values()}) == 1
+    assert len({image.tobytes() for image in banners.values()}) == len(BANNERS)
+    assert most_common_colour(banners["banner-lose"]) == rgb("e43b44")

@@ -36,13 +36,18 @@ export type ServerChange =
   | { readonly kind: 'ANSWERED'; readonly renamed?: InstanceRename }
   | { readonly kind: 'ROLLED_BACK' };
 
+export type RoundRead =
+  | { readonly kind: 'UNREAD' }
+  | { readonly kind: 'READING' }
+  | { readonly kind: 'FAILED' }
+  | { readonly kind: 'READ'; readonly after: RunState };
 export type Battle =
   | { readonly kind: 'AWAITING_REPLAY' }
   | {
       readonly kind: 'REPLAY';
       readonly replay: BattleReplay;
       readonly before: RunState;
-      readonly returning: boolean;
+      readonly read: RoundRead;
       readonly firstCrafts: readonly RecipeCode[];
     };
 type Answered = Extract<ServerChange, { readonly kind: 'ANSWERED' }>;
@@ -266,24 +271,30 @@ export class RunStore {
     return this.sending;
   }
 
-  /** Never rejects: failures surface through `failure` and `halted`. */
-  async leaveBattle(): Promise<void> {
+  /** STATECHART 5 `ReadRun`, sent at `Ended`. Never rejects: failures surface through `failure` and `halted`. */
+  async readRoundResult(): Promise<void> {
     const battle = this.activeBattle();
-    if (battle?.kind !== 'REPLAY' || battle.returning) return;
+    if (battle?.kind !== 'REPLAY') return;
+    if (battle.read.kind !== 'UNREAD' && battle.read.kind !== 'FAILED') return;
     this.failure.set(undefined);
-    this.activeBattle.set({ ...battle, returning: true });
+    this.activeBattle.set({ ...battle, read: { kind: 'READING' } });
     try {
-      const next = await this.api.getRun(battle.before.runId);
-      this.confirmed.set(next);
-      this.activeBattle.set(undefined);
+      const after = await this.api.getRun(battle.before.runId);
+      this.activeBattle.set({ ...battle, read: { kind: 'READ', after } });
     } catch (error) {
       if (error instanceof HttpErrorResponse) {
         this.failure.set(failureOf(error));
-        this.activeBattle.set(battle);
+        this.activeBattle.set({ ...battle, read: { kind: 'FAILED' } });
         return;
       }
       this.halt(error);
     }
+  }
+  leaveBattle(): void {
+    const battle = this.activeBattle();
+    if (battle?.kind !== 'REPLAY' || battle.read.kind !== 'READ') return;
+    this.confirmed.set(battle.read.after);
+    this.activeBattle.set(undefined);
   }
   private async sendFight(): Promise<void> {
     try {
@@ -294,7 +305,13 @@ export class RunStore {
       const firstCrafts = this.discovered.discover(
         replay.crafted.map(({ recipeCode }) => recipeCode),
       );
-      this.activeBattle.set({ kind: 'REPLAY', replay, before, returning: false, firstCrafts });
+      this.activeBattle.set({
+        kind: 'REPLAY',
+        replay,
+        before,
+        read: { kind: 'UNREAD' },
+        firstCrafts,
+      });
     } catch (error) {
       if (isRequestFailure(error)) {
         this.activeBattle.set(undefined);

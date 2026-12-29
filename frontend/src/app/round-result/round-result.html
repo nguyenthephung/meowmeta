@@ -1,0 +1,63 @@
+@let result = view();
+<div
+  class="pixelated absolute inset-0 z-10 flex items-center justify-center bg-[url('/assets/ui/arena-bg.png')] bg-[length:1280px_720px] bg-top-left bg-no-repeat font-display"
+  data-testid="round-result"
+  [attr.data-outcome]="result.outcome"
+  [attr.data-trophies]="result.trophies.after"
+  [attr.data-hearts]="result.hearts.after"
+>
+  <section
+    class="panel-parchment flex w-[680px] flex-col items-center gap-3 px-4 pb-4"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="round-result-title"
+  >
+    <h2
+      id="round-result-title"
+      class="round-banner text-title tracking-wider"
+      [style.border-image-source]="bannerSource()"
+      data-testid="round-result-banner"
+    >
+      {{ text.banner[result.outcome] }}
+    </h2>
+    <mm-round-tally [trophies]="result.trophies.after" [hearts]="result.hearts.after" />
+    @if (result.incomeGold !== undefined) {
+      <p
+        class="pixel-well flex h-10 items-center gap-2 px-3 text-ui text-butter"
+        [attr.aria-label]="text.incomeLabel"
+        data-testid="round-result-income"
+        [attr.data-gold]="result.incomeGold"
+      >
+        <img
+          class="pixelated"
+          src="assets/ui/icon-gold.png"
+          alt=""
+          width="16"
+          height="16"
+          data-testid="round-result-gold-icon"
+        />
+        {{ text.income(result.incomeGold) }}
+      </p>
+    }
+    <div class="mt-1 flex gap-3">
+      <button
+        type="button"
+        class="btn-pixel h-10 gap-1 px-4 text-body"
+        data-testid="round-result-log"
+        (click)="logOpened.emit()"
+      >
+        <img class="pixelated" src="assets/ui/icon-log-book.png" alt="" width="32" height="32" />
+        {{ text.log }}
+      </button>
+      <button
+        type="button"
+        class="btn-pixel btn-ember h-10 px-8 text-body"
+        data-testid="round-result-continue"
+        (click)="continued.emit()"
+      >
+        {{ text.continue }}
+      </button>
+    </div>
+  </section>
+  <div class="pointer-events-none fixed inset-0" aria-hidden="true" #coinLayer></div>
+</div>

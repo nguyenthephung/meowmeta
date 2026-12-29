@@ -66,7 +66,8 @@ import { pieceDef } from '../board';
 import type { GameCatalog } from '../../catalog/catalog-parser';
 import { crateLids } from '../market/crate-lid';
 import { CELL_PX, spriteBox } from '../piece-style';
-import { RunStore, type StateCommit } from '../run-store';
+import { RunStore, type Battle, type StateCommit } from '../run-store';
+import { roundResultView, type RoundResultRead } from '../../round-result/round-result-view';
 import { MarketFloor, type SlotGrab, type SlotReserve } from '../market/market-floor/market-floor';
 import { SHOP_TEXT } from '../../i18n/strings.vi';
 import { STALL_HEIGHT, STALL_TOP } from '../market/market-layout';
@@ -89,6 +90,17 @@ function describeFailure(error: Error): string {
   return error.message;
 }
 
+function roundResultRead({ replay, read }: Extract<Battle, { kind: 'REPLAY' }>): RoundResultRead {
+  switch (read.kind) {
+    case 'UNREAD':
+    case 'READING':
+      return { kind: 'READING' };
+    case 'FAILED':
+      return read;
+    case 'READ':
+      return { kind: 'READY', view: roundResultView(replay, read.after) };
+  }
+}
 function parseRunId(routeParam: string): RunId | undefined {
   return isRunId(routeParam) ? routeParam : undefined;
 }
@@ -188,7 +200,7 @@ export class ShopScreen {
         kind: 'RUN',
         run: battle.before,
         crafted: battle.replay.crafted,
-        returning: battle.returning,
+        result: roundResultRead(battle),
       } as const,
       notice: failure === undefined ? undefined : failureText(failure),
     };
@@ -320,27 +332,28 @@ export class ShopScreen {
     this.notice.set(undefined);
     this.countdown.start();
   }
+  protected readRoundResult(): void {
+    void this.store.readRoundResult();
+  }
   protected leaveBattle(): void {
     const battle = this.store.battle();
-    void this.store.leaveBattle().then(() => {
-      const run = this.store.state();
-      if (battle?.kind !== 'REPLAY' || this.store.battle() !== undefined || run === undefined)
-        return;
-      if (this.fullScreen() !== undefined) return;
-      this.fx.rewarded(battle.before.gold, run.gold);
-      this.sfx.shop('COIN');
-      const catalog = this.store.catalog();
-      if (catalog === undefined) throw new Error('the catalog left the store during a battle');
-      const evolutions = craftEvolutions(
-        battle.before.backpack,
-        run.backpack,
-        battle.replay.crafted,
-        catalog,
-      );
-      this.fx.evolved(evolutions, evolutionTimeline(evolutions, battle.firstCrafts));
-      if (evolutions.length > 0) this.sfx.shop('EVOLVE');
-      this.announce(battle.firstCrafts, catalog);
-    });
+    this.store.leaveBattle();
+    const run = this.store.state();
+    if (battle?.kind !== 'REPLAY' || this.store.battle() !== undefined || run === undefined) return;
+    if (this.fullScreen() !== undefined) return;
+    this.fx.rewarded(battle.before.gold, run.gold);
+    this.sfx.shop('COIN');
+    const catalog = this.store.catalog();
+    if (catalog === undefined) throw new Error('the catalog left the store during a battle');
+    const evolutions = craftEvolutions(
+      battle.before.backpack,
+      run.backpack,
+      battle.replay.crafted,
+      catalog,
+    );
+    this.fx.evolved(evolutions, evolutionTimeline(evolutions, battle.firstCrafts));
+    if (evolutions.length > 0) this.sfx.shop('EVOLVE');
+    this.announce(battle.firstCrafts, catalog);
   }
   protected chooseSubclass(subclassCode: SubclassCode): void {
     void this.store.chooseSubclass(subclassCode);

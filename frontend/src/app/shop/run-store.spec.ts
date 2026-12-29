@@ -419,7 +419,7 @@ describe('RunStore', () => {
       if (battle?.kind !== 'REPLAY') return;
       expect(battle.replay.ended.leftFinal.hp).toBe(24);
       expect(battle.before).toEqual(chaosRun());
-      expect(battle.returning).toBe(false);
+      expect(battle.read).toEqual({ kind: 'UNREAD' });
     });
     it('sends no mutation while a battle is active', async () => {
       const { store, http } = await openStore();
@@ -495,29 +495,47 @@ describe('RunStore', () => {
       await fighting;
       return opened;
     }
-    it('leaves the replay for the RunState of GET /api/runs/{runId}', async () => {
+    it('reads the RunState of GET /api/runs/{runId} at Ended and applies it only on leaving the replay', async () => {
       const { store, http } = await replaying();
-      const leaving = store.leaveBattle();
-      expect(store.battle()).toEqual(expect.objectContaining({ kind: 'REPLAY', returning: true }));
+      store.leaveBattle();
+      expect(store.battle()?.kind).toBe('REPLAY');
+      const reading = store.readRoundResult();
+      expect(store.battle()).toEqual(
+        expect.objectContaining({ kind: 'REPLAY', read: { kind: 'READING' } }),
+      );
+      const again = store.readRoundResult();
       http.expectOne({ method: 'GET', url: RUN_URL }).flush(roundTwo());
-      await leaving;
+      await Promise.all([reading, again]);
+      const battle = store.battle();
+      expect(battle?.kind === 'REPLAY' && battle.read.kind).toBe('READ');
+      expect(store.state()).toEqual(chaosRun());
+      store.leaveBattle();
       expect(store.battle()).toBeUndefined();
       expect(store.state()).toEqual(expect.objectContaining({ round: 2, gold: 12, trophies: 1 }));
       expect(store.canFight()).toBe(true);
+      http.expectNone({ method: 'GET', url: RUN_URL });
     });
-    it('keeps the replay with the failure when that read fails', async () => {
+    it('keeps the replay with the failure when that read fails, and reads again on request', async () => {
       const { store, http } = await replaying();
-      const leaving = store.leaveBattle();
+      const reading = store.readRoundResult();
       http.expectOne({ method: 'GET', url: RUN_URL }).error(new ProgressEvent('error'));
-      await leaving;
-      expect(store.battle()).toEqual(expect.objectContaining({ kind: 'REPLAY', returning: false }));
+      await reading;
+      expect(store.battle()).toEqual(
+        expect.objectContaining({ kind: 'REPLAY', read: { kind: 'FAILED' } }),
+      );
       expect(store.failure()).toEqual({ kind: 'FAILED', message: expect.any(String) });
+      const retry = store.readRoundResult();
+      expect(store.failure()).toBeUndefined();
+      http.expectOne({ method: 'GET', url: RUN_URL }).flush(roundTwo());
+      await retry;
+      store.leaveBattle();
+      expect(store.state()).toEqual(expect.objectContaining({ round: 2 }));
     });
     it('halts on a next RunState that breaks the contract', async () => {
       const { store, http } = await replaying();
-      const leaving = store.leaveBattle();
+      const reading = store.readRoundResult();
       http.expectOne({ method: 'GET', url: RUN_URL }).flush({ ...roundTwo(), hearts: 9 });
-      await leaving;
+      await reading;
       expect(store.battle()).toBeUndefined();
       expect(store.halted()).toBe(true);
       expect(store.state()).toEqual(chaosRun());

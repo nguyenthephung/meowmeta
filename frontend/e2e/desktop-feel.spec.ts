@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { CHAOS_ROUND_1, CHAOS_ROUND_1_SHOP, pinnedSlot } from './support/fixtures';
-import { openFixtureRun, startFight } from './support/run-flow';
+import { continueFromRoundResult, openFixtureRun, startFight } from './support/run-flow';
 
 const VIEWPORTS = [
   { width: 1280, height: 720 },
@@ -177,7 +177,7 @@ async function probeOutline(page: Page, shots: readonly string[]): Promise<Outli
 }
 async function leaveBattle(page: Page): Promise<void> {
   await page.getByTestId('skip-button').click();
-  await page.getByTestId('combat-log-close').click();
+  await continueFromRoundResult(page);
   await expect(page.getByTestId('shop-screen')).toBeVisible();
 }
 
@@ -463,7 +463,7 @@ test.describe('with motion', () => {
     await expect.poll(() => mounts.length).toBe(1);
     await expect(curtain).toHaveCount(0);
     await page.getByTestId('skip-button').click();
-    await page.getByTestId('combat-log-close').click();
+    await continueFromRoundResult(page);
     await expect(page.getByTestId('shop-screen')).toBeVisible();
     await expect.poll(() => mounts.length).toBe(2);
     expect(mounts).toEqual([CURTAIN_MOUNT, CURTAIN_MOUNT]);

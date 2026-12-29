@@ -221,6 +221,7 @@ test('the Battle and Combat Log sit on arena-bg with a well controls bar on top'
   await expectPageTileOutside(page, arena);
   await expectSceneFrame(page, arena, 'arena-bg.png');
   await page.getByTestId('skip-button').click();
+  await page.getByTestId('round-result-log').click();
   const log = page.getByTestId('combat-log');
   await expect(log).toBeVisible();
   expect(await frameOf(log)).toEqual(PARCHMENT);

@@ -8,7 +8,7 @@
   >
     <div class="absolute inset-0 flex items-center justify-center bg-wood/60">
       <section
-        class="panel-parchment flex w-[520px] flex-col items-center gap-3 px-4 pb-4"
+        class="panel-parchment flex w-[680px] flex-col items-center gap-3 px-4 pb-4"
         role="dialog"
         aria-modal="true"
         aria-labelledby="victory-title"
@@ -48,6 +48,7 @@
             </div>
           }
         </dl>
+        <mm-round-tally [trophies]="run().trophies" [hearts]="run().hearts" />
         <a
           class="btn-pixel btn-ember mt-1 h-10 px-8 text-body"
           routerLink="/"
