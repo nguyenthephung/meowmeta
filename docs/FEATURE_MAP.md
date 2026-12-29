@@ -14,6 +14,8 @@ An agent may report UI work done only after walking every flow of the `[ACTIVE]`
 - **Roll (V4, QV9, GDD 7.1 "Dây giật bạt"):** "pull the dây giật bạt" means drag `roll-button` down at least `40px` and release (or hold `Enter` / `Space` `400ms` while it has focus). A plain click does not Roll.
 - **Combat Log (V6, QV12, GDD 7.1 "Màn kết quả Round"):** the Combat Log no longer opens by itself after a battle. "Continue" means press `round-result-continue` on the round result screen (F-12); the Combat Log opens from `round-result-log` there.
 
+**Since Phase 5 lô W** (GDD 7.1 "Hiệu ứng trận v2", 7.1.1 "Bậc Rarity lúc nghỉ"; tickets W1–W5 in `docs/tickets/phase-5.md`): no new flow. The steps marked "lô W" in F-01, F-02, F-05, F-06, F-08 and F-12 check the new battle feedback timing and the readability fixes. Picking a class by clicking its banner still starts the run (QW5 is open).
+
 **Setup unless stated otherwise:** `docker compose up -d`, `cd backend && ./gradlew :game-server:bootRun` (export the same `MEOWMETA_PG_PORT`/`MEOWMETA_REDIS_PORT` to both if the default ports are taken), `cd frontend && npm start`, viewport `1280×720`, open `http://localhost:4200`.
 
 | ID | Flow | Phase |
@@ -43,6 +45,7 @@ Setup: only `cd frontend && npm start` (no backend needed).
 
 ## F-01 Choose a class and enter Round 1 (Phase 3)
 1. On the class screen, pick each of the 4 classes in a fresh run.
+   - Since Phase 5 lô W (W5, GDD 7.1.1 "Màn chọn Class"): before picking, expect the previewed class banner `12px` higher than the other 3 with a `2px` `#feae34` outline and the pixel arrow above it, a hovered banner raised less than that, one starter frame listing only the starter items of that class with their names (no empty slot), and the line "80 món · 26 công thức · 12 thánh vật" as plain text. Clicking a banner still sends `POST /api/runs` at once.
 2. Expect HUD `5/5` hearts, `0/10` trophies, Round `1`, and `7` gold for `CHAOS`, `EMO` and `TECH` (income base `6 + min(1, 5)`, GDD 1.2). `RICH` shows `8` gold: `7` plus `+1g` from `RICH_CASH_SUITCASE`, which holds 2 starter items at `SHOP_START` of Round 1 (GDD 2.5, 5.1).
    - Expect `data-testid="income-breakdown"` in the HUD with `data-base="7"`, `data-interest="0"` and `data-streak="0"` for every class, equal to `economy.lastIncome` of `GET /api/runs/{runId}`; the Vali `+1g` of `RICH` is not part of it.
    - Expect `data-testid="roll-button"` with `data-free-rolls="0"` and a `2g` cost.
@@ -61,6 +64,7 @@ Setup: only `cd frontend && npm start` (no backend needed).
 Since Phase 5 T4 the shop is the Chợ Cóc stall (GDD 7.1 "Sạp Chợ Cóc"): `shop-dock` wraps the mat `market-mat` and the cage `market-cage`; every offer keeps `shop-slot-<slotIndex>`.
 1. Drag a shop item from `market-mat`, and a `CAT` offer from `market-cage`, over the grid; expect a green ghost on open cells and red over locked cells, with the held sprite drawn above the ghost and not tinted.
    - Expect every offer whose item has tag `CAT` inside `market-cage` and every other offer inside `market-mat`, each area in `slotIndex` order left to right.
+   - Since Phase 5 lô W (W4, W2; GDD 7.1 "Cỡ đọc được trên sạp", 7.1.1 "Tooltip", "Bậc Rarity lúc nghỉ"): hover each offer without holding anything; expect its Tooltip above the stall, not intersecting the rectangle of any `shop-slot-*`. Expect each price at `20px` and a `24×24` rarity symbol on its price tag. Roll until an offer of rarity `RARE` or above shows; expect at least 1 animation running on it at rest and none on a `COMMON` offer.
    - Drop it on open cells; expect the purchase, coins flying from the HUD gold icon into `money-tin` (none under `prefers-reduced-motion: reduce`), and the HUD gold dropping by the price paid.
    - Since Phase 5 T4b (GDD 7.1.1 "Dì Tư Mèo"): expect `shopkeeper` `data-mood="happy"` after the buy, or `wow` when the item's rarity is `EPIC` or above, and a line in `shopkeeper-bubble` (`aria-live="polite"`); `2400ms` later expect `data-mood="idle"` and the bubble empty. `document.elementFromPoint` at the bubble's centre returns an element under it, not the bubble.
    - With gold below an offer's price, drag that offer onto open cells and release; expect snap-back, no request, gold unchanged, `data-mood="angry"` and a bubble line containing "Ê, chưa trả tiền nha!".
@@ -86,7 +90,7 @@ Since Phase 5 T4 the shop is the Chợ Cóc stall (GDD 7.1 "Sạp Chợ Cóc"): 
 
 ## F-05 Sell, roll, reserve (Phase 3)
 Since Phase 5 T4 (GDD 7.1 "Sạp Chợ Cóc"): the Sell zone is the thúng Thu mua (`sell-zone`) with the chalkboard `sell-chalkboard`, and Roll is the dây giật bạt (`roll-button`) with the sweeping tarp `roll-tarp`.
-1. Hold an item over the thúng Thu mua; expect `sell-chalkboard` showing "Dì trả {refund}g". Drop it there; expect `floor(price × sellRefundPermille / 1000)` refunded, equal to the chalkboard number, using the item's catalog `price` (not the On Sale price paid) and its `sellRefundPermille` (default `500`, GDD 2.5). A `5g` item at the default refunds half rounded down, `2g`; `PIGGY_BANK` (`1000`) refunds its full `4g`.
+1. Since Phase 5 lô W (W4, GDD 7.1 "Nhãn và Tooltip của bảng phấn và lon tiền"): before holding anything, expect the label "Giá thu" above `sell-chalkboard` and the board reading "Trả 50% giá gốc". Hold an item over the thúng Thu mua; expect `sell-chalkboard` showing "Dì trả {refund}g". Drop it there; expect `floor(price × sellRefundPermille / 1000)` refunded, equal to the chalkboard number, using the item's catalog `price` (not the On Sale price paid) and its `sellRefundPermille` (default `500`, GDD 2.5). A `5g` item at the default refunds half rounded down, `2g`; `PIGGY_BANK` (`1000`) refunds its full `4g`.
    - Expect coins flying from `money-tin` to the HUD gold icon (none under `prefers-reduced-motion: reduce`).
    - Since Phase 5 T4b: expect `shopkeeper` `data-mood="shrug"` with a line containing "Đồ này dì mua cho vui thôi" when the refund is `≤ 2g` (the `5g` item), and `data-mood="happy"` when it is above `2g` (`PIGGY_BANK`, `4g`).
 2. Reserve a slot and pull the dây giật bạt (drag it down `45px` and release) with `shop.freeRolls` `0`; expect exactly one roll `POST` in `browser_network_requests`, `-2` gold, `roll-tarp` sweeping over `market-mat` and `market-cage`, the reserved slot unchanged and shown above the tarp while it sweeps.
@@ -110,8 +114,10 @@ Rules: GDD 6.2 "State Hero trong Replay", GDD 7.1 Battle Phase, STATECHART secti
    - Expect at `1280×720` every element of the Battle screen inside the viewport (`getBoundingClientRect`) and `document.documentElement.scrollWidth <= document.documentElement.clientWidth`.
 2. At `1x`, watch the first item with `cooldownMs` that fires.
    - Expect its cooldown ring empty on the tick of its `ItemTriggered`, then filling until its next trigger, and the item bouncing each time it fires.
+   - Since Phase 5 lô W (W1, GDD 7.1 "Hình lớp phủ Cooldown", "Món kích hoạt"): at `64px` cells expect the charge edge drawn as a `5px` band (`1px` `#ffffff`, `3px` `#fee761`, `1px` `#181425`), and `arena-item-sprite` lifted `2px` then `4px` on the 2 ticks before each `ItemTriggered` of that item.
 3. Watch a hit (`AttackResolved` with `isMissed: false`).
    - Expect a damage number equal to `blockAbsorbed + hpLost` over the hit hero, and that hero's Block and HP numbers dropping by those amounts.
+   - Since Phase 5 lô W (W1, GDD 7.1 "Va chạm", "Mất Máu"): on the tick the `hero-hp` number changes, expect the centre of `fx-ghost` within `8px` of the centre of the hit hero's Health bar and the damage number starting at the cut end of that bar; then `hero-hp-drain` yellow (`#fee761`) for 3 ticks and shrinking to the real HP over the next 4.
 4. Watch a crit (`AttackResolved` with `isCrit: true`); if the reply has none, fight the next rounds until one does.
    - Expect a crit flash and a screen shake on that hit.
 5. Press `2x`, then `4x`.
@@ -148,6 +154,7 @@ Scripted check (Q1): with the Setup stack running, `cd frontend && npm run e2e` 
    - At `10` trophies before Round 18 expect the Victory choice modal (F-10); press "Dừng ăn mừng" and expect the Victory modal. Expect the Victory modal directly at `10` trophies in Round 18, or the Game Over summary at `0` hearts or after Round `18`.
 2. Read the end screen.
    - Expect Round, trophies, hearts and class equal to `GET /api/runs/{runId}`, and no Survival button on the Victory modal.
+   - Since Phase 5 lô W (W5, GDD 7.1 "Màn kết thúc"): read trophies and hearts from `data-trophies` and `data-hearts` of the end screen and from its two rows; expect no separate "CÚP" / "TIM" number tile, and `new-run-button` at least `48px` tall.
    - Since Phase 5 V6: expect the row of 10 trophy slots and the row of 5 heart slots (GDD 7.1 "Màn kết thúc") matching those numbers, with no animation running (`document.getAnimations()` empty after `1s`).
 3. Reload the page.
    - Expect the same end screen.
@@ -193,6 +200,7 @@ Rules: GDD 7.1 "Màn kết quả Round" and "Màn kết thúc", STATECHART secti
    - Expect `data-outcome` equal to the reply's `outcome` and the banner "Thắng!", "Thua!" or "Hòa"; a row of 10 trophy slots labelled "Cúp" and a row of 5 heart slots labelled "Tim".
    - Expect `data-trophies` and `data-hearts` equal to `trophies` and `hearts` of that `GET`: on `WIN` `data-trophies` is the noted count `+ 1`, on `LOSS` `data-hearts` is the noted count `− 1`, on `DRAW` both are unchanged.
    - Expect `round-result-income` reading "+{n}g" with `n = base + interest + streak` of `economy.lastIncome` in that `GET`.
+   - Since Phase 5 lô W (W5, GDD 7.1 "Màn kết quả Round"): expect `round-result-hp` showing the two numbers `hp` of `leftFinal` and `rightFinal` of the reply's `BattleEnded`, and `document.activeElement` being `round-result-continue`. Press `Enter`; expect the same next screen as pressing Continue.
 2. In the next Round, press FIGHT and Skip, then click an empty spot of the round result while it animates.
    - Expect `document.getAnimations()` of the screen empty on the next frame and the final trophy and heart rows shown.
 3. Press `round-result-log`; expect the Combat Log. Close it; expect `round-result` again in its final state. Press `round-result-continue`; expect the craft overlay when the reply's `crafted` is not empty, else the Shop of the next Round.

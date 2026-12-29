@@ -6,7 +6,7 @@ Phạm vi theo `docs/ROADMAP.md` Phase 5: trọn 80 món (46 món gốc + 26 mó
 
 Không ticket nào đổi D1–D5, A1–A3, N1–N3 (Q5: chưa thêm decay debuff). Sprite của cả 80 món, 12 Relic và `STARTER_BACKPACK` đã có trong `sprites/` (97 file + `heroes/`), nên các ticket nội dung chỉ nạp `catalog/` và kiểm sprite, không vẽ thêm.
 
-Số ticket là 17. 9 ticket gốc (T0a–T6) đã vượt khung 6–8 ban đầu: phần sạp Chợ Cóc user giao thêm không vừa 1 phiên nếu gộp chung với Dì Tư Mèo, nên tách T4 (sạp và Roll) và T4b (Dì Tư và lồng mèo). Sau T5 user giao thêm **lô U** (U0–U6, 7 ticket) để sửa UI/UX theo 16 lỗi ở `docs/tickets/bugs-phase-5.md`, và T6b (`fx` theo từng món) để hoàn tất VFX/SFX. Lô U và T6b chạy nối tiếp theo "Quy trình lô U"; mọi ticket chỉ bắt đầu khi các câu hỏi ở "Câu hỏi mở cho user" mà ticket đó cần đã có câu trả lời. Sau đó user giao **lô V**; theo QV1 (đã sửa) 7 ticket V1, V4, V5, V6 và 3 ticket âm thanh V0, V2, V3 nằm trong Phase 5, còn V7, V8, V9 để sau.
+Số ticket là 17. 9 ticket gốc (T0a–T6) đã vượt khung 6–8 ban đầu: phần sạp Chợ Cóc user giao thêm không vừa 1 phiên nếu gộp chung với Dì Tư Mèo, nên tách T4 (sạp và Roll) và T4b (Dì Tư và lồng mèo). Sau T5 user giao thêm **lô U** (U0–U6, 7 ticket) để sửa UI/UX theo 16 lỗi ở `docs/tickets/bugs-phase-5.md`, và T6b (`fx` theo từng món) để hoàn tất VFX/SFX. Lô U và T6b chạy nối tiếp theo "Quy trình lô U"; mọi ticket chỉ bắt đầu khi các câu hỏi ở "Câu hỏi mở cho user" mà ticket đó cần đã có câu trả lời. Sau đó user giao **lô V**; theo QV1 (đã sửa) 7 ticket V1, V4, V5, V6 và 3 ticket âm thanh V0, V2, V3 nằm trong Phase 5, còn V7, V8, V9 để sau. Sau audit UI (`docs/tickets/ui-audit-phase-5.md`) user giao **lô W** (W1–W5): hiệu ứng trận v2, bậc Rarity và chữ ký hiệu ứng từng món, và sửa độ dễ đọc của mọi màn. Lô W chạy sau V2 và V3 theo "Quy trình lô W".
 
 Viết tắt đường dẫn:
 - `engine/` = `backend/battle-engine/src/main/java/dev/meowmeta/engine/`, `engine-test/` = `backend/battle-engine/src/test/`
@@ -40,6 +40,11 @@ Viết tắt đường dẫn:
 | V2 | Audio manager 3 kênh, BGM, crossfade, ducking, stinger (QV4, QV5, QV14 phần `sfx-toggle`) | `architect` → `engine-dev` (`tools/`, file âm thanh) + `ui-dev` | Frontend | V0, V6 | Không |
 | V3 | Foley theo chất liệu (QV6, QV7) | `architect` → `engine-dev` + `ui-dev` | Full-stack | V2 | Không |
 | V7, V8, V9 | Hội thoại gõ chữ, màn chọn Class, ô Balo vải khâu | — | — | **Để sau** (QV1, ngoài Phase 5) | — |
+| W1 | Hiệu ứng trận v2: Cooldown, món kích hoạt, va chạm, mất Máu, status (P-01 → P-05) | `architect` → `ui-dev` | Frontend | V3 | Không |
+| W2 | Bậc Rarity và chữ ký hiệu ứng từng món (B.3, W-27) | `architect` → `ui-dev` | Frontend | W1 | Không |
+| W3 | Dễ đọc ở Battle: khe giữa 2 nhân vật, ô Túi tối, số stack (W-04, W-05, W-07) | `architect` → `engine-dev` (`tools/`) + `ui-dev` | Frontend | W2 | Không |
+| W4 | Dễ đọc ở Shop: giá, Rarity, Tooltip, bảng phấn, nền lưới, Sổ Công Thức (W-08, W-09, W-11 → W-15) | `architect` → `engine-dev` (`tools/`) + `ui-dev` | Frontend | W3 | Không |
+| W5 | Màn chọn Class, kết quả Round, kết thúc; số và nút chính `20px` (W-17, W-19 → W-24, phần W-25) | `architect` → `engine-dev` (`tools/`) + `ui-dev` | Frontend | W4 | Không |
 
 Đồ thị phụ thuộc:
 
@@ -52,6 +57,9 @@ T0a ──► T0b ──┬──► T1 ──► T2 ─────────
 Lô V (chạy nối tiếp theo phiên của "Quy trình lô V", trước Cổng Phase 5):
 V1 ──► V4 ──► V5 ──► V6 ──► V0 ──► V2 ──► V3 ──► Cổng lô V ──► Cổng Phase 5
 V7, V8, V9: để sau (QV1)
+
+Lô W (sau V2 và V3, chạy nối tiếp theo phiên của "Quy trình lô W", trước Cổng Phase 5):
+V3 ──► W1 ──► W2 ──► W3 ──► W4 ──► W5 ──► Cổng lô W ──► Cổng Phase 5
 ```
 
 - T0a → T0b nối tiếp: T0b dùng `catalog/bots.json` và đường cong HP T0a chốt.
@@ -221,7 +229,7 @@ done
 | `ui/market/cage-frame.png` | 48×48 | Giữa trong suốt | 9-slice `16` | Khung lồng tre buộc lạt | T4 |
 | `ui/market/cage-bars.png` | 16×128 | Trong suốt | Lặp ngang | Song tre phía trước mèo (`pointer-events: none`) | T4 |
 | `ui/market/cage-sign.png` | 128×24 | Trong suốt | Không | Bảng gỗ treo lồng ("MÈO MEME") | T4 |
-| `ui/market/price-tag.png` | 48×20 | Trong suốt | 3-slice `12` | Thẻ giá bìa carton dưới mỗi món | T4 |
+| `ui/market/price-tag.png` | 48×20 (W4 vẽ lại `48×24`) | Trong suốt | 3-slice `12` | Thẻ giá bìa carton dưới mỗi món | T4, W4 |
 | `ui/market/sale-sign.png` | 48×28 | Trong suốt | Không | Bảng carton `-50%`. Thay `ui/badge-sale.png` | T4 |
 | `ui/market/reserve-string.png` | 24×24 | Trong suốt | Không | Nơ lạt đỏ "Giữ hàng" | T4 |
 | `ui/market/sold-out-sign.png` | 96×40 | Trong suốt | Không | Bìa carton "ĐÃ BÁN" / "Đã có chủ" ở ô đã mua | T4 |
@@ -926,7 +934,7 @@ Tiêu chí pass:
   - Trong 3 tick sau `AttackResolved` của `Chổi Lông Gà`, vùng thanh máu đối thủ có `≥ 1500` pixel đục và cả màn có đỉnh `≥ 4000` pixel đục (mốc "trước" `288–907`).
   - Với `Dép Tổ Ong`, cùng 2 ngưỡng.
   - Buff `GAIN_STATUS` lên bản thân cho `≥ 1500` pixel đục trong panel của mình.
-- [ ] Không frame nào có quá `230 400` pixel đục (`25%` của `1280×720`), để hiệu ứng không che Balo.
+- [ ] Không frame nào có quá `230 400` pixel đục (`25%` của `1280×720`), để hiệu ứng không che Balo. (QA: `e2e/vfx.spec.ts` mới kiểm trần này trong 3 cửa sổ quan sát. W1 cài trần thành luật và kiểm trên mọi tick của replay; ô này tick cùng tiêu chí đó của W1.)
 - [x] Giữ ngân sách T6 / T6b: `≤ 256` hạt, `≤ 24` node FX, không `longtask > 50ms` ở `4x`. Skip → tổng alpha Canvas `0`. Reduced-motion → `0` hạt và `0` node FX bay.
 - [x] Test theo tầng của ticket xanh; Playwright F-06 xanh; có clip ở `raw-assets/review/V5/` gửi user duyệt.
 ## [ ] V6: Màn kết quả Round và màn kết thúc có cúp, tim (S1, QV12)
@@ -950,7 +958,7 @@ Tiêu chí pass:
 - [x] `test_ui_kit.py` xanh cho mọi file `ui/round/*`.
 - [x] Vitest `roundResultView`: bảng ca `WIN` / `LOSS` / `DRAW` × `IN_PROGRESS` / `SURVIVAL` / `ENDED` ra đúng số Cúp, số Tim và `incomeGold`; không có `incomeGold` khi `phase ENDED` hoặc `VICTORY_CHOICE`.
 - [x] Playwright: sau `Ended`, `round-result` hiện trong `≤ 500ms`, có 10 ô cúp và 5 ô tim. Thua thì `data-hearts` giảm `1`; thắng thì `data-trophies` tăng `1`. Dòng vàng bằng tổng `economy.lastIncome` của `GET /api/runs/{runId}`.
-- [ ] Click giữa hoạt ảnh → `document.getAnimations()` của màn rỗng trong frame kế và hiện trạng thái cuối. "Tiếp tục" đi đúng nhánh `RunCheck` (Shop, modal Subclass, Victory choice, Victory, Game Over).
+- [ ] Click giữa hoạt ảnh → `document.getAnimations()` của màn rỗng trong frame kế và hiện trạng thái cuối. "Tiếp tục" đi đúng nhánh `RunCheck` (Shop, modal Subclass, Victory choice, Victory, Game Over). (QA: nhánh Victory choice chưa có fixture thắng ở 9 Cúp. W5 thêm fixture đó; ô này tick cùng tiêu chí đó của W5.)
 - [x] Reload khi đang ở màn kết quả thì vào đúng màn theo `RunCheck`, không kẹt.
 - Tiêu chí stinger (thắng → 1 `start()` trên kênh `music`, Hòa → `0`) nằm ở V2 (trong Phase 5 theo QV1 đã sửa); từ V2 màn kết quả gọi `app/audio/` để phát stinger.
 - [x] Reduced-motion: hiện ngay trạng thái cuối, `0` animation sau `1s`.
@@ -974,6 +982,186 @@ Tiêu chí pass:
 - [ ] Danh sách cue `SYNTH_PLACEHOLDER` còn lại (có thể rỗng) đã gửi user, kèm danh sách file user cần cấp và lời ghi rõ đó là âm tạm.
 - [ ] Playwright F-13 xanh, `0` console/page error; `e2e/audio.spec.ts` và `e2e/sfx.spec.ts` xanh.
 - [ ] User duyệt các clip của V4, V5, V6 và nghe duyệt âm thanh ở `/dev/audio`. Ảnh của V8, V9 chờ các ticket để sau.
+## Lô W: hiệu ứng trận v2, bậc Rarity và độ dễ đọc của UI
+Trạng thái: **bước hợp đồng xong, chưa commit** (phiên architect không có shell; danh sách file ở `docs/tickets/HANDOFF.md`). Nguồn: `docs/tickets/ui-audit-phase-5.md` (27 phát hiện W-01 → W-27, 5 đề xuất hiệu ứng P-01 → P-05, bảng bậc Rarity B.3). Ảnh và số đo "trước" ở `raw-assets/review/W0/`.
+
+Yêu cầu của user: hiệu ứng trông rẻ tiền, nêu rõ lớp phủ Cooldown của món, hiệu ứng đòn trúng và hiệu ứng mất Máu; muốn cảm giác 3D đẹp nếu làm được; món Rarity cao có hiệu ứng riêng sắc nét; món nào cũng có hiệu ứng riêng; rà toàn bộ UI theo khuyến nghị thiết kế game UI rồi sửa. Yêu cầu này là lời duyệt của user để thêm lô W vào Phase 5 và sửa GDD 7.1 / 7.1.1.
+
+Quyết định của orchestrator:
+- **"3D" nằm trong ranh giới Phase 5:** CSS 3D transform và đúng 1 Canvas 2D của màn Battle, không WebGL. WebGL đổi ranh giới của ROADMAP, nên là câu hỏi mở QW7, mặc định "không".
+- **Trong lô:**
+  - **W1** hiệu ứng trận v2: P-01 Cooldown, P-02 món kích hoạt, P-03 va chạm, P-04 mất Máu và số damage, P-05 phản hồi status. Phủ W-01, W-02, W-06.
+  - **W2** bậc Rarity và chữ ký từng món: bảng B.3 và W-27. Trong lưới Balo, lúc nghỉ, giữ viền `#c0cbdc` của user và luật GDD "món trong lưới không có khung Rarity": không đổi màu viền, không ký hiệu Rarity trên món. Bậc cao chỉ có hiệu ứng không phải khung, đặt trên phần tử lá vẽ sprite (R1, R3).
+  - **W3** dễ đọc ở Battle: W-04, W-05, W-07.
+  - **W4** dễ đọc ở Shop: W-08, W-09, W-11, W-12, W-13, W-14, W-15.
+  - **W5** các màn còn lại: W-17, W-19, W-20, W-21, W-22, W-23, W-24, và phần của W-25 không cần duyệt (số, giá, nút chính lên `20px`).
+- **Ngoài lô:** các câu hỏi mở QW1–QW8 dưới đây, mặc định "không làm" tới khi user trả lời. W-10 (sạp không ghi tên món) giữ như cũ theo chính audit.
+
+Bước hợp đồng (architect, 1 lần cho cả lô):
+- GDD 7.1: "Tọa độ face-off", "Ô Túi ở Battle", "Hình lớp phủ Cooldown", "Hiệu ứng trận v2", "Món kích hoạt", "Đòn nhìn thấy được" (gồm "Va chạm", "Ngân sách diện tích", "Ngân sách hạt"), "Mất Máu", "Status", "Chữ ký từng món", "Bậc Rarity khi kích hoạt", "Màn kết quả Round", "Màn kết thúc", "Công thức", "Cỡ đọc được trên sạp", "Lớp tối sau lưới", nhãn bảng phấn. Chỗ nào thay luật của V5 hay Phase 4.5 đều ghi "thay" ngay tại chỗ.
+- GDD 7.1.1: "Cỡ chữ", "Sprite trên lưới", UI kit, R6, thứ tự lớp màn Battle, "Bậc Rarity lúc nghỉ", `prefers-reduced-motion`, "Tooltip", "Màn chọn Class".
+- FEATURE_MAP: F-01, F-02, F-05, F-06, F-08, F-12 (không thêm flow). ROADMAP: Output Phase 5.
+- Không đổi `catalog/`, `catalog/schema/`, `docs/API_CONTRACT.yaml`, `docs/STATECHART.md`. Không đổi D1–D5, A1–A3, N1–N3, R1–R6. Mọi thứ trong `app/arena/` vẫn là hàm thuần của frame `BattleReplayScheduler`. Ngân sách `24` node FX DOM, `256` hạt Canvas và trần `230 400` pixel đục mỗi frame giữ nguyên.
+
+Chỗ GDD chốt khác audit (dev làm theo GDD, không theo audit):
+- **Cột "Nghỉ: Balo" của B.3:** bỏ ký hiệu Rarity ở góc món và viền nhấp màu (QW3). Bỏ cả "bóng cứng `2px ↔ 3px`": ở Battle độ dài bóng là tín hiệu "sắp bắn" của P-01, và ở Shop `filter` của phần tử lá phải giữ đúng 4 `drop-shadow` (tiêu chí của U2). Thay bằng vệt lóe và đốm.
+- **Hiệu ứng nghỉ ở Battle** chạy theo đồng hồ scheduler (`data-rest-step`), không phải CSS theo thời gian thực như audit đề xuất, để giữ N3 không ngoại lệ.
+- **Số hạt:** cột "Hạt tối đa" (`14–64`) của B.3 nhỏ hơn tổng hạt nền của P-02 và P-03, nên GDD dùng trần `51` / `57` hạt mỗi lần kích hoạt. Mảnh vỡ tính theo cấp đòn (P-03), bậc `EPIC` trở lên cộng thêm 4. Số vòng sóng là `s + r`. Mẫu tia theo `hash(code) mod 4` cho mọi bậc (B.3 ghi "`COMMON` lõi 4 tia").
+- **Viền `#000000` của sprite** không thuộc Endesga 32: bản sao sprite vẽ lên Canvas đổi nó thành `#181425`. Thiếu bước này thì tiêu chí "mọi pixel Canvas thuộc Endesga 32" của P-03 không đạt.
+- **P-01 ở ô `32px`:** dải `1 + 2 + 1`. Phần ngắn hạn của W-03 ("giữ cỡ của ô `64px`") không làm; W-03 là QW2.
+- **`ui/fx-projectile.png` và `ui/fx-impact.png`** không còn được vẽ: đạn tới sau va chạm sẽ lặp lại lỗi W-02. 2 file giữ nguyên tới QW8.
+- **W-21:** logo dùng `28px` và `transform: scale(3)`, không vẽ ảnh, không thêm ngoại lệ cỡ chữ.
+- **W-08:** ký hiệu `24×24` và thẻ giá cao `24px` cần asset vẽ lại, nên W4 có `engine-dev`.
+- **`UNIQUE`:** lớp "màu Class" của B.3 bỏ, vì catalog không có màu Class. `UNIQUE` dùng `fx.color` và sọc `#2ce8f5`.
+
+### Câu hỏi mở cho user (QW)
+Đặt tên `QW…` để không lẫn với quyết định khóa D1–D5 của GDD. Mặc định của mọi câu là **không làm** trong Phase 5. Không ticket nào của lô W chờ các câu này.
+- [ ] **QW1 — Phóng `1.5×` ở `1920×1080` (audit D1, W-26):** cho phép `k = 1.5` ở đúng `1920×1080` (ô `96px`, pixel không đều `1–2px`), hoặc thiết kế lại khung gốc. Chạm QU2 (chỉ phóng theo bội số nguyên). Mặc định: không làm, khung giữ `k = 1`.
+- [ ] **QW2 — Bố cục Battle giữ ô `64px` (audit D2, W-03):** vùng Balo `576px`, dời nhân vật, vẽ lại `arena-bg`. Chạm Q5 (a), tọa độ U5 và `arena-bg` do user vẽ. Mặc định: không làm, Balo rộng hơn 7 cột vẫn lùi về `32px`.
+- [ ] **QW3 — Ký hiệu Rarity hoặc viền nhấp màu trên món trong lưới (audit D3):** chạm luật "món trong lưới không có khung Rarity" và viền `#c0cbdc` user chọn ở U2. Mặc định: không làm; W2 chỉ dùng vệt lóe và đốm.
+- [ ] **QW4 — Chữ thân và Tooltip lên `20px` (audit D4, phần còn lại của W-25):** chạm vai trò 3 cỡ chữ user chốt ở U4. Mặc định: không làm, giữ `16px`.
+- [ ] **QW5 — Bấm băng rôn chỉ xem trước, CTA mới tạo Run (audit D5, W-16):** đổi luồng chọn Class của FEATURE_MAP F-01 và các spec e2e đang bấm băng rôn để vào ván. Mặc định: không làm, bấm băng rôn vẫn tạo Run.
+- [ ] **QW6 — Thẻ tác giả thành 1 dòng link (W-18):** user chủ động thêm thẻ này ở commit `abba7ec`. Mặc định: không làm, giữ thẻ.
+- [ ] **QW7 — WebGL cho hiệu ứng 3D thật:** đổi ranh giới kỹ thuật của ROADMAP Phase 5 ("không WebGL") và thêm 1 đường render khó kiểm bằng Playwright. Mặc định: không.
+- [ ] **QW8 — Xóa `ui/fx-projectile.png` và `ui/fx-impact.png`:** sau W1 không code nào vẽ 2 file này. Xóa asset cần user duyệt. Mặc định: không xóa.
+
+### Quy trình lô W
+Dùng nguyên "Quy trình lô V" cho giới hạn cứng (`alarm 180` / `600` / `1500`, log ghi ra file), test theo tầng, stack, giới hạn sửa 2 lượt, cách giao việc cho subagent và việc cập nhật `docs/tickets/HANDOFF.md` sau mỗi ticket. Riêng lô W:
+- **Gom phiên:** architect đã chạy 1 lần. 3 phiên dev nối tiếp, sau V2 và V3: **PW1** = W1 + W2 (hiệu ứng trận), **PW2** = W3 + W4 (Battle, Shop), **PW3** = W5 (các màn còn lại). Mỗi ticket 1 commit. Ticket có `engine-dev` thì `engine-dev` vẽ asset và cho `tools/tests/test_ui_kit.py` xanh trước, `ui-dev` nối CSS sau, cùng 1 commit của ticket.
+- **Xóa trước khi thêm:** mỗi ticket bỏ code bị thay (đường cong lunge cũ, thanh HP trễ 6 tick, vết đập `t + 2`, vòng sáng Buff, phần vẽ `fx-projectile` / `fx-impact`, 2 ô "CÚP" / "TIM", 3 chip) trong cùng commit.
+- **Ảnh và clip duyệt:** viewport `1280×720`, `reducedMotion: 'no-preference'`, lưu ở `raw-assets/review/<ticket>/` (`W1/` … `W5/`). W1 và W2 quay video ở `1x` và `4x` trên cùng golden mà W0 đã quay (`tech-vs-chaos`, `zero-day-vs-supreme-gigachad`). W3, W4, W5 chụp ảnh trước / sau cùng cảnh với W0. Không dừng chờ duyệt giữa các phiên.
+- **Điểm dừng hỏi user:** như lô V, thêm: cần đổi `catalog/` hoặc schema; cần WebGL; cần xóa asset (QW8); bất kỳ việc nào thuộc QW1–QW6; ngưỡng tương phản hoặc pixel đục của ticket không đạt sau 2 lượt sửa (không tự hạ ngưỡng).
+
+## [ ] W1: Hiệu ứng trận v2 (P-01 → P-05; W-01, W-02, W-06)
+- **Subagent:** `architect` (GDD 7.1 "Hình lớp phủ Cooldown", "Hiệu ứng trận v2", "Món kích hoạt", "Va chạm", "Mất Máu", "Status", "Ngân sách diện tích", "Ngân sách hạt"; đã xong), rồi `ui-dev`
+- **Bị chặn bởi:** V3 (commit 2). `ui-dev` đang sửa `app/audio/` và cue `IMPACT` của `sfxCues`; W1 không đổi tick phát cue.
+- **Làm gì:**
+  - Xóa trước: `LUNGE_CURVE` `0, −4, +12, 0` và cú nảy trong `replay/fx-curves.ts`, thanh HP trễ "lớn nhất trong 6 tick", vết đập `t + 2 .. t + 4`, vòng sáng Buff, phần vẽ `ui/fx-projectile.png` và `ui/fx-impact.png` (giữ 2 file), `item-flash` chỉ cho món status.
+  - P-01: dải mép nạp `5px` (`4px` ở ô `32px`), màu `#2ce8f5` khi món bị đóng băng; không thêm node.
+  - P-02: hàm thuần `strikePose(age, delivery)` theo bảng GDD; bóng món bay ở tick `t − 1` và đứng ở thanh máu ở tick `t`; dư ảnh; hạt miệng món; bản sao sprite cho Canvas (alpha `0` / `255`, `#000000` thành `#181425`) dựng trong `app/arena/vfx/`.
+  - P-03: `marksAt` vẽ lõi, tia, vòng sóng 3 lớp màu đúng tick `t`; mảnh vỡ cắt từ sprite; tư thế nhân vật Class bị đánh; cấp đòn theo `traumaPermille`. Mẫu tia và `r` của W2 chưa có: W1 dùng mẫu 8 tia và `r = 0`.
+  - P-04: hàm thuần `drainHpAt`; `hero-hp-drain` trắng rồi `#fee761`; rung khung thanh; 4 hạt mép cắt; số damage sinh tại mép cắt, cỡ nền `×1.0 / 1.4 / 1.8`, bật `×1.3`.
+  - P-05: `data-pop` 3 tick, icon bay từ món nguồn, cột sáng 3 elip, viền Debuff `data-debuff-flash`, số `StatusTicked` cạnh icon, event tick `0` vẽ ở tick `3 .. 5`.
+  - Ngân sách: `maxOpaquePx` cho từng loại node, dấu, hạt; bỏ phần tử theo thứ tự GDD khi vượt `230 400` pixel đục hoặc `256` hạt.
+  - Lỗ hổng QA của V5: kiểm trần `230 400` trên mọi tick của replay, không chỉ trong 3 cửa sổ quan sát.
+- **File dự kiến:** `app/arena/replay/fx-curves.ts`, `app/arena/arena-backpack/*`, `app/arena/arena-screen/*`, `app/arena/hero-panel/*`, `app/arena/status-row/*`, `app/arena/fx/battle-fx.ts`, `app/arena/fx/damage-numbers/*`, `app/arena/vfx/{vfx-frame,vfx-canvas,particle,fx-presets,endesga32}.ts`, `app/arena/vfx/sprite-copy.ts` (mới), `frontend/src/styles.css`, `frontend/e2e/{vfx,game-feel}.spec.ts`, `frontend/e2e/support/opaque-probe.ts`.
+- **Commit:** `feat(frontend): rebuild battle strike, impact, health-loss and status feedback around the trigger tick`
+
+Tiêu chí pass:
+- [ ] Vitest `strikePose`: đủ 6 mốc `age −3 .. 2` × 3 `delivery` đúng bảng GDD; ngoài khoảng trả `none`; 2 lần kích hoạt cách nhau 2 tick chọn đúng lần theo luật `|age|`.
+- [ ] Playwright ở ô `64px`, `1x`: cột pixel giữa ô tại mép nạp có lần lượt `#ffffff` × 1, `#fee761` × 3, `#181425` × 1 (ô `32px`: `1`, `2`, `1`); ở 2 tick trước mỗi `ItemTriggered` của món, `arena-item-sprite` có `translate` y `−2px` rồi `−4px`; trong khoảng `ItemFrozen`, phần thân của dải là `#2ce8f5`.
+- [ ] Playwright: ở tick `t` của 1 `AttackResolved` không trượt, tâm `fx-ghost` cách tâm thanh Máu đích `≤ 8px`, và chữ `hero-hp` đổi đúng tick đó, không sớm hơn.
+- [ ] Vitest `marksAt`: ở tuổi `0 .. 3` có đủ 3 màu của "3 lớp màu" (thân `#ffffff` và thân `#181425` dùng màu thay thế của GDD), tuổi `4` rỗng khi có 1 vòng sóng; đòn cấp nhẹ có `0` vòng, cấp vừa có `1`; mảnh vỡ `6 / 10 / 16` theo cấp đòn.
+- [ ] Playwright (`e2e/support/opaque-probe.ts`): trong `t .. t + 3` vùng thanh Máu nới `48px` có frame `≥ 3000` pixel đục; cả màn có đỉnh `≥ 4000`; 1 cột sáng Buff cho `≥ 1500` trong Hero panel; mọi pixel Canvas thuộc Endesga 32 với alpha `0` hoặc `255`.
+- [ ] Vitest `drainHpAt`: không tăng giữa 2 event làm đổi Máu, bằng Máu thật ở `t + 7` và ở Ended. Playwright: `hero-hp-drain[data-value]` có `≥ 3` giá trị khác nhau trong `t + 4 .. t + 7`; màu đoạn trễ so với màu thanh `≥ 3:1`; ở tick sinh, tâm số damage cách mép cắt của thanh `≤ 24px`.
+- [ ] Playwright: sau `StatusChanged` có `delta > 0`, `status-icon` mang `data-pop` đúng 3 tick, và điểm đầu của `fx-buff-icon` cách tâm món nguồn `≤ 32px`; Debuff cho `data-debuff-flash` đúng 2 tick. Vitest: event tick `0` cho dấu ở tick `3 .. 5`.
+- [ ] Trần pixel đục trên mọi tick (lỗ hổng V5):
+  - Vitest: với mỗi loại node, dấu và hạt, số pixel đục khi raster `≤ maxOpaquePx`.
+  - Vitest: trên 2 replay golden của e2e, ở mọi tick và 2 mốc ms (`0`, giữa tick), tổng `maxOpaquePx` của các phần tử được vẽ `≤ 230 400`.
+  - Playwright: phát hết `zero-day-vs-supreme-gigachad` ở `1x`, chụp liên tục từ tick `0` tới `Ended` (số frame `≥ totalTicks / 2`); không frame nào quá `230 400` pixel đục.
+- [ ] Giữ ngân sách: `≤ 256` hạt, `≤ 24` phần tử `[data-fx]`, không `longtask > 50ms` ở `4x` của 1 trận Round 18. Skip → tổng alpha Canvas `0`.
+- [ ] Reduced-motion: `0` hạt, `0` dấu, `0` node bay; `translate` của sprite là `none`; `hero-hp-drain` bằng Máu thật; món kích hoạt có viền tĩnh `2px` đúng 1 tick.
+- [ ] ESLint `meow/*` xanh; `grep -rn "fx-projectile\|fx-impact" frontend/src/app` ra `0` dòng, 2 file ảnh còn trong `ui/`.
+- [ ] Test theo tầng của ticket xanh; Playwright F-06 xanh, `0` console/page error; có clip `1x` và `4x` ở `raw-assets/review/W1/`.
+
+## [ ] W2: Bậc Rarity và chữ ký hiệu ứng từng món (B.3, W-27)
+- **Subagent:** `architect` (GDD 7.1 "Chữ ký từng món", "Bậc Rarity khi kích hoạt"; 7.1.1 "Bậc Rarity lúc nghỉ"; đã xong), rồi `ui-dev`
+- **Bị chặn bởi:** W1 (dấu, dư ảnh và mảnh vỡ của W1 là nền của các bậc)
+- **Làm gì:**
+  - Hàm thuần `signatureKey(item)` từ 6 trục của GDD; hình hạt theo tag; mẫu tia theo `FNV-1a 32-bit(itemCode) mod 4`. Không code riêng cho món nào, không đổi `catalog/`.
+  - Bậc khi kích hoạt theo bảng GDD: `r` vòng sóng, dư ảnh và mảnh vỡ thêm của `EPIC`, viền panel địch của `LEGENDARY`, vệt lao và lớp tối của `GODLY`, viền nhân vật của `UNIQUE`. Màn Battle đọc `rarity` qua catalog (hiện `app/arena` chưa đọc).
+  - Hiệu ứng nghỉ trong lưới (Balo, Storage Box, 2 Balo ở Battle): vệt lóe và đốm trên phần tử lá vẽ sprite hoặc pseudo-element của nó; lá `<img>` đổi thành phần tử dùng `background-image`, giữ `data-testid`. Ở Battle pha lấy từ đồng hồ scheduler (`data-rest-step`).
+  - Hiệu ứng nghỉ trên sạp theo bảng GDD, trên `.skin`, khăn lót hoặc pseudo-element.
+  - `/dev/fx` ghi bậc Rarity của từng món.
+- **File dự kiến:** `app/arena/vfx/{signature,vfx-frame,particle}.ts` (`signature.ts` mới), `app/arena/arena-backpack/*`, `app/arena/arena-screen/*`, `app/shop/backpack-grid/*`, `app/shop/storage-box/*`, `app/shop/market/market-floor/*`, `app/dev/fx-preview/*`, `frontend/src/styles.css`, `frontend/e2e/{vfx,market}.spec.ts`, `frontend/e2e/rarity.spec.ts` (mới).
+- **Commit:** `feat(frontend): give every rarity tier and every item its own battle signature and idle shine`
+
+Tiêu chí pass:
+- [ ] Vitest: `signatureKey` của 84 món cho 84 giá trị khác nhau; `git diff --stat catalog/` rỗng.
+- [ ] Playwright trên `/dev/fx`: hash frame Canvas ở tuổi `1` của 84 món cho 84 giá trị khác nhau.
+- [ ] Playwright trên `/dev/fx`: với cùng `fx.size` và cùng cấp đòn, đỉnh pixel đục của 1 lần kích hoạt tăng nghiêm ngặt `COMMON < RARE < EPIC < LEGENDARY < GODLY`; không frame nào quá `230 400`. Vitest: số hạt của 1 lần kích hoạt `≤ 51` (`COMMON`, `RARE`) và `≤ 57` (`EPIC` trở lên).
+- [ ] Playwright ở Shop: ô sạp `RARE` trở lên có `≥ 1` animation đang chạy khi nghỉ, ô `COMMON` có `0`; số `[data-fx]` sống cùng lúc `≤ 24`.
+- [ ] Playwright trong lưới Shop: món `RARE` trở lên trong Balo và trong Storage Box có `≥ 1` animation, món `COMMON` có `0`. Computed `filter` của phần tử lá vẫn đúng 4 `drop-shadow` `#c0cbdc` độ nhòe `0`; pixel viền sát mép sprite là `#c0cbdc` ở 3 thời điểm của 1 chu kỳ; trong món không có phần tử nào dùng `ui/rarity-*.png`. Tiêu chí viền của U2 và `assertFlatAncestors` vẫn xanh.
+- [ ] Playwright ở Battle: `arena-item-sprite[data-rest-step]` của món `RARE` trở lên đổi theo tick và cho cùng giá trị ở cùng tick sau khi đổi tốc độ `1x → 4x → 1x`; `getAnimations()` trong 2 `arena-backpack` rỗng; sau Skip không còn vệt.
+- [ ] Reduced-motion: mọi ô sạp và mọi món trong lưới có `0` animation; ở Battle không có lớp bậc Rarity nào.
+- [ ] Giữ ngân sách của W1 (`256` hạt, `24` node, không `longtask > 50ms` ở `4x`); ESLint `meow/*` xanh.
+- [ ] Test theo tầng của ticket xanh; Playwright F-02, F-06 xanh, `0` console/page error; có clip 6 bậc (sạp, lưới, kích hoạt) ở `raw-assets/review/W2/`.
+
+## [ ] W3: Dễ đọc ở Battle (W-04, W-05, W-07)
+- **Subagent:** `architect` (GDD 7.1 "Tọa độ face-off", "Ô Túi ở Battle", số stack; đã xong), rồi `engine-dev` (`tools/build_ui_kit.py`: 5 file `pocket-tile-dark*`), rồi `ui-dev`
+- **Bị chặn bởi:** W2
+- **Làm gì:**
+  - `engine-dev`: vẽ `ui/pocket-tile-dark.png` và `ui/pocket-tile-dark-{CHAOS,RICH,EMO,TECH}.png` cùng kích thước, cắt lát và họa tiết với `pocket-tile*.png`, mặt vải chỉ dùng `#733e39` và `#3e2731`; thêm dòng manifest vào `test_ui_kit.py` và dòng `LICENSES.md`.
+  - `ui-dev`: `battleLayout` đặt tâm 2 nhân vật ở `x 544` và `x 736`; màn Battle dùng `pocket-tile-dark*`, màn Shop giữ `pocket-tile*`; số stack status cỡ `20px`.
+  - Điểm neo của Canvas VFX và bóng món đọc `battleLayout`, nên không sửa tọa độ ở chỗ khác.
+- **File dự kiến:** `tools/build_ui_kit.py`, `tools/tests/test_ui_kit.py`, `ui/pocket-tile-dark*.png`, `ui/LICENSES.md`, `app/arena/battle-layout.ts`, `app/arena/arena-backpack/*`, `app/arena/status-row/*`, `frontend/e2e/{game-feel,ui-scan}.spec.ts`.
+- **Commit:** `feat(frontend): separate the battle heroes, darken battle pockets and enlarge status stacks`
+
+Tiêu chí pass:
+- [ ] `test_ui_kit.py` xanh cho 5 file mới: cùng kích thước với `pocket-tile.png`, chỉ màu Endesga 32, alpha `0` / `255`, dựng lại giống từng byte, mỗi file 1 dòng `LICENSES.md`.
+- [ ] Vitest `battleLayout`: hộp nhân vật trái `x 464–624`, phải `x 656–816`, khe `32px`, không giao vùng Balo `x 16–464` và `x 816–1264`.
+- [ ] Playwright ở Battle: màu trung bình của 1 `arena-pocket` trống có độ sáng tương đối `≤ 0.08`; ở Shop ô Túi vẫn dùng `pocket-tile*.png`.
+- [ ] Playwright: số stack status có computed `font-size` `20px`; `e2e/ui-scan.spec.ts` xanh ở Battle.
+- [ ] Các tiêu chí vị trí của W1 (bóng món ở thanh Máu, số damage ở mép cắt) vẫn xanh sau khi dời nhân vật.
+- [ ] Test theo tầng của ticket xanh; Playwright F-06 xanh, `0` console/page error; ảnh trước / sau ở `raw-assets/review/W3/`.
+
+## [ ] W4: Dễ đọc ở Shop (W-08, W-09, W-11, W-12, W-13, W-14, W-15)
+- **Subagent:** `architect` (GDD 7.1 "Cỡ đọc được trên sạp", "Lớp tối sau lưới", nhãn bảng phấn, "Công thức"; 7.1.1 "Tooltip", "Cỡ chữ"; đã xong), rồi `engine-dev` (`tools/build_ui_kit.py`: 6 file `rarity-<rarity>-24`, `price-tag` `48×24`), rồi `ui-dev`
+- **Bị chặn bởi:** W3
+- **Làm gì:**
+  - `engine-dev`: vẽ `ui/rarity-{common,rare,epic,legendary,godly,unique}-24.png` (`24×24`, cùng 6 hình với bản `16×16`) và vẽ lại `ui/market/price-tag.png` thành `48×24`; cập nhật manifest và `LICENSES.md`.
+  - W-08: giá `20px`, ký hiệu Rarity `24×24` trên thẻ giá, nút Giữ hàng `32×32`.
+  - W-09: Tooltip của ô sạp mở phía trên sạp.
+  - W-11: nhãn bảng phấn "Giá thu"; khi nghỉ bảng ghi "Trả 50% giá gốc" (số lấy từ `sellRefundPermille` mặc định).
+  - W-12: lớp `#181425` độ đục `0.5` phủ đúng khung lưới, sau mặt phẳng thao tác.
+  - W-13: chip thu nhập Round `20px`. "Ván mới" trên HUD giữ `16px`.
+  - W-14: chữ Rarity của Tooltip `#ead4aa` cho mọi bậc, kèm ký hiệu và gạch chân `2px` màu Rarity.
+  - W-15: tiêu đề Sổ Công Thức "Đã khám phá {x}/{n}"; hàm thuần `recipeBookRows`; nhãn "đang có".
+- **File dự kiến:** `tools/build_ui_kit.py`, `tools/tests/test_ui_kit.py`, `ui/rarity-*-24.png`, `ui/market/price-tag.png`, `ui/LICENSES.md`, `app/shop/market/market-floor/*`, `app/shop/tooltip/*`, `app/shop/sell-zone/*`, `app/shop/shop-screen/*`, `app/shop/hud/*`, `app/shop/recipe-book/*`, `app/i18n/strings.vi.ts`, `frontend/src/styles.css`, `frontend/e2e/{market,ui-scan}.spec.ts`.
+- **Commit:** `feat(frontend): make shop prices, rarity, tooltips and the recipe book readable at rest`
+
+Tiêu chí pass:
+- [ ] `test_ui_kit.py` xanh: 6 file `rarity-*-24.png` đúng `24×24` và đôi một khác nhau; `price-tag.png` đúng `48×24`, 3-slice `12`.
+- [ ] Playwright: giá của mọi ô sạp có `font-size` `20px`; ký hiệu Rarity `24×24`; nút Giữ hàng `≥ 32×32`; mọi phần tử của ô nằm trong hình chữ nhật của `shop-dock`.
+- [ ] Playwright: hover lần lượt `shop-slot-0 .. 4`, hình chữ nhật của Tooltip không giao hình chữ nhật của `shop-slot-*` nào và nằm trọn trong viewport.
+- [ ] Playwright: khi không cầm gì, nhãn bảng phấn là "Giá thu" và `sell-chalkboard` ghi "Trả 50% giá gốc"; cầm món đè thúng thì ghi "Dì trả {refund}g" (F-05); chữ "Thu mua" chỉ còn 1 lần trên màn Shop.
+- [ ] Playwright: lớp tối có hình chữ nhật trùng khung lưới và là anh em của mặt phẳng thao tác (`assertFlatAncestors` xanh). Trên ảnh chụp, tương phản nội tại của dải `y 60–150` trong khung lưới `≤ 2:1` (W0 đo `3.19:1`).
+- [ ] Playwright: chip thu nhập có `font-size` `20px`; HUD vẫn 1 hàng, không phần tử nào tràn (B01).
+- [ ] Vitest và Playwright: chữ Rarity của Tooltip là `#ead4aa` cho cả 6 bậc, có ký hiệu, và gạch chân của `RARE` khác màu gạch chân của `UNIQUE`.
+- [ ] Vitest `recipeBookRows`: công thức có nguyên liệu đang có đứng trước, trong mỗi nhóm giữ thứ tự `recipes.json`. Playwright ở Run `CHAOS` mới: tiêu đề ghi "Đã khám phá 0/26", dòng đầu là công thức của `POP_CAT` hoặc `HONEYCOMB_SANDAL`, nguyên liệu đó có `data-owned="true"`.
+- [ ] `e2e/ui-scan.spec.ts` xanh; test theo tầng của ticket xanh; Playwright F-02, F-04, F-05, F-07 xanh, `0` console/page error; ảnh trước / sau ở `raw-assets/review/W4/`.
+
+## [ ] W5: Màn chọn Class, kết quả Round, kết thúc; số và nút chính `20px` (W-17, W-19 → W-24, phần W-25)
+- **Subagent:** `architect` (GDD 7.1 "Màn kết quả Round", "Màn kết thúc"; 7.1.1 "Màn chọn Class", "Cỡ chữ"; đã xong), rồi `engine-dev` (`tools/build_ui_kit.py`: `select-arrow`), rồi `ui-dev`
+- **Bị chặn bởi:** W4
+- **Làm gì:**
+  - `engine-dev`: vẽ `ui/select-arrow.png` (`16×16`), dòng manifest và `LICENSES.md`.
+  - Màn chọn Class: băng đang xem nhấc `12px`, viền `2px` `#feae34`, mũi tên; 3 băng còn lại `brightness(0.6)`; hover nhấc `6px`; bỏ bóng nhòe. 3 chip thành 1 dòng chữ. 1 khung đồ khởi đầu, không ô rỗng, tên cạnh sprite. Logo `28px` + `transform: scale(3)`. Bấm băng rôn vẫn tạo Run (QW5), thẻ tác giả giữ nguyên (QW6).
+  - Màn kết quả Round: "Tiếp tục" `20px`, cao `48px`, rộng `≥ 200px`, nhận focus khi màn hiện, bỏ qua `keydown` có `repeat`; "Nhật ký trận" dùng `btn-wood`; dòng `round-result-hp`.
+  - Màn kết thúc: bỏ 2 ô "CÚP" / "TIM", giữ ô Round; `data-trophies`, `data-hearts`; "Ván mới" `20px`, cao `48px`.
+  - W-25: `e2e/ui-scan.spec.ts` thêm màn chọn Class và màn kết quả Round, và thêm luật "số và nút chính `≥ 20px`" theo danh sách selector của GDD 7.1.1 "Cỡ chữ".
+  - Lỗ hổng QA của V6: fixture thắng ở 9 Cúp. Fixture `POST /api/test-fixtures/runs` không chọn được đối thủ, nên Run `{ round: 10, trophies: 9 }` với đồ khởi đầu gần như không thắng. `e2e/support/round-result-stubs.ts` dùng `page.route` (như `e2e/support/golden-fight.ts`) trả `POST /battles` bằng 1 `BattleReplay` ghi sẵn từ server thật và trả `GET /api/runs/{runId}` kế tiếp bằng `RunState` của nhánh cần kiểm. Mọi body đi qua parser thật của app; `RunState` lấy từ reply thật của fixture (ví dụ `CHAOS_VICTORY_CHOICE_ROUND_10`), không viết tay shape song song.
+- **File dự kiến:** `tools/build_ui_kit.py`, `tools/tests/test_ui_kit.py`, `ui/select-arrow.png`, `ui/LICENSES.md`, `app/class-select/*`, `app/round-result/*`, `app/run-end/**`, `app/i18n/strings.vi.ts`, `frontend/src/styles.css`, `frontend/e2e/{round-result,full-run,ui-scan}.spec.ts`, `frontend/e2e/class-select.spec.ts` (mới nếu chưa có), `frontend/e2e/support/round-result-stubs.ts` (mới).
+- **Commit:** `feat(frontend): clarify class select, round result and run end, and raise numbers and primary buttons to 20px`
+
+Tiêu chí pass:
+- [ ] `test_ui_kit.py` xanh cho `ui/select-arrow.png` (`16×16`).
+- [ ] Playwright màn chọn Class: mép trên của băng đang xem cao hơn 3 băng còn lại đúng `12px` và có viền `2px` `#feae34`; băng đang hover nhấc `6px`; computed `filter` của 4 băng không có `drop-shadow` độ nhòe `> 0`; mũi tên nằm trên băng đang xem. Bấm 1 băng gửi đúng 1 `POST /api/runs`.
+- [ ] Playwright: dòng "80 món · 26 công thức · 12 thánh vật" không nằm trong phần tử `pixel-well` nào; số sprite trong khung đồ khởi đầu bằng `1 + số starterItems` của Class đang xem cho cả 4 Class, không ô rỗng, mỗi sprite có tên bên cạnh.
+- [ ] Playwright: logo có computed `font-size` `28px` và cao `≥ 72px` trên màn; `e2e/ui-scan.spec.ts` trên màn chọn Class đếm đúng 3 cỡ chữ.
+- [ ] Playwright màn kết quả Round: `round-result-continue` có `font-size` `20px`, cao `≥ 48px`, rộng `≥ 200px`, và là `document.activeElement` khi màn hiện; nhấn `Enter` đi tiếp; giữ `Enter` trên nút Bỏ qua của màn Battle không tự qua màn kết quả; `round-result-hp` ghi đúng `leftFinal.hp` và `rightFinal.hp`.
+- [ ] Fixture thắng ở 9 Cúp (lỗ hổng V6): với stub `WIN` và `RunState` `phase VICTORY_CHOICE`, `trophies 10`, màn kết quả có `data-trophies="10"`, 10 ô cúp đầy, không có `round-result-income`; "Tiếp tục" mở modal Victory choice. Cùng helper kiểm đủ 5 nhánh `RunCheck` (Shop, modal Subclass, Victory choice, Victory, Game Over).
+- [ ] Playwright màn kết thúc: không còn ô chữ "CÚP" / "TIM", còn ô Round; `data-trophies` và `data-hearts` khớp `GET /api/runs/{runId}`; `new-run-button` có `font-size` `20px` và cao `≥ 48px`.
+- [ ] `e2e/ui-scan.spec.ts`: mọi phần tử trong danh sách "số và nút chính" có `font-size ≥ 20px` trên Shop, Battle, kết quả Round và kết thúc; chữ thân và Tooltip vẫn `16px` (QW4).
+- [ ] Test theo tầng của ticket xanh; Playwright F-01, F-08, F-12 xanh, `0` console/page error; ảnh trước / sau ở `raw-assets/review/W5/`.
+
+### Cổng lô W
+- [ ] `./scripts/verify.sh --full < /dev/null` exit 0; cả bộ e2e xanh 3 lượt liên tiếp.
+- [ ] Playwright F-01, F-02, F-05, F-06, F-08, F-12 xanh với các bước "lô W", `0` console/page error.
+- [ ] 2 ô còn mở của V5 ("không frame nào quá `230 400`") và V6 ("Tiếp tục" đi đúng nhánh `RunCheck`) được tick cùng tiêu chí tương ứng của W1 và W5.
+- [ ] User duyệt clip của W1, W2 và ảnh trước / sau của W3, W4, W5.
+- [ ] QW1–QW8 đã có câu trả lời của user, hoặc được ghi "để sau Phase 5" trong `docs/tickets/HANDOFF.md`.
+
 ## Cổng hoàn tất Phase 5
 - [ ] `./scripts/verify.sh --full < /dev/null` exit 0 trên `feat/phase-5`.
 - [ ] `qa-slop-hunter` đi F-00 → F-13 trên `feat/phase-5`: `0` console/page error, `0` finding chưa xử lý từ `comment-sicko` và unslop, kết luận READY TO MERGE.
