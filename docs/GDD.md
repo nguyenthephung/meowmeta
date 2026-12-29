@@ -669,7 +669,7 @@ Mục này chốt cách engine chạy mọi Trigger, Condition và Action của 
           4. Sprite của món: bóng món, dư ảnh, mảnh vỡ.
           5. Tag đầu tiên của món theo thứ tự `CAT`, `WEAPON`, `FOOD`, `ARMOR`, `GEM`, `ACCESSORY`: hình hạt miệng món. `CAT` dấu chân `5×5px`, `WEAPON` vệt chém (`DASH`), `FOOD` vụn tròn, `ARMOR` lục giác (`HEX`), `GEM` tinh thể (`CRYSTAL`), `ACCESSORY` dấu cộng (`PLUS`).
           6. `FNV-1a 32-bit(itemCode) mod 4`: mẫu tia của lõi va chạm. `0` là 4 tia thẳng, `1` là 4 tia chéo, `2` là 8 tia, `3` là 6 tia cách nhau `60°`.
-        - **Bậc Rarity khi kích hoạt (lô W, W2, W-27):** `rarity` của món (catalog) cộng thêm lớp vào "Món kích hoạt" và "Va chạm"; mỗi bậc gồm mọi thứ của bậc dưới. Với cùng `fx.size` và cùng cấp đòn, đỉnh pixel đục của 1 lần kích hoạt tăng nghiêm ngặt từ `COMMON` tới `GODLY`. Màn Battle không vẽ khung, màu viền hay ký hiệu Rarity trên món.
+        - **Bậc Rarity khi kích hoạt (lô W, W2, W-27):** `rarity` của món (catalog) cộng thêm lớp vào "Món kích hoạt" và "Va chạm"; mỗi bậc gồm mọi thứ của bậc dưới. Với cùng `fx.size` và cùng cấp đòn, tổng pixel đục của 1 lần kích hoạt (cộng mọi frame từ `t−3` tới `t+4`) tăng nghiêm ngặt từ `COMMON` tới `GODLY`. Không đo bằng frame đỉnh: vòng sóng của `RARE` và `LEGENDARY` vẽ ở `t+1..t+3`, sau frame đỉnh `t−1`. Màn Battle không vẽ khung, màu viền hay ký hiệu Rarity trên món.
 
           | Bậc | Thêm khi kích hoạt | `r` (số vòng sóng cộng thêm) | Trần hạt của 1 lần kích hoạt |
           | :-- | :-- | :-: | :-: |

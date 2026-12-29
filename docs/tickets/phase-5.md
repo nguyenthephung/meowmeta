@@ -882,7 +882,7 @@ Tiêu chí pass:
     - Gán `material` cho 84 món trong `items.json` và 9 Túi trong `bags.json` đúng bảng GDD Phụ lục D.
     - `validate_catalog.py` thêm 2 luật: món có tag `CAT` thì `material` là `CAT`; món có tag `FOOD` thì là `FOOD`.
     - Parser catalog của `battle-engine` đọc rồi bỏ qua `material`.
-    - Thêm file foley theo `audio-sources-phase-5.md` (QV6: mỗi nhóm `2–3` biến thể; hiện `48` file, 4 cue `CAT` là `SYNTH_PLACEHOLDER`) cùng dòng manifest và `LICENSES.md`.
+    - Thêm file foley theo `audio-sources-phase-5.md` (QV6: mỗi nhóm `2–3` biến thể; hiện `55` cue đều là `FILE`, `0` cue `SYNTH_PLACEHOLDER`) cùng dòng manifest và `LICENSES.md`.
   - `ui-dev`:
     - Chạy `npm run gen:api` và parse `material` ở `app/catalog/`.
     - Hàm thuần `foleyCue(material, action, index)` chọn biến thể `index mod n`. Ở Battle, `index` là chỉ số event trong replay; ở Shop là số thao tác foley đã phát trong Round ở phiên trang (bộ đếm riêng, không dùng chung `actionCount` của câu thoại Dì Tư).
@@ -1079,7 +1079,7 @@ Tiêu chí pass:
 Tiêu chí pass:
 - [ ] Vitest: `signatureKey` của 84 món cho 84 giá trị khác nhau; `git diff --stat catalog/` rỗng.
 - [ ] Playwright trên `/dev/fx`: hash frame Canvas ở tuổi `1` của 84 món cho 84 giá trị khác nhau.
-- [ ] Playwright trên `/dev/fx`: với cùng `fx.size` và cùng cấp đòn, đỉnh pixel đục của 1 lần kích hoạt tăng nghiêm ngặt `COMMON < RARE < EPIC < LEGENDARY < GODLY`; không frame nào quá `230 400`. Vitest: số hạt của 1 lần kích hoạt `≤ 51` (`COMMON`, `RARE`) và `≤ 57` (`EPIC` trở lên).
+- [ ] Playwright trên `/dev/fx`: với cùng `fx.size` và cùng cấp đòn, tổng pixel đục của 1 lần kích hoạt (cộng mọi frame `t−3..t+4`) tăng nghiêm ngặt `COMMON < RARE < EPIC < LEGENDARY < GODLY`; không frame nào quá `230 400`. (Orchestrator sửa sau PW1: bản trước đo frame đỉnh, mà `RARE` và `LEGENDARY` chỉ thêm vòng sóng ở `t+1..t+3`, sau frame đỉnh; số đo đỉnh PW1: `19 290 / 19 290 / 32 150 / 32 150 / 39 797`.) Vitest: số hạt của 1 lần kích hoạt `≤ 51` (`COMMON`, `RARE`) và `≤ 57` (`EPIC` trở lên).
 - [ ] Playwright ở Shop: ô sạp `RARE` trở lên có `≥ 1` animation đang chạy khi nghỉ, ô `COMMON` có `0`; số `[data-fx]` sống cùng lúc `≤ 24`.
 - [ ] Playwright trong lưới Shop: món `RARE` trở lên trong Balo và trong Storage Box có `≥ 1` animation, món `COMMON` có `0`. Computed `filter` của phần tử lá vẫn đúng 4 `drop-shadow` `#c0cbdc` độ nhòe `0`; pixel viền sát mép sprite là `#c0cbdc` ở 3 thời điểm của 1 chu kỳ; trong món không có phần tử nào dùng `ui/rarity-*.png`. Tiêu chí viền của U2 và `assertFlatAncestors` vẫn xanh.
 - [ ] Playwright ở Battle: `arena-item-sprite[data-rest-step]` của món `RARE` trở lên đổi theo tick và cho cùng giá trị ở cùng tick sau khi đổi tốc độ `1x → 4x → 1x`; `getAnimations()` trong 2 `arena-backpack` rỗng; sau Skip không còn vệt.
@@ -1109,7 +1109,7 @@ Tiêu chí pass:
 - **Subagent:** `architect` (GDD 7.1 "Cỡ đọc được trên sạp", "Lớp tối sau lưới", nhãn bảng phấn, "Công thức"; 7.1.1 "Tooltip", "Cỡ chữ"; đã xong), rồi `engine-dev` (`tools/build_ui_kit.py`: 6 file `rarity-<rarity>-24`, `price-tag` `48×24`), rồi `ui-dev`
 - **Bị chặn bởi:** W3
 - **Làm gì:**
-  - `engine-dev`: vẽ `ui/rarity-{common,rare,epic,legendary,godly,unique}-24.png` (`24×24`, cùng 6 hình với bản `16×16`) và vẽ lại `ui/market/price-tag.png` thành `48×24`; cập nhật manifest và `LICENSES.md`.
+  - `engine-dev`: vẽ `ui/rarity-{common,rare,epic,legendary,godly,unique}-24.png` (`24×24`, cùng 6 hình với bản `16×16`) và vẽ `ui/market/price-tag-24.png` (`48×24`; file `price-tag.png` cũ giữ nguyên tới khi user duyệt xóa, `ui-dev` trỏ CSS sang file mới); cập nhật manifest và `LICENSES.md`.
   - W-08: giá `20px`, ký hiệu Rarity `24×24` trên thẻ giá, nút Giữ hàng `32×32`.
   - W-09: Tooltip của ô sạp mở phía trên sạp.
   - W-11: nhãn bảng phấn "Giá thu"; khi nghỉ bảng ghi "Trả 50% giá gốc" (số lấy từ `sellRefundPermille` mặc định).
@@ -1121,7 +1121,7 @@ Tiêu chí pass:
 - **Commit:** `feat(frontend): make shop prices, rarity, tooltips and the recipe book readable at rest`
 
 Tiêu chí pass:
-- [ ] `test_ui_kit.py` xanh: 6 file `rarity-*-24.png` đúng `24×24` và đôi một khác nhau; `price-tag.png` đúng `48×24`, 3-slice `12`.
+- [ ] `test_ui_kit.py` xanh: 6 file `rarity-*-24.png` đúng `24×24` và đôi một khác nhau; `price-tag-24.png` đúng `48×24`, 3-slice `12`.
 - [ ] Playwright: giá của mọi ô sạp có `font-size` `20px`; ký hiệu Rarity `24×24`; nút Giữ hàng `≥ 32×32`; mọi phần tử của ô nằm trong hình chữ nhật của `shop-dock`.
 - [ ] Playwright: hover lần lượt `shop-slot-0 .. 4`, hình chữ nhật của Tooltip không giao hình chữ nhật của `shop-slot-*` nào và nằm trọn trong viewport.
 - [ ] Playwright: khi không cầm gì, nhãn bảng phấn là "Giá thu" và `sell-chalkboard` ghi "Trả 50% giá gốc"; cầm món đè thúng thì ghi "Dì trả {refund}g" (F-05); chữ "Thu mua" chỉ còn 1 lần trên màn Shop.
