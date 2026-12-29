@@ -1,5 +1,6 @@
 import { DOCUMENT, Injector, afterNextRender, inject } from '@angular/core';
 import type { ShopSlotIndex } from '../../api/run-command';
+import type { Fx } from '../../catalog/catalog-parser';
 import type { GridPoint } from '../../grid-geometry/polyomino';
 import { REDUCED_MOTION } from '../../motion/reduced-motion';
 import type { HeldOrigin } from '../interaction/drag-machine';
@@ -28,6 +29,21 @@ import {
 import { ROLL_IN, rollDelays } from './roll-stagger/roll-stagger';
 
 export const FX_NODE_LIMIT = 24;
+export const ITEM_SIGN_LIMIT = 6;
+export const ITEM_SIGN_PX: Readonly<Record<Fx['size'], number>> = {
+  SMALL: 16,
+  MEDIUM: 24,
+  LARGE: 32,
+};
+const ITEM_SIGN = {
+  durationMs: 360,
+  keyframes: [
+    { transform: 'scale(0.5)', opacity: 1 },
+    { transform: 'scale(2)', opacity: 0 },
+  ],
+} as const;
+export type SignTarget =
+  { readonly kind: 'GRID'; readonly anchor: GridPoint } | { readonly kind: 'STORAGE' };
 const COIN_SRC = 'assets/ui/icon-gold.png';
 const BACKPACK_GRID = '[data-testid="backpack-grid"]';
 const FX_LAYER = '[data-testid="fx-layer"]';
@@ -35,6 +51,7 @@ const GOLD_ICON = '[data-testid="hud-gold-icon"]';
 const GOLD_COUNT = '[data-testid="hud-gold-count"]';
 const MONEY_TIN = '[data-testid="money-tin"]';
 const SHOP_DOCK = '[data-testid="shop-dock"]';
+const STORAGE_BOX = '[data-testid="storage-box"]';
 
 function shopCard(slotIndex: ShopSlotIndex): string {
   return `${SHOP_DOCK} article[data-slot="${slotIndex}"]`;
@@ -170,6 +187,33 @@ export class ShopFx {
     });
   }
 
+  signed(fx: Fx, at: SignTarget): void {
+    if (this.reduced()) return;
+    this.afterRender(() => {
+      const layer = this.find(FX_LAYER);
+      const signs = layer.querySelectorAll('[data-fx="item-sign"]').length;
+      if (layer.childElementCount >= FX_NODE_LIMIT || signs >= ITEM_SIGN_LIMIT) return;
+      const target = this.find(at.kind === 'GRID' ? gridItem(at.anchor) : STORAGE_BOX);
+      const centre = wholePixels(rectCentre(target.getBoundingClientRect()));
+      const px = ITEM_SIGN_PX[fx.size];
+      const sign = this.document.createElement('div');
+      sign.dataset['fx'] = 'item-sign';
+      Object.assign(sign.style, {
+        position: 'absolute',
+        pointerEvents: 'none',
+        left: `${centre.x - px / 2}px`,
+        top: `${centre.y - px / 2}px`,
+        width: `${px}px`,
+        height: `${px}px`,
+        backgroundColor: fx.color,
+      });
+      layer.append(sign);
+      this.playOnce(sign, [...ITEM_SIGN.keyframes], {
+        duration: ITEM_SIGN.durationMs,
+        easing: 'ease-out',
+      });
+    });
+  }
   turned(turner: () => Element | undefined): void {
     if (this.reduced()) return;
     this.afterRender(() =>

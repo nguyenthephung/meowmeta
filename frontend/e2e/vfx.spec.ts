@@ -3,6 +3,7 @@ import { VFX_COLORS } from '../src/app/arena/vfx/vfx-frame';
 import { goldenBattle, goldenReplayTimeoutMs } from './support/golden-battle';
 import { fightGolden, reachTick } from './support/golden-fight';
 import { collectErrors, openFixtureRun } from './support/run-flow';
+import { withWorkingTreeItems } from './support/working-tree-catalog';
 const BURNING = 'zero-day-vs-supreme-gigachad';
 const BURN_TICKS = 8;
 const ROUND_18 = {
@@ -107,9 +108,12 @@ test.describe('Canvas VFX with motion', () => {
     expect(await canvasAlphaSum(page)).toBe(0);
     expect(errors).toEqual([]);
   });
-  test('a 4x replay of a Round 18 battle has no long task over 50ms', async ({ page }) => {
+  test('a 4x replay of a Round 18 battle with every item fx has no long task over 50ms', async ({
+    page,
+  }) => {
     test.setTimeout(60_000);
     const errors = collectErrors(page);
+    await withWorkingTreeItems(page);
     await openFixtureRun(page, ROUND_18);
     await expect(page.getByTestId('hud-round')).toHaveText('Round 18');
     await page.getByTestId('fight-button').click();
@@ -123,9 +127,10 @@ test.describe('Canvas VFX with motion', () => {
   });
 });
 test.describe('Canvas VFX with prefers-reduced-motion: reduce', () => {
-  test('draws 0 particles and 0 beams through a whole replay', async ({ page }) => {
+  test('draws 0 particles, 0 beams and 0 item fx through a whole replay', async ({ page }) => {
     test.setTimeout(60_000);
     const errors = collectErrors(page);
+    await withWorkingTreeItems(page);
     await page.addInitScript(installCanvasProbe);
     await fightGolden(page, BURNING);
     await page.getByTestId('speed-4x').click();

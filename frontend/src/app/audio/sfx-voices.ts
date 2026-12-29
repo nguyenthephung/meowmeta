@@ -1,5 +1,5 @@
+import type { FxVoice } from '../catalog/catalog-parser';
 import type { SfxFamily } from './sfx-cues';
-
 export type SfxWave = 'sine' | 'square' | 'sawtooth' | 'triangle' | 'noise';
 export interface SfxVoice {
   readonly wave: SfxWave;
@@ -34,6 +34,17 @@ export const BATTLE_VOICES: Readonly<Record<SfxFamily, SfxVoice>> = {
   LIGHTNING: voice('noise', 1600, 200, 0.25, 0.4),
 };
 
+const FX_VOICE_GAIN = 0.25;
+const FX_WAVE: Readonly<Record<FxVoice['wave'], SfxWave>> = {
+  SINE: 'sine',
+  SQUARE: 'square',
+  SAWTOOTH: 'sawtooth',
+  TRIANGLE: 'triangle',
+  NOISE: 'noise',
+};
+export function itemVoice({ wave, pitchHz, durationMs }: FxVoice): SfxVoice {
+  return voice(FX_WAVE[wave], pitchHz, durationMs, FX_VOICE_GAIN);
+}
 export const SHOP_VOICES: Readonly<Record<ShopSfx, SfxVoice>> = {
   COIN: voice('square', 1320, 90, 0.2, 1.5),
   ROPE: voice('sawtooth', 160, 120, 0.2, 1.8),

@@ -1,6 +1,11 @@
-import type { EventOf, PublicReplay } from '../../api/battle-replay';
+import type { BattleEvent, EventOf, PublicReplay } from '../../api/battle-replay';
 import type { InstanceId, ItemCode, Side } from '../../api/contract';
-import type { DamageVisual } from '../../catalog/catalog-parser';
+import {
+  damageVisual,
+  type DamageVisual,
+  type Fx,
+  type ItemDef,
+} from '../../catalog/catalog-parser';
 import type { ArenaBackpackView, BattleCellPx } from '../arena-backpack/arena-backpack-view';
 import type { BattleLayout, StageRect } from '../battle-layout';
 import type { StagePoint } from '../replay/fx-curves';
@@ -29,7 +34,18 @@ export type VfxEvent = Spawn &
         readonly from: StagePoint;
         readonly to: StagePoint;
       }
+    | {
+        readonly kind: 'PRESET';
+        readonly fx: Fx;
+        readonly from: StagePoint;
+        readonly over: StageRect;
+      }
   );
+export type PresetEvent = VfxEvent & { readonly kind: 'PRESET' };
+export interface VfxReplay {
+  readonly started: Pick<PublicReplay['started'], 'seed'>;
+  readonly events: readonly BattleEvent[];
+}
 export interface VfxItem {
   readonly anchor: StagePoint;
   readonly box: StageRect;
@@ -95,9 +111,9 @@ function itemOf(stage: VfxStage, side: Side, id: InstanceId): VfxItem {
   return item;
 }
 export function vfxEvents(
-  replay: PublicReplay,
+  replay: VfxReplay,
   stage: VfxStage,
-  visualOf: (code: ItemCode) => DamageVisual | undefined,
+  itemDefOf: (code: ItemCode) => ItemDef | undefined,
 ): readonly VfxEvent[] {
   const out: VfxEvent[] = [];
   const panel = (side: Side) => stage.heroPanel[side];
@@ -114,8 +130,18 @@ export function vfxEvents(
       out.push({ ...spawn, kind: 'BURST', system, over });
     switch (event.type) {
       case 'ItemTriggered': {
-        const visual = visualOf(event.itemCode);
+        const def = itemDefOf(event.itemCode);
+        const visual = def === undefined ? undefined : damageVisual(def);
         armed = visual === undefined ? undefined : { index, event, visual };
+        if (def?.fx !== undefined) {
+          out.push({
+            ...spawn,
+            kind: 'PRESET',
+            fx: def.fx,
+            from: itemOf(stage, event.side, event.itemInstanceId).anchor,
+            over: panel(event.targetSide),
+          });
+        }
         return;
       }
       case 'StatusChanged': {

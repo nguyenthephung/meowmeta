@@ -1,3 +1,4 @@
+import { realCatalog } from '../../testing/catalog-fixture';
 import { GOLDEN_EVENTS, goldenReplay, replayDocument } from '../../testing/replay-fixture';
 import { parseBattleReplay } from '../api/battle-replay';
 import { asTick } from '../api/contract';
@@ -77,6 +78,39 @@ describe('sfxSources', () => {
   });
 });
 
+describe('sfxSources with item fx', () => {
+  const replay = goldenReplay('emo-vs-tech');
+  const sources = sfxSources(replay.events, (code) => realCatalog.items.get(code));
+  it('sounds the fx.voice of each triggered item and drops the plain HIT of its attacks', () => {
+    const triggers = replay.events.filter(
+      (event) =>
+        event.type === 'ItemTriggered' && realCatalog.items.get(event.itemCode)?.fx !== undefined,
+    );
+    expect(triggers.length).toBeGreaterThan(0);
+    const voices = sources.filter((source) => source.family === 'ITEM');
+    expect(voices).toHaveLength(triggers.length);
+    for (const voice of voices) {
+      if (voice.family !== 'ITEM') continue;
+      expect(voice.voice).toEqual(realCatalog.items.get(voice.itemCode)?.fx?.voice);
+    }
+    expect(sources.some(({ family }) => family === 'HIT')).toBe(false);
+    expect(sfxSources(replay.events, noVisual).some(({ family }) => family === 'HIT')).toBe(true);
+  });
+  it('chains each item voice on its own and still caps a frame at 6 voices', () => {
+    const cues = sfxCues(sources, 0, 226);
+    const [first] = cues.filter((cue) => cue.family === 'ITEM');
+    expect(first?.step).toBe(0);
+    let playedThrough = -1;
+    for (let tick = 0; tick <= 226; tick += 5) {
+      const next = frameCues(sources, playedThrough, {
+        tick: asTick(tick),
+        speed: 4,
+      });
+      expect(next.cues.length).toBeLessThanOrEqual(MAX_VOICES_PER_FRAME);
+      playedThrough = next.playedThrough;
+    }
+  });
+});
 describe('frameCues', () => {
   const frame = (tick: number, speed: 1 | 2 | 4, skippedTo?: number) => ({
     tick: asTick(tick),

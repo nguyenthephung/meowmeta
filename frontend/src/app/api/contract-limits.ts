@@ -32,3 +32,7 @@ export const MAX_HP = 9999;
 export const MAX_MILLI_STAMINA = 5000;
 export const MAX_TRIGGERED_STARS = 8;
 export const MAX_DISPLAY_NAME_LENGTH = 32;
+export const MIN_FX_PITCH_HZ = 40;
+export const MAX_FX_PITCH_HZ = 2000;
+export const MIN_FX_DURATION_MS = 40;
+export const MAX_FX_DURATION_MS = 500;

@@ -1,16 +1,14 @@
-import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import type { Schemas } from '../src/app/api/contract';
 import { goldenBattle, type GoldenName } from './support/golden-battle';
 import { fightGolden, reachTick } from './support/golden-fight';
 import { collectErrors } from './support/run-flow';
+import { withWorkingTreeItems } from './support/working-tree-catalog';
 const REVIEW_DIR = process.env['REVIEW_DIR'];
 const LEAD_IN_TICKS = 6;
 const CLIP_TICKS = 12;
 const FAST_FORWARD_FROM_TICK = 10;
 const RAW_VIDEO_DIR = '/tmp/e2e/t6-raw-video';
-const REPO_ITEMS = join(__dirname, '..', '..', 'catalog', 'items.json');
 type GoldenEvent = Schemas['BattleEvent'];
 interface Clip {
   readonly system: string;
@@ -77,13 +75,6 @@ function clipTicks({ golden, shows, system }: Clip): {
   if (event === undefined || lastTick === undefined)
     throw new Error(`${golden} never shows ${system}`);
   return { from: event.tick, to: Math.min(event.tick + CLIP_TICKS, lastTick) };
-}
-async function withWorkingTreeItems(page: Page): Promise<void> {
-  const items = JSON.parse(readFileSync(REPO_ITEMS, 'utf8'));
-  await page.route('**/api/catalog', async (route) => {
-    const response = await route.fetch();
-    return route.fulfill({ response, json: { ...(await response.json()), items } });
-  });
 }
 test.describe('VFX review clips', () => {
   test.skip(REVIEW_DIR === undefined, 'set REVIEW_DIR to record review clips');

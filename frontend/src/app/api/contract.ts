@@ -115,6 +115,28 @@ export const STATUS_TYPES = allOf<StatusType>()([
   'COLD',
 ]);
 export const SIDES = allOf<Side>()(['LEFT', 'RIGHT']);
+export const FX_STYLES = allOf<Schemas['Fx']['style']>()([
+  'SWING',
+  'STAB',
+  'SLAM',
+  'THROW',
+  'SHOT',
+  'BEAM',
+  'WAVE',
+  'BURST',
+  'RAIN',
+  'BUBBLE',
+  'SPARKLE',
+  'SHIELD',
+]);
+export const FX_SIZES = allOf<Schemas['Fx']['size']>()(['SMALL', 'MEDIUM', 'LARGE']);
+export const FX_WAVES = allOf<Schemas['FxVoice']['wave']>()([
+  'SINE',
+  'SQUARE',
+  'SAWTOOTH',
+  'TRIANGLE',
+  'NOISE',
+]);
 export const LINK_COLORS = allOf<Schemas['RecipeLink']['color']>()(['GOLD', 'BLUE']);
 export const ERROR_CODES = allOf<ErrorCode>()([
   'VALIDATION_FAILED',

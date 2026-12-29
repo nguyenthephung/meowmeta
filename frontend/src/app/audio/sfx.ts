@@ -7,9 +7,11 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import type { FxVoice } from '../catalog/catalog-parser';
 import {
   BATTLE_VOICES,
   SHOP_VOICES,
+  itemVoice,
   type ShopSfx,
   type SfxVoice,
   type SfxWave,
@@ -116,8 +118,14 @@ export class Sfx {
     this.play(SHOP_VOICES[cue], 1);
   }
 
+  item(voice: FxVoice): void {
+    this.play(itemVoice(voice), 1);
+  }
   battle(cues: readonly SfxCue[]): void {
-    for (const { family, pitchRatio } of cues) this.play(BATTLE_VOICES[family], pitchRatio);
+    for (const cue of cues) {
+      const voice = cue.family === 'ITEM' ? itemVoice(cue.voice) : BATTLE_VOICES[cue.family];
+      this.play(voice, cue.pitchRatio);
+    }
   }
 
   private unlock(): void {

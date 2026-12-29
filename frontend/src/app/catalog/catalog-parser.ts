@@ -1,6 +1,9 @@
 import {
   CLASS_CODES,
   CLASS_POOLS,
+  FX_SIZES,
+  FX_STYLES,
+  FX_WAVES,
   RARITIES,
   TAGS,
   isItemCode,
@@ -19,10 +22,15 @@ import {
   MAX_STAR_DX,
   MAX_STAR_DY,
   MAX_STAR_SLOTS,
+  MAX_FX_DURATION_MS,
+  MAX_FX_PITCH_HZ,
+  MIN_FX_DURATION_MS,
+  MIN_FX_PITCH_HZ,
   MIN_MILLIS,
   PERMILLE,
 } from '../api/contract-limits';
 import { ContractViolation, JsonReader } from '../api/json-reader';
+import { ENDESGA_32 } from '../arena/vfx/endesga32';
 import type { Offset, Shape, StarSlot, Tag } from '../grid-geometry/polyomino';
 import { effect, type Effect } from './effect-parser';
 
@@ -36,7 +44,11 @@ export type ItemDef = Branded<
   readonly starSlots: readonly StarSlot[];
   readonly sellRefundPermille: number;
   readonly effects: readonly Effect[];
+  readonly fx?: Fx;
 };
+
+export type FxVoice = Readonly<Schemas['FxVoice']>;
+export type Fx = Readonly<Omit<Schemas['Fx'], 'voice'>> & { readonly voice: FxVoice };
 
 export type BagDef = Branded<
   Pick<Schemas['Bag'], 'name' | 'rarity' | 'classPool' | 'price' | 'sellable' | 'movable'>
@@ -95,6 +107,21 @@ function starSlot(json: JsonReader): StarSlot {
   };
 }
 
+function fxVoice(json: JsonReader): FxVoice {
+  return {
+    wave: json.field('wave').oneOf(FX_WAVES),
+    pitchHz: json.field('pitchHz').int({ min: MIN_FX_PITCH_HZ, max: MAX_FX_PITCH_HZ }),
+    durationMs: json.field('durationMs').int({ min: MIN_FX_DURATION_MS, max: MAX_FX_DURATION_MS }),
+  };
+}
+function fx(json: JsonReader): Fx {
+  return {
+    style: json.field('style').oneOf(FX_STYLES),
+    color: json.field('color').oneOf(ENDESGA_32),
+    size: json.field('size').oneOf(FX_SIZES),
+    voice: fxVoice(json.field('voice')),
+  };
+}
 function damageDeliveries(effects: readonly Effect[]): ReadonlySet<Delivery> {
   return new Set(
     effects.flatMap(({ actions }) =>
@@ -119,6 +146,7 @@ function item(json: JsonReader): ItemDef {
   const staminaCostMilli = json.optional('staminaCostMilli', (field) =>
     field.int({ min: 0, max: MAX_MILLI_STAMINA }),
   );
+  const signature = json.optional('fx', fx);
   return {
     kind: 'ITEM',
     code: code(json.field('code')),
@@ -135,6 +163,7 @@ function item(json: JsonReader): ItemDef {
     effects: effectsWithOneDelivery(json.field('effects')),
     ...(cooldownMs === undefined ? {} : { cooldownMs }),
     ...(staminaCostMilli === undefined ? {} : { staminaCostMilli }),
+    ...(signature === undefined ? {} : { fx: signature }),
   };
 }
 

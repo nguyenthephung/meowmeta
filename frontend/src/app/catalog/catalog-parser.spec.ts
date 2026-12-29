@@ -52,7 +52,33 @@ describe('parseCatalog', () => {
           ],
         },
       ],
+      fx: {
+        style: 'BUBBLE',
+        color: '#ead4aa',
+        size: 'SMALL',
+        voice: { wave: 'SINE', pitchHz: 880, durationMs: 60 },
+      },
     });
+  });
+  it('reads the fx of every catalog item (GDD Phụ lục D)', () => {
+    const missing = [...catalog.items.values()].filter(({ fx }) => fx === undefined);
+    expect(missing.map(({ code }) => code)).toEqual([]);
+  });
+  it('reads an item without fx as having none, as the schema allows', () => {
+    const [first, ...rest] = catalogDocument.items;
+    const bare = Object.fromEntries(Object.entries(first ?? {}).filter(([key]) => key !== 'fx'));
+    const parsed = parseCatalog({ ...catalogDocument, items: [bare, ...rest] });
+    expect(parsed.items.get(itemCode('POP_CAT'))?.fx).toBeUndefined();
+  });
+  it('rejects an fx colour outside Endesga 32 and a pitch outside 40–2000 Hz with the JSON path', () => {
+    const fx = catalogDocument.items[0]?.fx;
+    expect(() => parseCatalog(withFirstItem({ fx: { ...fx, color: '#123456' } }))).toThrowError(
+      /^\$\.items\[0\]\.fx\.color: /,
+    );
+    const voice = { wave: 'SINE', pitchHz: 2001, durationMs: 60 };
+    expect(() => parseCatalog(withFirstItem({ fx: { ...fx, voice } }))).toThrowError(
+      /^\$\.items\[0\]\.fx\.voice\.pitchHz: /,
+    );
   });
   it('keeps the trigger, conditions, star tag and actions of every effect', () => {
     expect(catalog.items.get(itemCode('RUBY_GEM'))?.effects[1]).toEqual({

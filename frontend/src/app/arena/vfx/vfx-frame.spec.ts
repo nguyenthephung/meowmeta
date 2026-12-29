@@ -12,6 +12,7 @@ import { BACKPACK_ZONE, battleLayout } from '../battle-layout';
 import { ENDESGA_32 } from './endesga32';
 import { eventSeed, splitMix64 } from './split-mix';
 import { pixelCentre, vfxEvents, vfxStage, type VfxEvent, type VfxStage } from './vfx-events';
+import type { Particle } from './particle';
 import {
   BEAM_TICKS,
   MAX_PARTICLES,
@@ -20,9 +21,9 @@ import {
   particleRects,
   particlesAt,
   strokeRects,
-  type Particle,
 } from './vfx-frame';
-type SystemName = keyof typeof VFX_COLORS | 'FROST';
+type SystemName = keyof typeof VFX_COLORS | 'FROST' | 'PRESET';
+const itemDefOf = (code: ItemCode) => realCatalog.items.get(code);
 const visualOf = (code: ItemCode) => {
   const item = realCatalog.items.get(code);
   return item === undefined ? undefined : damageVisual(item);
@@ -47,7 +48,7 @@ const compiled = new Map(
   GOLDENS.map((name) => {
     const replay = goldenReplay(name);
     const stage = stageOf(replay);
-    return [name, { replay, stage, events: vfxEvents(replay, stage, visualOf) }];
+    return [name, { replay, stage, events: vfxEvents(replay, stage, itemDefOf) }];
   }),
 );
 function eventsOf(name: GoldenName): readonly VfxEvent[] {
@@ -64,6 +65,8 @@ function systemOf(event: VfxEvent): SystemName {
       return 'FROST';
     case 'BEAM':
       return event.visual;
+    case 'PRESET':
+      return 'PRESET';
   }
 }
 function sample(system: SystemName): VfxEvent {
@@ -86,10 +89,15 @@ const SYSTEMS: readonly SystemName[] = [
   'REVIVE',
   'LASER',
   'LIGHTNING',
+  'PRESET',
 ];
 const PALETTE: ReadonlySet<string> = new Set(ENDESGA_32);
 function paletteOf(system: SystemName): readonly string[] {
-  return system === 'FROST' ? VFX_COLORS.COLD : VFX_COLORS[system];
+  return system === 'FROST'
+    ? VFX_COLORS.COLD
+    : system === 'PRESET'
+      ? ENDESGA_32
+      : VFX_COLORS[system];
 }
 function isWholePixel(particle: Particle): boolean {
   return particleRects(particle).every((rect) => Object.values(rect).every(Number.isInteger));
@@ -120,7 +128,7 @@ describe('particlesAt', () => {
   it('draws the same particles for the same events, tick and ms', () => {
     const events = eventsOf('zero-day-vs-supreme-gigachad');
     const replay = goldenReplay('zero-day-vs-supreme-gigachad');
-    const again = vfxEvents(replay, stageOf(replay), visualOf);
+    const again = vfxEvents(replay, stageOf(replay), itemDefOf);
     for (const tick of [0, 12, 40, 60, 84]) {
       expect(particlesAt(again, asTick(tick), 37.5)).toEqual(
         particlesAt(events, asTick(tick), 37.5),

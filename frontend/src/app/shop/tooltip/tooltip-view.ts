@@ -1,7 +1,7 @@
 import { TAGS, type ItemCode, type Rarity, type Tag } from '../../api/contract';
 import type { CatalogPiece, ItemDef, RecipeDef } from '../../catalog/catalog-parser';
 import { effectLines, oneDecimal } from '../../catalog/effect-text';
-import { COMMON_TEXT, TOOLTIP_TEXT } from '../../i18n/strings.vi';
+import { COMMON_TEXT, FX_STYLE_NAMES, TOOLTIP_TEXT } from '../../i18n/strings.vi';
 import type { RecipeCode } from '../discovered-recipes';
 import { footprint } from '../piece-style';
 
@@ -21,6 +21,7 @@ export interface TooltipView {
   readonly starSlots: string | undefined;
   readonly effects: readonly string[];
   readonly recipes: readonly string[];
+  readonly fx: { readonly text: string; readonly color: string } | undefined;
 }
 
 export interface ClientRectLike {
@@ -90,6 +91,7 @@ export function tooltipView(
       stamina: undefined,
       starSlots: undefined,
       recipes: [],
+      fx: undefined,
     };
   }
   return {
@@ -105,6 +107,10 @@ export function tooltipView(
         : TOOLTIP_TEXT.staminaAmount(oneDecimal(piece.staminaCostMilli)),
     starSlots: starSlotText(piece),
     recipes: recipeLines(piece.code, recipes, discovered),
+    fx:
+      piece.fx === undefined
+        ? undefined
+        : { text: TOOLTIP_TEXT.fx(FX_STYLE_NAMES[piece.fx.style]), color: piece.fx.color },
   };
 }
 

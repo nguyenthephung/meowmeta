@@ -224,21 +224,13 @@ export class ArenaScreen implements OnInit {
   });
   protected readonly vfx = computed(() => {
     const catalog = this.catalog();
-    return vfxEvents(
-      this.replay(),
-      vfxStage(this.layout(), this.views(), this.cellPx()),
-      (code) => {
-        const item = catalog.items.get(code);
-        return item === undefined ? undefined : damageVisual(item);
-      },
+    return vfxEvents(this.replay(), vfxStage(this.layout(), this.views(), this.cellPx()), (code) =>
+      catalog.items.get(code),
     );
   });
   private readonly sfxSources = computed(() => {
     const catalog = this.catalog();
-    return sfxSources(this.replay().events, (code) => {
-      const item = catalog.items.get(code);
-      return item === undefined ? undefined : damageVisual(item);
-    });
+    return sfxSources(this.replay().events, (code) => catalog.items.get(code));
   });
   private readonly itemCentres = computed(() => {
     const centres = (side: Side) => {

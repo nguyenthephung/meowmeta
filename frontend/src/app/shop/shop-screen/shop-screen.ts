@@ -42,7 +42,7 @@ import {
   type Transition,
 } from '../interaction/drag-machine';
 import { dragScene } from '../interaction/drag-scene';
-import { dropFeedback } from '../interaction/drop-feedback';
+import { dropFeedback, type DropFeedback } from '../interaction/drop-feedback';
 import { HELD_SCALE, tiltFromVelocity } from '../interaction/feel';
 import { DiscoveredRecipes, type RecipeCode } from '../discovered-recipes';
 import {
@@ -449,6 +449,7 @@ export class ShopScreen {
     const next = transition(held, event, board);
     this.take(next);
     const feedback = event.type === 'RELEASE' ? dropFeedback(held, next.effect) : undefined;
+    if (event.type === 'RELEASE') this.signItem(held, next.effect, feedback);
     if (feedback === undefined) return;
     this.fx.dropped(feedback);
     if (feedback.kind === 'RETURNED' && feedback.reason === 'NOT_ENOUGH_GOLD') {
@@ -456,6 +457,22 @@ export class ShopScreen {
     }
   }
 
+  private signItem(
+    held: DragState,
+    effect: DragEffect | undefined,
+    feedback: DropFeedback | undefined,
+  ): void {
+    if (held.kind !== 'HOLDING_ITEM' || held.held.piece.kind !== 'ITEM') return;
+    const { fx } = held.held.piece;
+    if (fx === undefined) return;
+    if (feedback?.kind === 'LANDED') {
+      this.sfx.item(fx.voice);
+      this.fx.signed(fx, { kind: 'GRID', anchor: feedback.anchor });
+    } else if (effect?.kind === 'STORED' && effect.command?.kind === 'BUY') {
+      this.sfx.item(fx.voice);
+      this.fx.signed(fx, { kind: 'STORAGE' });
+    }
+  }
   private serverCommitted(commit: StateCommit): void {
     const { change, before, after } = commit;
     this.take(afterServerChange(this.drag(), change, before, after));

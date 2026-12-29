@@ -1,6 +1,11 @@
 import type { BattleEvent, EventOf } from '../api/battle-replay';
-import type { ItemCode } from '../api/contract';
-import type { DamageVisual } from '../catalog/catalog-parser';
+import type { InstanceId, ItemCode, Side } from '../api/contract';
+import {
+  damageVisual,
+  type DamageVisual,
+  type FxVoice,
+  type ItemDef,
+} from '../catalog/catalog-parser';
 import type { Speed } from '../arena/replay/playback-clock';
 
 export type SfxFamily =
@@ -16,13 +21,18 @@ export type SfxFamily =
   | 'DIVINE_SHIELD'
   | 'REVIVE'
   | DamageVisual;
-export interface SfxSource {
-  readonly tick: number;
-  readonly family: SfxFamily;
-}
-export interface SfxCue extends SfxSource {
-  readonly step: number;
-  readonly pitchRatio: number;
+export type SfxSource =
+  | { readonly tick: number; readonly family: SfxFamily }
+  | {
+      readonly tick: number;
+      readonly family: 'ITEM';
+      readonly itemCode: ItemCode;
+      readonly voice: FxVoice;
+    };
+export type SfxCue = SfxSource & { readonly step: number; readonly pitchRatio: number };
+type ChainKey = SfxFamily | ItemCode;
+function chainKey(source: SfxSource): ChainKey {
+  return source.family === 'ITEM' ? source.itemCode : source.family;
 }
 export const CHAIN_GAP_TICKS = 3;
 export const CHAIN_STEP_CAP = 12;
@@ -40,10 +50,10 @@ const TICKED_FAMILY: Readonly<Record<EventOf<'StatusTicked'>['statusType'], SfxF
   REGEN: 'HEAL',
 };
 
-function attackFamilies(event: EventOf<'AttackResolved'>): SfxFamily[] {
+function attackFamilies(event: EventOf<'AttackResolved'>, voicedHit: boolean): SfxFamily[] {
   if (event.isMissed) return [];
   return [
-    event.isCrit ? 'CRIT' : 'HIT',
+    ...(event.isCrit ? (['CRIT'] as const) : voicedHit ? [] : (['HIT'] as const)),
     ...(event.blockAbsorbed > 0 ? (['BLOCK'] as const) : []),
     ...(event.vampirismHealed > 0 ? (['VAMPIRISM'] as const) : []),
     ...(event.thornsReflected > 0 ? (['THORNS'] as const) : []),
@@ -53,11 +63,12 @@ function attackFamilies(event: EventOf<'AttackResolved'>): SfxFamily[] {
 
 function familiesOf(
   event: BattleEvent,
-  visualOf: (code: ItemCode) => DamageVisual | undefined,
+  itemDefOf: (code: ItemCode) => ItemDef | undefined,
+  voiced: ReadonlySet<string>,
 ): readonly SfxFamily[] {
   switch (event.type) {
     case 'AttackResolved':
-      return attackFamilies(event);
+      return attackFamilies(event, voiced.has(instanceKey(event.side, event.itemInstanceId)));
     case 'StatusChanged': {
       const family = GAINED_FAMILY[event.statusType];
       return family !== undefined && event.delta > 0 ? [family] : [];
@@ -72,7 +83,8 @@ function familiesOf(
     case 'HeroRevived':
       return ['REVIVE'];
     case 'ItemTriggered': {
-      const visual = visualOf(event.itemCode);
+      const def = itemDefOf(event.itemCode);
+      const visual = def === undefined ? undefined : damageVisual(def);
       return visual === undefined ? [] : [visual];
     }
     default:
@@ -80,13 +92,30 @@ function familiesOf(
   }
 }
 
+function instanceKey(side: Side, id: InstanceId): string {
+  return `${side}:${id}`;
+}
+/** An item with `fx` sounds its own `fx.voice` on ItemTriggered, which replaces the plain HIT of its attacks. */
 export function sfxSources(
   events: readonly BattleEvent[],
-  visualOf: (code: ItemCode) => DamageVisual | undefined,
+  itemDefOf: (code: ItemCode) => ItemDef | undefined,
 ): readonly SfxSource[] {
-  return events.flatMap((event) =>
-    familiesOf(event, visualOf).map((family) => ({ tick: event.tick, family })),
-  );
+  const voiced = new Set<string>();
+  return events.flatMap((event): SfxSource[] => {
+    const own: SfxSource[] = [];
+    if (event.type === 'ItemTriggered') {
+      const fx = itemDefOf(event.itemCode)?.fx;
+      if (fx !== undefined) {
+        voiced.add(instanceKey(event.side, event.itemInstanceId));
+        own.push({ tick: event.tick, family: 'ITEM', itemCode: event.itemCode, voice: fx.voice });
+      }
+    }
+    const systems = familiesOf(event, itemDefOf, voiced).map((family) => ({
+      tick: event.tick,
+      family,
+    }));
+    return [...own, ...systems];
+  });
 }
 
 export function chainPitchRatio(step: number): number {
@@ -99,14 +128,16 @@ export function sfxCues(
   fromTick: number,
   toTick: number,
 ): readonly SfxCue[] {
-  const previous = new Map<SfxFamily, { readonly tick: number; readonly step: number }>();
+  const previous = new Map<ChainKey, { readonly tick: number; readonly step: number }>();
   const cues: SfxCue[] = [];
-  for (const { tick, family } of sources) {
+  for (const source of sources) {
+    const { tick } = source;
     if (tick > toTick) break;
-    const last = previous.get(family);
+    const key = chainKey(source);
+    const last = previous.get(key);
     const step = last !== undefined && tick - last.tick <= CHAIN_GAP_TICKS ? last.step + 1 : 0;
-    previous.set(family, { tick, step });
-    if (tick >= fromTick) cues.push({ tick, family, step, pitchRatio: chainPitchRatio(step) });
+    previous.set(key, { tick, step });
+    if (tick >= fromTick) cues.push({ ...source, step, pitchRatio: chainPitchRatio(step) });
   }
   return cues;
 }
@@ -115,8 +146,8 @@ export function frameVoices(cues: readonly SfxCue[], speed: Speed): readonly Sfx
   const seen = new Set<string>();
   const kept =
     speed === MERGING_SPEED
-      ? cues.filter(({ tick, family }) => {
-          const key = `${tick}:${family}`;
+      ? cues.filter((cue) => {
+          const key = `${cue.tick}:${chainKey(cue)}`;
           if (seen.has(key)) return false;
           seen.add(key);
           return true;

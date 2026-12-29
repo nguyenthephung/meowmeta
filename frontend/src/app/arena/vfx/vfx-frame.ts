@@ -3,27 +3,10 @@ import type { DamageVisual } from '../../catalog/catalog-parser';
 import type { StageRect } from '../battle-layout';
 import { MS_PER_TICK_AT_1X } from '../replay/playback-clock';
 import type { StagePoint } from '../replay/fx-curves';
-import type { ENDESGA_32 } from './endesga32';
+import { FX_TICKS, presetParticles } from './fx-presets';
+import { along, direction, pick, type EndesgaColor, type Emit, type Particle } from './particle';
 import { splitMix64, type RandomInts } from './split-mix';
 import { pixelCentre, type BurstSystem, type FlightSystem, type VfxEvent } from './vfx-events';
-export type EndesgaColor = (typeof ENDESGA_32)[number];
-export type DotShape = 'DOT' | 'PLUS' | 'HEX' | 'CRYSTAL' | 'DASH';
-export type Particle =
-  | {
-      readonly shape: DotShape;
-      readonly x: number;
-      readonly y: number;
-      readonly size: number;
-      readonly color: EndesgaColor;
-    }
-  | {
-      readonly shape: 'COLUMN';
-      readonly x: number;
-      readonly y: number;
-      readonly width: number;
-      readonly height: number;
-      readonly color: EndesgaColor;
-    };
 export interface BeamStroke {
   readonly points: readonly StagePoint[];
   readonly thickness: number;
@@ -63,41 +46,13 @@ export const VFX_COLORS = {
 } as const satisfies Readonly<
   Record<BurstSystem | FlightSystem | DamageVisual, readonly EndesgaColor[]>
 >;
-const DIRECTIONS_PERMILLE: readonly StagePoint[] = [
-  { x: 1000, y: 0 },
-  { x: 866, y: 500 },
-  { x: 500, y: 866 },
-  { x: 0, y: 1000 },
-  { x: -500, y: 866 },
-  { x: -866, y: 500 },
-  { x: -1000, y: 0 },
-  { x: -866, y: -500 },
-  { x: -500, y: -866 },
-  { x: 0, y: -1000 },
-  { x: 500, y: -866 },
-  { x: 866, y: -500 },
-];
 const VAMPIRISM_FLIGHT_TICKS = 6;
 const VAMPIRISM_ARC_GRAVITY = 12;
 const LIGHTNING_JOINTS = 4;
 const LIGHTNING_JAG_PX = 18;
-function along(p0: number, v: number, g: number, t: number): number {
-  return Math.floor(p0 + v * t + (g * t * t) / 2);
-}
-function pick<T>(colors: readonly T[], rng: RandomInts): T {
-  const color = colors[rng.int(0, colors.length - 1)];
-  if (color === undefined) throw new Error('empty VFX palette');
-  return color;
-}
-function direction(rng: RandomInts): StagePoint {
-  const dir = DIRECTIONS_PERMILLE[rng.int(0, DIRECTIONS_PERMILLE.length - 1)];
-  if (dir === undefined) throw new Error('no VFX direction');
-  return dir;
-}
 function swayPx(t: number, phase: number, amplitude: number): number {
   return (Math.floor(t * 3) + phase) % 2 === 0 ? amplitude : -amplitude;
 }
-type Emit = (particle: Particle) => void;
 function burn(over: StageRect, age: number, rng: RandomInts, emit: Emit): void {
   const c = pixelCentre(over);
   for (let k = 0; k < 8; k++) {
@@ -310,6 +265,8 @@ function durationOf(event: VfxEvent): number {
       return event.untilTick - event.tick;
     case 'BEAM':
       return BEAM_TICKS;
+    case 'PRESET':
+      return FX_TICKS[event.fx.style];
   }
 }
 function ageOf(event: VfxEvent, tick: Tick, ms: number): number | undefined {
@@ -340,6 +297,9 @@ function emitEvent(event: VfxEvent, age: number, emit: Emit): void {
       return;
     case 'BEAM':
       sparks(event.visual, event.to, age, rng, emit);
+      return;
+    case 'PRESET':
+      presetParticles(event, age, rng, emit);
       return;
   }
 }

@@ -35,6 +35,16 @@
       <span data-testid="tooltip-stamina">{{ text.stamina(stamina) }}</span>
     }
   </span>
+  @if (view().fx; as fx) {
+    <span class="flex items-center gap-1" data-testid="tooltip-fx">
+      <span
+        class="inline-block size-3 shrink-0 border border-plum"
+        [style.background-color]="fx.color"
+        data-testid="tooltip-fx-color"
+      ></span>
+      {{ fx.text }}
+    </span>
+  }
   @if (view().starSlots; as starSlots) {
     <span data-testid="tooltip-star-slots">{{ starSlots }}</span>
   }

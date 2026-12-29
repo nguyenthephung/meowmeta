@@ -33,14 +33,16 @@ function installAudioProbe(): void {
     probe.resumes += 1;
     return resume.call(this);
   };
-  const start = AudioScheduledSourceNode.prototype.start;
-  AudioScheduledSourceNode.prototype.start = function (
-    this: AudioScheduledSourceNode,
-    ...args: Parameters<AudioScheduledSourceNode['start']>
-  ) {
-    probe.starts += 1;
-    return start.apply(this, args);
-  };
+  for (const Source of [AudioScheduledSourceNode, AudioBufferSourceNode]) {
+    const start = Source.prototype.start;
+    Source.prototype.start = function (
+      this: AudioScheduledSourceNode,
+      ...args: Parameters<AudioScheduledSourceNode['start']>
+    ) {
+      probe.starts += 1;
+      return start.apply(this, args);
+    };
+  }
 }
 
 const starts = (page: Page) => page.evaluate(() => window.audioProbe.starts);

@@ -1,4 +1,4 @@
-import type { Rarity } from '../api/contract';
+import type { Rarity, Schemas } from '../api/contract';
 import type { ShownStatus } from '../arena/replay/replay-frames';
 export const STATUS_RULES: Readonly<Record<ShownStatus, string>> = {
   HASTE: 'Mỗi stack tăng 2% tốc độ hồi chiêu và hồi Thể lực.',
@@ -19,6 +19,20 @@ export const RARITY_NAMES: Readonly<Record<Rarity, string>> = {
   LEGENDARY: 'Huyền thoại',
   GODLY: 'Thần thánh',
   UNIQUE: 'Độc nhất',
+};
+export const FX_STYLE_NAMES: Readonly<Record<Schemas['Fx']['style'], string>> = {
+  SWING: 'Vung',
+  STAB: 'Đâm',
+  SLAM: 'Đập',
+  THROW: 'Ném',
+  SHOT: 'Bắn',
+  BEAM: 'Tia',
+  WAVE: 'Sóng',
+  BURST: 'Nổ',
+  RAIN: 'Mưa',
+  BUBBLE: 'Bong bóng',
+  SPARKLE: 'Lấp lánh',
+  SHIELD: 'Khiên',
 };
 const seconds = (text: string) => `${text} giây`;
 export const COMMON_TEXT = {
@@ -125,6 +139,7 @@ export const TOOLTIP_TEXT = {
   starSlots: (count: number, tags: string) => `${count} ô ★ nhận ${tags}`,
   craftedFrom: (primary: string, secondary: string) => `Ghép từ ${primary} + ${secondary}`,
   craftsWith: (partner: string, result: string) => `Ghép với ${partner} → ${result}`,
+  fx: (preset: string) => `Hiệu ứng: ${preset}`,
 } as const;
 export const RECIPE_TEXT = {
   close: 'Đóng bảng Công thức',
@@ -222,4 +237,18 @@ export const SHARED_REPLAY_TEXT = {
   loading: 'Đang tải trận…',
   notFound: 'Không tìm thấy trận này',
   halted: 'Không phát được trận này. Hãy tải lại trang (F5).',
+} as const;
+export const FX_PREVIEW_TEXT = {
+  title: 'Xem trước fx',
+  hint: 'Bấm 1 món để xem và nghe fx của nó.',
+  loading: 'Đang tải catalog…',
+  failed: 'Không tải được catalog.',
+  own: 'Bên mình',
+  enemy: 'Đối thủ',
+  item: 'Món',
+  noFx: 'Món này chưa có fx.',
+  detail: (name: string, preset: string, size: string, voice: string) =>
+    `${name} · ${preset} · ${size} · ${voice}`,
+  voice: (wave: string, pitchHz: number, durationMs: number) =>
+    `${wave} ${pitchHz}Hz ${durationMs}ms`,
 } as const;

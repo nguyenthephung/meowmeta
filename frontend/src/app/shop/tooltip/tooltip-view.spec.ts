@@ -22,6 +22,7 @@ describe('tooltipView', () => {
         'Ghép với Ớt Chỉ Thiên → Pop Cat Phun Lửa',
         'Ghép với Kem Chuối → Pop Cat Băng Giá',
       ],
+      fx: { text: 'Hiệu ứng: Bong bóng', color: '#ead4aa' },
     });
   });
 
