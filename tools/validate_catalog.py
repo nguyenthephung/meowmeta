@@ -129,6 +129,24 @@ def fx_findings(data_path: Path, items: list[dict]) -> list[Finding]:
                 continue
             findings.append(Finding(data_path, f"$[{index}].fx", message))
     return findings
+
+
+MATERIAL_REQUIRED_BY_TAG = ("CAT", "FOOD")
+
+
+def material_findings(data_path: Path, items: list[dict]) -> list[Finding]:
+    return [
+        Finding(
+            data_path,
+            f"$[{index}].material",
+            f"{item['material']!r} on an item tagged {tag}; expected {tag!r} (GDD 7.1.1 Foley)",
+        )
+        for index, item in enumerate(items)
+        for tag in MATERIAL_REQUIRED_BY_TAG
+        if tag in item["tags"] and item["material"] != tag
+    ]
+
+
 def catalog_files(directory: Path) -> list[Path]:
     return sorted(directory / name for name in SCHEMA_FOR_FILE if (directory / name).is_file())
 
@@ -144,7 +162,8 @@ def validate(directories: list[Path], schema_dir: Path = SCHEMA_DIR) -> tuple[li
             checked.append(data_path)
             file_findings = data_findings(data_path, schema_dir, registry)
             if data_path.name == "items.json" and not file_findings:
-                file_findings = fx_findings(data_path, load_json(data_path))
+                items = load_json(data_path)
+                file_findings = fx_findings(data_path, items) + material_findings(data_path, items)
             findings += file_findings
     return checked, findings
 

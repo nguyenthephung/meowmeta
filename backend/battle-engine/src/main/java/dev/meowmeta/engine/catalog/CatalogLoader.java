@@ -130,7 +130,7 @@ public final class CatalogLoader {
                 new MilliStamina(json.optionalInteger("staminaCostMilli", 0, 5_000).orElse(0)),
                 json.optionalChance("critBonusPermille"),
                 EffectParser.effects(json.required("effects"), json.at("effects"))),
-                "code", "name", "tags", "rarity", "classPool", "price", "shopEligible", "onSaleEligible",
+                "code", "name", "tags", "material", "rarity", "classPool", "price", "shopEligible", "onSaleEligible",
                 "sellRefundPermille", "cells", "starSlots", "cooldownMs", "staminaCostMilli", "critBonusPermille", "effects", "fx");
     }
 
@@ -147,7 +147,7 @@ public final class CatalogLoader {
                 json.bool("movable"),
                 cells(json),
                 EffectParser.effects(json.required("effects"), json.at("effects"))),
-                "code", "name", "rarity", "classPool", "price", "shopEligible", "sellable", "movable", "cells", "effects");
+                "code", "name", "material", "rarity", "classPool", "price", "shopEligible", "sellable", "movable", "cells", "effects");
     }
 
     private static Recipe recipe(JsonNode node, String path) {

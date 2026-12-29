@@ -2,6 +2,7 @@
   {
     "code": "STARTER_BACKPACK",
     "name": { "vi": "Balo Khởi Đầu", "en": "Starter Backpack" },
+    "material": "CLOTH",
     "rarity": "COMMON",
     "classPool": "ALL",
     "price": 0,
@@ -18,6 +19,7 @@
   {
     "code": "CHAOS_POTTY_BAG",
     "name": { "vi": "Túi Bô Độ", "en": "Modded Exhaust Bag" },
+    "material": "LEATHER",
     "rarity": "RARE",
     "classPool": "CHAOS",
     "price": 6,
@@ -39,6 +41,7 @@
   {
     "code": "RICH_CASH_SUITCASE",
     "name": { "vi": "Vali Tiền Mặt", "en": "Cash Suitcase" },
+    "material": "LEATHER",
     "rarity": "RARE",
     "classPool": "RICH",
     "price": 6,
@@ -61,6 +64,7 @@
   {
     "code": "EMO_TEAR_POUCH",
     "name": { "vi": "Túi Đựng Nước Mắt", "en": "Tear Pouch" },
+    "material": "CLOTH",
     "rarity": "RARE",
     "classPool": "EMO",
     "price": 6,
@@ -81,6 +85,7 @@
   {
     "code": "TECH_CHARGER_BACKPACK",
     "name": { "vi": "Balo Cáp Sạc", "en": "Charger Backpack" },
+    "material": "CLOTH",
     "rarity": "RARE",
     "classPool": "TECH",
     "price": 6,
@@ -102,6 +107,7 @@
   {
     "code": "LEATHER_POUCH",
     "name": { "vi": "Túi Da Thường", "en": "Leather Pouch" },
+    "material": "LEATHER",
     "rarity": "COMMON",
     "classPool": "ALL",
     "price": 4,
@@ -114,6 +120,7 @@
   {
     "code": "BELT_POUCH",
     "name": { "vi": "Túi Đai Lưng", "en": "Belt Pouch" },
+    "material": "LEATHER",
     "rarity": "COMMON",
     "classPool": "ALL",
     "price": 3,
@@ -131,6 +138,7 @@
   {
     "code": "LONG_BACKPACK",
     "name": { "vi": "Túi Dài Ba Lô", "en": "Long Backpack" },
+    "material": "CLOTH",
     "rarity": "COMMON",
     "classPool": "ALL",
     "price": 4,
@@ -143,6 +151,7 @@
   {
     "code": "HASTE_POUCH",
     "name": { "vi": "Túi Tăng Tốc", "en": "Haste Pouch" },
+    "material": "CLOTH",
     "rarity": "RARE",
     "classPool": "ALL",
     "price": 5,

@@ -167,3 +167,32 @@ def test_t6b_every_catalog_item_has_a_distinct_fx() -> None:
     items = validate_catalog.load_json(validate_catalog.CATALOG_DIR / "items.json")
     assert findings == []
     assert sum("fx" in item for item in items) == len(items) == 84
+def _fixture_with(tmp_path: Path, file: str, index: int, material: str | None) -> Path:
+    entries = json.loads((FIXTURES / "valid" / file).read_text(encoding="utf-8"))
+    if material is None:
+        del entries[index]["material"]
+    else:
+        entries[index]["material"] = material
+    (tmp_path / file).write_text(json.dumps(entries), encoding="utf-8")
+    return tmp_path
+def test_v3_item_without_material_is_rejected(tmp_path: Path) -> None:
+    _, findings = validate_catalog.validate([_fixture_with(tmp_path, "items.json", 1, None)])
+    assert [(f.location, f.message) for f in findings] == [("$[1]", "'material' is a required property")]
+def test_v3_item_tagged_cat_must_have_material_cat(tmp_path: Path) -> None:
+    _, findings = validate_catalog.validate([_fixture_with(tmp_path, "items.json", 0, "METAL")])
+    assert [(f.location, f.message) for f in findings] == [
+        ("$[0].material", "'METAL' on an item tagged CAT; expected 'CAT' (GDD 7.1.1 Foley)")
+    ]
+def test_v3_item_tagged_food_must_have_material_food(tmp_path: Path) -> None:
+    items = json.loads((FIXTURES / "valid" / "items.json").read_text(encoding="utf-8"))
+    items[1]["tags"] = ["FOOD"]
+    items[1]["material"] = "CAT"
+    (tmp_path / "items.json").write_text(json.dumps(items), encoding="utf-8")
+    _, findings = validate_catalog.validate([tmp_path])
+    assert [(f.location, f.message) for f in findings] == [
+        ("$[1].material", "'CAT' on an item tagged FOOD; expected 'FOOD' (GDD 7.1.1 Foley)")
+    ]
+def test_v3_bag_material_outside_cloth_and_leather_is_rejected(tmp_path: Path) -> None:
+    _, findings = validate_catalog.validate([_fixture_with(tmp_path, "bags.json", 0, "METAL")])
+    assert [f.location for f in findings] == ["$[0].material"]
+    assert "'METAL' is not one of ['CLOTH', 'LEATHER']" in findings[0].message

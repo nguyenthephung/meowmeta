@@ -24,6 +24,8 @@ SELF_HERO_ACTIONS = frozenset({"GAIN_STATUS", "HEAL", "STAMINA"})
 GDD_DANH_TRUNG_DAMAGE_ITEMS = frozenset({"EL_GATO"})
 MVP_RECIPE_COUNT = 6
 APPENDIX_B_END = 52
+APPENDIX_D_ITEM_MATERIAL_ROW = re.compile(r"^\| \d+ \| `([A-Z_]+)` \|(?:[^|]*\|){6} `([A-Z]+)` \|$", re.MULTILINE)
+APPENDIX_D_BAG_MATERIAL_ROW = re.compile(r"^\| \d+ \| `([A-Z_]+)` \| `([A-Z]+)` \|$", re.MULTILINE)
 
 
 def schema(name: str) -> Json:
@@ -114,7 +116,7 @@ def gdd_appendix(heading: str, next_heading: str | None) -> str:
     return appendix.split(f"## {next_heading}", 1)[0] if next_heading else appendix
 
 
-CLIENT_ONLY_FIELDS = {"visual", "fx"}
+CLIENT_ONLY_FIELDS = {"visual", "fx", "material"}
 def without_client_only_fields(node: Any) -> Any:
     if isinstance(node, dict):
         return {key: without_client_only_fields(value) for key, value in node.items() if key not in CLIENT_ONLY_FIELDS}
@@ -264,7 +266,7 @@ def test_t1_appendix_b_items_and_bags_follow_the_mvp_entries_verbatim() -> None:
     appendix_items, appendix_bags = json_blocks(gdd_appendix("Phụ lục B", "Phụ lục C"))
     assert (len(appendix_items), len(appendix_bags)) == (25, 2)
     assert without_client_only_fields(catalog("items")[APPENDIX_B_END - len(appendix_items):APPENDIX_B_END]) == appendix_items
-    assert catalog("bags")[-len(appendix_bags):] == appendix_bags
+    assert without_client_only_fields(catalog("bags")[-len(appendix_bags):]) == appendix_bags
 
 
 def test_t2_appendix_c_crafted_items_relics_and_recipes_close_the_catalog_files_verbatim() -> None:
@@ -395,3 +397,11 @@ def test_t1_catalog_passes_schema_validator() -> None:
         "subclasses.json",
     ]
     assert findings == []
+@pytest.mark.parametrize(
+    ("file", "row", "count"),
+    [("items", APPENDIX_D_ITEM_MATERIAL_ROW, 84), ("bags", APPENDIX_D_BAG_MATERIAL_ROW, 9)],
+)
+def test_v3_every_item_and_bag_carries_the_material_of_gdd_appendix_d(file: str, row: re.Pattern[str], count: int) -> None:
+    appendix_rows = row.findall(gdd_appendix("Phụ lục D", None))
+    assert len(appendix_rows) == count
+    assert [(entry["code"], entry["material"]) for entry in catalog(file)] == appendix_rows

@@ -222,6 +222,24 @@ class CatalogLoaderTest {
         assertThat(CatalogLoader.parseItems(CatalogFiles.json(item.formatted(fx))))
                 .isEqualTo(CatalogLoader.parseItems(CatalogFiles.json(item.formatted(""))));
     }
+
+    @Test
+    void gdd711_itemMaterial_isAcceptedAndIgnoredByTheEngine() {
+        String item = "[{'code':'POP_CAT','name':{'vi':'Pop Cat','en':'Pop Cat'},'tags':['CAT']%s,'rarity':'COMMON',"
+                + "'classPool':'CHAOS','price':4,'shopEligible':true,'cells':[{'dx':0,'dy':0}],'effects':[]}]";
+        assertThat(CatalogLoader.parseItems(CatalogFiles.json(item.formatted(",'material':'CAT'"))))
+                .isEqualTo(CatalogLoader.parseItems(CatalogFiles.json(item.formatted(""))));
+    }
+
+    @Test
+    void gdd711_bagMaterial_isAcceptedAndIgnoredByTheEngine() {
+        String bag = "[{'code':'BELT_POUCH','name':{'vi':'Túi Đeo Hông','en':'Belt Pouch'}%s,'rarity':'COMMON',"
+                + "'classPool':'ALL','price':3,'shopEligible':true,'sellable':true,'movable':true,"
+                + "'cells':[{'dx':0,'dy':0}],'effects':[]}]";
+        assertThat(CatalogLoader.parseBags(CatalogFiles.json(bag.formatted(",'material':'LEATHER'"))))
+                .isEqualTo(CatalogLoader.parseBags(CatalogFiles.json(bag.formatted(""))));
+    }
+
     private static Item item(String code) {
         return catalog.items().stream().filter(item -> item.code().value().equals(code)).findFirst().orElseThrow();
     }
