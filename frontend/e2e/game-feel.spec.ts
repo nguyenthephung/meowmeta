@@ -677,7 +677,9 @@ test.describe('with motion', () => {
       'scale(0.94, 1.06)',
       'scale(1, 1)',
     ]);
-    expect(await item.evaluate((element) => getComputedStyle(element).transform)).toBe('none');
+    await expect
+      .poll(() => item.evaluate((element) => getComputedStyle(element).transform))
+      .toBe('none');
     await resetLog(page);
     await startSampling(page, '[data-anchor="6,2"]', 'transform', 2_000);
     await drag(page, from, await centreOf(page.getByTestId('hud-round')));
