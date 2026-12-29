@@ -627,7 +627,7 @@ Tiêu chí pass:
 - [ ] `./scripts/verify.sh --full < /dev/null` exit 0.
 - [ ] Playwright F-00 → F-11 xanh, `0` console/page error; đoạn quay ngắn từng hệ VFX gửi user duyệt.
 
-## [ ] T6b: `fx` theo từng món (84 món)
+## [x] T6b: `fx` theo từng món (84 món)
 - **Subagent:** `architect` (`catalog/schema/{effect,item}.schema.json` thêm `fx`; bảng 84 món vào GDD, QU6), rồi `engine-dev` (data `items.json`, validator), rồi `ui-dev` (preset VFX/SFX, trang xem trước)
 - **Bị chặn bởi:** T6
 - **Làm gì:**
@@ -642,11 +642,11 @@ Tiêu chí pass:
   1. `feat(catalog): give every item an fx signature`
   2. `feat(frontend): play per-item fx presets and add an fx preview page`
 Tiêu chí pass:
-- [ ] Validator và pytest: đủ 84 món có `fx` hợp lệ; không hai món nào trùng cả 4 phần; hai món cùng `style` phải khác nhau ít nhất 2 trong 3 phần còn lại.
-- [ ] Giới hạn hạt, voice và hiệu năng như T6 (`≤ 256` hạt, `≤ 6` voice mỗi frame, không `longtask > 50ms` ở `4x`).
-- [ ] Reduced-motion vẽ `0` hạt; Mute cho `0` lần `start()`.
-- [ ] Trang xem trước mở được mọi món; Playwright bấm 3 món mẫu thì có lệnh vẽ canvas và có `start()`.
-- [ ] Test theo tầng của ticket xanh (xem "Quy trình lô U"), `e2e/ui-scan.spec.ts` xanh.
+- [x] Validator và pytest: đủ 84 món có `fx` hợp lệ; không hai món nào trùng cả 4 phần; hai món cùng `style` phải khác nhau ít nhất 2 trong 3 phần còn lại.
+- [x] Giới hạn hạt, voice và hiệu năng như T6 (`≤ 256` hạt, `≤ 6` voice mỗi frame, không `longtask > 50ms` ở `4x`).
+- [x] Reduced-motion vẽ `0` hạt; Mute cho `0` lần `start()`.
+- [x] Trang xem trước mở được mọi món; Playwright bấm 3 món mẫu thì có lệnh vẽ canvas và có `start()`.
+- [x] Test theo tầng của ticket xanh (xem "Quy trình lô U"), `e2e/ui-scan.spec.ts` xanh.
 ## [ ] U6: Rà bản quyền asset (chỉ báo cáo)
 - **Subagent:** `architect`
 - **Bị chặn bởi:** T6b
