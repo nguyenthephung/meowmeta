@@ -158,7 +158,7 @@ async function shopCorners(page: Page): Promise<Point[]> {
   ];
 }
 async function rollRareOnMat(page: Page): Promise<{ after: RunState; slot: Locator }> {
-  const rare = CHAOS_ROUND_1_FIRST_ROLL.chili;
+  const rare = CHAOS_ROUND_1_FIRST_ROLL.driedFish;
   await page.route(ROLL_PATH, async (route) => {
     const response = await route.fetch();
     const run = await response.json();
@@ -482,7 +482,7 @@ test.describe('with motion', () => {
     const errors = collectErrors(page);
     await startFixtureRun(page);
     const { slot } = await rollRareOnMat(page);
-    const { slotIndex } = CHAOS_ROUND_1_FIRST_ROLL.chili;
+    const { slotIndex } = CHAOS_ROUND_1_FIRST_ROLL.driedFish;
     await expect(slot.getByTestId('crate-lid')).toHaveCount(1);
     const centre = await centreOf(slot);
     await page.waitForTimeout(50);
@@ -516,7 +516,7 @@ test.describe('with motion', () => {
     const errors = collectErrors(page);
     await startFixtureRun(page);
     const { slot } = await rollRareOnMat(page);
-    const { slotIndex } = CHAOS_ROUND_1_FIRST_ROLL.chili;
+    const { slotIndex } = CHAOS_ROUND_1_FIRST_ROLL.driedFish;
     await expect(slot.getByTestId('crate-lid')).toHaveCount(0, { timeout: 2_000 });
     const box = await slot.boundingBox();
     if (box === null) throw new Error(`slot ${slotIndex} has no box`);
@@ -697,7 +697,7 @@ test.describe('with prefers-reduced-motion: reduce', () => {
       expect(await gridBox(page)).toBe(restingGrid);
     }
     const { after, slot } = await rollRareOnMat(page);
-    const { slotIndex } = CHAOS_ROUND_1_FIRST_ROLL.chili;
+    const { slotIndex } = CHAOS_ROUND_1_FIRST_ROLL.driedFish;
     await expect(slot.getByTestId('slot-cloth')).toHaveAttribute('data-rarity', 'EPIC');
     await expect(slot.getByTestId('crate-lid')).toHaveCount(0);
     await expect(page.getByTestId('shopkeeper')).toHaveAttribute(

@@ -833,8 +833,8 @@ test.describe('with motion', () => {
           .sort((a, b) => a.left - b.left)
           .map(({ slot }) => slot),
       );
-    const chili = await pinnedSlot(page, CHAOS_ROUND_1_FIRST_ROLL.chili);
-    const bought = await buyIntoStorage(page, chili);
+    const rolledOffer = await pinnedSlot(page, CHAOS_ROUND_1_FIRST_ROLL.driedFish);
+    const bought = await buyIntoStorage(page, rolledOffer);
     expect(bought.status()).toBe(200);
     await expect(page.getByTestId('stored-entry')).toHaveCount(1);
     await settleFx(page);

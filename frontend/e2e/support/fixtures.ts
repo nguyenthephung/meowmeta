@@ -12,7 +12,7 @@ export const CHAOS_ROUND_1_SHOP = {
   driedFish: { slotIndex: 2, itemCode: 'DRIED_FISH' },
 } as const satisfies Record<string, PinnedOffer>;
 export const CHAOS_ROUND_1_FIRST_ROLL = {
-  chili: { slotIndex: 1, itemCode: 'BIRD_EYE_CHILI' },
+  driedFish: { slotIndex: 4, itemCode: 'DRIED_FISH' },
 } as const satisfies Record<string, PinnedOffer>;
 
 export const RICH_GODFATHER_ROUND_6: FixtureRun = {
@@ -32,7 +32,10 @@ export const CHAOS_VICTORY_CHOICE_ROUND_10: FixtureRun = {
 export const TECH_ROUND_1: FixtureRun = { classCode: 'TECH', round: 1, trophies: 0, hearts: 5 };
 export const TECH_ROUND_1_SHOP = {
   driedFish: { slotIndex: 1, itemCode: 'DRIED_FISH' },
-  huhCat: { slotIndex: 4, itemCode: 'HUH_CAT' },
+} as const satisfies Record<string, PinnedOffer>;
+export const TECH_ROUND_1_FIRST_ROLL = {
+  driedFish: { slotIndex: 4, itemCode: 'DRIED_FISH' },
+  huhCat: { slotIndex: 2, itemCode: 'HUH_CAT' },
 } as const satisfies Record<string, PinnedOffer>;
 
 export async function pinnedSlot(

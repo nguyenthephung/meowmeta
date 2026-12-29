@@ -23,6 +23,7 @@ import {
   CHAOS_ROUND_1_SHOP,
   pinnedSlot,
   TECH_ROUND_1,
+  TECH_ROUND_1_FIRST_ROLL,
   TECH_ROUND_1_SHOP,
   type PinnedOffer,
 } from './support/fixtures';
@@ -57,10 +58,9 @@ const TALK_MS = 2400;
 const IDLE_MS = 20_000;
 const CENTRE_OF_STARTER_BACKPACK: GridPoint = { x: 3, y: 3 };
 const CHEAP_REFUND_GOLD = 2;
-const ROLL_BESIDE_FIGHT_MAX_GAP_PX = 16;
-const TECH_ROUND_1_OFFER_BY_AREA: Record<Area, PinnedOffer> = {
-  'market-mat': TECH_ROUND_1_SHOP.driedFish,
-  'market-cage': TECH_ROUND_1_SHOP.huhCat,
+const TECH_ROUND_1_FIRST_ROLL_BY_AREA: Record<Area, PinnedOffer> = {
+  'market-mat': TECH_ROUND_1_FIRST_ROLL.driedFish,
+  'market-cage': TECH_ROUND_1_FIRST_ROLL.huhCat,
 };
 interface Point {
   readonly x: number;
@@ -245,8 +245,8 @@ for (const viewport of VIEWPORTS) {
   }) => {
     const errors = collectErrorsWithImages(page);
     await page.setViewportSize(viewport);
-    const run = await openTechFixture(page);
-    for (const offer of Object.values(TECH_ROUND_1_OFFER_BY_AREA)) await pinnedSlot(page, offer);
+    const run = await openRolledTechFixture(page);
+    for (const offer of Object.values(TECH_ROUND_1_FIRST_ROLL_BY_AREA)) await pinnedSlot(page, offer);
     const catalog = await catalogOf(page);
     for (const testId of STALL_PARTS) {
       const box = await page.getByTestId(testId).boundingBox();
@@ -324,7 +324,7 @@ test('the cage still shows when no offer is a cat, and fills with five cats', as
 });
 test('the Mèo đi vắng sign paints above the cage bars', async ({ page }) => {
   const errors = collectErrorsWithImages(page);
-  await openChaosFixture(page);
+  await openTechFixture(page);
   const sign = page.getByTestId('market-cage').getByTestId('cage-empty-sign');
   await expect(sign).toHaveText('Mèo đi vắng');
   const topmost = await sign.evaluate((element) => {
@@ -623,7 +623,7 @@ test('every drag and drop target sits on a flat plane', async ({ page }) => {
     await assertFlatAncestors(page.getByTestId(testId));
   }
   await assertFlatAncestors(page.locator('[data-testid^="shop-slot-"]'));
-  const slot = await pinnedSlot(page, TECH_ROUND_1_OFFER_BY_AREA['market-mat']);
+  const slot = await pinnedSlot(page, TECH_ROUND_1_SHOP.driedFish);
   const from = await centreOf(slot);
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
@@ -652,16 +652,22 @@ async function openTechFixture(page: Page): Promise<RunState> {
   await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
   return run;
 }
+async function openRolledTechFixture(page: Page): Promise<RunState> {
+  await openTechFixture(page);
+  const rolled = posted(page, ROLL_PATH);
+  await pullRope(page, ROPE_ROLL_PX);
+  return runOf(await rolled);
+}
 for (const area of ['market-mat', 'market-cage'] as const) {
   test(`a 1×1 item dragged from ${area} lands on each corner of STARTER_BACKPACK`, async ({
     page,
   }) => {
     const errors = collectErrorsWithImages(page);
-    const { slotIndex, itemCode } = TECH_ROUND_1_OFFER_BY_AREA[area];
+    const { slotIndex, itemCode } = TECH_ROUND_1_FIRST_ROLL_BY_AREA[area];
     expect(pieceOf(await catalogOf(page), itemCode).cells).toHaveLength(1);
-    const probe = await openTechFixture(page);
+    const probe = await openRolledTechFixture(page);
     for (const [index, corner] of (await starterCorners(page, probe)).entries()) {
-      const run = index === 0 ? probe : await openTechFixture(page);
+      const run = index === 0 ? probe : await openRolledTechFixture(page);
       const offer = run.shop.slots[slotIndex].offer;
       expect(offer?.itemCode).toBe(itemCode);
       expect(offer?.price).toBeLessThanOrEqual(run.gold);
@@ -887,9 +893,9 @@ test.describe('Dì Tư Mèo (T4b)', () => {
   });
   test('buying a cat leaves Đã có chủ in its cage compartment', async ({ page }) => {
     const errors = collectErrorsWithImages(page);
-    await openTechFixture(page);
-    const { slotIndex } = TECH_ROUND_1_SHOP.huhCat;
-    await pinnedSlot(page, TECH_ROUND_1_SHOP.huhCat);
+    await openRolledTechFixture(page);
+    const { slotIndex } = TECH_ROUND_1_FIRST_ROLL.huhCat;
+    await pinnedSlot(page, TECH_ROUND_1_FIRST_ROLL.huhCat);
     const cage = page.getByTestId('market-cage');
     await expect(cage.getByTestId(`shop-slot-${slotIndex}`)).toHaveCount(1);
     await buyIntoStorage(page, slotIndex);
@@ -1016,22 +1022,20 @@ test('the chalkboard and the money tin carry their labels and explain themselves
   await page.mouse.up();
   expect(errors).toEqual([]);
 });
-test('Bày lại is a wood button standing right beside ĐÁNH!', async ({ page }) => {
+test('Bày lại is a pennant flag attached to the lantern rope above the money tin', async ({
+  page,
+}) => {
   const errors = collectErrorsWithImages(page);
   await startRun(page);
   const tag = page.getByTestId('roll-button').locator('.roll-tag');
-  const frame = () => tag.evaluate((element) => getComputedStyle(element).borderImageSource);
-  expect(await frame()).toMatch(/\/assets\/ui\/btn-wood-idle\.png"\)$/);
+  const flag = () => tag.evaluate((element) => getComputedStyle(element).backgroundImage);
+  expect(await flag()).toMatch(/\/assets\/ui\/market\/roll-flag\.png"\)$/);
   const tagBox = await tag.boundingBox();
-  const fightBox = await page.getByTestId('fight-button').boundingBox();
-  if (tagBox === null || fightBox === null) throw new Error('Bày lại or ĐÁNH! has no box');
-  const gap = fightBox.x - (tagBox.x + tagBox.width);
-  expect(gap).toBeGreaterThanOrEqual(0);
-  expect(gap).toBeLessThanOrEqual(ROLL_BESIDE_FIGHT_MAX_GAP_PX);
-  expect(tagBox.y).toBeGreaterThanOrEqual(fightBox.y);
-  expect(tagBox.y + tagBox.height).toBeLessThanOrEqual(fightBox.y + fightBox.height);
+  const tinBox = await page.getByTestId('money-tin').boundingBox();
+  if (tagBox === null || tinBox === null) throw new Error('Bày lại or money-tin has no box');
+  expect(tagBox.y + tagBox.height).toBeLessThan(tinBox.y);
   await page.mouse.move(tagBox.x + tagBox.width / 2, tagBox.y + tagBox.height / 2);
-  await expect.poll(frame).toMatch(/\/assets\/ui\/btn-wood-hover\.png"\)$/);
+  await expect.poll(flag).toMatch(/\/assets\/ui\/market\/roll-flag-hover\.png"\)$/);
   expect(errors).toEqual([]);
 });
 test('every stall offer shows its own rarity symbol and the footprint of its cells', async ({
