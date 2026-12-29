@@ -2,8 +2,8 @@
 ## Trạng thái
 - Nhánh `feat/phase-5`, chưa merge `main`, chưa push.
 - Đã xong: T0a, T0b, T1, T2, T3. T4, T4b và T5 xong phần kỹ thuật, còn 3 ô chờ user duyệt ảnh. Ảnh duyệt ở `raw-assets/review/` (gitignored).
-- Lô U: QU1–QU10 user chấp nhận mặc định; architect đã ghi vào GDD, FEATURE_MAP, STATECHART, schema (commit `4bd703b`, `verify.sh` xanh). U0 xong (`a6f10ad`, ảnh "trước" ở `raw-assets/review/U0/`). U1 xong: HUD, Thu mua, lồng, ĐÁNH!, hộp xác nhận "Ván mới"; `btn-wood` vẽ lại tối hơn, chip `#e8b796`; `e2e/ui-scan.spec.ts` kiểm tràn toàn trang và kiểm tương phản theo `CONTRAST_SCOPE` từng ticket (font/cỡ chữ `fixme` tới U4). U2 xong: Balo là vùng thao tác lớn nhất (`716×468`), Storage Box ô `64px`, ô Balo `#262b44`, viền món `#c0cbdc` (user chọn (1)), ký hiệu Rarity `ui/rarity-*.png`, nhãn "Thu mua"/"Lon tiền". Ảnh "sau" ở `raw-assets/review/U2/`. Ticket kế tiếp **U3** (P2, chờ user cho chạy).
-- Sổ lỗi ở `docs/tickets/bugs-phase-5.md`: B01–B03, B05–B09, B13 đã sửa, B14 sửa phần nút; còn lại đã tái hiện, chờ U2–U5, T6, T6b.
+- Lô U: QU1–QU10 user chấp nhận mặc định; architect đã ghi vào GDD, FEATURE_MAP, STATECHART, schema (commit `4bd703b`, `verify.sh` xanh). U0 xong (`a6f10ad`, ảnh "trước" ở `raw-assets/review/U0/`). U1 xong: HUD, Thu mua, lồng, ĐÁNH!, hộp xác nhận "Ván mới"; `btn-wood` vẽ lại tối hơn, chip `#e8b796`; `e2e/ui-scan.spec.ts` kiểm tràn toàn trang và kiểm tương phản theo `CONTRAST_SCOPE` từng ticket (font/cỡ chữ `fixme` tới U4). U2 xong: Balo là vùng thao tác lớn nhất (`716×468`), Storage Box ô `64px`, ô Balo `#262b44`, viền món `#c0cbdc` (user chọn (1)), ký hiệu Rarity `ui/rarity-*.png`, nhãn "Thu mua"/"Lon tiền". Ảnh "sau" ở `raw-assets/review/U2/`. Cuối P1: cả bộ e2e 119 passed, 16 skipped (12 `fixme` chờ U4, 4 `review-capture`), 0 failed. Ticket kế tiếp **U3** (P2, chờ user cho chạy).
+- Sổ lỗi ở `docs/tickets/bugs-phase-5.md`: B01–B03, B05–B09, B13 đã sửa, B14 sửa phần nút; còn lại đã tái hiện, chờ U3–U5, T6, T6b.
 ## Lệnh
 - Cổng đầy đủ: `perl -e 'alarm 1500; exec @ARGV' ./scripts/verify.sh --full < /dev/null`
 - Stack:
