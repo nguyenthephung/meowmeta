@@ -9,6 +9,7 @@ const ARENA_TS = 'src/app/arena/**/*.ts';
 const REPLAY_SCHEDULER = 'src/app/arena/replay/battle-replay-scheduler.ts';
 const APP_TS = 'src/**/*.ts';
 const VFX_TS = 'src/app/arena/vfx/**/*.ts';
+const AUDIO_TS = 'src/app/audio/**/*.ts';
 const GENERATED_API = 'src/app/api/generated/**/*.ts';
 const UI_TEXT_ALLOWED_WORDS = ['MeowMeta', 'Dì', 'Tư', 'Round', 'Survival', 'DPS', 'x', 'g'];
 
@@ -71,6 +72,19 @@ module.exports = defineConfig([
     ignores: [VFX_TS],
     rules: {
       'meow/canvas-only-in-vfx': 'error',
+    },
+  },
+  {
+    files: [APP_TS],
+    ignores: [AUDIO_TS],
+    rules: {
+      'meow/audio-only-in-audio': 'error',
+    },
+  },
+  {
+    files: [AUDIO_TS],
+    rules: {
+      'meow/no-arena-timers': 'error',
     },
   },
   {

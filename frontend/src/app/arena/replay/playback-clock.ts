@@ -5,10 +5,13 @@ export type Speed = 1 | 2 | 4;
 export const SPEEDS = allOf<Speed>()([1, 2, 4]);
 export const MS_PER_TICK_AT_1X = 100;
 export const HITSTOP_MS_PER_CRIT = 60;
+export const FINISHER_MS_PER_TICK = 200;
+export const FINISHER_TICKS = 3;
 
 export interface PlaybackTimeline {
   readonly lastTick: Tick;
   readonly hitstopMs: ReadonlyMap<Tick, number>;
+  readonly finisherFromTick?: Tick;
 }
 
 export type PlaybackClock =
@@ -27,14 +30,26 @@ export type ClockReading =
   | { readonly phase: 'HITSTOP'; readonly tick: Tick; readonly hitstopLeftMs: number }
   | { readonly phase: 'ENDED'; readonly tick: Tick };
 
-export function playbackTimeline(replay: PublicReplay): PlaybackTimeline {
+export function finisherFromTick(replay: PublicReplay): Tick | undefined {
+  const { winner, tick } = replay.ended;
+  return winner === 'DRAW' ? undefined : asTick(Math.max(1, tick - (FINISHER_TICKS - 1)));
+}
+export function playbackTimeline(
+  replay: PublicReplay,
+  { reducedMotion }: { readonly reducedMotion: boolean },
+): PlaybackTimeline {
   const hitstopMs = new Map<Tick, number>();
   for (const event of replay.events) {
     if (event.type === 'AttackResolved' && event.isCrit) {
       hitstopMs.set(event.tick, (hitstopMs.get(event.tick) ?? 0) + HITSTOP_MS_PER_CRIT);
     }
   }
-  return { lastTick: replay.ended.tick, hitstopMs };
+  const finisher = reducedMotion ? undefined : finisherFromTick(replay);
+  return {
+    lastTick: replay.ended.tick,
+    hitstopMs,
+    ...(finisher === undefined ? {} : { finisherFromTick: finisher }),
+  };
 }
 
 export function startClock(timeline: PlaybackTimeline, nowMs: number): PlaybackClock {
@@ -52,32 +67,45 @@ export function startClock(timeline: PlaybackTimeline, nowMs: number): PlaybackC
 interface Located {
   readonly reading: ClockReading;
   readonly playedMs: number;
+  readonly tickMs: number;
+}
+function msOfTick(timeline: PlaybackTimeline, speed: Speed, tick: number): number {
+  const { finisherFromTick } = timeline;
+  return finisherFromTick !== undefined && tick >= finisherFromTick
+    ? FINISHER_MS_PER_TICK
+    : MS_PER_TICK_AT_1X / speed;
 }
 function locate(clock: PlaybackClock, nowMs: number): Located {
   const { lastTick, hitstopMs } = clock.timeline;
-  if (clock.kind === 'ENDED') return { reading: { phase: 'ENDED', tick: lastTick }, playedMs: 0 };
-  const msPerTick = MS_PER_TICK_AT_1X / clock.speed;
+  const ended: Located = { reading: { phase: 'ENDED', tick: lastTick }, playedMs: 0, tickMs: 1 };
+  if (clock.kind === 'ENDED') return ended;
   let unspentMs = nowMs - clock.originMs;
   let tickHitstopMs = clock.hitstopLeftAtOriginMs;
   for (let tick: number = clock.originTick; tick <= lastTick; tick++) {
+    const tickMs = msOfTick(clock.timeline, clock.speed, tick);
     if (unspentMs < tickHitstopMs) {
       const hitstopLeftMs = tickHitstopMs - unspentMs;
-      return { reading: { phase: 'HITSTOP', tick: asTick(tick), hitstopLeftMs }, playedMs: 0 };
+      return {
+        reading: { phase: 'HITSTOP', tick: asTick(tick), hitstopLeftMs },
+        playedMs: 0,
+        tickMs,
+      };
     }
     unspentMs -= tickHitstopMs;
-    if (unspentMs < msPerTick) {
-      return { reading: { phase: 'PLAYING', tick: asTick(tick) }, playedMs: unspentMs };
+    if (unspentMs < tickMs) {
+      return { reading: { phase: 'PLAYING', tick: asTick(tick) }, playedMs: unspentMs, tickMs };
     }
-    unspentMs -= msPerTick;
+    unspentMs -= tickMs;
     tickHitstopMs = tick < lastTick ? (hitstopMs.get(asTick(tick + 1)) ?? 0) : 0;
   }
-  return { reading: { phase: 'ENDED', tick: lastTick }, playedMs: 0 };
+  return ended;
 }
 export function readClock(clock: PlaybackClock, nowMs: number): ClockReading {
   return locate(clock, nowMs).reading;
 }
 export function tickProgress(clock: PlaybackClock, nowMs: number): number {
-  return locate(clock, nowMs).playedMs / (MS_PER_TICK_AT_1X / clock.speed);
+  const { playedMs, tickMs } = locate(clock, nowMs);
+  return playedMs / tickMs;
 }
 export function tickAt(clock: PlaybackClock, nowMs: number): Tick {
   return readClock(clock, nowMs).tick;

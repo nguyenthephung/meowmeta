@@ -12,6 +12,7 @@ import { Router } from '@angular/router';
 import { MAX_HEARTS } from '../../api/contract-limits';
 import type { RunState } from '../../api/run-state';
 import type { HeroClassDef } from '../../catalog/catalog-parser';
+import { SfxToggle } from '../../audio/sfx-toggle/sfx-toggle';
 import { COMMON_TEXT, HUD_TEXT } from '../../i18n/strings.vi';
 import { toggleFullscreen } from './fullscreen';
 import { trophySlot } from './hud-view';
@@ -19,7 +20,7 @@ import { NewRunConfirm } from './new-run-confirm/new-run-confirm';
 
 @Component({
   selector: 'mm-hud',
-  imports: [NewRunConfirm],
+  imports: [NewRunConfirm, SfxToggle],
   templateUrl: './hud.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(document:fullscreenchange)': 'syncFullscreen()' },

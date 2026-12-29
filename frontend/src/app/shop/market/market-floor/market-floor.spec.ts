@@ -1,6 +1,7 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { realCatalog } from '../../../../testing/catalog-fixture';
+import { RECORDING_SFX } from '../../../../testing/recording-sfx';
 import { chaosRun } from '../../../../testing/run-fixture';
 import { REDUCED_MOTION } from '../../../motion/reduced-motion';
 import { MarketFloor } from './market-floor';
@@ -16,7 +17,7 @@ const RARE_STALL = chaosRun({
 }).shop;
 function render(reduced: boolean, shop = COMMON_STALL) {
   TestBed.configureTestingModule({
-    providers: [{ provide: REDUCED_MOTION, useValue: signal(reduced).asReadonly() }],
+    providers: [{ provide: REDUCED_MOTION, useValue: signal(reduced).asReadonly() }, RECORDING_SFX],
   });
   const fixture = TestBed.createComponent(MarketFloor);
   const set = (name: string, value: unknown) => fixture.componentRef.setInput(name, value);

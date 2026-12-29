@@ -61,6 +61,7 @@ import {
 } from '../market-layout';
 import { RollTarp } from '../roll-tarp/roll-tarp';
 import { MARKET_TEXT } from '../../../i18n/strings.vi';
+import { Sfx } from '../../../audio/sfx';
 export interface SlotGrab {
   readonly slotIndex: ShopSlotIndex;
   readonly event: PointerEvent;
@@ -161,6 +162,7 @@ export class MarketFloor {
   readonly browse = output<ShopSlotIndex>();
   readonly reveal = output();
   private readonly reduced = inject(REDUCED_MOTION);
+  private readonly sfx = inject(Sfx);
   private revealedSweep: number | undefined;
   private readonly lidSource = computed(() => ({ sweep: this.sweeps(), shop: this.shop() }));
   private readonly lidPlay = linkedSignal<{ sweep: number; shop: ShopState }, LidPlay>({
@@ -235,7 +237,9 @@ export class MarketFloor {
       anchor: anchorOf(card),
       ...hoverOver(card, event),
     });
-    if (slot.offer !== undefined && !this.holding()) this.browse.emit(slot.slotIndex);
+    if (slot.offer === undefined || this.holding()) return;
+    if (slot.area === 'CAGE') this.sfx.shop('MEOW');
+    this.browse.emit(slot.slotIndex);
   }
   protected onTilt(slotIndex: ShopSlotIndex, card: Element, event: PointerEvent): void {
     const hover = this.hover();

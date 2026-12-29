@@ -10,5 +10,6 @@ module.exports = {
     'no-native-drag': require('./rules/no-native-drag'),
     'no-hardcoded-ui-text': require('./rules/no-hardcoded-ui-text'),
     'canvas-only-in-vfx': require('./rules/canvas-only-in-vfx'),
+    'audio-only-in-audio': require('./rules/audio-only-in-audio'),
   },
 };

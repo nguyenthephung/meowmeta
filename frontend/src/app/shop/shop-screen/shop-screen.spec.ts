@@ -13,6 +13,7 @@ import { GOLDEN_EVENTS, replayDocument } from '../../../testing/replay-fixture';
 import { ANIMATION_FRAMES } from '../../arena/replay/battle-replay-scheduler';
 import { routes } from '../../app.routes';
 import { REDUCED_MOTION } from '../../motion/reduced-motion';
+import { RECORDING_SFX } from '../../../testing/recording-sfx';
 import { CELL_PX } from '../piece-style';
 import { HALTED_TEXT, dragNoticeText } from '../shop-notice';
 
@@ -189,6 +190,7 @@ describe('ShopScreen', () => {
         provideHttpClientTesting(),
         { provide: ANIMATION_FRAMES, useValue: { request: () => 1, cancel: () => undefined } },
         { provide: REDUCED_MOTION, useValue: signal(true).asReadonly() },
+        RECORDING_SFX,
         {
           provide: ErrorHandler,
           useValue: { handleError: (error: unknown) => reported.push(error) },

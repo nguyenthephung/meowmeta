@@ -50,6 +50,9 @@ export const HUD_TEXT = {
   stay: 'Ở lại',
   abandon: 'Bỏ Run',
 } as const;
+export const SFX_TEXT = {
+  mute: 'Tắt tiếng',
+} as const;
 export const BUILD_STATS_TEXT = {
   label: 'Chỉ số Balo',
   dps: 'DPS',

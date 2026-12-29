@@ -52,6 +52,7 @@ import {
   evolutionTotalMs,
 } from '../fx/craft-evolution/craft-evolution';
 import { ShopFx } from '../fx/shop-fx';
+import { Sfx } from '../../audio/sfx';
 import {
   clientPoint,
   floatingTranslate,
@@ -144,6 +145,7 @@ export class ShopScreen {
   private lastTarget: PointerTarget = { zone: 'NONE' };
   private lastMove: { readonly x: number; readonly at: number } | undefined;
   private readonly fx = new ShopFx();
+  private readonly sfx = inject(Sfx);
   private readonly heldTilt = viewChild<ElementRef<HTMLElement>>('heldTilt');
   private readonly heldTurn = viewChild<ElementRef<HTMLElement>>('heldTurn');
   private readonly shopkeeper = viewChild(Shopkeeper);
@@ -301,6 +303,7 @@ export class ShopScreen {
         return;
       if (this.fullScreen() !== undefined) return;
       this.fx.rewarded(battle.before.gold, run.gold);
+      this.sfx.shop('COIN');
       const catalog = this.store.catalog();
       if (catalog === undefined) throw new Error('the catalog left the store during a battle');
       const evolutions = craftEvolutions(
@@ -310,6 +313,7 @@ export class ShopScreen {
         catalog,
       );
       this.fx.evolved(evolutions, evolutionTimeline(evolutions, battle.firstCrafts));
+      if (evolutions.length > 0) this.sfx.shop('EVOLVE');
       this.announce(battle.firstCrafts, catalog);
     });
   }
@@ -328,12 +332,16 @@ export class ShopScreen {
     if (this.newRecipes() !== undefined) this.newRecipes.set(undefined);
   }
   protected revealRare(): void {
+    this.sfx.shop('CRATE');
     this.cue({ kind: 'RARE_REVEAL' });
   }
   protected roll(): void {
+    this.sfx.shop('ROPE');
+    this.sfx.shop('TARP');
     this.send({ kind: 'ROLL' });
   }
   protected refuseRoll(): void {
+    this.sfx.shop('BROKE');
     this.cue({ kind: 'ROLL_REFUSED' });
   }
   protected browse(slotIndex: ShopSlotIndex): void {
@@ -457,14 +465,17 @@ export class ShopScreen {
   private celebrate({ command, before, after, confirmed }: StateCommit): void {
     const gained = confirmed.after.gold - confirmed.before.gold;
     if ((command.kind === 'BUY' || command.kind === 'ROLL') && isBroke(after.run)) {
+      this.sfx.shop('BROKE');
       this.cue({ kind: 'BROKE' });
     }
     switch (command.kind) {
       case 'BUY':
         this.fx.bought(-gained);
+        this.sfx.shop('COIN');
         return;
       case 'SELL':
         this.fx.sold(gained);
+        this.sfx.shop('COIN');
         return;
       case 'ROLL':
         this.rolls.update((rolls) => rolls + 1);

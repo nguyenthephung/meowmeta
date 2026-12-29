@@ -8,13 +8,18 @@ function tactileAt(target: EventTarget | null): HTMLElement | undefined {
   const found = target.closest<HTMLElement>(TACTILE);
   return found === null || found.matches(':disabled') ? undefined : found;
 }
-export function installTactile(document: Document, reducedMotion: () => boolean): () => void {
+export function installTactile(
+  document: Document,
+  reducedMotion: () => boolean,
+  onPress: () => void,
+): () => void {
   let pressed: HTMLElement | undefined;
   const press = (element: HTMLElement) => {
     if (pressed !== undefined) release();
     pressed = element;
     delete element.dataset['released'];
     element.dataset['pressed'] = '';
+    onPress();
     const navigator = document.defaultView?.navigator;
     if (typeof navigator?.vibrate === 'function') navigator.vibrate(VIBRATE_MS);
   };

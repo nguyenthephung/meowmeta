@@ -1,0 +1,115 @@
+import { GOLDEN_EVENTS, goldenReplay, replayDocument } from '../../testing/replay-fixture';
+import { parseBattleReplay } from '../api/battle-replay';
+import { asTick } from '../api/contract';
+import {
+  MAX_VOICES_PER_FRAME,
+  chainPitchRatio,
+  frameCues,
+  frameVoices,
+  sfxCues,
+  sfxSources,
+  type SfxSource,
+} from './sfx-cues';
+
+const hits = (...ticks: number[]): SfxSource[] => ticks.map((tick) => ({ tick, family: 'HIT' }));
+const noVisual = () => undefined;
+
+describe('sfxCues', () => {
+  it('climbs one step per hit 1 tick apart and drops back to 0 after a 4 tick gap', () => {
+    expect(sfxCues(hits(10, 11, 12, 13, 14), 0, 99).map(({ step }) => step)).toEqual([
+      0, 1, 2, 3, 4,
+    ]);
+    expect(sfxCues(hits(10, 13, 17), 0, 99).map(({ step }) => step)).toEqual([0, 1, 0]);
+  });
+
+  it('raises pitch a semitone per step and caps it at one octave', () => {
+    expect(chainPitchRatio(0)).toBe(1);
+    expect(chainPitchRatio(12)).toBe(2);
+    expect(chainPitchRatio(20)).toBe(2);
+    const steps = sfxCues(hits(...Array.from({ length: 20 }, (_, i) => i)), 0, 99);
+    expect(steps.at(-1)?.pitchRatio).toBe(2);
+  });
+
+  it('chains each family on its own', () => {
+    const sources: SfxSource[] = [
+      { tick: 1, family: 'HIT' },
+      { tick: 2, family: 'BURN' },
+      { tick: 3, family: 'HIT' },
+    ];
+    expect(sfxCues(sources, 0, 99).map(({ family, step }) => [family, step])).toEqual([
+      ['HIT', 0],
+      ['BURN', 0],
+      ['HIT', 1],
+    ]);
+  });
+
+  it('keeps the chain from ticks before the window and returns only the window', () => {
+    const cues = sfxCues(hits(10, 11, 12, 13, 14), 13, 14);
+    expect(cues.map(({ tick, step }) => [tick, step])).toEqual([
+      [13, 3],
+      [14, 4],
+    ]);
+  });
+
+  it('is pure: the same input gives the same cues', () => {
+    const sources = sfxSources(goldenReplay('emo-vs-tech').events, noVisual);
+    expect(sfxCues(sources, 0, 226)).toEqual(sfxCues(sources, 0, 226));
+  });
+});
+
+describe('sfxSources', () => {
+  it('maps a crit, a miss and a block from AttackResolved', () => {
+    const golden = GOLDEN_EVENTS['chaos-vs-rich'];
+    const hit = golden.find((event) => event.type === 'AttackResolved');
+    const ended = golden.at(-1);
+    const replay = parseBattleReplay(
+      replayDocument([
+        golden[0],
+        { ...hit, tick: 1, isCrit: true, isMissed: false, blockAbsorbed: 3 },
+        { ...hit, tick: 2, isCrit: false, isMissed: true, blockAbsorbed: 0 },
+        { ...ended, tick: 3, totalTicks: 3 },
+      ]),
+    );
+    const families = sfxSources(replay.events, noVisual).filter(({ tick }) => tick > 0);
+    expect(families).toContainEqual({ tick: 1, family: 'CRIT' });
+    expect(families).toContainEqual({ tick: 1, family: 'BLOCK' });
+    expect(families.filter(({ tick }) => tick === 2)).toEqual([]);
+  });
+});
+
+describe('frameCues', () => {
+  const frame = (tick: number, speed: 1 | 2 | 4, skippedTo?: number) => ({
+    tick: asTick(tick),
+    speed,
+    ...(skippedTo === undefined ? {} : { skippedTo: asTick(skippedTo) }),
+  });
+
+  it('plays each tick once as the clock passes it', () => {
+    const sources = hits(0, 1, 2);
+    const first = frameCues(sources, -1, frame(1, 1));
+    expect(first.cues.map(({ tick }) => tick)).toEqual([0, 1]);
+    expect(frameCues(sources, first.playedThrough, frame(1, 1)).cues).toEqual([]);
+  });
+
+  it('plays 0 cues for the ticks a Skip jumped over', () => {
+    const sources = hits(...Array.from({ length: 50 }, (_, i) => i));
+    const skipped = frameCues(sources, 4, frame(49, 1, 49));
+    expect(skipped).toEqual({ cues: [], playedThrough: 49 });
+  });
+
+  it('never starts more than 6 voices in a frame', () => {
+    const sources = sfxSources(goldenReplay('emo-vs-tech').events, noVisual);
+    let playedThrough = -1;
+    for (let tick = 0; tick <= 226; tick += 7) {
+      const next = frameCues(sources, playedThrough, frame(tick, 1));
+      expect(next.cues.length).toBeLessThanOrEqual(MAX_VOICES_PER_FRAME);
+      playedThrough = next.playedThrough;
+    }
+  });
+
+  it('merges cues of one family in one tick at 4x only', () => {
+    const cues = sfxCues(hits(5, 5, 5), 0, 99);
+    expect(frameVoices(cues, 4).length).toBe(1);
+    expect(frameVoices(cues, 2).length).toBe(3);
+  });
+});

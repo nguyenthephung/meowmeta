@@ -56,6 +56,19 @@ describe('eslint.config.js scoping', () => {
     ]);
     expect(await ruleIds(RAF, 'src/app/arena/vfx/vfx-canvas.ts')).toEqual(['meow/no-arena-timers']);
   });
+  it('allows AudioContext only in src/app/audio/ and keeps requestAnimationFrame there banned', async () => {
+    const audio = 'const context = new AudioContext();\nvoid context.resume();\n';
+    const offline = 'new OfflineAudioContext(1, 8, 44100);\n';
+    expect(await ruleIds(audio, 'src/app/audio/sfx.ts')).toEqual([]);
+    expect(await ruleIds(audio, 'src/app/arena/arena-screen/arena-screen.ts')).toEqual([
+      'meow/audio-only-in-audio',
+    ]);
+    expect(await ruleIds(offline, 'src/app/shop/shop-screen/shop-screen.ts')).toEqual([
+      'meow/audio-only-in-audio',
+    ]);
+    expect(await ruleIds(RAF, 'src/app/audio/sfx.ts')).toEqual(['meow/no-arena-timers']);
+    expect(await ruleIds(RAF, 'src/app/arena/vfx/vfx-canvas.ts')).toEqual(['meow/no-arena-timers']);
+  });
   it('rejects CDK drag-drop imports with an instructive message', async () => {
     const [result] = await eslint.lintText(
       "import { CdkDrag } from '@angular/cdk/drag-drop';\nexport { CdkDrag };\n",

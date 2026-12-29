@@ -59,6 +59,23 @@ ts.run('meow/canvas-only-in-vfx', meow.rules['canvas-only-in-vfx'], {
     },
   ],
 });
+ts.run('meow/audio-only-in-audio', meow.rules['audio-only-in-audio'], {
+  valid: ['sfx.shop("COIN");', 'const audio = new Audio();'],
+  invalid: [
+    {
+      code: 'const context = new AudioContext();',
+      errors: [{ messageId: 'audio', data: { name: 'AudioContext' } }],
+    },
+    {
+      code: 'new window.OfflineAudioContext(1, 8, 44100);',
+      errors: [{ messageId: 'audio', data: { name: 'OfflineAudioContext' } }],
+    },
+    {
+      code: 'const Context = globalThis.webkitAudioContext;',
+      errors: [{ messageId: 'audio', data: { name: 'webkitAudioContext' } }],
+    },
+  ],
+});
 ts.run('meow/no-arena-effect', meow.rules['no-arena-effect'], {
   valid: [
     "import { computed } from '@angular/core'; const hp = computed(() => 1);",

@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   inject,
   input,
@@ -9,6 +10,10 @@ import {
   type OnInit,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { battleSfxPainter } from '../../audio/battle-sfx';
+import { Sfx } from '../../audio/sfx';
+import { sfxSources } from '../../audio/sfx-cues';
+import { SfxToggle } from '../../audio/sfx-toggle/sfx-toggle';
 import {
   replayOutcome,
   type BattleOutcome,
@@ -106,6 +111,7 @@ function settled(items: ReadonlyMap<InstanceId, ItemFx>): ReadonlyMap<InstanceId
     DamageNumbers,
     HeroPanel,
     HeroSprite,
+    SfxToggle,
     SpeedControls,
     VfxCanvas,
   ],
@@ -227,6 +233,13 @@ export class ArenaScreen implements OnInit {
       },
     );
   });
+  private readonly sfxSources = computed(() => {
+    const catalog = this.catalog();
+    return sfxSources(this.replay().events, (code) => {
+      const item = catalog.items.get(code);
+      return item === undefined ? undefined : damageVisual(item);
+    });
+  });
   private readonly itemCentres = computed(() => {
     const centres = (side: Side) => {
       const { x: left, y: top } = this.layout().backpack[side];
@@ -326,8 +339,13 @@ export class ArenaScreen implements OnInit {
     };
   });
 
+  constructor() {
+    const sfx = battleSfxPainter(inject(Sfx), () => this.sfxSources());
+    inject(DestroyRef).onDestroy(this.scheduler.registerPainter(sfx));
+  }
+
   ngOnInit(): void {
-    this.scheduler.start(playbackTimeline(this.replay()));
+    this.scheduler.start(playbackTimeline(this.replay(), { reducedMotion: this.reducedMotion() }));
   }
 
   protected setSpeed(speed: Speed): void {

@@ -14,10 +14,12 @@ function key(target: Element, type: 'keydown' | 'keyup', name: string): void {
 describe('installTactile', () => {
   let uninstall: () => void;
   let vibrate: ReturnType<typeof vi.fn>;
+  let onPress: ReturnType<typeof vi.fn<() => void>>;
   beforeEach(() => {
     vibrate = vi.fn(() => true);
+    onPress = vi.fn<() => void>();
     Object.defineProperty(navigator, 'vibrate', { configurable: true, value: vibrate });
-    uninstall = installTactile(document, () => false);
+    uninstall = installTactile(document, () => false, onPress);
   });
   afterEach(() => {
     uninstall();
@@ -28,6 +30,7 @@ describe('installTactile', () => {
     press(target.querySelector('span') ?? target, 'pointerdown');
     expect(target.dataset['pressed']).toBe('');
     expect(vibrate).toHaveBeenCalledExactlyOnceWith(8);
+    expect(onPress).toHaveBeenCalledOnce();
   });
   it('springs back on pointerup, pointercancel or the pointer leaving the button', () => {
     const target = button('<button class="btn-pixel">Roll</button>');
@@ -96,7 +99,11 @@ describe('installTactile', () => {
   });
   it('skips the bounce under reduced motion but still presses', () => {
     uninstall();
-    uninstall = installTactile(document, () => true);
+    uninstall = installTactile(
+      document,
+      () => true,
+      () => undefined,
+    );
     const target = button('<button class="btn-pixel">Roll</button>');
     press(target, 'pointerdown');
     expect(target.dataset['pressed']).toBe('');
