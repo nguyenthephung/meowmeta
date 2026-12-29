@@ -221,6 +221,10 @@ TITLE_OUTLINED = (
 )
 DARK_POCKETS = ("pocket-tile-dark.png", *(f"pocket-tile-dark-{code}.png" for code in CLASS_POCKETS))
 W3_MANIFEST: tuple[Asset, ...] = tuple(Asset(path, (64, 64), Fill.OPAQUE, None, Source.CODE) for path in DARK_POCKETS)
+W4_MANIFEST: tuple[Asset, ...] = (
+    *(Asset(f"rarity-{rarity}-24.png", (24, 24), Fill.TRANSPARENT, None, Source.CODE) for rarity in RARITIES),
+    market("price-tag-24", (48, 24), slicing=ThreeSlice(12, 24, 12, range(3, 21))),
+)
 
 MANIFEST = (
     *T1_MANIFEST,
@@ -237,6 +241,7 @@ MANIFEST = (
     *ROUND_MANIFEST,
     *TITLE_MANIFEST,
     *W3_MANIFEST,
+    *W4_MANIFEST,
 )
 CODE_DRAWN = tuple(asset for asset in MANIFEST if asset.source is Source.CODE)
 
@@ -924,3 +929,41 @@ def test_gdd71_banners_share_one_silhouette_and_lose_is_red() -> None:
     assert len({image.getchannel("A").tobytes() for image in banners.values()}) == 1
     assert len({image.tobytes() for image in banners.values()}) == len(BANNERS)
     assert most_common_colour(banners["banner-lose"]) == rgb("e43b44")
+
+
+def rarity_fill(path: str) -> Image.Image:
+    image = load(named(path))
+    for y in range(image.height):
+        for x in range(image.width):
+            if image.getpixel((x, y))[:3] == OUTLINE:
+                image.putpixel((x, y), (0, 0, 0, 0))
+    return image.crop(image.getchannel("A").getbbox())
+
+
+def test_gdd71_w4_24px_rarity_symbols_differ_in_shape_not_only_colour() -> None:
+    masks = {
+        rarity: tuple(pixel[3] > 0 for pixel in load(named(f"rarity-{rarity}-24.png")).getdata())
+        for rarity in RARITIES
+    }
+    assert len(set(masks.values())) == len(RARITIES)
+
+
+@pytest.mark.parametrize("rarity", RARITIES)
+def test_gdd71_w4_24px_rarity_symbol_is_the_16px_shape_at_twice_the_size_inside_a_1px_outline(rarity: str) -> None:
+    small, large = rarity_fill(f"rarity-{rarity}.png"), rarity_fill(f"rarity-{rarity}-24.png")
+    doubled = small.resize((small.width * 2, small.height * 2), Image.Resampling.NEAREST)
+    assert large.size == doubled.size
+    assert large.tobytes() == doubled.tobytes()
+
+
+def test_gdd71_w4_24px_price_tag_is_the_same_carton_tag_4_rows_taller() -> None:
+    tag, tall = load(named("market/price-tag.png")), load(named("market/price-tag-24.png"))
+    assert (tall.width, tall.height - tag.height) == (tag.width, 4)
+    assert colours(tall) == colours(tag)
+    assert opaque_rows(tall, tall.width // 2) == list(range(1, 23))
+
+
+def test_gdd71_w4_24px_price_tag_keeps_its_string_hole_inside_the_12px_left_slice() -> None:
+    tall = load(named("market/price-tag-24.png"))
+    hole = [(x, y) for y in range(4, 20) for x in range(5, 46) if tall.getpixel((x, y))[:3] == OUTLINE]
+    assert hole == [(5, 11), (6, 11), (5, 12), (6, 12)]

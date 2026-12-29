@@ -1312,20 +1312,24 @@ class TagShape:
 
 
 PRICE_TAG = TagShape((48, 20), 2, 17, left_cut=4, right_cut=1, holes=((5, 9),))
+PRICE_TAG_24 = TagShape((48, 24), 2, 21, left_cut=4, right_cut=1, holes=((5, 11),))
 
 
-def price_tag_pixel(x: int, y: int) -> Hex | None:
-    if not PRICE_TAG.inside(x, y):
-        return None
-    if y == PRICE_TAG.top:
-        return PEACH
-    if y == PRICE_TAG.bottom:
-        return TAN
-    return carton(x, y, 24, 151)
+def price_tag_pixel(shape: TagShape) -> ColourAt:
+    def colour_at(x: int, y: int) -> Hex | None:
+        if not shape.inside(x, y):
+            return None
+        if y == shape.top:
+            return PEACH
+        if y == shape.bottom:
+            return TAN
+        return carton(x, y, 24, 151)
+
+    return colour_at
 
 
-def price_tag() -> Image.Image:
-    return outlined(PRICE_TAG.size, price_tag_pixel)
+def price_tag(shape: TagShape) -> Image.Image:
+    return outlined(shape.size, price_tag_pixel(shape))
 
 
 ROLL_TAG = TagShape((64, 24), 2, 21, left_cut=2, right_cut=2, holes=())
@@ -2347,7 +2351,8 @@ MARKET_DRAWN: Mapping[str, Callable[[], Image.Image]] = {
     "cage-frame": cage_frame,
     "cage-bars": cage_bars,
     "cage-sign": cage_sign,
-    "price-tag": price_tag,
+    "price-tag": lambda: price_tag(PRICE_TAG),
+    "price-tag-24": lambda: price_tag(PRICE_TAG_24),
     "sale-sign": sale_sign,
     "reserve-string": reserve_string,
     "sold-out-sign": sold_out_sign,
@@ -2407,6 +2412,7 @@ def icon_share() -> Image.Image:
 
 
 RARITY_SYMBOL_PX = 16
+RARITY_SYMBOL_24_PX = 24
 RARITY_SYMBOLS: Mapping[str, tuple[str, ...]] = {
     "common": (
         "...LLLL...",
@@ -2481,9 +2487,13 @@ RARITY_SYMBOLS: Mapping[str, tuple[str, ...]] = {
 }
 
 
-def rarity_symbol(rarity: str) -> Image.Image:
+def twice_the_size(art: tuple[str, ...]) -> tuple[str, ...]:
+    return tuple("".join(cell * 2 for cell in row) for row in art for _ in range(2))
+
+
+def rarity_symbol(rarity: str, size: int, art: tuple[str, ...]) -> Image.Image:
     tint = RARITY_TINTS[rarity]
-    return outlined_icon(RARITY_SYMBOL_PX, RARITY_SYMBOLS[rarity], {"L": tint.light, "B": tint.base, "S": tint.shade})
+    return outlined_icon(size, art, {"L": tint.light, "B": tint.base, "S": tint.shade})
 
 
 ROUND_ICON_PX = 48
@@ -2715,7 +2725,16 @@ DRAWN: Mapping[str, Callable[[], Image.Image]] = {
     "icon-share": icon_share,
     "icon-sfx-on": lambda: outlined_icon(16, speaker_with(SOUND_WAVES), SFX_LEGEND),
     "icon-sfx-off": lambda: outlined_icon(16, speaker_with(MUTE_CROSS), SFX_LEGEND),
-    **{f"rarity-{rarity}": (lambda rarity=rarity: rarity_symbol(rarity)) for rarity in RARITY_SYMBOLS},
+    **{
+        f"rarity-{rarity}": (lambda rarity=rarity, art=art: rarity_symbol(rarity, RARITY_SYMBOL_PX, art))
+        for rarity, art in RARITY_SYMBOLS.items()
+    },
+    **{
+        f"rarity-{rarity}-24": (
+            lambda rarity=rarity, art=art: rarity_symbol(rarity, RARITY_SYMBOL_24_PX, twice_the_size(art))
+        )
+        for rarity, art in RARITY_SYMBOLS.items()
+    },
     "fx-projectile": lambda: outlined_icon(16, PROJECTILE, FX_LEGEND),
     "fx-impact": lambda: outlined_icon(32, IMPACT_SPARK, FX_LEGEND),
     "cursor-default": lambda: pixel_art(CURSOR_PX, ARROW, ARROW_LEGEND, (0, 0)),
