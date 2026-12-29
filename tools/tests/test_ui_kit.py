@@ -440,6 +440,9 @@ def test_rebuild_is_byte_identical(asset: Asset, rebuilt: Path) -> None:
     assert (rebuilt / asset.path).read_bytes() == (UI_DIR / asset.path).read_bytes()
 
 
+AUDIO_SOURCES_HEADING = "# Audio sources"
+
+
 def licence_lines() -> list[str]:
     return (UI_DIR / "LICENSES.md").read_text(encoding="utf-8").splitlines()
 
@@ -456,8 +459,9 @@ def test_licence_line_names_its_source(asset: Asset) -> None:
     assert any(asset.source.value in line for line in lines), f"{asset.path}: no line says {asset.source.value!r}"
 
 
-def test_licences_no_longer_cite_kenney() -> None:
-    assert not [line for line in licence_lines() if "Kenney" in line]
+def test_ui_kit_licences_no_longer_cite_kenney() -> None:
+    ui_kit_lines = licence_lines()[: licence_lines().index(AUDIO_SOURCES_HEADING)]
+    assert not [line for line in ui_kit_lines if "Kenney" in line]
 
 
 def rgb(code: str) -> Rgb:

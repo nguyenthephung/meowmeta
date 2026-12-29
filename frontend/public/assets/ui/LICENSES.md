@@ -129,3 +129,47 @@ Icon picks (source file in the 496-icon pack):
 | `icon-log-book.png` | `W_Book01.png` |
 | `icon-crossed-swords.png` | `S_Magic08.png` |
 To rebuild: unzip the 7Soul1 pack into `raw-assets/ui-kit/oga496/`, then run `tools/.venv/bin/python tools/build_ui_kit.py`.
+
+# Audio sources
+
+Paths are relative to `frontend/public/assets/`. `audio/audio-manifest.json` maps each cue id to its file. Every file is a byte-identical copy of the source file under a new name.
+
+Every pack page below was fetched with `curl` on 2026-12-30. On each page the cell "License(s):" reads "CC0" and links to http://creativecommons.org/publicdomain/zero/1.0/. The four Kenney packs are Kenney's own uploads on OpenGameArt, because kenney.nl answers `curl` with 403.
+
+| Pack | Author | Pack page | Downloaded file | Licence text |
+| :-- | :-- | :-- | :-- | :-- |
+| 50 RPG sound effects (RPG Audio) | Kenney | https://opengameart.org/content/50-rpg-sound-effects | `RPGsounds_Kenney.zip` | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Page: "License(s): CC0". `license.txt` in the zip: "License (CC0) http://creativecommons.org/publicdomain/zero/1.0/ You may use these graphics in personal and commercial projects. Credit (Kenney or www.kenney.nl) would be nice but is not mandatory." |
+| Interface Sounds | Kenney | https://opengameart.org/content/interface-sounds | `kenney_interfaceSounds.zip` | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Page: "License(s): CC0". `License.txt` in the zip: "License: (Creative Commons Zero, CC0) http://creativecommons.org/publicdomain/zero/1.0/ This content is free to use in personal, educational and commercial projects." |
+| 54 Casino sound effects (Casino Audio) | Kenney | https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips | `kenney_casino-audio.zip` | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Page: "License(s): CC0". `License.txt` in the zip: "License (Creative Commons Zero, CC0) http://creativecommons.org/publicdomain/zero/1.0/ You may use these assets in personal and commercial projects." |
+| 85 Short music jingles (Music Jingles) | Kenney | https://opengameart.org/content/85-short-music-jingles | `jingleSounds_Kenney.zip` | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Page: "License(s): CC0". `license.txt` in the zip: "License (CC0) http://creativecommons.org/publicdomain/zero/1.0/ You may use these graphics in personal and commercial projects." |
+| Town Theme RPG | cynicmusic | https://opengameart.org/content/town-theme-rpg | `TownTheme.mp3` | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Page: "License(s): CC0". Page: "Attribution Instructions: cynicmusic.com pixelsphere.org" |
+| Crystal Cave (song18) | cynicmusic | https://opengameart.org/content/crystal-cave-song18 | `song18_0.mp3` | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Page: "License(s): CC0". Page: "Attribution Instructions: Credit pixelsphere.org / The Cynic Project. Please link to my website and notify me if you use the music." |
+
+| Output | Cue | Source file | Pack page | Licence |
+| :-- | :-- | :-- | :-- | :-- |
+| `audio/music/menu.mp3` | `music.menu` | `song18_0.mp3` | https://opengameart.org/content/crystal-cave-song18 | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `audio/music/shop.mp3` | `music.shop` | `TownTheme.mp3` | https://opengameart.org/content/town-theme-rpg | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `audio/music/win.ogg` | `music.win` | `jingles_STEEL00.ogg` | https://opengameart.org/content/85-short-music-jingles | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `audio/music/lose.ogg` | `music.lose` | `jingles_SAX07.ogg` | https://opengameart.org/content/85-short-music-jingles | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `audio/sfx/coin.ogg` | `sfx.coin` | `handleCoins.ogg` | https://opengameart.org/content/50-rpg-sound-effects | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `audio/sfx/foley/metal-handle-0.ogg` | `foley.METAL.HANDLE.0` | `metalClick.ogg` | https://opengameart.org/content/50-rpg-sound-effects | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `audio/sfx/foley/metal-handle-1.ogg` | `foley.METAL.HANDLE.1` | `metalLatch.ogg` | https://opengameart.org/content/50-rpg-sound-effects | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `audio/sfx/foley/metal-handle-2.ogg` | `foley.METAL.HANDLE.2` | `metalPot1.ogg` | https://opengameart.org/content/50-rpg-sound-effects | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `audio/sfx/foley/cloth-handle-0.ogg` | `foley.CLOTH.HANDLE.0` | `cloth1.ogg` | https://opengameart.org/content/50-rpg-sound-effects | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `audio/sfx/foley/cloth-handle-1.ogg` | `foley.CLOTH.HANDLE.1` | `cloth2.ogg` | https://opengameart.org/content/50-rpg-sound-effects | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `audio/sfx/foley/cloth-handle-2.ogg` | `foley.CLOTH.HANDLE.2` | `cloth3.ogg` | https://opengameart.org/content/50-rpg-sound-effects | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `audio/sfx/foley/leather-handle-0.ogg` | `foley.LEATHER.HANDLE.0` | `handleSmallLeather.ogg` | https://opengameart.org/content/50-rpg-sound-effects | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `audio/sfx/foley/leather-handle-1.ogg` | `foley.LEATHER.HANDLE.1` | `handleSmallLeather2.ogg` | https://opengameart.org/content/50-rpg-sound-effects | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `audio/sfx/foley/leather-handle-2.ogg` | `foley.LEATHER.HANDLE.2` | `beltHandle1.ogg` | https://opengameart.org/content/50-rpg-sound-effects | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `audio/sfx/foley/paper-handle-0.ogg` | `foley.PAPER.HANDLE.0` | `card-slide-1.ogg` | https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `audio/sfx/foley/paper-handle-1.ogg` | `foley.PAPER.HANDLE.1` | `card-slide-2.ogg` | https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `audio/sfx/foley/paper-handle-2.ogg` | `foley.PAPER.HANDLE.2` | `card-place-1.ogg` | https://opengameart.org/content/54-casino-sound-effects-cards-dice-chips | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `audio/sfx/foley/paper-impact-0.ogg` | `foley.PAPER.IMPACT.0` | `bookPlace1.ogg` | https://opengameart.org/content/50-rpg-sound-effects | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `audio/sfx/foley/paper-impact-1.ogg` | `foley.PAPER.IMPACT.1` | `bookPlace2.ogg` | https://opengameart.org/content/50-rpg-sound-effects | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `audio/sfx/foley/paper-impact-2.ogg` | `foley.PAPER.IMPACT.2` | `bookPlace3.ogg` | https://opengameart.org/content/50-rpg-sound-effects | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `audio/sfx/foley/glass-handle-0.ogg` | `foley.GLASS.HANDLE.0` | `glass_001.ogg` | https://opengameart.org/content/interface-sounds | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `audio/sfx/foley/glass-handle-1.ogg` | `foley.GLASS.HANDLE.1` | `glass_002.ogg` | https://opengameart.org/content/interface-sounds | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `audio/sfx/foley/glass-handle-2.ogg` | `foley.GLASS.HANDLE.2` | `glass_003.ogg` | https://opengameart.org/content/interface-sounds | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `audio/sfx/foley/food-handle-0.ogg` | `foley.FOOD.HANDLE.0` | `drop_001.ogg` | https://opengameart.org/content/interface-sounds | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `audio/sfx/foley/food-handle-1.ogg` | `foley.FOOD.HANDLE.1` | `drop_002.ogg` | https://opengameart.org/content/interface-sounds | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| `audio/sfx/foley/food-handle-2.ogg` | `foley.FOOD.HANDLE.2` | `drop_003.ogg` | https://opengameart.org/content/interface-sounds | [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) |
