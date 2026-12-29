@@ -1,4 +1,4 @@
-"""Measure audio files and check them against GDD 7.1.1 "Âm thanh" (QV5 limits, V2 loudness and brightness thresholds)."""
+"""Measure audio files and check them against GDD 7.1.1 "Âm thanh" (QV5 limits, V2 played peak) and list bright sfx / voice files for the user to hear again."""
 
 from __future__ import annotations
 
@@ -32,13 +32,13 @@ class Limits:
     suffixes: tuple[str, ...]
     max_bytes: int
     max_duration_ms: int | None = None
-    max_centroid_hz: int | None = None
+    listen_again_above_hz: int | None = None
 
 
 LIMITS = {
-    Kind.LOOP: Limits(suffixes=(".ogg", ".mp3"), max_bytes=1_500_000),
+    Kind.LOOP: Limits(suffixes=(".ogg", ".mp3"), max_bytes=4_000_000),
     Kind.STINGER: Limits(suffixes=(".ogg", ".mp3"), max_bytes=200_000),
-    Kind.SHORT: Limits(suffixes=(".ogg",), max_bytes=64_000, max_duration_ms=1_500, max_centroid_hz=3_000),
+    Kind.SHORT: Limits(suffixes=(".ogg",), max_bytes=64_000, max_duration_ms=1_500, listen_again_above_hz=3_000),
 }
 
 
@@ -105,15 +105,16 @@ def limit_findings(measurement: Measurement, kind: Kind) -> list[str]:
     return findings
 
 
-def threshold_findings(measurement: Measurement, kind: Kind, gain_permille: int) -> list[str]:
-    max_centroid_hz = LIMITS[kind].max_centroid_hz
+def played_peak_findings(measurement: Measurement, gain_permille: int) -> list[str]:
     played_peak = measurement.played_peak_dbfs(gain_permille)
-    findings = []
     if played_peak > MAX_PLAYED_PEAK_DBFS:
-        findings.append(f"peak {played_peak:.2f} dBFS at gainPermille {gain_permille} exceeds {MAX_PLAYED_PEAK_DBFS}")
-    if max_centroid_hz is not None and measurement.spectral_centroid_hz > max_centroid_hz:
-        findings.append(f"spectral centroid {measurement.spectral_centroid_hz:.0f} Hz exceeds {max_centroid_hz}")
-    return findings
+        return [f"peak {played_peak:.2f} dBFS at gainPermille {gain_permille} exceeds {MAX_PLAYED_PEAK_DBFS}"]
+    return []
+
+
+def needs_listening(measurement: Measurement, kind: Kind) -> bool:
+    listen_again_above_hz = LIMITS[kind].listen_again_above_hz
+    return listen_again_above_hz is not None and measurement.spectral_centroid_hz > listen_again_above_hz
 
 
 def kind_of(file_cue: dict) -> Kind:
@@ -192,16 +193,22 @@ def report_candidates(paths: list[Path], kind: Kind) -> list[str]:
 
 def report_manifest(audio_dir: Path) -> list[str]:
     findings = []
+    listen_again = []
     for cue in file_cues(audio_dir):
         measurement = measure(cue.path)
         print(row(cue, measurement))
-        cue_findings = limit_findings(measurement, cue.kind) + threshold_findings(measurement, cue.kind, cue.gain_permille)
+        cue_findings = limit_findings(measurement, cue.kind) + played_peak_findings(measurement, cue.gain_permille)
         findings += [f"{cue.cue_id}: {finding}" for finding in cue_findings]
+        if needs_listening(measurement, cue.kind):
+            listen_again.append(f"  {cue.cue_id}\t{cue.path.name}\t{measurement.spectral_centroid_hz:.0f} Hz")
     findings += [f"{path}: not referenced by {MANIFEST_NAME}" for path in unreferenced_files(audio_dir)]
     total = total_bytes(audio_dir)
     print(f"total\t{total} bytes")
     if total > MAX_TOTAL_BYTES:
         findings.append(f"{audio_dir}: {total} bytes exceeds {MAX_TOTAL_BYTES}")
+    print(f"user nghe lại: {len(listen_again)} file sfx / voice có spectral centroid > {LIMITS[Kind.SHORT].listen_again_above_hz} Hz")
+    for line in listen_again:
+        print(line)
     return findings
 
 

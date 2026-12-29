@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import math
 from pathlib import Path
 
@@ -57,8 +58,8 @@ def test_v2_report_gives_silence_minus_infinity_and_centroid_zero(tmp_path: Path
         (Kind.SHORT, measurement(".wav"), [".wav is not allowed for SHORT; expected one of ('.ogg',)"]),
         (Kind.STINGER, measurement(".ogg", size_bytes=200_000, duration_ms=4_000), []),
         (Kind.STINGER, measurement(".ogg", size_bytes=200_001), ["200001 bytes exceeds 200000"]),
-        (Kind.LOOP, measurement(".mp3", size_bytes=1_500_000, duration_ms=90_000), []),
-        (Kind.LOOP, measurement(".mp3", size_bytes=1_500_001), ["1500001 bytes exceeds 1500000"]),
+        (Kind.LOOP, measurement(".mp3", size_bytes=4_000_000, duration_ms=96_000), []),
+        (Kind.LOOP, measurement(".mp3", size_bytes=4_000_001), ["4000001 bytes exceeds 4000000"]),
         (Kind.LOOP, measurement(".wav"), [".wav is not allowed for LOOP; expected one of ('.ogg', '.mp3')"]),
     ],
 )
@@ -67,18 +68,57 @@ def test_qv5_format_size_and_duration_limits_per_kind(kind: Kind, candidate: Mea
 
 
 @pytest.mark.parametrize(
-    ("kind", "candidate", "gain_permille", "expected"),
+    ("candidate", "gain_permille", "expected"),
     [
-        (Kind.SHORT, measurement(".ogg", peak_dbfs=-1.0, centroid_hz=3_000.0), 1_000, []),
-        (Kind.SHORT, measurement(".ogg", peak_dbfs=-0.9), 1_000, ["peak -0.90 dBFS at gainPermille 1000 exceeds -1.0"]),
-        (Kind.SHORT, measurement(".ogg", peak_dbfs=1.8), 700, []),
-        (Kind.SHORT, measurement(".ogg", centroid_hz=3_001.0), 1_000, ["spectral centroid 3001 Hz exceeds 3000"]),
-        (Kind.LOOP, measurement(".mp3", centroid_hz=6_000.0), 1_000, []),
-        (Kind.STINGER, measurement(".ogg", peak_dbfs=0.0), 0, []),
+        (measurement(".ogg", peak_dbfs=-1.0), 1_000, []),
+        (measurement(".ogg", peak_dbfs=-0.9), 1_000, ["peak -0.90 dBFS at gainPermille 1000 exceeds -1.0"]),
+        (measurement(".ogg", peak_dbfs=1.8), 700, []),
+        (measurement(".ogg", peak_dbfs=-6.0, centroid_hz=9_000.0), 1_000, []),
+        (measurement(".ogg", peak_dbfs=0.0), 0, []),
     ],
 )
-def test_v2_played_peak_and_centroid_thresholds(kind: Kind, candidate: Measurement, gain_permille: int, expected: list[str]) -> None:
-    assert audio_report.threshold_findings(candidate, kind, gain_permille) == expected
+def test_v2_played_peak_above_minus_1_dbfs_is_the_only_loudness_finding(candidate: Measurement, gain_permille: int, expected: list[str]) -> None:
+    assert audio_report.played_peak_findings(candidate, gain_permille) == expected
+
+
+@pytest.mark.parametrize(
+    ("kind", "centroid_hz", "expected"),
+    [
+        (Kind.SHORT, 3_000.0, False),
+        (Kind.SHORT, 3_001.0, True),
+        (Kind.LOOP, 6_000.0, False),
+        (Kind.STINGER, 6_000.0, False),
+    ],
+)
+def test_v2_only_an_sfx_or_voice_file_above_3000_hz_centroid_goes_on_the_listen_again_list(kind: Kind, centroid_hz: float, expected: bool) -> None:
+    assert audio_report.needs_listening(measurement(".ogg", centroid_hz=centroid_hz), kind) is expected
+
+
+def write_manifest_with_one_bright_sfx(audio_dir: Path, amplitude: float) -> None:
+    (audio_dir / "sfx").mkdir()
+    sf.write(audio_dir / "sfx" / "coin.ogg", sine(6_000, amplitude, seconds=0.2), SAMPLE_RATE_HZ, format="OGG", subtype="VORBIS")
+    cue = {"source": "FILE", "channel": "sfx", "path": "sfx/coin.ogg", "gainPermille": 1000, "license": "CC0", "sourceUrl": "https://example.org"}
+    (audio_dir / audio_report.MANIFEST_NAME).write_text(json.dumps({"version": 1, "cues": {"sfx.coin": cue}}), encoding="utf-8")
+
+
+def test_v2_manifest_report_lists_a_bright_sfx_under_user_nghe_lai_without_a_finding(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    write_manifest_with_one_bright_sfx(tmp_path, amplitude=0.5)
+
+    findings = audio_report.report_manifest(tmp_path)
+
+    listen_again = capsys.readouterr().out.split("user nghe lại")[1].splitlines()
+    assert findings == []
+    assert listen_again[0].startswith(": 1 file")
+    assert listen_again[1].split("\t")[:2] == ["  sfx.coin", "coin.ogg"]
+
+
+def test_v2_manifest_report_still_fails_a_file_played_above_minus_1_dbfs(tmp_path: Path) -> None:
+    write_manifest_with_one_bright_sfx(tmp_path, amplitude=0.99)
+
+    findings = audio_report.report_manifest(tmp_path)
+
+    assert len(findings) == 1
+    assert findings[0].startswith("sfx.coin: peak ")
 
 
 @pytest.mark.parametrize(

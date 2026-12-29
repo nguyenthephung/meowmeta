@@ -159,6 +159,15 @@ def test_qv5_audio_directory_holds_only_manifest_files_and_stays_within_10_mb() 
     assert audio_report.total_bytes(AUDIO_DIR) <= audio_report.MAX_TOTAL_BYTES
 
 
+def test_v2_audio_report_has_no_finding_on_the_committed_files_and_prints_the_listen_again_list(capsys: pytest.CaptureFixture[str]) -> None:
+    findings = audio_report.report_manifest(AUDIO_DIR)
+
+    listen_again = capsys.readouterr().out.split("user nghe lại")[1]
+    with capsys.disabled():
+        print(f"\nuser nghe lại{listen_again}", end="")
+    assert findings == []
+
+
 def test_v2_prints_the_synth_placeholder_cues_by_reason(capsys: pytest.CaptureFixture[str]) -> None:
     by_reason: dict[str, list[str]] = defaultdict(list)
     for cue_id, cue in CUES.items():
