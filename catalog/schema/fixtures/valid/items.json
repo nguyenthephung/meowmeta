@@ -25,7 +25,8 @@
         "trigger": { "type": "PASSIVE" },
         "actions": [{ "type": "SPEED_MODIFIER", "target": "THIS_ITEM", "permille": 100, "perStarMatch": true }]
       }
-    ]
+    ],
+    "fx": { "style": "BUBBLE", "color": "#ead4aa", "size": "SMALL", "voice": { "wave": "SINE", "pitchHz": 880, "durationMs": 60 } }
   },
   {
     "code": "RUBY_GEM",
@@ -53,7 +54,8 @@
         "trigger": { "type": "EVERY_MS", "intervalMs": 4000 },
         "actions": [{ "type": "HEAL", "amount": 3 }]
       }
-    ]
+    ],
+    "fx": { "style": "BURST", "color": "#a22633", "size": "SMALL", "voice": { "wave": "TRIANGLE", "pitchHz": 1245, "durationMs": 120 } }
   },
   {
     "code": "EMERALD_GEM",
@@ -81,7 +83,8 @@
         "trigger": { "type": "PASSIVE" },
         "actions": [{ "type": "REDUCE_INCOMING_STATUS", "statuses": ["POISON"], "permille": 200 }]
       }
-    ]
+    ],
+    "fx": { "style": "RAIN", "color": "#3e8948", "size": "SMALL", "voice": { "wave": "TRIANGLE", "pitchHz": 1109, "durationMs": 120 } }
   },
   {
     "code": "HONEYCOMB_SANDAL",
@@ -104,6 +107,7 @@
         "conditions": [{ "type": "CHANCE", "permille": 200 }],
         "actions": [{ "type": "APPLY_STATUS", "status": "BLIND", "stacks": 1 }]
       }
-    ]
+    ],
+    "fx": { "style": "SLAM", "color": "#0099db", "size": "MEDIUM", "voice": { "wave": "NOISE", "pitchHz": 220, "durationMs": 90 } }
   }
 ]

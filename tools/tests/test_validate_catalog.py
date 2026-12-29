@@ -129,3 +129,41 @@ def test_dangling_ref_is_reported_not_raised(tmp_path: Path) -> None:
 def test_cli_reports_zero_data_files_for_empty_catalog(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert validate_catalog.main([str(tmp_path)]) == 0
     assert "0 data file(s) valid" in capsys.readouterr().out
+def _fx(style: str, color: str, size: str, wave: str, pitch_hz: int, duration_ms: int = 100) -> dict:
+    return {"style": style, "color": color, "size": size, "voice": {"wave": wave, "pitchHz": pitch_hz, "durationMs": duration_ms}}
+def _items_with_fx(tmp_path: Path, *fxs: dict | None) -> Path:
+    items = json.loads((FIXTURES / "valid" / "items.json").read_text(encoding="utf-8"))[: len(fxs)]
+    for item, fx in zip(items, fxs):
+        item.pop("fx", None)
+        if fx is not None:
+            item["fx"] = fx
+    (tmp_path / "items.json").write_text(json.dumps(items), encoding="utf-8")
+    return tmp_path
+def test_t6b_item_without_fx_is_rejected(tmp_path: Path) -> None:
+    _, findings = validate_catalog.validate([_items_with_fx(tmp_path, _fx("BUBBLE", "#ead4aa", "SMALL", "SINE", 880), None)])
+    assert [(f.location, f.message) for f in findings] == [("$[1]", "'fx' is required on every item (GDD Phụ lục D)")]
+def test_t6b_items_sharing_all_four_fx_parts_are_rejected(tmp_path: Path) -> None:
+    same = _fx("BUBBLE", "#ead4aa", "SMALL", "SINE", 880)
+    _, findings = validate_catalog.validate([_items_with_fx(tmp_path, same, same)])
+    assert [(f.location, f.message) for f in findings] == [("$[1].fx", "same style, color, size and voice as $[0].fx")]
+@pytest.mark.parametrize(
+    ("second", "rejected"),
+    [
+        (_fx("BUBBLE", "#e43b44", "SMALL", "SINE", 880), True),
+        (_fx("BUBBLE", "#ead4aa", "MEDIUM", "SINE", 880), True),
+        (_fx("BUBBLE", "#ead4aa", "SMALL", "SINE", 881), True),
+        (_fx("BUBBLE", "#e43b44", "MEDIUM", "SINE", 880), False),
+        (_fx("BUBBLE", "#e43b44", "SMALL", "SINE", 881), False),
+        (_fx("BURST", "#ead4aa", "SMALL", "SINE", 881), False),
+    ],
+)
+def test_t6b_items_with_same_style_differ_in_at_least_two_of_color_size_voice(tmp_path: Path, second: dict, rejected: bool) -> None:
+    first = _fx("BUBBLE", "#ead4aa", "SMALL", "SINE", 880)
+    _, findings = validate_catalog.validate([_items_with_fx(tmp_path, first, second)])
+    expected = [("$[1].fx", "same style as $[0].fx and differs in only 1 of color, size, voice")] if rejected else []
+    assert [(f.location, f.message) for f in findings] == expected
+def test_t6b_every_catalog_item_has_a_distinct_fx() -> None:
+    checked, findings = validate_catalog.validate([validate_catalog.CATALOG_DIR])
+    items = validate_catalog.load_json(validate_catalog.CATALOG_DIR / "items.json")
+    assert findings == []
+    assert sum("fx" in item for item in items) == len(items) == 84

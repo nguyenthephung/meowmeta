@@ -214,6 +214,14 @@ class CatalogLoaderTest {
         assertThat(CatalogLoader.parseFile(CatalogFiles.VALID_FIXTURES.resolve(file))).isNotEmpty();
     }
 
+    @Test
+    void gdd71_itemFx_isAcceptedAndIgnoredByTheEngine() {
+        String item = "[{'code':'POP_CAT','name':{'vi':'Pop Cat','en':'Pop Cat'},'tags':['CAT'],'rarity':'COMMON',"
+                + "'classPool':'CHAOS','price':4,'shopEligible':true,'cells':[{'dx':0,'dy':0}],'effects':[]%s}]";
+        String fx = ",'fx':{'style':'BUBBLE','color':'#ead4aa','size':'SMALL','voice':{'wave':'SINE','pitchHz':880,'durationMs':60}}";
+        assertThat(CatalogLoader.parseItems(CatalogFiles.json(item.formatted(fx))))
+                .isEqualTo(CatalogLoader.parseItems(CatalogFiles.json(item.formatted(""))));
+    }
     private static Item item(String code) {
         return catalog.items().stream().filter(item -> item.code().value().equals(code)).findFirst().orElseThrow();
     }

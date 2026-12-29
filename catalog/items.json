@@ -25,7 +25,8 @@
         "trigger": { "type": "PASSIVE" },
         "actions": [{ "type": "SPEED_MODIFIER", "target": "THIS_ITEM", "permille": 100, "perStarMatch": true }]
       }
-    ]
+    ],
+    "fx": { "style": "BUBBLE", "color": "#ead4aa", "size": "SMALL", "voice": { "wave": "SINE", "pitchHz": 880, "durationMs": 60 } }
   },
   {
     "code": "BIRD_EYE_CHILI",
@@ -45,7 +46,8 @@
           { "type": "GAIN_STATUS", "status": "HASTE", "stacks": 1 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "BURST", "color": "#e43b44", "size": "SMALL", "voice": { "wave": "NOISE", "pitchHz": 1400, "durationMs": 90 } }
   },
   {
     "code": "HONEYCOMB_SANDAL",
@@ -68,7 +70,8 @@
         "conditions": [{ "type": "CHANCE", "permille": 200 }],
         "actions": [{ "type": "APPLY_STATUS", "status": "BLIND", "stacks": 1 }]
       }
-    ]
+    ],
+    "fx": { "style": "SLAM", "color": "#0099db", "size": "MEDIUM", "voice": { "wave": "NOISE", "pitchHz": 220, "durationMs": 90 } }
   },
   {
     "code": "RUBY_GEM",
@@ -96,7 +99,8 @@
         "trigger": { "type": "EVERY_MS", "intervalMs": 4000 },
         "actions": [{ "type": "HEAL", "amount": 3 }]
       }
-    ]
+    ],
+    "fx": { "style": "BURST", "color": "#a22633", "size": "SMALL", "voice": { "wave": "TRIANGLE", "pitchHz": 1245, "durationMs": 120 } }
   },
   {
     "code": "BELUGA",
@@ -121,7 +125,8 @@
           { "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 3 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "SLAM", "color": "#ffffff", "size": "MEDIUM", "voice": { "wave": "SINE", "pitchHz": 110, "durationMs": 180 } }
   },
   {
     "code": "PIGGY_BANK",
@@ -150,7 +155,8 @@
         "conditions": [{ "type": "STAR_TARGET_COUNT_AT_LEAST", "count": 2 }],
         "actions": [{ "type": "GOLD", "amount": 1 }]
       }
-    ]
+    ],
+    "fx": { "style": "RAIN", "color": "#e8b796", "size": "SMALL", "voice": { "wave": "SINE", "pitchHz": 1568, "durationMs": 80 } }
   },
   {
     "code": "FOUR_LEAF_CLOVER",
@@ -170,7 +176,8 @@
         "trigger": { "type": "SHOP_ROLL" },
         "actions": [{ "type": "ON_SALE_CHANCE_BONUS", "permille": 100 }]
       }
-    ]
+    ],
+    "fx": { "style": "SPARKLE", "color": "#63c74d", "size": "SMALL", "voice": { "wave": "SINE", "pitchHz": 1319, "durationMs": 100 } }
   },
   {
     "code": "MOTORBIKE_HELMET",
@@ -190,7 +197,8 @@
         "trigger": { "type": "PASSIVE" },
         "actions": [{ "type": "INCOMING_CRIT_REDUCTION", "permille": 200 }]
       }
-    ]
+    ],
+    "fx": { "style": "SHIELD", "color": "#be4a2f", "size": "SMALL", "voice": { "wave": "SQUARE", "pitchHz": 262, "durationMs": 80 } }
   },
   {
     "code": "CARDBOARD_ARMOR",
@@ -210,7 +218,8 @@
         "trigger": { "type": "ON_BLOCK_DEPLETED_FIRST" },
         "actions": [{ "type": "GAIN_STATUS", "status": "THORNS", "stacks": 3 }]
       }
-    ]
+    ],
+    "fx": { "style": "SHIELD", "color": "#c28569", "size": "MEDIUM", "voice": { "wave": "NOISE", "pitchHz": 180, "durationMs": 110 } }
   },
   {
     "code": "BANANA_CAT",
@@ -230,7 +239,8 @@
           { "type": "APPLY_STATUS", "status": "POISON", "stacks": 1 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "RAIN", "color": "#fee761", "size": "SMALL", "voice": { "wave": "TRIANGLE", "pitchHz": 494, "durationMs": 160 } }
   },
   {
     "code": "EMERALD_GEM",
@@ -258,7 +268,8 @@
         "trigger": { "type": "PASSIVE" },
         "actions": [{ "type": "REDUCE_INCOMING_STATUS", "statuses": ["POISON"], "permille": 200 }]
       }
-    ]
+    ],
+    "fx": { "style": "RAIN", "color": "#3e8948", "size": "SMALL", "voice": { "wave": "TRIANGLE", "pitchHz": 1109, "durationMs": 120 } }
   },
   {
     "code": "FEATHER_DUSTER",
@@ -281,7 +292,8 @@
         "conditions": [{ "type": "EVERY_NTH_TRIGGER", "n": 2 }],
         "actions": [{ "type": "GAIN_STATUS", "status": "HASTE", "stacks": 1 }]
       }
-    ]
+    ],
+    "fx": { "style": "SWING", "color": "#f6757a", "size": "SMALL", "voice": { "wave": "TRIANGLE", "pitchHz": 523, "durationMs": 70 } }
   },
   {
     "code": "POWER_BANK",
@@ -306,7 +318,8 @@
           { "type": "DAMAGE_BONUS", "target": "STAR_TARGETS", "amount": 1 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "SPARKLE", "color": "#2ce8f5", "size": "SMALL", "voice": { "wave": "SQUARE", "pitchHz": 1047, "durationMs": 90 } }
   },
   {
     "code": "MEDICAL_MASK",
@@ -326,7 +339,8 @@
         "trigger": { "type": "PASSIVE" },
         "actions": [{ "type": "NEGATE_INCOMING_STATUS", "statuses": ["POISON", "BLIND"], "stacks": 2 }]
       }
-    ]
+    ],
+    "fx": { "style": "SHIELD", "color": "#0099db", "size": "SMALL", "voice": { "wave": "SINE", "pitchHz": 698, "durationMs": 90 } }
   },
   {
     "code": "HUH_CAT",
@@ -347,7 +361,8 @@
           { "type": "CLEANSE", "from": "ENEMY", "kind": "BUFF", "count": 1 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "WAVE", "color": "#f6757a", "size": "SMALL", "voice": { "wave": "SINE", "pitchHz": 622, "durationMs": 110 } }
   },
   {
     "code": "DRIED_FISH",
@@ -367,7 +382,8 @@
           { "type": "HEAL", "amount": 2 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "SPARKLE", "color": "#c28569", "size": "SMALL", "voice": { "wave": "TRIANGLE", "pitchHz": 587, "durationMs": 80 } }
   },
   {
     "code": "EL_GATO",
@@ -392,7 +408,8 @@
           { "type": "GAIN_STATUS", "status": "LUCK", "stacks": 1 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "SWING", "color": "#c0cbdc", "size": "MEDIUM", "voice": { "wave": "SAWTOOTH", "pitchHz": 440, "durationMs": 100 } }
   },
   {
     "code": "BUBBLE_MILK_TEA",
@@ -413,7 +430,8 @@
           { "type": "STAMINA", "milliStamina": 600 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "BUBBLE", "color": "#b86f50", "size": "SMALL", "voice": { "wave": "SINE", "pitchHz": 392, "durationMs": 120 } }
   },
   {
     "code": "POT_LID_SHIELD",
@@ -433,7 +451,8 @@
           { "type": "DRAIN_ENEMY_STAMINA", "milliStamina": 400 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "SHIELD", "color": "#c0cbdc", "size": "MEDIUM", "voice": { "wave": "SQUARE", "pitchHz": 784, "durationMs": 70 } }
   },
   {
     "code": "BONGO_CAT",
@@ -458,7 +477,8 @@
           { "type": "SPEED_MODIFIER", "target": "STAR_TARGETS", "permille": 100 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "SPARKLE", "color": "#e8b796", "size": "SMALL", "voice": { "wave": "TRIANGLE", "pitchHz": 330, "durationMs": 60 } }
   },
   {
     "code": "PIXEL_PIG_SPEAR",
@@ -476,7 +496,8 @@
         "trigger": { "type": "ON_COOLDOWN" },
         "actions": [{ "type": "DAMAGE", "min": 8, "max": 11, "delivery": "MELEE", "ignoreBlockPermille": 500 }]
       }
-    ]
+    ],
+    "fx": { "style": "STAB", "color": "#c0cbdc", "size": "MEDIUM", "voice": { "wave": "SQUARE", "pitchHz": 349, "durationMs": 110 } }
   },
   {
     "code": "POP_CAT_FLAMETHROWER",
@@ -510,7 +531,8 @@
         "trigger": { "type": "PASSIVE" },
         "actions": [{ "type": "SPEED_MODIFIER", "target": "THIS_ITEM", "permille": 150, "perStarMatch": true }]
       }
-    ]
+    ],
+    "fx": { "style": "BEAM", "color": "#f77622", "size": "MEDIUM", "voice": { "wave": "NOISE", "pitchHz": 700, "durationMs": 220 } }
   },
   {
     "code": "SACRED_FLAME_SANDAL",
@@ -537,7 +559,8 @@
           { "type": "DESTROY_ENEMY_BLOCK", "amount": 2 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "SLAM", "color": "#f77622", "size": "LARGE", "voice": { "wave": "NOISE", "pitchHz": 196, "durationMs": 120 } }
   },
   {
     "code": "TYCOON_BELUGA",
@@ -560,7 +583,8 @@
           { "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 10 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "RAIN", "color": "#feae34", "size": "LARGE", "voice": { "wave": "SINE", "pitchHz": 1661, "durationMs": 140 } }
   },
   {
     "code": "SPIKED_HELMET",
@@ -583,7 +607,8 @@
         "trigger": { "type": "PASSIVE" },
         "actions": [{ "type": "INCOMING_CRIT_REDUCTION", "permille": 350 }]
       }
-    ]
+    ],
+    "fx": { "style": "SHIELD", "color": "#8b9bb4", "size": "LARGE", "voice": { "wave": "SAWTOOTH", "pitchHz": 277, "durationMs": 120 } }
   },
   {
     "code": "VENOM_KING_BANANA_CAT",
@@ -604,7 +629,8 @@
           { "type": "GAIN_STATUS", "status": "REGEN", "stacks": 1 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "RAIN", "color": "#63c74d", "size": "MEDIUM", "voice": { "wave": "TRIANGLE", "pitchHz": 466, "durationMs": 170 } }
   },
   {
     "code": "ELECTRIC_FEATHER_DUSTER",
@@ -625,7 +651,8 @@
           { "type": "GAIN_STATUS", "status": "HASTE", "stacks": 1 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "SWING", "color": "#2ce8f5", "size": "MEDIUM", "voice": { "wave": "SAWTOOTH", "pitchHz": 659, "durationMs": 90 } }
   },
   {
     "code": "THUMBS_UP_CAT",
@@ -653,7 +680,8 @@
           { "type": "GAIN_STATUS", "status": "REGEN", "stacks": 2 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "SHIELD", "color": "#e4a672", "size": "MEDIUM", "voice": { "wave": "TRIANGLE", "pitchHz": 415, "durationMs": 140 } }
   },
   {
     "code": "DEV_CAT",
@@ -676,7 +704,8 @@
         "trigger": { "type": "ON_COOLDOWN" },
         "actions": [{ "type": "RETRIGGER", "count": 1 }]
       }
-    ]
+    ],
+    "fx": { "style": "SPARKLE", "color": "#0099db", "size": "SMALL", "voice": { "wave": "SQUARE", "pitchHz": 932, "durationMs": 60 } }
   },
   {
     "code": "CRYING_CAT",
@@ -701,7 +730,8 @@
           { "type": "APPLY_STATUS", "status": "BLIND", "stacks": 1 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "THROW", "color": "#0099db", "size": "SMALL", "voice": { "wave": "TRIANGLE", "pitchHz": 554, "durationMs": 120 } }
   },
   {
     "code": "SMUDGE_CAT",
@@ -724,7 +754,8 @@
         "conditions": [{ "type": "ENEMY_DEBUFF_COUNT_AT_LEAST", "count": 5 }],
         "actions": [{ "type": "GAIN_STATUS", "status": "THORNS", "stacks": 2 }]
       }
-    ]
+    ],
+    "fx": { "style": "WAVE", "color": "#c0cbdc", "size": "MEDIUM", "voice": { "wave": "SAWTOOTH", "pitchHz": 370, "durationMs": 150 } }
   },
   {
     "code": "MAFIA_CAT",
@@ -750,7 +781,8 @@
         "trigger": { "type": "PASSIVE" },
         "actions": [{ "type": "DAMAGE_BONUS", "target": "THIS_ITEM", "amount": 2, "perGoldHeld": 10 }]
       }
-    ]
+    ],
+    "fx": { "style": "SHOT", "color": "#5a6988", "size": "MEDIUM", "voice": { "wave": "SQUARE", "pitchHz": 233, "durationMs": 70 } }
   },
   {
     "code": "MAXWELL_CAT",
@@ -781,7 +813,8 @@
         "trigger": { "type": "PASSIVE" },
         "actions": [{ "type": "SPEED_MODIFIER", "target": "STAR_TARGETS", "permille": 150 }]
       }
-    ]
+    ],
+    "fx": { "style": "BURST", "color": "#d77643", "size": "MEDIUM", "voice": { "wave": "NOISE", "pitchHz": 300, "durationMs": 130 } }
   },
   {
     "code": "NYAN_CAT",
@@ -803,7 +836,8 @@
           { "type": "GAIN_STATUS", "status": "REGEN", "stacks": 2 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "BEAM", "color": "#b55088", "size": "MEDIUM", "voice": { "wave": "SQUARE", "pitchHz": 1175, "durationMs": 160 } }
   },
   {
     "code": "KEYBOARD_CAT",
@@ -828,7 +862,8 @@
         "trigger": { "type": "PASSIVE" },
         "actions": [{ "type": "REVIVE", "hpPermille": 200 }]
       }
-    ]
+    ],
+    "fx": { "style": "SPARKLE", "color": "#fee761", "size": "MEDIUM", "voice": { "wave": "SQUARE", "pitchHz": 740, "durationMs": 120 } }
   },
   {
     "code": "GIGACHAD_CAT",
@@ -857,7 +892,8 @@
         "trigger": { "type": "PASSIVE" },
         "actions": [{ "type": "REDUCE_INCOMING_STATUS", "statuses": ["BLIND"], "permille": 1000 }]
       }
-    ]
+    ],
+    "fx": { "style": "SLAM", "color": "#e8b796", "size": "LARGE", "voice": { "wave": "SQUARE", "pitchHz": 98, "durationMs": 180 } }
   },
   {
     "code": "INSTANT_NOODLES",
@@ -879,7 +915,8 @@
         "conditions": [{ "type": "ENEMY_HAS_STATUS", "status": "POISON", "atLeast": 1 }],
         "actions": [{ "type": "APPLY_STATUS", "status": "POISON", "stacks": 1 }]
       }
-    ]
+    ],
+    "fx": { "style": "BUBBLE", "color": "#f77622", "size": "SMALL", "voice": { "wave": "TRIANGLE", "pitchHz": 311, "durationMs": 120 } }
   },
   {
     "code": "ICED_MILK_COFFEE",
@@ -899,7 +936,8 @@
           { "type": "GAIN_STATUS", "status": "HASTE", "stacks": 2 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "BUBBLE", "color": "#c28569", "size": "SMALL", "voice": { "wave": "SINE", "pitchHz": 294, "durationMs": 100 } }
   },
   {
     "code": "SIZZLING_BANH_MI",
@@ -920,7 +958,8 @@
           { "type": "HEAL", "amount": 3 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "BURST", "color": "#feae34", "size": "MEDIUM", "voice": { "wave": "NOISE", "pitchHz": 1600, "durationMs": 140 } }
   },
   {
     "code": "BANANA_ICE_CREAM",
@@ -940,7 +979,8 @@
           { "type": "HEAL", "amount": 2 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "RAIN", "color": "#ffffff", "size": "SMALL", "voice": { "wave": "SINE", "pitchHz": 1480, "durationMs": 110 } }
   },
   {
     "code": "ENERGY_DRINK",
@@ -961,7 +1001,8 @@
           { "type": "GAIN_STATUS", "status": "EMPOWER", "stacks": 1 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "BUBBLE", "color": "#e43b44", "size": "MEDIUM", "voice": { "wave": "SAWTOOTH", "pitchHz": 831, "durationMs": 100 } }
   },
   {
     "code": "PEARL_YOGURT",
@@ -981,7 +1022,8 @@
           { "type": "GAIN_STATUS", "status": "REGEN", "stacks": 2 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "BUBBLE", "color": "#c0cbdc", "size": "MEDIUM", "voice": { "wave": "TRIANGLE", "pitchHz": 988, "durationMs": 100 } }
   },
   {
     "code": "BEEF_PHO",
@@ -1004,7 +1046,8 @@
           { "type": "GAIN_STATUS", "status": "LUCK", "stacks": 2 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "SPARKLE", "color": "#be4a2f", "size": "MEDIUM", "voice": { "wave": "SINE", "pitchHz": 247, "durationMs": 160 } }
   },
   {
     "code": "COOL_SUNGLASSES",
@@ -1024,7 +1067,8 @@
         "trigger": { "type": "BATTLE_START" },
         "actions": [{ "type": "GAIN_STATUS", "status": "LUCK", "stacks": 3 }]
       }
-    ]
+    ],
+    "fx": { "style": "SPARKLE", "color": "#ffffff", "size": "SMALL", "voice": { "wave": "TRIANGLE", "pitchHz": 1760, "durationMs": 60 } }
   },
   {
     "code": "BODY_PILLOW",
@@ -1047,7 +1091,8 @@
         "trigger": { "type": "EVERY_MS", "intervalMs": 4000 },
         "actions": [{ "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 3 }]
       }
-    ]
+    ],
+    "fx": { "style": "SHIELD", "color": "#f6757a", "size": "MEDIUM", "voice": { "wave": "SINE", "pitchHz": 165, "durationMs": 150 } }
   },
   {
     "code": "GRAB_JACKET",
@@ -1070,7 +1115,8 @@
         "trigger": { "type": "EVERY_MS", "intervalMs": 3500 },
         "actions": [{ "type": "GAIN_STATUS", "status": "HASTE", "stacks": 1 }]
       }
-    ]
+    ],
+    "fx": { "style": "SHIELD", "color": "#63c74d", "size": "MEDIUM", "voice": { "wave": "TRIANGLE", "pitchHz": 600, "durationMs": 100 } }
   },
   {
     "code": "HOLY_CONICAL_HAT",
@@ -1093,7 +1139,8 @@
         "trigger": { "type": "ON_HP_BELOW", "permille": 500 },
         "actions": [{ "type": "CLEANSE", "from": "SELF", "kind": "DEBUFF", "count": 3 }]
       }
-    ]
+    ],
+    "fx": { "style": "SHIELD", "color": "#fee761", "size": "LARGE", "voice": { "wave": "TRIANGLE", "pitchHz": 1397, "durationMs": 200 } }
   },
   {
     "code": "MECHANICAL_KEYBOARD",
@@ -1120,7 +1167,8 @@
         "conditions": [{ "type": "EVERY_NTH_TRIGGER", "n": 4 }],
         "actions": [{ "type": "DAMAGE", "min": 5, "max": 5, "delivery": "RANGED", "cannotMiss": true, "visual": "LIGHTNING" }]
       }
-    ]
+    ],
+    "fx": { "style": "SHOT", "color": "#2ce8f5", "size": "SMALL", "voice": { "wave": "SQUARE", "pitchHz": 1200, "durationMs": 40 } }
   },
   {
     "code": "RGB_GAMING_MOUSE",
@@ -1145,7 +1193,8 @@
           { "type": "SPEED_MODIFIER", "target": "STAR_TARGETS", "permille": 100 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "SPARKLE", "color": "#ff0044", "size": "SMALL", "voice": { "wave": "SQUARE", "pitchHz": 1500, "durationMs": 50 } }
   },
   {
     "code": "KARAOKE_SPEAKER",
@@ -1166,7 +1215,8 @@
         "trigger": { "type": "ON_HIT" },
         "actions": [{ "type": "APPLY_STATUS", "status": "BLIND", "stacks": 2 }]
       }
-    ]
+    ],
+    "fx": { "style": "WAVE", "color": "#fee761", "size": "MEDIUM", "voice": { "wave": "SAWTOOTH", "pitchHz": 147, "durationMs": 160 } }
   },
   {
     "code": "SAPPHIRE_GEM",
@@ -1194,7 +1244,8 @@
         "trigger": { "type": "EVERY_MS", "intervalMs": 3500 },
         "actions": [{ "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 4 }]
       }
-    ]
+    ],
+    "fx": { "style": "SPARKLE", "color": "#124e89", "size": "SMALL", "voice": { "wave": "SINE", "pitchHz": 1300, "durationMs": 120 } }
   },
   {
     "code": "TOPAZ_GEM",
@@ -1222,7 +1273,8 @@
         "trigger": { "type": "PASSIVE" },
         "actions": [{ "type": "INCOMING_CRIT_REDUCTION", "permille": 200 }]
       }
-    ]
+    ],
+    "fx": { "style": "SPARKLE", "color": "#feae34", "size": "SMALL", "voice": { "wave": "TRIANGLE", "pitchHz": 1700, "durationMs": 70 } }
   },
   {
     "code": "FROST_POP_CAT",
@@ -1247,7 +1299,8 @@
           { "type": "FREEZE_STAMINA", "durationMs": 500 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "BUBBLE", "color": "#2ce8f5", "size": "MEDIUM", "voice": { "wave": "SINE", "pitchHz": 1000, "durationMs": 80 } }
   },
   {
     "code": "LEGENDARY_SANDAL",
@@ -1269,7 +1322,8 @@
         "trigger": { "type": "ON_HIT" },
         "actions": [{ "type": "APPLY_STATUS", "status": "BLIND", "stacks": 2 }]
       }
-    ]
+    ],
+    "fx": { "style": "SLAM", "color": "#fee761", "size": "LARGE", "voice": { "wave": "SQUARE", "pitchHz": 250, "durationMs": 80 } }
   },
   {
     "code": "KEYBOARD_WARRIOR",
@@ -1298,7 +1352,8 @@
         "trigger": { "type": "ON_HIT_TAKEN" },
         "actions": [{ "type": "DAMAGE", "min": 6, "max": 6, "delivery": "RANGED", "cannotMiss": true }]
       }
-    ]
+    ],
+    "fx": { "style": "THROW", "color": "#8b9bb4", "size": "MEDIUM", "voice": { "wave": "SQUARE", "pitchHz": 1100, "durationMs": 60 } }
   },
   {
     "code": "FULLSTACK_DEV_CAT",
@@ -1325,7 +1380,8 @@
           { "type": "GAIN_STATUS", "status": "HASTE", "stacks": 2 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "SPARKLE", "color": "#3e8948", "size": "MEDIUM", "voice": { "wave": "SQUARE", "pitchHz": 860, "durationMs": 80 } }
   },
   {
     "code": "INVINCIBLE_THUMBS_UP_CAT",
@@ -1355,7 +1411,8 @@
           { "type": "CLEANSE", "from": "SELF", "kind": "DEBUFF", "count": 2 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "SHIELD", "color": "#feae34", "size": "LARGE", "voice": { "wave": "TRIANGLE", "pitchHz": 208, "durationMs": 180 } }
   },
   {
     "code": "DJ_BONGO_CAT",
@@ -1393,7 +1450,8 @@
         "trigger": { "type": "PASSIVE" },
         "actions": [{ "type": "SPEED_MODIFIER", "target": "STAR_TARGETS", "permille": 200 }]
       }
-    ]
+    ],
+    "fx": { "style": "WAVE", "color": "#ff0044", "size": "LARGE", "voice": { "wave": "SQUARE", "pitchHz": 131, "durationMs": 180 } }
   },
   {
     "code": "GODFATHER_MAFIA_CAT",
@@ -1422,7 +1480,8 @@
         "trigger": { "type": "PASSIVE" },
         "actions": [{ "type": "REDUCE_INCOMING_STATUS", "statuses": ["BLIND"], "permille": 1000 }]
       }
-    ]
+    ],
+    "fx": { "style": "SHOT", "color": "#c0cbdc", "size": "LARGE", "voice": { "wave": "SQUARE", "pitchHz": 185, "durationMs": 90 } }
   },
   {
     "code": "COSMIC_MAXWELL_CAT",
@@ -1457,7 +1516,8 @@
         "trigger": { "type": "AT_MS", "atMs": 12000 },
         "actions": [{ "type": "DAMAGE", "min": 20, "max": 20, "delivery": "RANGED" }]
       }
-    ]
+    ],
+    "fx": { "style": "BURST", "color": "#b55088", "size": "LARGE", "voice": { "wave": "NOISE", "pitchHz": 65, "durationMs": 400 } }
   },
   {
     "code": "VAMPIRE_EL_GATO",
@@ -1482,7 +1542,8 @@
         "trigger": { "type": "ON_HIT" },
         "actions": [{ "type": "APPLY_STATUS", "status": "BURN", "stacks": 2 }]
       }
-    ]
+    ],
+    "fx": { "style": "SWING", "color": "#a22633", "size": "LARGE", "voice": { "wave": "SAWTOOTH", "pitchHz": 400, "durationMs": 130 } }
   },
   {
     "code": "VENOM_PIG_SPEAR",
@@ -1504,7 +1565,8 @@
         "trigger": { "type": "ON_HIT" },
         "actions": [{ "type": "APPLY_STATUS", "status": "POISON", "stacks": 4 }]
       }
-    ]
+    ],
+    "fx": { "style": "STAB", "color": "#63c74d", "size": "LARGE", "voice": { "wave": "SAWTOOTH", "pitchHz": 320, "durationMs": 140 } }
   },
   {
     "code": "ROYAL_PEARL_COFFEE",
@@ -1526,7 +1588,8 @@
           { "type": "GAIN_STATUS", "status": "REGEN", "stacks": 1 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "BUBBLE", "color": "#feae34", "size": "LARGE", "voice": { "wave": "SINE", "pitchHz": 450, "durationMs": 140 } }
   },
   {
     "code": "SPICY_BANH_MI",
@@ -1547,7 +1610,8 @@
           { "type": "APPLY_STATUS", "status": "BURN", "stacks": 3 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "BURST", "color": "#ff0044", "size": "MEDIUM", "voice": { "wave": "NOISE", "pitchHz": 1800, "durationMs": 120 } }
   },
   {
     "code": "SPECIAL_NOODLE_PHO",
@@ -1571,7 +1635,8 @@
           { "type": "APPLY_STATUS", "status": "POISON", "stacks": 2 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "SPARKLE", "color": "#f77622", "size": "LARGE", "voice": { "wave": "SINE", "pitchHz": 230, "durationMs": 200 } }
   },
   {
     "code": "FROST_POT_LID_SHIELD",
@@ -1592,7 +1657,8 @@
           { "type": "DRAIN_ENEMY_STAMINA", "milliStamina": 600 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "SHIELD", "color": "#2ce8f5", "size": "LARGE", "voice": { "wave": "SQUARE", "pitchHz": 1150, "durationMs": 90 } }
   },
   {
     "code": "TURBO_GRAB_JACKET",
@@ -1615,7 +1681,8 @@
         "trigger": { "type": "EVERY_MS", "intervalMs": 3000 },
         "actions": [{ "type": "GAIN_STATUS", "status": "HASTE", "stacks": 2 }]
       }
-    ]
+    ],
+    "fx": { "style": "SHIELD", "color": "#3e8948", "size": "LARGE", "voice": { "wave": "SAWTOOTH", "pitchHz": 500, "durationMs": 120 } }
   },
   {
     "code": "IMMORTAL_CONICAL_HAT",
@@ -1642,7 +1709,8 @@
           { "type": "CLEANSE", "from": "SELF", "kind": "DEBUFF", "count": "ALL" }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "SHIELD", "color": "#ffffff", "size": "LARGE", "voice": { "wave": "SINE", "pitchHz": 1900, "durationMs": 240 } }
   },
   {
     "code": "GODLY_GAMING_GEAR",
@@ -1675,7 +1743,8 @@
         "conditions": [{ "type": "EVERY_NTH_TRIGGER", "n": 3 }],
         "actions": [{ "type": "DAMAGE", "min": 8, "max": 8, "delivery": "RANGED", "cannotMiss": true, "visual": "LIGHTNING" }]
       }
-    ]
+    ],
+    "fx": { "style": "SHOT", "color": "#ff0044", "size": "MEDIUM", "voice": { "wave": "SQUARE", "pitchHz": 1350, "durationMs": 50 } }
   },
   {
     "code": "MIND_HACK_HUH_CAT",
@@ -1697,7 +1766,8 @@
           { "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 6 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "WAVE", "color": "#2ce8f5", "size": "MEDIUM", "voice": { "wave": "SINE", "pitchHz": 900, "durationMs": 130 } }
   },
   {
     "code": "GALAXY_NYAN_CAT",
@@ -1721,7 +1791,8 @@
           { "type": "HEAL", "amount": 6 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "BEAM", "color": "#68386c", "size": "LARGE", "voice": { "wave": "SQUARE", "pitchHz": 1260, "durationMs": 200 } }
   },
   {
     "code": "SUPREME_GIGACHAD_CAT",
@@ -1750,7 +1821,8 @@
         "trigger": { "type": "PASSIVE" },
         "actions": [{ "type": "REVIVE", "hpPermille": 350 }]
       }
-    ]
+    ],
+    "fx": { "style": "SLAM", "color": "#feae34", "size": "LARGE", "voice": { "wave": "SQUARE", "pitchHz": 82, "durationMs": 220 } }
   },
   {
     "code": "DRIFT_KING",
@@ -1780,7 +1852,8 @@
         "trigger": { "type": "ON_OWN_ITEM_TRIGGERED", "scope": "STAR_TARGETS" },
         "actions": [{ "type": "DAMAGE", "min": 3, "max": 3, "delivery": "RANGED", "visual": "LIGHTNING" }]
       }
-    ]
+    ],
+    "fx": { "style": "BEAM", "color": "#2ce8f5", "size": "LARGE", "voice": { "wave": "SAWTOOTH", "pitchHz": 560, "durationMs": 180 } }
   },
   {
     "code": "PYRO_CAT",
@@ -1808,7 +1881,8 @@
           }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "BURST", "color": "#f77622", "size": "LARGE", "voice": { "wave": "SAWTOOTH", "pitchHz": 175, "durationMs": 160 } }
   },
   {
     "code": "NITRO_CHAOS",
@@ -1834,7 +1908,8 @@
         "trigger": { "type": "EVERY_MS", "intervalMs": 4000 },
         "actions": [{ "type": "SPEED_MODIFIER", "target": "RANDOM_OWN_ITEM", "permille": 400, "durationMs": 3000 }]
       }
-    ]
+    ],
+    "fx": { "style": "BURST", "color": "#be4a2f", "size": "MEDIUM", "voice": { "wave": "NOISE", "pitchHz": 140, "durationMs": 200 } }
   },
   {
     "code": "SHARK_TYCOON",
@@ -1854,7 +1929,8 @@
         "trigger": { "type": "EVERY_MS", "intervalMs": 4000 },
         "actions": [{ "type": "GAIN_STATUS", "status": "LUCK", "stacks": 2 }]
       }
-    ]
+    ],
+    "fx": { "style": "WAVE", "color": "#124e89", "size": "LARGE", "voice": { "wave": "SINE", "pitchHz": 73, "durationMs": 300 } }
   },
   {
     "code": "GODFATHER",
@@ -1873,7 +1949,8 @@
           { "type": "DAMAGE", "min": 3, "max": 3, "delivery": "RANGED" }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "SHOT", "color": "#feae34", "size": "MEDIUM", "voice": { "wave": "SQUARE", "pitchHz": 155, "durationMs": 90 } }
   },
   {
     "code": "GEM_MOGUL",
@@ -1899,7 +1976,8 @@
         "trigger": { "type": "AFTER_BATTLE_START" },
         "actions": [{ "type": "STEAL_BLOCK", "permille": 300 }]
       }
-    ]
+    ],
+    "fx": { "style": "SPARKLE", "color": "#b55088", "size": "LARGE", "voice": { "wave": "TRIANGLE", "pitchHz": 1950, "durationMs": 140 } }
   },
   {
     "code": "ABYSSAL_CRY",
@@ -1919,7 +1997,8 @@
         "trigger": { "type": "ON_ENEMY_STATUS_AT_LEAST", "status": "POISON", "atLeast": 15 },
         "actions": [{ "type": "APPLY_STATUS", "status": "BLIND", "stacks": 3 }]
       }
-    ]
+    ],
+    "fx": { "style": "RAIN", "color": "#68386c", "size": "LARGE", "voice": { "wave": "SAWTOOTH", "pitchHz": 120, "durationMs": 300 } }
   },
   {
     "code": "NIGHT_OWL",
@@ -1947,7 +2026,8 @@
           }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "SPARKLE", "color": "#a22633", "size": "MEDIUM", "voice": { "wave": "SAWTOOTH", "pitchHz": 210, "durationMs": 160 } }
   },
   {
     "code": "FATIGUE_MONARCH",
@@ -1970,7 +2050,8 @@
           { "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 18 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "SHIELD", "color": "#5a6988", "size": "LARGE", "voice": { "wave": "NOISE", "pitchHz": 90, "durationMs": 260 } }
   },
   {
     "code": "OVERCLOCKER",
@@ -1991,7 +2072,8 @@
         "conditions": [{ "type": "EVERY_NTH_TRIGGER", "n": 10 }],
         "actions": [{ "type": "DAMAGE", "min": 12, "max": 12, "delivery": "RANGED", "visual": "LASER" }]
       }
-    ]
+    ],
+    "fx": { "style": "BEAM", "color": "#ff0044", "size": "MEDIUM", "voice": { "wave": "SQUARE", "pitchHz": 1450, "durationMs": 120 } }
   },
   {
     "code": "ZERO_DAY_CAT",
@@ -2011,7 +2093,8 @@
         "trigger": { "type": "EVERY_MS", "intervalMs": 4500 },
         "actions": [{ "type": "STEAL_STATUS", "kind": "BUFF", "stacks": 1 }]
       }
-    ]
+    ],
+    "fx": { "style": "WAVE", "color": "#63c74d", "size": "MEDIUM", "voice": { "wave": "SQUARE", "pitchHz": 960, "durationMs": 80 } }
   },
   {
     "code": "MECHA_FORGER",
@@ -2034,6 +2117,7 @@
         "trigger": { "type": "BATTLE_START" },
         "actions": [{ "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 20 }]
       }
-    ]
+    ],
+    "fx": { "style": "SLAM", "color": "#8b9bb4", "size": "MEDIUM", "voice": { "wave": "SQUARE", "pitchHz": 125, "durationMs": 120 } }
   }
 ]

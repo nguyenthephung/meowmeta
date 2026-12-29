@@ -131,7 +131,7 @@ public final class CatalogLoader {
                 json.optionalChance("critBonusPermille"),
                 EffectParser.effects(json.required("effects"), json.at("effects"))),
                 "code", "name", "tags", "rarity", "classPool", "price", "shopEligible", "onSaleEligible",
-                "sellRefundPermille", "cells", "starSlots", "cooldownMs", "staminaCostMilli", "critBonusPermille", "effects");
+                "sellRefundPermille", "cells", "starSlots", "cooldownMs", "staminaCostMilli", "critBonusPermille", "effects", "fx");
     }
 
     private static Bag bag(JsonNode node, String path) {

@@ -108,6 +108,27 @@ def data_findings(data_path: Path, schema_dir: Path, registry: Registry) -> list
     return [Finding(data_path, precise.json_path, precise.message) for precise in map(most_precise, errors)]
 
 
+FX_PARTS_BESIDE_STYLE = ("color", "size", "voice")
+def fx_findings(data_path: Path, items: list[dict]) -> list[Finding]:
+    findings = [
+        Finding(data_path, f"$[{index}]", "'fx' is required on every item (GDD Phụ lục D)")
+        for index, item in enumerate(items)
+        if "fx" not in item
+    ]
+    with_fx = [(index, item["fx"]) for index, item in enumerate(items) if "fx" in item]
+    for later, (index, fx) in enumerate(with_fx):
+        for earlier_index, earlier in with_fx[:later]:
+            if fx["style"] != earlier["style"]:
+                continue
+            differing = sum(fx[part] != earlier[part] for part in FX_PARTS_BESIDE_STYLE)
+            if differing == 0:
+                message = f"same style, color, size and voice as $[{earlier_index}].fx"
+            elif differing == 1:
+                message = f"same style as $[{earlier_index}].fx and differs in only 1 of color, size, voice"
+            else:
+                continue
+            findings.append(Finding(data_path, f"$[{index}].fx", message))
+    return findings
 def catalog_files(directory: Path) -> list[Path]:
     return sorted(directory / name for name in SCHEMA_FOR_FILE if (directory / name).is_file())
 
@@ -121,7 +142,10 @@ def validate(directories: list[Path], schema_dir: Path = SCHEMA_DIR) -> tuple[li
     for directory in directories:
         for data_path in catalog_files(directory):
             checked.append(data_path)
-            findings += data_findings(data_path, schema_dir, registry)
+            file_findings = data_findings(data_path, schema_dir, registry)
+            if data_path.name == "items.json" and not file_findings:
+                file_findings = fx_findings(data_path, load_json(data_path))
+            findings += file_findings
     return checked, findings
 
 
