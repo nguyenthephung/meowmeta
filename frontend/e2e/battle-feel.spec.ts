@@ -94,19 +94,25 @@ function installProbe(): void {
           (element) => element.dataset['fx'] !== undefined,
         )
       : [];
+  const liveNodes = new Set<HTMLElement>();
   new MutationObserver((records) => {
     for (const record of records) {
       record.addedNodes.forEach((node) => {
         for (const element of fxNodes(node)) {
+          if (liveNodes.has(element) || !element.isConnected) continue;
+          liveNodes.add(element);
           probe.added += 1;
-          probe.live += 1;
-          probe.maxLive = Math.max(probe.maxLive, probe.live);
           if (element.dataset['fx'] === 'projectile') probe.projectiles += 1;
           if (getComputedStyle(element).pointerEvents !== 'none') probe.blocked += 1;
         }
+        probe.live = liveNodes.size;
+        probe.maxLive = Math.max(probe.maxLive, probe.live);
       });
       record.removedNodes.forEach((node) => {
-        probe.live -= fxNodes(node).length;
+        for (const element of fxNodes(node)) {
+          if (!element.isConnected) liveNodes.delete(element);
+        }
+        probe.live = liveNodes.size;
       });
     }
   }).observe(document, { childList: true, subtree: true });

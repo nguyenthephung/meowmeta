@@ -202,4 +202,30 @@ describe('battleFx', () => {
       });
     });
   });
+  describe('tech-vs-chaos strikes and buffs (V5)', () => {
+    const fx = fxOf(goldenReplay('tech-vs-chaos'));
+    it('casts one ghost per DAMAGE item fire toward its targetSide on ticks t and t+1', () => {
+      const ghost = { side: 'LEFT', target: 'RIGHT', itemInstanceId: instanceId('techitem3') };
+      expect(fx.ghostsAt(asTick(16))).toEqual([expect.objectContaining({ ...ghost, age: 0 })]);
+      expect(fx.ghostsAt(asTick(17)).map(({ side, age }) => [side, age])).toEqual([
+        ['RIGHT', 0],
+        ['LEFT', 1],
+      ]);
+      expect(fx.ghostsAt(asTick(19)).map(({ side }) => side)).toEqual(['RIGHT']);
+      expect(fx.ghostsAt(asTick(20))).toEqual([]);
+      expect(fx.ghostsAt(asTick(0))).toEqual([]);
+    });
+    it('floats one icon per gained Buff for 3 ticks, slotted left to right per side and tick', () => {
+      expect(
+        fx.buffIconsAt(asTick(0)).map(({ side, status, slot }) => [side, status, slot]),
+      ).toEqual([
+        ['LEFT', 'EMPOWER', 0],
+        ['RIGHT', 'HASTE', 0],
+      ]);
+      expect(fx.buffIconsAt(asTick(52))).toEqual([
+        expect.objectContaining({ side: 'LEFT', status: 'EMPOWER', age: 2 }),
+      ]);
+      expect(fx.buffIconsAt(asTick(53))).toEqual([]);
+    });
+  });
 });

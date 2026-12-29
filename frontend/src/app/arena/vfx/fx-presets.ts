@@ -1,6 +1,13 @@
 import type { Fx } from '../../catalog/catalog-parser';
 import type { StagePoint } from '../replay/fx-curves';
-import { DIRECTION_COUNT, along, directionAt, type EndesgaColor, type Emit } from './particle';
+import {
+  DIRECTION_COUNT,
+  along,
+  directionAt,
+  type EndesgaColor,
+  type Emit,
+  type Particle,
+} from './particle';
 import type { RandomInts } from './split-mix';
 import { pixelCentre, type PresetEvent } from './vfx-events';
 
@@ -22,11 +29,14 @@ export const FX_TICKS: Readonly<Record<FxStyle, number>> = {
   SHIELD: 5,
 };
 export const FX_SIZE: Readonly<
-  Record<FxSize, { readonly particles: number; readonly scale: number }>
+  Record<
+    FxSize,
+    { readonly particles: number; readonly scale: number; readonly particlePx: number }
+  >
 > = {
-  SMALL: { particles: 8, scale: 1 },
-  MEDIUM: { particles: 16, scale: 2 },
-  LARGE: { particles: 24, scale: 3 },
+  SMALL: { particles: 8, scale: 1, particlePx: 8 },
+  MEDIUM: { particles: 16, scale: 2, particlePx: 9 },
+  LARGE: { particles: 24, scale: 3, particlePx: 10 },
 };
 const HIGHLIGHT: EndesgaColor = '#ffffff';
 const HIGHLIGHT_EVERY = 4;
@@ -243,7 +253,32 @@ const PRESETS: Readonly<Record<FxStyle, (preset: Preset) => void>> = {
   SHIELD: shield,
 };
 
-/** Particles of an item's `fx` preset `age` ticks after its ItemTriggered; at most `FX_SIZE[size].particles`. */
+function grown(particle: Particle, scale: number, particlePx: number): Particle {
+  const grow = (length: number) => (length * particlePx) / scale;
+  const centred = (at: number, length: number) => at - Math.floor((grow(length) - length) / 2);
+  switch (particle.shape) {
+    case 'COLUMN':
+      return {
+        ...particle,
+        x: centred(particle.x, particle.width),
+        width: grow(particle.width),
+        height: grow(particle.height),
+      };
+    case 'DOT':
+    case 'DASH':
+      return {
+        ...particle,
+        x: centred(particle.x, particle.size),
+        y: centred(particle.y, particle.size),
+        size: grow(particle.size),
+      };
+    case 'PLUS':
+    case 'HEX':
+    case 'CRYSTAL':
+      return { ...particle, size: grow(particle.size) };
+  }
+}
+/** Particles of an item's `fx` preset `age` ticks after its ItemTriggered; at most `FX_SIZE[size].particles`, each `particlePx / scale` times the side its preset gives it. */
 export function presetParticles(
   event: PresetEvent,
   age: number,
@@ -251,7 +286,7 @@ export function presetParticles(
   emit: Emit,
 ): void {
   const { fx } = event;
-  const { particles, scale } = FX_SIZE[fx.size];
+  const { particles, scale, particlePx } = FX_SIZE[fx.size];
   PRESETS[fx.style]({
     from: event.from,
     to: pixelCentre(event.over),
@@ -260,7 +295,7 @@ export function presetParticles(
     s: scale,
     age,
     rng,
-    emit,
+    emit: (particle) => emit(grown(particle, scale, particlePx)),
     tint: (k) => (k % HIGHLIGHT_EVERY === HIGHLIGHT_EVERY - 1 ? HIGHLIGHT : fx.color),
   });
 }

@@ -6,9 +6,11 @@ import {
   type Fx,
   type ItemDef,
 } from '../../catalog/catalog-parser';
+import { isBuff } from '../status-row/status-row';
 import type { ArenaBackpackView, BattleCellPx } from '../arena-backpack/arena-backpack-view';
 import type { BattleLayout, StageRect } from '../battle-layout';
 import type { StagePoint } from '../replay/fx-curves';
+import type { EndesgaColor } from './particle';
 import { eventSeed } from './split-mix';
 export type BurstSystem =
   'BURN' | 'POISON' | 'HEAL' | 'BLOCK' | 'COLD' | 'DIVINE_SHIELD' | 'REVIVE';
@@ -40,7 +42,16 @@ export type VfxEvent = Spawn &
         readonly from: StagePoint;
         readonly over: StageRect;
       }
+    | {
+        readonly kind: 'SMASH';
+        readonly at: StagePoint;
+        readonly size: Fx['size'];
+        readonly color: EndesgaColor;
+        readonly outline: EndesgaColor;
+      }
+    | { readonly kind: 'GLOW'; readonly tone: GlowTone; readonly at: StagePoint }
   );
+export type GlowTone = 'BUFF' | 'BLOCK';
 export type PresetEvent = VfxEvent & { readonly kind: 'PRESET' };
 export interface VfxReplay {
   readonly started: Pick<PublicReplay['started'], 'seed'>;
@@ -52,6 +63,7 @@ export interface VfxItem {
 }
 export interface VfxStage {
   readonly heroPanel: Readonly<Record<Side, StageRect>>;
+  readonly healthBar: Readonly<Record<Side, StageRect>>;
   readonly hero: Readonly<Record<Side, StageRect>>;
   readonly items: Readonly<Record<Side, ReadonlyMap<InstanceId, VfxItem>>>;
 }
@@ -67,6 +79,13 @@ const GAINED_SYSTEM: Partial<Record<EventOf<'StatusChanged'>['statusType'], Burs
   COLD: 'COLD',
   BLOCK: 'BLOCK',
 };
+const UNSOURCED_SMASH = { size: 'MEDIUM', color: '#ffffff', outline: '#181425' } as const;
+const SOURCED_SMASH_OUTLINE: EndesgaColor = '#ffffff';
+function glowToneOf({ statusType, delta }: EventOf<'StatusChanged'>): GlowTone | undefined {
+  if (delta <= 0) return undefined;
+  if (statusType === 'BLOCK') return 'BLOCK';
+  return isBuff(statusType) ? 'BUFF' : undefined;
+}
 export function pixelCentre({ x, y, width, height }: StageRect): StagePoint {
   return { x: Math.floor(x + width / 2), y: Math.floor(y + height / 2) };
 }
@@ -101,6 +120,7 @@ export function vfxStage(
   };
   return {
     heroPanel: layout.heroPanel,
+    healthBar: layout.healthBar,
     hero: layout.hero,
     items: { LEFT: itemsOf('LEFT'), RIGHT: itemsOf('RIGHT') },
   };
@@ -124,12 +144,15 @@ export function vfxEvents(
         readonly visual: DamageVisual;
       }
     | undefined;
+  let trigger: EventOf<'ItemTriggered'> | undefined;
+  const glows = new Map<string, VfxEvent & { readonly kind: 'GLOW' }>();
   replay.events.forEach((event, index) => {
     const spawn: Spawn = { index, tick: event.tick, seed: eventSeed(replay.started.seed, index) };
     const burst = (system: BurstSystem, over: StageRect) =>
       out.push({ ...spawn, kind: 'BURST', system, over });
     switch (event.type) {
       case 'ItemTriggered': {
+        trigger = event;
         const def = itemDefOf(event.itemCode);
         const visual = def === undefined ? undefined : damageVisual(def);
         armed = visual === undefined ? undefined : { index, event, visual };
@@ -147,6 +170,16 @@ export function vfxEvents(
       case 'StatusChanged': {
         const system = GAINED_SYSTEM[event.statusType];
         if (system !== undefined && event.delta > 0) burst(system, panel(event.side));
+        const tone = glowToneOf(event);
+        if (tone === undefined) return;
+        const key = `${event.tick}:${event.side}`;
+        const merged = glows.get(key);
+        glows.set(
+          key,
+          merged === undefined
+            ? { ...spawn, kind: 'GLOW', tone, at: pixelCentre(panel(event.side)) }
+            : { ...merged, tone: merged.tone === 'BUFF' ? 'BUFF' : tone },
+        );
         return;
       }
       case 'StatusTicked':
@@ -195,11 +228,27 @@ export function vfxEvents(
           out.push({ ...spawn, kind: 'FLIGHT', system: 'THORNS', from: defender, to: attacker });
         }
         if (event.divineShieldBroken) burst('DIVINE_SHIELD', panel(OTHER[event.side]));
+        if (!event.isMissed) {
+          const source =
+            trigger !== undefined &&
+            trigger.side === event.side &&
+            trigger.itemInstanceId === event.itemInstanceId
+              ? itemDefOf(trigger.itemCode)?.fx
+              : undefined;
+          out.push({
+            ...spawn,
+            kind: 'SMASH',
+            at: pixelCentre(stage.healthBar[OTHER[event.side]]),
+            ...(source === undefined
+              ? UNSOURCED_SMASH
+              : { size: source.size, color: source.color, outline: SOURCED_SMASH_OUTLINE }),
+          });
+        }
         return;
       }
       default:
         return;
     }
   });
-  return out.sort((a, b) => a.index - b.index);
+  return [...out, ...glows.values()].sort((a, b) => a.index - b.index);
 }

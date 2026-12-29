@@ -9,7 +9,15 @@ import {
 } from '@angular/core';
 import { BattleReplayScheduler, type PainterFrame } from '../replay/battle-replay-scheduler';
 import type { VfxEvent } from './vfx-events';
-import { beamsAt, particleRects, particlesAt, strokeRects, type PixelRect } from './vfx-frame';
+import {
+  beamsAt,
+  marksAt,
+  outlineRect,
+  particleRects,
+  particlesAt,
+  strokeRects,
+  type PixelRect,
+} from './vfx-frame';
 const STAGE_WIDTH = 1280;
 const STAGE_HEIGHT = 720;
 @Component({
@@ -60,6 +68,12 @@ export class VfxCanvas {
     for (const particle of particlesAt(this.events(), frame.tick, ms)) {
       context.fillStyle = particle.color;
       fill(particleRects(particle));
+    }
+    for (const mark of marksAt(this.events(), frame.tick)) {
+      context.fillStyle = mark.outline;
+      fill(mark.rects.map(outlineRect));
+      context.fillStyle = mark.color;
+      fill(mark.rects);
     }
   }
 }

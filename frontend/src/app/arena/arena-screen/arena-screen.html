@@ -242,6 +242,36 @@
             [attr.data-age]="shot.age"
           />
         }
+        @for (ghost of ghosts(); track ghost.key) {
+          <img
+            class="pixelated pointer-events-none absolute max-w-none"
+            [src]="ghost.src"
+            alt=""
+            [width]="ghost.width"
+            [height]="ghost.height"
+            [style.left.px]="ghost.left"
+            [style.top.px]="ghost.top"
+            [style.transform]="ghost.transform"
+            data-fx="ghost"
+            data-testid="fx-ghost"
+            [attr.data-side]="ghost.side"
+          />
+        }
+        @for (icon of buffIcons(); track icon.key) {
+          <img
+            class="pixelated pointer-events-none absolute max-w-none"
+            [src]="icon.src"
+            alt=""
+            width="32"
+            height="32"
+            [style.left.px]="icon.left"
+            [style.top.px]="icon.top"
+            data-fx="buff-icon"
+            data-testid="fx-buff-icon"
+            [attr.data-side]="icon.side"
+            [attr.data-status]="icon.status"
+          />
+        }
         @for (impact of impacts(); track impact.key) {
           <img
             class="pixelated pointer-events-none absolute max-w-none"

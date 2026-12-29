@@ -20,6 +20,8 @@ export interface BattleLayout {
   readonly backpack: Readonly<Record<Side, StageRect>>;
   readonly hero: Readonly<Record<Side, StageRect>>;
   readonly heroPanel: Readonly<Record<Side, StageRect>>;
+  readonly healthBar: Readonly<Record<Side, StageRect>>;
+  readonly buffRow: Readonly<Record<Side, StageRect>>;
 }
 
 export const BACKPACK_ZONE: Frame = { width: 448, height: 448 };
@@ -32,6 +34,11 @@ const HERO_FEET_Y = 456;
 const HERO_PANEL: Frame = { width: 430, height: 192 };
 const HERO_PANEL_TOP = 520;
 const HERO_PANEL_LEFT: Readonly<Record<Side, number>> = { LEFT: 16, RIGHT: 834 };
+const HEALTH_BAR_IN_PANEL: StageRect = { x: 86, y: 56, width: 330, height: 28 };
+const BUFF_ROW_IN_PANEL: StageRect = { x: 86, y: 114, width: 330, height: 32 };
+function inPanel(side: Side, { x, y, width, height }: StageRect): StageRect {
+  return { x: HERO_PANEL_LEFT[side] + x, y: HERO_PANEL_TOP + y, width, height };
+}
 
 export function centreOf({ x, y, width, height }: StageRect): StagePoint {
   return { x: x + width / 2, y: y + height / 2 };
@@ -76,5 +83,7 @@ export function battleLayout(
       y: HERO_PANEL_TOP,
       ...HERO_PANEL,
     })),
+    healthBar: bySide((side) => inPanel(side, HEALTH_BAR_IN_PANEL)),
+    buffRow: bySide((side) => inPanel(side, BUFF_ROW_IN_PANEL)),
   };
 }

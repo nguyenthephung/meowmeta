@@ -11,6 +11,11 @@ export const BUFFS = [
   'VAMPIRISM',
   'THORNS',
 ] as const satisfies readonly ShownStatus[];
+export type BuffStatus = (typeof BUFFS)[number];
+const BUFF_SET: ReadonlySet<string> = new Set(BUFFS);
+export function isBuff(status: string): status is BuffStatus {
+  return BUFF_SET.has(status);
+}
 export const DEBUFFS = [
   'POISON',
   'BURN',

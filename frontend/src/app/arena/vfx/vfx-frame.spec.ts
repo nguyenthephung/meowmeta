@@ -15,14 +15,20 @@ import { pixelCentre, vfxEvents, vfxStage, type VfxEvent, type VfxStage } from '
 import type { Particle } from './particle';
 import {
   BEAM_TICKS,
+  GLOW_TICKS,
   MAX_PARTICLES,
+  SMASH_TICKS,
   VFX_COLORS,
   beamsAt,
+  marksAt,
+  outlineRect,
   particleRects,
   particlesAt,
   strokeRects,
+  type Mark,
+  type PixelRect,
 } from './vfx-frame';
-type SystemName = keyof typeof VFX_COLORS | 'FROST' | 'PRESET';
+type SystemName = keyof typeof VFX_COLORS | 'FROST' | 'PRESET' | 'SMASH' | 'GLOW';
 const itemDefOf = (code: ItemCode) => realCatalog.items.get(code);
 const visualOf = (code: ItemCode) => {
   const item = realCatalog.items.get(code);
@@ -66,7 +72,9 @@ function systemOf(event: VfxEvent): SystemName {
     case 'BEAM':
       return event.visual;
     case 'PRESET':
-      return 'PRESET';
+    case 'SMASH':
+    case 'GLOW':
+      return event.kind;
   }
 }
 function sample(system: SystemName): VfxEvent {
@@ -95,7 +103,7 @@ const PALETTE: ReadonlySet<string> = new Set(ENDESGA_32);
 function paletteOf(system: SystemName): readonly string[] {
   return system === 'FROST'
     ? VFX_COLORS.COLD
-    : system === 'PRESET'
+    : system === 'PRESET' || system === 'SMASH' || system === 'GLOW'
       ? ENDESGA_32
       : VFX_COLORS[system];
 }
@@ -224,5 +232,109 @@ describe('strokeRects', () => {
         color: '#fee761',
       }),
     ).toEqual([{ x: 4, y: -1, width: 2, height: 42 }]);
+  });
+});
+
+function paintedPixels(marks: readonly Mark[], within?: PixelRect): number {
+  const painted = new Set<number>();
+  for (const { rects } of marks) {
+    for (const { x, y, width, height } of rects.map(outlineRect)) {
+      for (let py = y; py < y + height; py++) {
+        for (let px = x; px < x + width; px++) {
+          const inside =
+            within === undefined ||
+            (px >= within.x &&
+              px < within.x + within.width &&
+              py >= within.y &&
+              py < within.y + within.height);
+          if (inside) painted.add(py * 4096 + px);
+        }
+      }
+    }
+  }
+  return painted.size;
+}
+const SMASH_MARGIN_PX = 48;
+const MIN_READABLE_PX = 1500;
+describe('marksAt', () => {
+  const { replay, stage } = compiled.get('emo-vs-tech') ?? {};
+  if (replay === undefined || stage === undefined) throw new Error('not compiled');
+  const events = vfxEvents(replay, stage, itemDefOf);
+  const smashes = events.filter((event) => event.kind === 'SMASH');
+  const glows = events.filter((event) => event.kind === 'GLOW');
+  it('puts one smash on the defender Máu bar for every AttackResolved that is not missed', () => {
+    const landed = replay.events.filter(
+      (event) => event.type === 'AttackResolved' && !event.isMissed,
+    );
+    expect(smashes).toHaveLength(landed.length);
+    for (const smash of smashes) {
+      const attack = replay.events[smash.index];
+      if (attack?.type !== 'AttackResolved') throw new Error('a smash without its attack');
+      const defender = attack.side === 'LEFT' ? 'RIGHT' : 'LEFT';
+      expect(smash.at).toEqual(pixelCentre(stage.healthBar[defender]));
+    }
+  });
+  it('draws a Chổi Lông Gà smash on ticks t+2..t+4 in its fx colour, full, 2/3, then 1/3 size', () => {
+    const duster = smashes.find((smash) => {
+      const trigger = replay.events[smash.index - 1];
+      return trigger?.type === 'ItemTriggered' && trigger.itemCode === 'FEATHER_DUSTER';
+    });
+    if (duster?.kind !== 'SMASH') throw new Error('no Chổi Lông Gà smash in emo-vs-tech');
+    expect([duster.size, duster.color, duster.outline]).toEqual(['SMALL', '#f6757a', '#ffffff']);
+    const at = (age: number) => marksAt([duster], asTick(duster.tick + age));
+    expect(at(0)).toEqual([]);
+    expect(at(1)).toEqual([]);
+    expect(at(SMASH_TICKS)).toEqual([]);
+    const [full, twoThirds, third] = [2, 3, 4].map((age) => at(age));
+    expect(full?.[0]?.rects[0]).toEqual({
+      x: duster.at.x - 14,
+      y: duster.at.y - 14,
+      width: 28,
+      height: 28,
+    });
+    expect(twoThirds?.[0]?.rects[0]?.width).toBe(18);
+    expect(third?.[0]?.rects[0]?.width).toBe(9);
+    const bar = {
+      x: duster.at.x - 165 - SMASH_MARGIN_PX,
+      y: duster.at.y - 14 - SMASH_MARGIN_PX,
+      width: 330 + 2 * SMASH_MARGIN_PX,
+      height: 28 + 2 * SMASH_MARGIN_PX,
+    };
+    expect(paintedPixels(full ?? [], bar)).toBeGreaterThanOrEqual(MIN_READABLE_PX);
+    for (const mark of [full, twoThirds, third].flat()) {
+      expect(PALETTE.has(mark?.color ?? '')).toBe(true);
+      expect(mark?.rects.every((rect) => Object.values(rect).every(Number.isInteger))).toBe(true);
+    }
+  });
+  it('rings the Hero panel of a buffed side for 3 ticks at radius 24, 48, 72, merging one tick into one ring', () => {
+    const buffed = new Set(
+      replay.events.flatMap((event) =>
+        event.type === 'StatusChanged' &&
+        event.delta > 0 &&
+        ['HASTE', 'EMPOWER', 'REGEN', 'LUCK', 'VAMPIRISM', 'THORNS', 'BLOCK'].includes(
+          event.statusType,
+        )
+          ? [`${event.tick}:${event.side}`]
+          : [],
+      ),
+    );
+    expect(glows).toHaveLength(buffed.size);
+    const ring = glows.find((glow) => glow.kind === 'GLOW' && glow.tone === 'BUFF');
+    if (ring?.kind !== 'GLOW') throw new Error('no Buff ring in emo-vs-tech');
+    const widest = (age: number) => {
+      const rects = marksAt([ring], asTick(ring.tick + age))[0]?.rects ?? [];
+      return (
+        Math.max(...rects.map(({ x, width }) => x + width)) - Math.min(...rects.map(({ x }) => x))
+      );
+    };
+    expect([0, 1, 2].map((age) => widest(age))).toEqual([2 * 27 + 1, 2 * 51 + 1, 2 * 75 + 1]);
+    expect(marksAt([ring], asTick(ring.tick + GLOW_TICKS))).toEqual([]);
+    expect(marksAt([ring], asTick(ring.tick))[0]?.color).toBe('#fee761');
+    const panelOf = Object.values(stage.heroPanel).find(
+      (panel) => pixelCentre(panel).x === ring.at.x,
+    );
+    expect(paintedPixels(marksAt([ring], asTick(ring.tick + 1)), panelOf)).toBeGreaterThanOrEqual(
+      MIN_READABLE_PX,
+    );
   });
 });

@@ -25,7 +25,9 @@ import { SIDES, asTick, type ClassCode, type InstanceId, type Side } from '../..
 import { MAX_HEARTS } from '../../api/contract-limits';
 import type { RunState } from '../../api/run-state';
 import { damageDelivery, damageVisual, type GameCatalog } from '../../catalog/catalog-parser';
+import { FX_NODE_LIMIT } from '../../shop/fx/shop-fx';
 import { trophySlot } from '../../shop/hud/hud-view';
+import { CELL_PX } from '../../shop/piece-style';
 import { ArenaBackpack } from '../arena-backpack/arena-backpack';
 import { BACKPACK_ZONE, battleLayout, centreOf } from '../battle-layout';
 import {
@@ -36,7 +38,16 @@ import {
 import { CombatLog } from '../combat-log/combat-log';
 import { itemDef } from '../combat-log/combat-log-view';
 import { CraftOverlay } from '../craft-overlay/craft-overlay';
-import { battleFx, type HeroHit, type HitPop, type ItemFx } from '../fx/battle-fx';
+import {
+  BUFF_ICON_TICKS,
+  GHOST_TICKS,
+  battleFx,
+  type HeroHit,
+  type BuffIcon,
+  type HitPop,
+  type ItemFx,
+  type StrikeGhost,
+} from '../fx/battle-fx';
 import { CritFlash } from '../fx/crit-flash/crit-flash';
 import { DamageNumbers } from '../fx/damage-numbers/damage-numbers';
 import { HeroPanel } from '../hero-panel/hero-panel';
@@ -59,7 +70,7 @@ import { replayFrames } from '../replay/replay-frames';
 import { REDUCED_MOTION } from '../../motion/reduced-motion';
 import { SpeedControls } from '../speed-controls/speed-controls';
 import { VfxCanvas } from '../vfx/vfx-canvas';
-import { vfxEvents, vfxStage } from '../vfx/vfx-events';
+import { pixelCentre, vfxEvents, vfxStage } from '../vfx/vfx-events';
 import { afterClose, type PostBattleStep } from './post-battle';
 import { ARENA_TEXT, COMMON_TEXT } from '../../i18n/strings.vi';
 
@@ -78,6 +89,9 @@ const OTHER: Readonly<Record<Side, Side>> = { LEFT: 'RIGHT', RIGHT: 'LEFT' };
 const AWAY_FROM_ATTACKER: Readonly<Record<Side, number>> = { LEFT: -1, RIGHT: 1 };
 const PROJECTILE_HALF_PX = 8;
 const IMPACT_HALF_PX = 16;
+const BUFF_ICON_PX = 32;
+const BUFF_ICON_GAP_PX = 8;
+const BUFF_ICON_RISE_PX = 24;
 const WHITE_FILTER = 'brightness(0) invert(1)';
 type DepthLayer = keyof typeof DEPTH_PERMILLE;
 const STILL: StagePoint = { x: 0, y: 0 };
@@ -222,11 +236,10 @@ export class ArenaScreen implements OnInit {
       RIGHT: arenaBackpackView(rightGrid, this.catalog(), this.cellPx()),
     };
   });
+  private readonly stage = computed(() => vfxStage(this.layout(), this.views(), this.cellPx()));
   protected readonly vfx = computed(() => {
     const catalog = this.catalog();
-    return vfxEvents(this.replay(), vfxStage(this.layout(), this.views(), this.cellPx()), (code) =>
-      catalog.items.get(code),
-    );
+    return vfxEvents(this.replay(), this.stage(), (code) => catalog.items.get(code));
   });
   private readonly sfxSources = computed(() => {
     const catalog = this.catalog();
@@ -269,6 +282,78 @@ export class ArenaScreen implements OnInit {
           mirrored: side === 'RIGHT',
         };
       });
+  });
+  private readonly fxNodesLeft = computed(() => {
+    const { LEFT, RIGHT } = this.pops();
+    const taken =
+      LEFT.length +
+      RIGHT.length +
+      this.projectiles().length +
+      this.impacts().length +
+      (this.crit() === undefined ? 0 : 1);
+    return Math.max(0, FX_NODE_LIMIT - taken);
+  });
+  private readonly flyingFx = computed(
+    (): {
+      readonly ghosts: readonly StrikeGhost[];
+      readonly buffIcons: readonly BuffIcon[];
+    } => {
+      if (this.ended() || this.reducedMotion()) return { ghosts: [], buffIcons: [] };
+      const tick = this.scheduler.tick();
+      const fx = this.fx();
+      const ghosts = fx.ghostsAt(tick);
+      const buffIcons = fx.buffIconsAt(tick);
+      const kept = new Set(
+        [...ghosts, ...buffIcons]
+          .map(({ key }) => key)
+          .sort((a, b) => a - b)
+          .slice(0, this.fxNodesLeft()),
+      );
+      return {
+        ghosts: ghosts.filter(({ key }) => kept.has(key)),
+        buffIcons: buffIcons.filter(({ key }) => kept.has(key)),
+      };
+    },
+  );
+  protected readonly ghosts = computed(() => {
+    const stage = this.stage();
+    const progress = this.progress();
+    const toOneToOne = CELL_PX / this.cellPx();
+    return this.flyingFx().ghosts.map(({ key, side, target, itemInstanceId, age }) => {
+      const item = this.views()[side].items.find(({ id }) => id === itemInstanceId);
+      const from = stage.items[side].get(itemInstanceId)?.anchor;
+      if (item === undefined || from === undefined) {
+        throw new Error(`no ${side} item ${itemInstanceId} to cast a strike ghost from`);
+      }
+      const to = pixelCentre(stage.healthBar[target]);
+      const flown = (age + progress) / GHOST_TICKS;
+      const width = item.sprite.width * toOneToOne;
+      const height = item.sprite.height * toOneToOne;
+      return {
+        key,
+        side,
+        src: item.sprite.src,
+        width,
+        height,
+        transform: item.sprite.transform,
+        left: Math.floor(from.x + (to.x - from.x) * flown - width / 2),
+        top: Math.floor(from.y + (to.y - from.y) * flown - height / 2),
+      };
+    });
+  });
+  protected readonly buffIcons = computed(() => {
+    const progress = this.progress();
+    return this.flyingFx().buffIcons.map(({ key, side, status, slot, age }) => {
+      const row = this.layout().buffRow[side];
+      return {
+        key,
+        side,
+        status,
+        src: `assets/ui/status/${status}.png`,
+        left: row.x + slot * (BUFF_ICON_PX + BUFF_ICON_GAP_PX),
+        top: row.y - Math.floor((BUFF_ICON_RISE_PX * (age + progress)) / BUFF_ICON_TICKS),
+      };
+    });
   });
   private readonly heroHits = computed((): readonly HeroHit[] =>
     this.ended() ? [] : this.fx().heroHitsAt(this.scheduler.tick()),

@@ -3,10 +3,16 @@ import type { DamageVisual } from '../../catalog/catalog-parser';
 import type { StageRect } from '../battle-layout';
 import { MS_PER_TICK_AT_1X } from '../replay/playback-clock';
 import type { StagePoint } from '../replay/fx-curves';
-import { FX_TICKS, presetParticles } from './fx-presets';
+import { FX_TICKS, presetParticles, type FxSize } from './fx-presets';
 import { along, direction, pick, type EndesgaColor, type Emit, type Particle } from './particle';
 import { splitMix64, type RandomInts } from './split-mix';
-import { pixelCentre, type BurstSystem, type FlightSystem, type VfxEvent } from './vfx-events';
+import {
+  pixelCentre,
+  type BurstSystem,
+  type FlightSystem,
+  type GlowTone,
+  type VfxEvent,
+} from './vfx-events';
 export interface BeamStroke {
   readonly points: readonly StagePoint[];
   readonly thickness: number;
@@ -18,8 +24,36 @@ export interface PixelRect {
   readonly width: number;
   readonly height: number;
 }
+export interface Mark {
+  readonly rects: readonly PixelRect[];
+  readonly color: EndesgaColor;
+  readonly outline: EndesgaColor;
+}
 export const MAX_PARTICLES = 256;
 export const BEAM_TICKS = 3;
+export const SMASH_FIRST_AGE = 2;
+export const SMASH_TICKS = 5;
+export const GLOW_TICKS = 3;
+export const SMASH_CORE_PX = 28;
+export const SMASH_RAY_PX: Readonly<Record<FxSize, number>> = { SMALL: 32, MEDIUM: 40, LARGE: 48 };
+const SMASH_RAY_THICKNESS_PX = 4;
+const SMASH_THIRDS_LEFT = [3, 2, 1] as const;
+const SMASH_RAY_DIRECTIONS_PERMILLE: readonly StagePoint[] = [
+  { x: 1000, y: 0 },
+  { x: 707, y: 707 },
+  { x: 0, y: 1000 },
+  { x: -707, y: 707 },
+  { x: -1000, y: 0 },
+  { x: -707, y: -707 },
+  { x: 0, y: -1000 },
+  { x: 707, y: -707 },
+];
+export const GLOW_RADII_PX = [24, 48, 72] as const;
+const GLOW_RIM_PX = 6;
+const GLOW_COLORS: Readonly<Record<GlowTone, Omit<Mark, 'rects'>>> = {
+  BUFF: { color: '#fee761', outline: '#ffffff' },
+  BLOCK: { color: '#0099db', outline: '#c0cbdc' },
+};
 export const VFX_TICKS: Readonly<Record<BurstSystem | FlightSystem, number>> = {
   BURN: 8,
   POISON: 8,
@@ -267,6 +301,10 @@ function durationOf(event: VfxEvent): number {
       return BEAM_TICKS;
     case 'PRESET':
       return FX_TICKS[event.fx.style];
+    case 'SMASH':
+      return SMASH_TICKS;
+    case 'GLOW':
+      return GLOW_TICKS;
   }
 }
 function ageOf(event: VfxEvent, tick: Tick, ms: number): number | undefined {
@@ -300,6 +338,9 @@ function emitEvent(event: VfxEvent, age: number, emit: Emit): void {
       return;
     case 'PRESET':
       presetParticles(event, age, rng, emit);
+      return;
+    case 'SMASH':
+    case 'GLOW':
       return;
   }
 }
@@ -357,6 +398,67 @@ export function beamsAt(events: readonly VfxEvent[], tick: Tick, ms: number): Be
       }
     }
   });
+}
+function smashRects(at: StagePoint, size: FxSize, thirds: number): PixelRect[] {
+  const core = Math.floor((SMASH_CORE_PX * thirds) / 3);
+  const reach = Math.floor(core / 2) + Math.floor((SMASH_RAY_PX[size] * thirds) / 3);
+  const thickness = Math.max(1, Math.floor((SMASH_RAY_THICKNESS_PX * thirds) / 3));
+  const half = Math.floor(core / 2);
+  const rays = SMASH_RAY_DIRECTIONS_PERMILLE.flatMap((dir) =>
+    lineRuns(
+      at,
+      {
+        x: at.x + Math.trunc((dir.x * reach) / 1000),
+        y: at.y + Math.trunc((dir.y * reach) / 1000),
+      },
+      thickness,
+    ),
+  );
+  return [{ x: at.x - half, y: at.y - half, width: core, height: core }, ...rays];
+}
+function ringRects(at: StagePoint, radius: number): PixelRect[] {
+  const inner = radius - GLOW_RIM_PX / 2;
+  const outer = radius + GLOW_RIM_PX / 2;
+  const rects: PixelRect[] = [];
+  for (let dy = -outer; dy <= outer; dy++) {
+    const reach = Math.floor(Math.sqrt(outer * outer - dy * dy));
+    const y = at.y + dy;
+    if (Math.abs(dy) >= inner) {
+      rects.push({ x: at.x - reach, y, width: 2 * reach + 1, height: 1 });
+      continue;
+    }
+    const hole = Math.ceil(Math.sqrt(inner * inner - dy * dy));
+    rects.push(
+      { x: at.x - reach, y, width: reach - hole + 1, height: 1 },
+      { x: at.x + hole, y, width: reach - hole + 1, height: 1 },
+    );
+  }
+  return rects;
+}
+/** Smash marks on Máu bars and Buff rings on Hero panels shown on `tick` (GDD 7.1 "Đòn nhìn thấy được"); each mark is drawn as its rects grown by 1px in `outline`, then its rects in `color`. */
+export function marksAt(events: readonly VfxEvent[], tick: Tick): Mark[] {
+  return events.flatMap((event): Mark[] => {
+    const age = tick - event.tick;
+    switch (event.kind) {
+      case 'SMASH': {
+        const thirds: number | undefined = SMASH_THIRDS_LEFT[age - SMASH_FIRST_AGE];
+        if (thirds === undefined) return [];
+        const { color, outline } = event;
+        return [{ rects: smashRects(event.at, event.size, thirds), color, outline }];
+      }
+      case 'GLOW': {
+        const radius: number | undefined = GLOW_RADII_PX[age];
+        if (radius === undefined) return [];
+        return [{ rects: ringRects(event.at, radius), ...GLOW_COLORS[event.tone] }];
+      }
+      default:
+        return [];
+    }
+  });
+}
+/** A rect grown by 1px on every side, for a mark outline. */
+export function outlineRect({ x, y, width, height }: PixelRect): PixelRect {
+  return { x: x - 1, y: y - 1, width: width + 2, height: height + 2 };
 }
 interface Run {
   minX: number;

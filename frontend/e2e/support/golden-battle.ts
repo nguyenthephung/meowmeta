@@ -16,7 +16,11 @@ export interface GoldenCrit {
   readonly targetMaxHp: number;
 }
 export type GoldenName =
-  'chaos-vs-rich' | 'emo-vs-tech' | 'overclocker-vs-immortal-hat' | 'zero-day-vs-supreme-gigachad';
+  | 'chaos-vs-rich'
+  | 'emo-vs-tech'
+  | 'overclocker-vs-immortal-hat'
+  | 'tech-vs-chaos'
+  | 'zero-day-vs-supreme-gigachad';
 const GOLDEN_DIR = join(
   __dirname,
   '..',

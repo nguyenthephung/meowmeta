@@ -16,6 +16,7 @@ export const PREVIEW_PANEL: Readonly<Record<Side, StageRect>> = {
 export const PREVIEW_ITEM_BOX: StageRect = { x: 668, y: 488, width: 64, height: 64 };
 export const PREVIEW_STAGE: VfxStage = {
   heroPanel: PREVIEW_PANEL,
+  healthBar: PREVIEW_PANEL,
   hero: PREVIEW_PANEL,
   items: {
     LEFT: new Map([[PREVIEW_INSTANCE_ID, { anchor: { x: 700, y: 520 }, box: PREVIEW_ITEM_BOX }]]),

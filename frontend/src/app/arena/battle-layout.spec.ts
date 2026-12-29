@@ -39,6 +39,13 @@ describe('battleLayout', () => {
     });
     expect(centreOf(layout.heroPanel.LEFT)).toEqual({ x: 231, y: 616 });
   });
+  it('puts the Máu bar and the Có lợi icon row where the Hero panel draws them', () => {
+    expect(layout.healthBar).toEqual({
+      LEFT: { x: 102, y: 576, width: 330, height: 28 },
+      RIGHT: { x: 920, y: 576, width: 330, height: 28 },
+    });
+    expect(layout.buffRow.RIGHT).toEqual({ x: 920, y: 634, width: 330, height: 32 });
+  });
   it('keeps every rectangle inside 1280×720 with no two overlapping', () => {
     const rects = [
       layout.backpackZone.LEFT,

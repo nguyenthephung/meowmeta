@@ -51,6 +51,17 @@ describe('fx presets', () => {
       });
     }
   }
+  it('grows each preset particle to particlePx: a SMALL SWING dash is 16×8, a LARGE one 20×10', () => {
+    for (const [size, width, height] of [
+      ['SMALL', 16, 8],
+      ['LARGE', 20, 10],
+    ] as const) {
+      const event = preset({ style: 'SWING', color: '#f6757a', size, voice: VOICE });
+      const [particle] = particlesAt([event], asTick(event.tick + 1), 0);
+      if (particle === undefined) throw new Error(`no ${size} SWING particle`);
+      expect(particleRects(particle)).toEqual([expect.objectContaining({ width, height })]);
+    }
+  });
   it('draws the same particles for the same event, tick and ms', () => {
     const event = preset({ style: 'RAIN', color: '#feae34', size: 'LARGE', voice: VOICE });
     expect(particlesAt([event], asTick(12), 37.5)).toEqual(

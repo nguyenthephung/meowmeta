@@ -1,5 +1,6 @@
 import type { BattleEvent, PublicReplay, EventOf } from '../../api/battle-replay';
 import type { InstanceId, ItemCode, Side, Tick } from '../../api/contract';
+import { isBuff, type BuffStatus } from '../status-row/status-row';
 import type { Delivery } from '../../catalog/catalog-parser';
 import { cooldownTracks } from '../replay/cooldown-track';
 import {
@@ -16,6 +17,8 @@ export const BOUNCE_TICKS = 2;
 export const ITEM_FLASH_TICKS = 2;
 export const OUT_OF_STAMINA_TICKS = 6;
 export const CRIT_FLASH_TICKS = 2;
+export const GHOST_TICKS = 2;
+export const BUFF_ICON_TICKS = 3;
 const STRIKE_TICKS = Math.max(LUNGE_TICKS, PROJECTILE_FLIGHT_TICKS + 1);
 const HERO_HIT_TICKS = Math.max(HIT_FLASH_TICKS, KNOCKBACK_TICKS, IMPACT_TICKS);
 const OTHER: Readonly<Record<Side, Side>> = { LEFT: 'RIGHT', RIGHT: 'LEFT' };
@@ -65,6 +68,20 @@ export interface Projectile {
   readonly itemInstanceId: InstanceId;
   readonly age: number;
 }
+export interface StrikeGhost {
+  readonly key: number;
+  readonly side: Side;
+  readonly target: Side;
+  readonly itemInstanceId: InstanceId;
+  readonly age: number;
+}
+export interface BuffIcon {
+  readonly key: number;
+  readonly side: Side;
+  readonly status: BuffStatus;
+  readonly slot: number;
+  readonly age: number;
+}
 export interface HeroHit {
   readonly key: number;
   readonly target: Side;
@@ -80,6 +97,8 @@ export interface BattleFx {
   itemsAt(side: Side, tick: Tick): ReadonlyMap<InstanceId, ItemFx>;
   critAt(tick: Tick): CritHit | undefined;
   projectilesAt(tick: Tick): readonly Projectile[];
+  ghostsAt(tick: Tick): readonly StrikeGhost[];
+  buffIconsAt(tick: Tick): readonly BuffIcon[];
   heroHitsAt(tick: Tick): readonly HeroHit[];
   shakeAt(tick: Tick): Shake | undefined;
 }
@@ -92,6 +111,7 @@ interface Activation {
   readonly side: Side;
   readonly itemInstanceId: InstanceId;
   readonly itemCode: ItemCode;
+  readonly targetSide: Side;
   delivery?: Delivery;
   flashes: boolean;
 }
@@ -153,6 +173,7 @@ function activations(
           side: event.side,
           itemInstanceId: event.itemInstanceId,
           itemCode: event.itemCode,
+          targetSide: event.targetSide,
           flashes: false,
         };
         index[event.tick].push({ key, event: current });
@@ -183,8 +204,14 @@ export function battleFx(replay: PublicReplay, catalog: FxCatalog): BattleFx {
   const pops = byTick<PopAtTick>(lastTick);
   const outOfStamina = byTick<EventOf<'OutOfStamina'>>(lastTick);
   const fires = activations(replay, (code) => catalog.deliveryOf(code));
+  const buffs = byTick<Omit<BuffIcon, 'age'>>(lastTick);
   replay.events.forEach((event, key) => {
     if (event.type === 'AttackResolved') hits[event.tick].push({ key, event });
+    if (event.type === 'StatusChanged' && event.delta > 0 && isBuff(event.statusType)) {
+      const { side, statusType: status } = event;
+      const slot = buffs[event.tick].filter(({ event: icon }) => icon.side === side).length;
+      buffs[event.tick].push({ key, event: { key, side, status, slot } });
+    }
     if (event.type === 'OutOfStamina') outOfStamina[event.tick].push({ key, event });
     for (const pop of popsOf(event, key)) pops[event.tick].push({ key: pop.key, event: pop });
   });
@@ -244,6 +271,18 @@ export function battleFx(replay: PublicReplay, catalog: FxCatalog): BattleFx {
           itemInstanceId: event.itemInstanceId,
           age,
         })),
+    ghostsAt: (tick) =>
+      recent(fires, tick, GHOST_TICKS)
+        .filter(({ event }) => event.delivery !== undefined)
+        .map(({ key, event, age }) => ({
+          key,
+          side: event.side,
+          target: event.targetSide,
+          itemInstanceId: event.itemInstanceId,
+          age,
+        })),
+    buffIconsAt: (tick) =>
+      recent(buffs, tick, BUFF_ICON_TICKS).map(({ event, age }) => ({ ...event, age })),
     heroHitsAt: (tick) =>
       recent(hits, tick, HERO_HIT_TICKS)
         .filter(({ event }) => !event.isMissed)
