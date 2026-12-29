@@ -6,11 +6,20 @@ import {
   type Fx,
   type ItemDef,
 } from '../../catalog/catalog-parser';
+import { CELL_PX } from '../../shop/piece-style';
 import { isBuff } from '../status-row/status-row';
 import type { ArenaBackpackView, BattleCellPx } from '../arena-backpack/arena-backpack-view';
-import type { BattleLayout, StageRect } from '../battle-layout';
-import type { StagePoint } from '../replay/fx-curves';
-import type { EndesgaColor } from './particle';
+import { healthCutEdge, type BattleLayout, type StageRect } from '../battle-layout';
+import {
+  hitGrade,
+  statusFxTick,
+  traumaPermille,
+  type HitGrade,
+  type StagePoint,
+} from '../replay/fx-curves';
+import { hpDrops } from '../replay/replay-frames';
+import type { DotShape, EndesgaColor } from './particle';
+import type { SpriteRef } from './sprite-copy';
 import { eventSeed } from './split-mix';
 export type BurstSystem =
   'BURN' | 'POISON' | 'HEAL' | 'BLOCK' | 'COLD' | 'DIVINE_SHIELD' | 'REVIVE';
@@ -43,23 +52,51 @@ export type VfxEvent = Spawn &
         readonly over: StageRect;
       }
     | {
-        readonly kind: 'SMASH';
+        readonly kind: 'AFTERIMAGE';
+        readonly sprite: SpriteRef;
+        readonly color: EndesgaColor;
+        readonly count: number;
+        readonly from: StagePoint;
+        readonly to: StagePoint;
+      }
+    | {
+        readonly kind: 'MUZZLE';
+        readonly from: StagePoint;
+        readonly aim: MuzzleAim;
+        readonly color: EndesgaColor;
+        readonly shape: DotShape;
+      }
+    | {
+        readonly kind: 'IMPACT';
         readonly at: StagePoint;
         readonly size: Fx['size'];
         readonly color: EndesgaColor;
-        readonly outline: EndesgaColor;
+        readonly rays: RayPattern;
+        readonly rings: number;
+        readonly shards: number;
+        readonly sprite?: SpriteRef;
       }
-    | { readonly kind: 'GLOW'; readonly tone: GlowTone; readonly at: StagePoint }
+    | { readonly kind: 'HP_EDGE'; readonly at: StagePoint }
+    | { readonly kind: 'COLUMN'; readonly tone: GlowTone; readonly at: StagePoint }
   );
 export type GlowTone = 'BUFF' | 'BLOCK';
+export type MuzzleAim = 'LEFT' | 'RIGHT' | 'UP';
+export type RayPattern = 'STRAIGHT_4' | 'DIAGONAL_4' | 'RAYS_8' | 'RAYS_6';
+export const SHARDS_BY_GRADE: Readonly<Record<HitGrade, number>> = {
+  LIGHT: 6,
+  MEDIUM: 10,
+  HEAVY: 16,
+};
+export const AFTERIMAGES = 3;
 export type PresetEvent = VfxEvent & { readonly kind: 'PRESET' };
 export interface VfxReplay {
-  readonly started: Pick<PublicReplay['started'], 'seed'>;
+  readonly started: Pick<PublicReplay['started'], 'seed' | 'leftHero' | 'rightHero'>;
   readonly events: readonly BattleEvent[];
 }
 export interface VfxItem {
   readonly anchor: StagePoint;
   readonly box: StageRect;
+  readonly sprite: SpriteRef;
 }
 export interface VfxStage {
   readonly heroPanel: Readonly<Record<Side, StageRect>>;
@@ -79,8 +116,8 @@ const GAINED_SYSTEM: Partial<Record<EventOf<'StatusChanged'>['statusType'], Burs
   COLD: 'COLD',
   BLOCK: 'BLOCK',
 };
-const UNSOURCED_SMASH = { size: 'MEDIUM', color: '#ffffff', outline: '#181425' } as const;
-const SOURCED_SMASH_OUTLINE: EndesgaColor = '#ffffff';
+const UNSOURCED_IMPACT = { size: 'MEDIUM', color: '#c0cbdc', rays: 'STRAIGHT_4' } as const;
+const SOURCED_RAYS: RayPattern = 'RAYS_8';
 function glowToneOf({ statusType, delta }: EventOf<'StatusChanged'>): GlowTone | undefined {
   if (delta <= 0) return undefined;
   if (statusType === 'BLOCK') return 'BLOCK';
@@ -97,7 +134,7 @@ export function vfxStage(
   const itemsOf = (side: Side): ReadonlyMap<InstanceId, VfxItem> => {
     const { x: left, y: top } = layout.backpack[side];
     return new Map(
-      views[side].items.map(({ id, cells, box }): [InstanceId, VfxItem] => {
+      views[side].items.map(({ id, cells, box, sprite, rotation }): [InstanceId, VfxItem] => {
         const [anchor] = [...cells].sort((a, b) => a.y - b.y || a.x - b.x);
         if (anchor === undefined) throw new Error(`${side} item ${id} has no cells`);
         return [
@@ -112,6 +149,12 @@ export function vfxStage(
               y: top + box.y * cellPx,
               width: box.width * cellPx,
               height: box.height * cellPx,
+            },
+            sprite: {
+              src: sprite.src,
+              rotation,
+              width: box.width * CELL_PX,
+              height: box.height * CELL_PX,
             },
           },
         ];
@@ -130,6 +173,39 @@ function itemOf(stage: VfxStage, side: Side, id: InstanceId): VfxItem {
   if (item === undefined) throw new Error(`replay names ${side} item ${id} missing from its grid`);
   return item;
 }
+function muzzleOf(item: VfxItem, aim: MuzzleAim): StagePoint {
+  const { x, y, width, height } = item.box;
+  switch (aim) {
+    case 'LEFT':
+      return { x, y: Math.floor(y + height / 2) };
+    case 'RIGHT':
+      return { x: x + width, y: Math.floor(y + height / 2) };
+    case 'UP':
+      return { x: Math.floor(x + width / 2), y };
+  }
+}
+interface Strikes {
+  readonly attacking: ReadonlySet<number>;
+  readonly triggerOf: ReadonlyMap<number, number>;
+}
+function strikesOf(events: readonly BattleEvent[]): Strikes {
+  const attacking = new Set<number>();
+  const triggerOf = new Map<number, number>();
+  let trigger: { readonly index: number; readonly event: EventOf<'ItemTriggered'> } | undefined;
+  events.forEach((event, index) => {
+    if (event.type === 'ItemTriggered') trigger = { index, event };
+    if (
+      event.type === 'AttackResolved' &&
+      trigger !== undefined &&
+      trigger.event.side === event.side &&
+      trigger.event.itemInstanceId === event.itemInstanceId
+    ) {
+      attacking.add(trigger.index);
+      triggerOf.set(index, trigger.index);
+    }
+  });
+  return { attacking, triggerOf };
+}
 export function vfxEvents(
   replay: VfxReplay,
   stage: VfxStage,
@@ -137,34 +213,48 @@ export function vfxEvents(
 ): readonly VfxEvent[] {
   const out: VfxEvent[] = [];
   const panel = (side: Side) => stage.heroPanel[side];
-  let armed:
-    | {
-        readonly index: number;
-        readonly event: EventOf<'ItemTriggered'>;
-        readonly visual: DamageVisual;
-      }
-    | undefined;
-  let trigger: EventOf<'ItemTriggered'> | undefined;
-  const glows = new Map<string, VfxEvent & { readonly kind: 'GLOW' }>();
+  const maxHp = { LEFT: replay.started.leftHero.maxHp, RIGHT: replay.started.rightHero.maxHp };
+  const { attacking, triggerOf } = strikesOf(replay.events);
+  const beamed = new Set<number>();
+  const glows = new Map<string, VfxEvent & { readonly kind: 'COLUMN' }>();
   replay.events.forEach((event, index) => {
     const spawn: Spawn = { index, tick: event.tick, seed: eventSeed(replay.started.seed, index) };
     const burst = (system: BurstSystem, over: StageRect) =>
       out.push({ ...spawn, kind: 'BURST', system, over });
     switch (event.type) {
       case 'ItemTriggered': {
-        trigger = event;
-        const def = itemDefOf(event.itemCode);
-        const visual = def === undefined ? undefined : damageVisual(def);
-        armed = visual === undefined ? undefined : { index, event, visual };
-        if (def?.fx !== undefined) {
+        const fx = itemDefOf(event.itemCode)?.fx;
+        if (fx === undefined) return;
+        const item = itemOf(stage, event.side, event.itemInstanceId);
+        const attacks = attacking.has(index);
+        if (attacks && event.tick > 0) {
           out.push({
             ...spawn,
-            kind: 'PRESET',
-            fx: def.fx,
-            from: itemOf(stage, event.side, event.itemInstanceId).anchor,
-            over: panel(event.targetSide),
+            tick: event.tick - 1,
+            kind: 'AFTERIMAGE',
+            sprite: item.sprite,
+            color: fx.color,
+            count: AFTERIMAGES,
+            from: item.anchor,
+            to: pixelCentre(stage.healthBar[event.targetSide]),
           });
         }
+        out.push({
+          ...spawn,
+          kind: 'PRESET',
+          fx,
+          from: item.anchor,
+          over: panel(event.targetSide),
+        });
+        const aim = attacks ? OTHER[event.side] : 'UP';
+        out.push({
+          ...spawn,
+          kind: 'MUZZLE',
+          from: muzzleOf(item, aim),
+          aim,
+          color: fx.color,
+          shape: 'DOT',
+        });
         return;
       }
       case 'StatusChanged': {
@@ -172,12 +262,13 @@ export function vfxEvents(
         if (system !== undefined && event.delta > 0) burst(system, panel(event.side));
         const tone = glowToneOf(event);
         if (tone === undefined) return;
-        const key = `${event.tick}:${event.side}`;
+        const tick = statusFxTick(event.tick);
+        const key = `${tick}:${event.side}`;
         const merged = glows.get(key);
         glows.set(
           key,
           merged === undefined
-            ? { ...spawn, kind: 'GLOW', tone, at: pixelCentre(panel(event.side)) }
+            ? { ...spawn, tick, kind: 'COLUMN', tone, at: pixelCentre(panel(event.side)) }
             : { ...merged, tone: merged.tone === 'BUFF' ? 'BUFF' : tone },
         );
         return;
@@ -205,21 +296,26 @@ export function vfxEvents(
       case 'AttackResolved': {
         const attacker = pixelCentre(panel(event.side));
         const defender = pixelCentre(panel(OTHER[event.side]));
+        const triggerIndex = triggerOf.get(index);
+        const trigger = triggerIndex === undefined ? undefined : replay.events[triggerIndex];
+        const source = trigger?.type === 'ItemTriggered' ? itemDefOf(trigger.itemCode) : undefined;
+        const visual = source === undefined ? undefined : damageVisual(source);
         if (
-          armed !== undefined &&
-          armed.event.side === event.side &&
-          armed.event.itemInstanceId === event.itemInstanceId
+          triggerIndex !== undefined &&
+          trigger !== undefined &&
+          visual !== undefined &&
+          !beamed.has(triggerIndex)
         ) {
+          beamed.add(triggerIndex);
           out.push({
-            index: armed.index,
-            tick: armed.event.tick,
-            seed: eventSeed(replay.started.seed, armed.index),
+            index: triggerIndex,
+            tick: trigger.tick,
+            seed: eventSeed(replay.started.seed, triggerIndex),
             kind: 'BEAM',
-            visual: armed.visual,
+            visual,
             from: itemOf(stage, event.side, event.itemInstanceId).anchor,
             to: defender,
           });
-          armed = undefined;
         }
         if (event.vampirismHealed > 0) {
           out.push({ ...spawn, kind: 'FLIGHT', system: 'VAMPIRISM', from: defender, to: attacker });
@@ -228,27 +324,42 @@ export function vfxEvents(
           out.push({ ...spawn, kind: 'FLIGHT', system: 'THORNS', from: defender, to: attacker });
         }
         if (event.divineShieldBroken) burst('DIVINE_SHIELD', panel(OTHER[event.side]));
-        if (!event.isMissed) {
-          const source =
-            trigger !== undefined &&
-            trigger.side === event.side &&
-            trigger.itemInstanceId === event.itemInstanceId
-              ? itemDefOf(trigger.itemCode)?.fx
-              : undefined;
-          out.push({
-            ...spawn,
-            kind: 'SMASH',
-            at: pixelCentre(stage.healthBar[OTHER[event.side]]),
-            ...(source === undefined
-              ? UNSOURCED_SMASH
-              : { size: source.size, color: source.color, outline: SOURCED_SMASH_OUTLINE }),
-          });
-        }
+        if (event.isMissed) return;
+        const grade = hitGrade(
+          traumaPermille(event.blockAbsorbed + event.hpLost, maxHp[OTHER[event.side]]),
+          event.isCrit,
+        );
+        const sourced = source?.fx;
+        out.push({
+          ...spawn,
+          kind: 'IMPACT',
+          at: pixelCentre(stage.healthBar[OTHER[event.side]]),
+          rings: grade === 'LIGHT' ? 0 : 1,
+          ...(sourced === undefined
+            ? { ...UNSOURCED_IMPACT, shards: 0 }
+            : {
+                size: sourced.size,
+                color: sourced.color,
+                rays: SOURCED_RAYS,
+                shards: SHARDS_BY_GRADE[grade],
+                sprite: itemOf(stage, event.side, event.itemInstanceId).sprite,
+              }),
+        });
         return;
       }
       default:
         return;
     }
   });
+  for (const drop of hpDrops(replay)) {
+    const edge = healthCutEdge(stage.healthBar[drop.side], drop.hpAfter, maxHp[drop.side]);
+    out.push({
+      index: drop.index,
+      tick: drop.tick,
+      seed: eventSeed(replay.started.seed, drop.index),
+      kind: 'HP_EDGE',
+      at: { x: edge.x, y: Math.floor(edge.y + stage.healthBar[drop.side].height / 2) },
+    });
+  }
   return [...out, ...glows.values()].sort((a, b) => a.index - b.index);
 }

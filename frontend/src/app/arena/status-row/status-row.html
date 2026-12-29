@@ -9,14 +9,40 @@
         [attr.aria-label]="text.statusLabel(status.type, status.stacks, status.rule)"
         data-testid="status-icon"
         [attr.data-status]="status.type"
+        [attr.data-pop]="status.popAge"
+        [attr.data-expiring]="status.expiring ? true : null"
+        [attr.data-size-px]="status.sizePx"
       >
-        <img class="pixelated" [src]="status.src" alt="" width="32" height="32" />
-        <span
-          class="pixel-well absolute -right-1.5 -bottom-1 min-w-4 px-0.5 text-center font-display text-body leading-4 text-parchment"
-          data-testid="status-stacks"
-          >{{ status.stacks }}</span
-        >
+        <img
+          class="pixelated"
+          [src]="status.src"
+          alt=""
+          width="32"
+          height="32"
+          [style.scale]="status.scale"
+          [style.filter]="status.popAge === 0 ? whiteOut : null"
+        />
+        @if (!status.expiring) {
+          <span
+            class="pixel-well absolute -right-1.5 -bottom-1 min-w-4 px-0.5 text-center font-display text-body leading-4 text-parchment"
+            [style.translate]="status.popAge === 0 ? '0px -2px' : null"
+            data-testid="status-stacks"
+            >{{ status.stacks }}</span
+          >
+        }
       </span>
+      @for (number of status.numbers; track number.key) {
+        <span
+          class="pointer-events-none absolute left-7 font-display text-ui leading-none whitespace-nowrap [text-shadow:var(--text-outline-night)]"
+          [style.color]="number.color"
+          [style.top.px]="number.top"
+          data-fx="status-number"
+          data-testid="status-number"
+          [attr.data-status]="status.type"
+          [attr.data-amount]="number.amount"
+          >{{ number.text }}</span
+        >
+      }
       <span
         role="tooltip"
         class="panel-parchment pointer-events-none absolute bottom-full z-40 mb-1 hidden w-60 flex-col gap-0.5 px-1 text-body leading-5 group-focus-within:flex group-hover:flex"

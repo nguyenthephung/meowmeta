@@ -503,27 +503,15 @@
 }
 @utility damage-outline {
   text-shadow:
-    2px 0 0 var(--color-plum),
-    -2px 0 0 var(--color-plum),
-    0 2px 0 var(--color-plum),
-    0 -2px 0 var(--color-plum),
-    2px 2px 0 var(--color-plum),
-    -2px 2px 0 var(--color-plum),
-    2px -2px 0 var(--color-plum),
-    -2px -2px 0 var(--color-plum),
-    0 4px 0 var(--color-wood);
-}
-@utility damage-outline-crit {
-  text-shadow:
-    2px 0 0 var(--color-crimson),
-    -2px 0 0 var(--color-crimson),
-    0 2px 0 var(--color-crimson),
-    0 -2px 0 var(--color-crimson),
-    2px 2px 0 var(--color-crimson),
-    -2px 2px 0 var(--color-crimson),
-    2px -2px 0 var(--color-crimson),
-    -2px -2px 0 var(--color-crimson),
-    0 4px 0 var(--color-plum);
+    2px 0 0 var(--color-night),
+    -2px 0 0 var(--color-night),
+    0 2px 0 var(--color-night),
+    0 -2px 0 var(--color-night),
+    2px 2px 0 var(--color-night),
+    -2px 2px 0 var(--color-night),
+    2px -2px 0 var(--color-night),
+    -2px -2px 0 var(--color-night),
+    0 4px 0 var(--color-night);
 }
 @property --gold {
   syntax: '<integer>';
@@ -592,8 +580,23 @@
 @utility cursor-pixel-grab {
   cursor: var(--cursor-grab);
 }
-@utility placed-shadow {
-  filter: drop-shadow(0 2px 0 var(--color-plum));
+@utility cooldown-edge {
+  &::after {
+    content: '';
+    position: absolute;
+    inset-inline: 0;
+    bottom: min(0px, 100% - var(--edge-px));
+    height: var(--edge-px);
+    background-image: linear-gradient(
+      to bottom,
+      #ffffff 0 1px,
+      var(--edge-body, var(--color-butter)) 1px calc(100% - 1px),
+      var(--color-night) calc(100% - 1px) 100%
+    );
+  }
+}
+@utility cooldown-edge-frozen {
+  --edge-body: #2ce8f5;
 }
 @utility star-outline {
   stroke: var(--color-night);

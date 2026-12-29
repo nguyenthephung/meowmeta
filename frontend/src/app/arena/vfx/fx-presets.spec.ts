@@ -1,7 +1,7 @@
 import { realCatalog } from '../../../testing/catalog-fixture';
 import { FX_SIZES, FX_STYLES, asTick } from '../../api/contract';
 import type { Fx } from '../../catalog/catalog-parser';
-import { PREVIEW_STAGE, previewReplay } from '../../dev/fx-preview/fx-preview-replay';
+import { previewReplay, previewStage } from '../../dev/fx-preview/fx-preview-replay';
 import { ENDESGA_32 } from './endesga32';
 import { FX_SIZE, FX_TICKS } from './fx-presets';
 import type { Particle } from './particle';
@@ -39,7 +39,7 @@ describe('fx presets', () => {
             drawn += particles.length;
             expect(particles.length).toBeLessThanOrEqual(FX_SIZE[size].particles);
             for (const particle of particles) {
-              expect(PALETTE.has(particle.color)).toBe(true);
+              expect(particle.shape !== 'SHARD' && PALETTE.has(particle.color)).toBe(true);
               expect(isWholePixel(particle), JSON.stringify(particle)).toBe(true);
             }
           }
@@ -84,7 +84,7 @@ describe('fx presets', () => {
   });
   it('turns the ItemTriggered of every catalog item into one preset of its own fx', () => {
     [...realCatalog.items.values()].forEach((item, order) => {
-      const events = vfxEvents(previewReplay(item, order + 1), PREVIEW_STAGE, (code) =>
+      const events = vfxEvents(previewReplay(item, order + 1), previewStage(item), (code) =>
         code === item.code ? item : undefined,
       );
       const presets = events.filter((event) => event.kind === 'PRESET');

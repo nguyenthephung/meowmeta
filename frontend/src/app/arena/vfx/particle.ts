@@ -1,5 +1,6 @@
 import type { StagePoint } from '../replay/fx-curves';
 import type { ENDESGA_32 } from './endesga32';
+import type { SpriteRef } from './sprite-copy';
 import type { RandomInts } from './split-mix';
 
 export type EndesgaColor = (typeof ENDESGA_32)[number];
@@ -19,7 +20,22 @@ export type Particle =
       readonly width: number;
       readonly height: number;
       readonly color: EndesgaColor;
+    }
+  | {
+      readonly shape: 'SILHOUETTE';
+      readonly sprite: SpriteRef;
+      readonly x: number;
+      readonly y: number;
+      readonly color: EndesgaColor;
+    }
+  | {
+      readonly shape: 'SHARD';
+      readonly sprite: SpriteRef;
+      readonly cut: number;
+      readonly x: number;
+      readonly y: number;
     };
+export const SHARD_PX = 4;
 export type Emit = (particle: Particle) => void;
 
 const DIRECTIONS_PERMILLE: readonly StagePoint[] = [

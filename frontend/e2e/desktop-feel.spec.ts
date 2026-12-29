@@ -6,7 +6,7 @@ const VIEWPORTS = [
   { width: 1280, height: 720 },
   { width: 1440, height: 900 },
 ] as const;
-const PLACED_SHADOW = 'drop-shadow(rgb(62, 39, 49) 0px 2px 0px)';
+const PLACED_SHADOW = 'drop-shadow(rgb(24, 20, 37) 0px 2px 0px)';
 const ITEM_OUTLINE_RGB = 'rgb(192, 203, 220)';
 const ITEM_OUTLINE_OFFSETS = ['1px 0px', '-1px 0px', '0px 1px', '0px -1px'] as const;
 const DROP_SHADOW = /drop-shadow\((rgb\([^)]*\)) (-?\d+px -?\d+px) (\d+px)\)/g;

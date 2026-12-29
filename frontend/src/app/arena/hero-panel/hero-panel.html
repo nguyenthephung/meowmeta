@@ -3,6 +3,9 @@
   [attr.aria-label]="name()"
   data-testid="hero-panel"
   [attr.data-side]="side()"
+  [attr.data-debuff-flash]="statusFx().debuffFlash"
+  [style.outline]="flashOutline()"
+  [style.outline-offset.px]="flashOutline() === null ? null : -14"
 >
   <h2 class="ribbon-banner w-[352px] gap-1.5 self-center text-ui">
     <img class="pixelated" src="assets/ui/icon-crossed-swords.png" alt="" width="32" height="32" />
@@ -19,6 +22,7 @@
     </span>
     <div
       class="pixel-well relative h-7 flex-1 overflow-hidden"
+      [style.translate]="health().shiftPx === 0 ? null : '0px ' + health().shiftPx + 'px'"
       role="meter"
       [attr.aria-label]="text.health"
       aria-valuemin="0"
@@ -26,10 +30,12 @@
       [attr.aria-valuenow]="hero().hp"
     >
       <div
-        class="absolute inset-y-0 left-0 bg-blush"
+        class="absolute inset-y-0 left-0"
+        [class.bg-white]="health().fresh"
+        [class.bg-butter]="!health().fresh"
         [style.width.%]="drainPercent()"
         data-testid="hero-hp-drain"
-        [attr.data-value]="drainHp()"
+        [attr.data-value]="health().drainHp"
       ></div>
       <div
         class="relative h-full bg-danger shadow-[inset_0_3px_0_0_var(--color-blush),inset_0_-3px_0_0_var(--color-crimson)]"
@@ -70,6 +76,18 @@
     >
     <span class="shrink-0 font-display text-body" data-testid="hero-class">{{ classCode() }}</span>
   </div>
-  <mm-status-row [side]="side()" group="Buffs" [types]="buffs" [stacks]="hero().statuses" />
-  <mm-status-row [side]="side()" group="Debuffs" [types]="debuffs" [stacks]="hero().statuses" />
+  <mm-status-row
+    [side]="side()"
+    group="Buffs"
+    [types]="buffs"
+    [stacks]="hero().statuses"
+    [fx]="statusFx()"
+  />
+  <mm-status-row
+    [side]="side()"
+    group="Debuffs"
+    [types]="debuffs"
+    [stacks]="hero().statuses"
+    [fx]="statusFx()"
+  />
 </section>

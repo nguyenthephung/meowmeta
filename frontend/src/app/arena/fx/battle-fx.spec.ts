@@ -2,7 +2,7 @@ import { instanceId, realCatalog } from '../../../testing/catalog-fixture';
 import { GOLDEN_EVENTS, goldenReplay, replayDocument } from '../../../testing/replay-fixture';
 import { parseBattleReplay, type BattleReplay } from '../../api/battle-replay';
 import { asTick, type ItemCode } from '../../api/contract';
-import { damageDelivery, damageVisual } from '../../catalog/catalog-parser';
+import { damageDelivery } from '../../catalog/catalog-parser';
 import { battleFx } from './battle-fx';
 
 const hasCooldown = (code: ItemCode) => realCatalog.items.get(code)?.cooldownMs !== undefined;
@@ -10,16 +10,12 @@ const deliveryOf = (code: ItemCode) => {
   const item = realCatalog.items.get(code);
   return item === undefined ? undefined : damageDelivery(item);
 };
-const hasBeam = (code: ItemCode) => {
-  const item = realCatalog.items.get(code);
-  return item !== undefined && damageVisual(item) !== undefined;
-};
-const fxOf = (replay: BattleReplay) => battleFx(replay, { hasCooldown, deliveryOf, hasBeam });
+const fxOf = (replay: BattleReplay) => battleFx(replay, { hasCooldown, deliveryOf });
 
 describe('battleFx', () => {
   const chaosVsRich = fxOf(goldenReplay('chaos-vs-rich'));
 
-  it('pops blockAbsorbed + hpLost over the defender, newest first, for 8 ticks', () => {
+  it('pops blockAbsorbed + hpLost with its hit grade and the Máu left after the event, newest first, for 8 ticks', () => {
     expect(chaosVsRich.hitsAt(asTick(18))).toEqual([
       expect.objectContaining({
         kind: 'HIT',
@@ -27,15 +23,36 @@ describe('battleFx', () => {
         ticksSinceAttack: 0,
         amount: 5,
         isCrit: false,
+        grade: 'MEDIUM',
+        hpAfter: 85,
+        order: 0,
       }),
-      expect.objectContaining({ kind: 'HIT', target: 'RIGHT', ticksSinceAttack: 1, amount: 6 }),
-    ]);
-    expect(chaosVsRich.hitsAt(asTick(37)).map((pop) => pop.kind === 'HIT' && pop.amount)).toEqual([
-      3, 10, 6,
+      expect.objectContaining({
+        kind: 'HIT',
+        target: 'RIGHT',
+        ticksSinceAttack: 1,
+        amount: 6,
+        hpLost: 0,
+        grade: 'HEAVY',
+        hpAfter: 90,
+      }),
     ]);
     expect(chaosVsRich.hitsAt(asTick(24)).map((pop) => pop.ticksSinceAttack)).toEqual([6, 7]);
     expect(chaosVsRich.hitsAt(asTick(25)).map((pop) => pop.ticksSinceAttack)).toEqual([7]);
     expect(chaosVsRich.hitsAt(asTick(26))).toEqual([]);
+  });
+
+  it('grades a crit heavy whatever its damage', () => {
+    expect(chaosVsRich.hitsAt(asTick(70))).toContainEqual(
+      expect.objectContaining({ kind: 'HIT', target: 'LEFT', isCrit: true, grade: 'HEAVY' }),
+    );
+  });
+
+  it('pops a Fatigue number on each Hero that lost Máu', () => {
+    expect(chaosVsRich.hitsAt(asTick(180)).filter(({ kind }) => kind === 'FATIGUE')).toEqual([
+      expect.objectContaining({ kind: 'FATIGUE', target: 'LEFT', amount: 1, order: 0 }),
+      expect.objectContaining({ kind: 'FATIGUE', target: 'RIGHT', amount: 1, order: 0 }),
+    ]);
   });
 
   it('marks a missed attack without a number', () => {
@@ -46,84 +63,59 @@ describe('battleFx', () => {
     expect(miss[0]).not.toHaveProperty('amount');
   });
 
-  it('strikes with the catalog delivery instead of bouncing when an ItemTriggered deals DAMAGE', () => {
-    const at18 = chaosVsRich.itemsAt('LEFT', asTick(18));
-    expect(at18.get(instanceId('chaositem1'))).toEqual({
-      ringPermille: 0,
-      strike: { delivery: 'RANGED', age: 0 },
-      outOfStamina: false,
-    });
-    expect(at18.get(instanceId('chaositem2'))).toEqual({
-      ringPermille: 58,
-      strike: { delivery: 'MELEE', age: 1 },
-      outOfStamina: false,
-    });
-    expect(chaosVsRich.itemsAt('LEFT', asTick(20)).get(instanceId('chaositem2'))?.strike).toEqual({
-      delivery: 'MELEE',
-      age: 3,
-    });
-    expect(chaosVsRich.itemsAt('LEFT', asTick(22)).get(instanceId('chaositem1'))).toEqual({
-      ringPermille: 222,
-      outOfStamina: false,
-    });
-  });
-  it('bounces and flashes the border of an item without DAMAGE that gives a status, on its event tick', () => {
-    const emoVsTech = fxOf(goldenReplay('emo-vs-tech'));
-    expect(emoVsTech.itemsAt('LEFT', asTick(27)).get(instanceId('emoitem1'))).not.toHaveProperty(
-      'flashAge',
-    );
-    expect(emoVsTech.itemsAt('LEFT', asTick(28)).get(instanceId('emoitem1'))).toMatchObject({
-      bounceAge: 0,
-      flashAge: 0,
-    });
-    expect(emoVsTech.itemsAt('LEFT', asTick(29)).get(instanceId('emoitem1'))).toMatchObject({
-      bounceAge: 1,
-      flashAge: 1,
-    });
-    expect(emoVsTech.itemsAt('LEFT', asTick(30)).get(instanceId('emoitem1'))).not.toHaveProperty(
-      'flashAge',
-    );
-  });
-  it('flies a RANGED shot for ticks 0 to 3 after its ItemTriggered', () => {
-    expect(chaosVsRich.projectilesAt(asTick(17))).toEqual([]);
-    expect(chaosVsRich.projectilesAt(asTick(18))).toEqual([
-      expect.objectContaining({ side: 'LEFT', itemInstanceId: 'chaositem1', age: 0 }),
+  it('poses an item from 3 ticks before its trigger to 2 ticks after, with its catalog delivery', () => {
+    const sandal = (tick: number) =>
+      chaosVsRich.itemsAt('LEFT', asTick(tick)).get(instanceId('chaositem2'))?.strike;
+    expect([13, 14, 15, 16, 17, 18, 19, 20].map(sandal)).toEqual([
+      undefined,
+      { delivery: 'MELEE', age: -3 },
+      { delivery: 'MELEE', age: -2 },
+      { delivery: 'MELEE', age: -1 },
+      { delivery: 'MELEE', age: 0 },
+      { delivery: 'MELEE', age: 1 },
+      { delivery: 'MELEE', age: 2 },
+      undefined,
     ]);
-    expect(chaosVsRich.projectilesAt(asTick(21))).toEqual([
-      expect.objectContaining({ side: 'LEFT', itemInstanceId: 'chaositem1', age: 3 }),
-    ]);
-    expect(chaosVsRich.projectilesAt(asTick(22))).toEqual([]);
+    expect(chaosVsRich.itemsAt('LEFT', asTick(18)).get(instanceId('chaositem1'))?.strike).toEqual({
+      delivery: 'RANGED',
+      age: 0,
+    });
   });
-  it('draws no DOM shot for a RANGED item whose DAMAGE carries a Canvas beam', () => {
-    const replay = goldenReplay('zero-day-vs-supreme-gigachad');
-    const fx = fxOf(replay);
-    const beamShots = replay.events.flatMap((event) =>
-      event.type === 'ItemTriggered' && hasBeam(event.itemCode) ? [event] : [],
-    );
-    expect(beamShots.length).toBeGreaterThan(0);
-    for (const shot of beamShots) {
-      expect(
-        fx.projectilesAt(shot.tick).filter((p) => p.itemInstanceId === shot.itemInstanceId),
-      ).toEqual([]);
-    }
+
+  it('poses an item that deals no DAMAGE with delivery NONE', () => {
+    expect(chaosVsRich.itemsAt('RIGHT', asTick(0)).get(instanceId('richitem2'))?.strike).toEqual({
+      delivery: 'NONE',
+      age: 0,
+    });
   });
-  it('hits the defender of every landed attack for 2 ticks, newest first', () => {
-    expect(chaosVsRich.heroHitsAt(asTick(16))).toEqual([]);
-    expect(chaosVsRich.heroHitsAt(asTick(18))).toEqual([
-      expect.objectContaining({ target: 'RIGHT', attacker: 'LEFT', age: 0 }),
-      expect.objectContaining({ target: 'RIGHT', attacker: 'LEFT', age: 1 }),
-    ]);
-    expect(chaosVsRich.heroHitsAt(asTick(20))).toEqual([]);
-    expect(fxOf(goldenReplay('tech-vs-chaos')).heroHitsAt(asTick(32))).toEqual([]);
+
+  it('marks the frozen ticks of an item', () => {
+    const zeroDay = fxOf(goldenReplay('zero-day-vs-supreme-gigachad'));
+    const frozen = (tick: number) =>
+      zeroDay.itemsAt('RIGHT', asTick(tick)).get(instanceId('chaositm1'))?.frozen;
+    expect([0, 1, 19, 20].map(frozen)).toEqual([false, true, true, false]);
+  });
+
+  it('hits the defender of a landed attack for 3 ticks with its grade, the newest hit winning', () => {
+    expect(chaosVsRich.heroHitAt('RIGHT', asTick(16))).toBeUndefined();
+    expect(chaosVsRich.heroHitAt('RIGHT', asTick(17))).toEqual({
+      attacker: 'LEFT',
+      age: 0,
+      grade: 'HEAVY',
+    });
+    expect(chaosVsRich.heroHitAt('RIGHT', asTick(18))).toEqual({
+      attacker: 'LEFT',
+      age: 0,
+      grade: 'MEDIUM',
+    });
+    expect(chaosVsRich.heroHitAt('RIGHT', asTick(20))?.age).toBe(2);
+    expect(chaosVsRich.heroHitAt('RIGHT', asTick(21))).toBeUndefined();
+    expect(chaosVsRich.heroHitAt('LEFT', asTick(18))).toBeUndefined();
+    expect(fxOf(goldenReplay('tech-vs-chaos')).heroHitAt('RIGHT', asTick(32))).toBeUndefined();
   });
 
   it('keeps each side to its own items', () => {
     expect([...chaosVsRich.itemsAt('RIGHT', asTick(0)).keys()]).toEqual(['richitem1', 'richitem2']);
-    expect(chaosVsRich.itemsAt('RIGHT', asTick(0)).get(instanceId('richitem2'))).toEqual({
-      bounceAge: 0,
-      flashAge: 0,
-      outOfStamina: false,
-    });
   });
 
   describe('on a built replay', () => {
@@ -181,9 +173,10 @@ describe('battleFx', () => {
       expect(fx.hitsAt(asTick(4))).toEqual([
         expect.objectContaining({ kind: 'HIT', target: 'LEFT', amount: 23, isCrit: true }),
         expect.objectContaining({ kind: 'HIT', target: 'RIGHT', amount: 2, hpLost: 2 }),
-        expect.objectContaining({ kind: 'HEAL', target: 'LEFT', amount: 1 }),
+        expect.objectContaining({ kind: 'HEAL', target: 'LEFT', amount: 1, order: 1 }),
       ]);
     });
+
     it('shakes for 4 ticks after a crit with trauma min(1, 4 × damage / defender maxHp)', () => {
       expect([3, 4, 7, 8].map((tick) => fx.shakeAt(asTick(tick)))).toEqual([
         undefined,
@@ -192,40 +185,101 @@ describe('battleFx', () => {
         undefined,
       ]);
     });
-    it('pops a green heal over the healed hero and flashes the healing item', () => {
+
+    it('pops a green heal on the healed hero', () => {
       expect(fx.hitsAt(asTick(5))[0]).toEqual(
         expect.objectContaining({ kind: 'HEAL', target: 'LEFT', amount: 3, ticksSinceAttack: 0 }),
       );
-      expect(fx.itemsAt('LEFT', asTick(5)).get(instanceId('chaositem2'))).toMatchObject({
-        bounceAge: 0,
-        flashAge: 0,
-      });
     });
   });
-  describe('tech-vs-chaos strikes and buffs (V5)', () => {
+
+  describe('tech-vs-chaos strikes and statuses (W1)', () => {
     const fx = fxOf(goldenReplay('tech-vs-chaos'));
-    it('casts one ghost per DAMAGE item fire toward its targetSide on ticks t and t+1', () => {
-      const ghost = { side: 'LEFT', target: 'RIGHT', itemInstanceId: instanceId('techitem3') };
-      expect(fx.ghostsAt(asTick(16))).toEqual([expect.objectContaining({ ...ghost, age: 0 })]);
-      expect(fx.ghostsAt(asTick(17)).map(({ side, age }) => [side, age])).toEqual([
-        ['RIGHT', 0],
-        ['LEFT', 1],
+
+    it('flies one ghost per attacking trigger during tick t − 1 and holds it on tick t', () => {
+      const duster = { side: 'LEFT', target: 'RIGHT', itemInstanceId: instanceId('techitem3') };
+      expect(fx.ghostsAt(asTick(14))).toEqual([]);
+      expect(fx.ghostsAt(asTick(15))).toEqual([expect.objectContaining({ ...duster, age: -1 })]);
+      expect(fx.ghostsAt(asTick(16)).map(({ side, age }) => [side, age])).toEqual([
+        ['LEFT', 0],
+        ['RIGHT', -1],
       ]);
-      expect(fx.ghostsAt(asTick(19)).map(({ side }) => side)).toEqual(['RIGHT']);
-      expect(fx.ghostsAt(asTick(20))).toEqual([]);
+      expect(fx.ghostsAt(asTick(18)).map(({ side, age }) => [side, age])).toEqual([['RIGHT', 0]]);
+      expect(fx.ghostsAt(asTick(19))).toEqual([]);
       expect(fx.ghostsAt(asTick(0))).toEqual([]);
     });
-    it('floats one icon per gained Buff for 3 ticks, slotted left to right per side and tick', () => {
-      expect(
-        fx.buffIconsAt(asTick(0)).map(({ side, status, slot }) => [side, status, slot]),
-      ).toEqual([
-        ['LEFT', 'EMPOWER', 0],
-        ['RIGHT', 'HASTE', 0],
+
+    it('draws a tick 0 status gain on ticks 3..5 and any other gain on its own 3 ticks', () => {
+      const empower = (tick: number) => fx.statusAt('LEFT', asTick(tick)).popAge.get('EMPOWER');
+      expect([0, 2, 3, 4, 5, 6].map(empower)).toEqual([undefined, undefined, 0, 1, 2, undefined]);
+      const blind = (tick: number) => fx.statusAt('LEFT', asTick(tick)).popAge.get('BLIND');
+      expect([16, 17, 18, 19, 20].map(blind)).toEqual([undefined, 0, 1, 2, undefined]);
+    });
+
+    it('flies a gained status icon for 4 ticks from the item that caused it', () => {
+      expect(fx.statusIconsAt(asTick(17))).toEqual([
+        {
+          key: expect.any(Number),
+          side: 'LEFT',
+          status: 'BLIND',
+          source: { side: 'RIGHT', itemInstanceId: 'chaositem2' },
+          age: 0,
+        },
       ]);
-      expect(fx.buffIconsAt(asTick(52))).toEqual([
-        expect.objectContaining({ side: 'LEFT', status: 'EMPOWER', age: 2 }),
+      expect(fx.statusIconsAt(asTick(20)).map(({ age }) => age)).toEqual([3]);
+      expect(fx.statusIconsAt(asTick(21))).toEqual([]);
+      expect(fx.statusIconsAt(asTick(3)).map(({ side, status }) => [side, status])).toEqual([
+        ['LEFT', 'EMPOWER'],
+        ['RIGHT', 'HASTE'],
       ]);
-      expect(fx.buffIconsAt(asTick(53))).toEqual([]);
+    });
+
+    it('flashes the panel of a Hero that gained a Debuff for 2 ticks in the first Debuff of the tick', () => {
+      const flash = (side: 'LEFT' | 'RIGHT', tick: number) =>
+        fx.statusAt(side, asTick(tick)).debuffFlash;
+      expect([16, 17, 18, 19].map((tick) => flash('LEFT', tick))).toEqual([
+        undefined,
+        'BLIND',
+        'BLIND',
+        undefined,
+      ]);
+      expect([32, 33, 34].map((tick) => flash('RIGHT', tick))).toEqual([
+        'BLIND',
+        'BLIND',
+        undefined,
+      ]);
+      expect(flash('LEFT', 32)).toBeUndefined();
+    });
+
+    it('shrinks out a status that lost its last stack for 2 ticks', () => {
+      const haste = (tick: number) => fx.statusAt('RIGHT', asTick(tick)).expireAge.get('HASTE');
+      expect([31, 32, 33, 34].map(haste)).toEqual([undefined, 0, 1, undefined]);
+    });
+  });
+
+  describe('zero-day StatusTicked numbers', () => {
+    const fx = fxOf(goldenReplay('zero-day-vs-supreme-gigachad'));
+
+    it('shows hpLost + blockAbsorbed, or hpHealed for REGEN, by the status icon for 4 ticks', () => {
+      expect(fx.statusAt('LEFT', asTick(20)).numbers).toEqual([
+        { key: expect.any(Number), status: 'REGEN', amount: 2, age: 0 },
+      ]);
+      expect(fx.statusAt('LEFT', asTick(30)).numbers).toEqual([
+        { key: expect.any(Number), status: 'BURN', amount: 6, age: 0 },
+      ]);
+      expect(fx.statusAt('RIGHT', asTick(33)).numbers).toEqual([
+        { key: expect.any(Number), status: 'BURN', amount: 2, age: 3 },
+      ]);
+      expect(fx.statusAt('RIGHT', asTick(34)).numbers).toEqual([]);
+    });
+
+    it('keeps at most 6 status icons in flight, the lowest event indexes first', () => {
+      const lastTick = goldenReplay('zero-day-vs-supreme-gigachad').ended.tick;
+      for (let tick = 0; tick <= lastTick; tick++) {
+        const keys = fx.statusIconsAt(asTick(tick)).map(({ key }) => key);
+        expect(keys.length).toBeLessThanOrEqual(6);
+        expect(keys).toEqual([...keys].sort((a, b) => a - b));
+      }
     });
   });
 });

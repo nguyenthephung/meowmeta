@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import type { Schemas } from '../src/app/api/contract';
 import { battleLayout } from '../src/app/arena/battle-layout';
 import { BUFFS } from '../src/app/arena/status-row/status-row';
+import { ENDESGA_32 } from '../src/app/arena/vfx/endesga32';
 import { VFX_COLORS } from '../src/app/arena/vfx/vfx-frame';
 import { goldenBattle, goldenReplayTimeoutMs } from './support/golden-battle';
 import { installOpaqueProbe, type OpaqueWatch, type ProbeRect } from './support/opaque-probe';
@@ -149,11 +150,13 @@ const ONE_CELL = { x: 0, y: 0, width: 1, height: 1 };
 const LAYOUT = battleLayout(64, ONE_CELL, ONE_CELL);
 const NEAR_BAR_PX = 48;
 const ISOLATED_TICKS = 4;
-const READABLE_NEAR_BAR = 1500;
+const IMPACT_LAST_AGE = 3;
+const READABLE_NEAR_BAR = 3000;
 const READABLE_PEAK = 4000;
 const READABLE_BUFF = 1500;
 const MAX_OPAQUE = 230_400;
 const LEAD_IN_TICKS = 3;
+const STAGE: ProbeRect = { x: 0, y: 0, width: 1280, height: 720 };
 const OTHER = { LEFT: 'RIGHT', RIGHT: 'LEFT' } as const;
 function grown({ x, y, width, height }: ProbeRect, px: number): ProbeRect {
   return { x: x - px, y: y - px, width: width + 2 * px, height: height + 2 * px };
@@ -178,8 +181,8 @@ function strikeWatch(code: string): OpaqueWatch {
   if (strike === undefined) throw new Error(`${STRIKES} has no isolated ${code} hit`);
   return {
     name: code,
-    from: strike.tick + 1,
-    to: strike.tick + 3,
+    from: strike.tick,
+    to: strike.tick + IMPACT_LAST_AGE,
     region: grown(LAYOUT.healthBar[OTHER[strike.side]], NEAR_BAR_PX),
   };
 }
@@ -210,7 +213,7 @@ function buffWatch(): OpaqueWatch {
 }
 test.describe('Readable strikes and buffs at 1x (GDD 7.1 "Đòn nhìn thấy được")', () => {
   test.use({ reducedMotion: 'no-preference', viewport: { width: 1280, height: 720 } });
-  test('Chổi Lông Gà and Dép Tổ Ong hits and a Buff paint enough opaque pixels, never over 25% of the stage', async ({
+  test('Chổi Lông Gà and Dép Tổ Ong hits and a Buff column paint enough opaque pixels in Endesga 32 only', async ({
     page,
   }) => {
     test.setTimeout(60_000);
@@ -230,14 +233,22 @@ test.describe('Readable strikes and buffs at 1x (GDD 7.1 "Đòn nhìn thấy đ�
         return { x: x - origin.x, y: y - origin.y, width, height };
       });
     expect(bars).toEqual(LAYOUT.healthBar.LEFT);
-    await page.evaluate((list) => (window.opaqueProbe.watches = list), watches);
+    await page.evaluate(
+      ({ list, palette }) => {
+        window.opaqueProbe.watches = list;
+        window.opaqueProbe.palette = palette;
+      },
+      { list: watches, palette: [...ENDESGA_32] },
+    );
     for (const watch of [...watches].sort((a, b) => a.from - b.from)) {
       await page.getByTestId('speed-4x').click();
       await reachTick(page, watch.from - LEAD_IN_TICKS, 30_000);
       await page.getByTestId('speed-1x').click();
       await reachTick(page, watch.to + 1, 30_000);
     }
-    const readings = await page.evaluate(() => window.opaqueProbe.readings);
+    const probe = await page.evaluate(() => window.opaqueProbe);
+    const { readings } = probe;
+    test.info().annotations.push({ type: 'opaque pixels', description: JSON.stringify(readings) });
     for (const watch of watches) {
       const reading = readings[watch.name];
       expect(reading?.frames, watch.name).toBeGreaterThan(0);
@@ -252,6 +263,32 @@ test.describe('Readable strikes and buffs at 1x (GDD 7.1 "Đòn nhìn thấy đ�
       expect(strike?.whole ?? 0, name).toBeGreaterThanOrEqual(READABLE_PEAK);
     }
     expect(buff?.region ?? 0).toBeGreaterThanOrEqual(READABLE_BUFF);
+    expect(probe.canvasFrames).toBeGreaterThan(0);
+    expect(probe.offPalette).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+  test('no frame of a whole 1x replay paints more than 25% of the stage', async ({ page }) => {
+    const timeout = goldenReplayTimeoutMs(BURNING);
+    test.setTimeout(timeout + 30_000);
+    const errors = collectErrors(page);
+    await page.addInitScript(installOpaqueProbe);
+    const { events } = goldenBattle(BURNING);
+    const totalTicks = events.at(-1)?.tick ?? 0;
+    await withWorkingTreeItems(page);
+    await page.addInitScript(
+      (watch) => {
+        window.opaqueProbe.watches = [watch];
+      },
+      { name: 'replay', from: 0, to: totalTicks, region: STAGE },
+    );
+    await fightGolden(page, BURNING);
+    await expect(page.getByTestId('battle-ended')).toBeVisible({ timeout });
+    const reading = await page.evaluate(() => window.opaqueProbe.readings['replay']);
+    test.info().annotations.push({ type: 'opaque pixels', description: JSON.stringify(reading) });
+    expect(reading?.frames ?? 0).toBeGreaterThanOrEqual(totalTicks / 2);
+    expect(reading?.ticks ?? 0).toBeGreaterThanOrEqual(totalTicks / 2);
+    expect(reading?.whole ?? 0).toBeGreaterThan(0);
+    expect(reading?.whole ?? Infinity).toBeLessThanOrEqual(MAX_OPAQUE);
     expect(errors).toEqual([]);
   });
 });

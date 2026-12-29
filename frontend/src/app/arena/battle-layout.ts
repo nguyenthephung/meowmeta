@@ -22,6 +22,7 @@ export interface BattleLayout {
   readonly heroPanel: Readonly<Record<Side, StageRect>>;
   readonly healthBar: Readonly<Record<Side, StageRect>>;
   readonly buffRow: Readonly<Record<Side, StageRect>>;
+  readonly debuffRow: Readonly<Record<Side, StageRect>>;
 }
 
 export const BACKPACK_ZONE: Frame = { width: 448, height: 448 };
@@ -36,6 +37,8 @@ const HERO_PANEL_TOP = 520;
 const HERO_PANEL_LEFT: Readonly<Record<Side, number>> = { LEFT: 16, RIGHT: 834 };
 const HEALTH_BAR_IN_PANEL: StageRect = { x: 86, y: 56, width: 330, height: 28 };
 const BUFF_ROW_IN_PANEL: StageRect = { x: 86, y: 114, width: 330, height: 32 };
+const DEBUFF_ROW_IN_PANEL: StageRect = { x: 86, y: 150, width: 330, height: 32 };
+const HEALTH_BAR_BORDER_PX = 2;
 function inPanel(side: Side, { x, y, width, height }: StageRect): StageRect {
   return { x: HERO_PANEL_LEFT[side] + x, y: HERO_PANEL_TOP + y, width, height };
 }
@@ -44,6 +47,12 @@ export function centreOf({ x, y, width, height }: StageRect): StagePoint {
   return { x: x + width / 2, y: y + height / 2 };
 }
 
+/** Top of the right end of the red Máu fill that shows `hp` of `maxHp` in a Máu bar. */
+export function healthCutEdge(bar: StageRect, hp: number, maxHp: number): StagePoint {
+  const fillWidth = bar.width - 2 * HEALTH_BAR_BORDER_PX;
+  const filled = maxHp === 0 ? 0 : Math.floor((fillWidth * hp) / maxHp);
+  return { x: bar.x + HEALTH_BAR_BORDER_PX + filled, y: bar.y };
+}
 function bySide<T>(of: (side: Side) => T): Readonly<Record<Side, T>> {
   return { LEFT: of('LEFT'), RIGHT: of('RIGHT') };
 }
@@ -85,5 +94,6 @@ export function battleLayout(
     })),
     healthBar: bySide((side) => inPanel(side, HEALTH_BAR_IN_PANEL)),
     buffRow: bySide((side) => inPanel(side, BUFF_ROW_IN_PANEL)),
+    debuffRow: bySide((side) => inPanel(side, DEBUFF_ROW_IN_PANEL)),
   };
 }

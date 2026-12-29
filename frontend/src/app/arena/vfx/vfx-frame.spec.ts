@@ -15,20 +15,36 @@ import { pixelCentre, vfxEvents, vfxStage, type VfxEvent, type VfxStage } from '
 import type { Particle } from './particle';
 import {
   BEAM_TICKS,
-  GLOW_TICKS,
+  COLUMN_OVAL,
+  IMPACT_CORE_PX,
+  MAX_OPAQUE_PX,
   MAX_PARTICLES,
-  SMASH_TICKS,
+  RING_RADII_PX,
+  SHARD_TICKS,
   VFX_COLORS,
   beamsAt,
   marksAt,
-  outlineRect,
+  particleOpaquePx,
   particleRects,
   particlesAt,
   strokeRects,
+  vfxFrameAt,
+  withinParticleBudget,
+  type FxNode,
   type Mark,
+  type ParticleLayer,
   type PixelRect,
+  type Spawned,
 } from './vfx-frame';
-type SystemName = keyof typeof VFX_COLORS | 'FROST' | 'PRESET' | 'SMASH' | 'GLOW';
+import { FX_SIZES } from '../../api/contract';
+import { battleFx } from '../fx/battle-fx';
+import { fxNodePlan, type FxScene } from '../fx/fx-nodes';
+import { replayFrames } from '../replay/replay-frames';
+import { damageDelivery } from '../../catalog/catalog-parser';
+type SystemName =
+  | keyof typeof VFX_COLORS
+  | 'FROST'
+  | Exclude<VfxEvent['kind'], 'BURST' | 'FLIGHT' | 'BEAM' | 'FROST'>;
 const itemDefOf = (code: ItemCode) => realCatalog.items.get(code);
 const visualOf = (code: ItemCode) => {
   const item = realCatalog.items.get(code);
@@ -71,9 +87,7 @@ function systemOf(event: VfxEvent): SystemName {
       return 'FROST';
     case 'BEAM':
       return event.visual;
-    case 'PRESET':
-    case 'SMASH':
-    case 'GLOW':
+    default:
       return event.kind;
   }
 }
@@ -98,14 +112,21 @@ const SYSTEMS: readonly SystemName[] = [
   'LASER',
   'LIGHTNING',
   'PRESET',
+  'AFTERIMAGE',
+  'MUZZLE',
+  'IMPACT',
+  'HP_EDGE',
 ];
 const PALETTE: ReadonlySet<string> = new Set(ENDESGA_32);
 function paletteOf(system: SystemName): readonly string[] {
   return system === 'FROST'
     ? VFX_COLORS.COLD
-    : system === 'PRESET' || system === 'SMASH' || system === 'GLOW'
-      ? ENDESGA_32
-      : VFX_COLORS[system];
+    : system in VFX_COLORS
+      ? VFX_COLORS[system as keyof typeof VFX_COLORS]
+      : ENDESGA_32;
+}
+function colorOf(particle: Particle): string | undefined {
+  return particle.shape === 'SHARD' ? undefined : particle.color;
 }
 function isWholePixel(particle: Particle): boolean {
   return particleRects(particle).every((rect) => Object.values(rect).every(Number.isInteger));
@@ -124,11 +145,14 @@ describe('particlesAt', () => {
   for (const system of SYSTEMS) {
     it(`${system}: one sample event draws whole-pixel particles in its Endesga 32 colours`, () => {
       const event = sample(system);
-      const particles = particlesAt([event], asTick(event.tick), 0);
+      const particles = particlesAt([event], asTick(event.tick), 50);
       expect(particles.length).toBeGreaterThanOrEqual(1);
       for (const particle of particles) {
-        expect(PALETTE.has(particle.color)).toBe(true);
-        expect(paletteOf(system)).toContain(particle.color);
+        const color = colorOf(particle);
+        if (color !== undefined) {
+          expect(PALETTE.has(color)).toBe(true);
+          expect(paletteOf(system)).toContain(color);
+        }
         expect(isWholePixel(particle), JSON.stringify(particle)).toBe(true);
       }
     });
@@ -158,20 +182,39 @@ describe('particlesAt', () => {
       if (event.tick > 0) expect(particlesAt([event], asTick(event.tick - 1), 99)).toEqual([]);
     }
   });
-  it(`keeps every event of the densest end-game replays on one tick to ${MAX_PARTICLES} particles, lowest event index first`, () => {
+  it(`keeps a crowded tick to ${MAX_PARTICLES} particles`, () => {
     const tick = 50;
     const crowd = GOLDENS.flatMap((name) => eventsOf(name)).map((event, index): VfxEvent =>
       event.kind === 'FROST'
         ? { ...event, index, tick, untilTick: tick + 20 }
         : { ...event, index, tick },
     );
-    const particles = particlesAt(crowd, asTick(tick), 0);
     expect(crowd.length).toBeGreaterThan(MAX_PARTICLES / 12);
-    expect(particles).toHaveLength(MAX_PARTICLES);
-    const [first] = crowd;
-    if (first === undefined) throw new Error('empty crowd');
-    const own = particlesAt([first], asTick(tick), 0);
-    expect(particles.slice(0, own.length)).toEqual(own);
+    expect(particlesAt(crowd, asTick(tick), 0)).toHaveLength(MAX_PARTICLES);
+  });
+  it('drops shards first, then muzzle particles, afterimages and Máu edge particles, and preset or system particles last, larger event index first', () => {
+    const dot: Particle = { shape: 'DOT', x: 0, y: 0, size: 2, color: '#ffffff' };
+    const of = (layer: ParticleLayer, index: number, count: number): Spawned[] =>
+      Array.from({ length: count }, () => ({ index, layer, particle: dot }));
+    const spawned = [
+      ...of('SHARD', 1, 100),
+      ...of('MUZZLE', 2, 100),
+      ...of('AFTERIMAGE', 3, 20),
+      ...of('HP_EDGE', 4, 20),
+      ...of('SYSTEM', 5, 100),
+      ...of('SHARD', 6, 100),
+    ];
+    const kept = withinParticleBudget(spawned);
+    const count = (layer: ParticleLayer, index: number) =>
+      kept.filter((entry) => entry.layer === layer && entry.index === index).length;
+    expect(kept).toHaveLength(MAX_PARTICLES);
+    expect(count('SYSTEM', 5)).toBe(100);
+    expect(count('HP_EDGE', 4)).toBe(20);
+    expect(count('AFTERIMAGE', 3)).toBe(20);
+    expect(count('MUZZLE', 2)).toBe(100);
+    expect(count('SHARD', 1)).toBe(16);
+    expect(count('SHARD', 6)).toBe(0);
+    expect(withinParticleBudget(spawned.slice(0, 200))).toHaveLength(200);
   });
 });
 describe('vfxEvents', () => {
@@ -211,7 +254,6 @@ describe('strokeRects', () => {
         { x: 30, y: 15 },
       ],
       thickness: 3,
-      color: '#b55088',
     });
     expect(rects).toHaveLength(6);
     const covers = (px: number, py: number) =>
@@ -229,112 +271,323 @@ describe('strokeRects', () => {
           { x: 5, y: 0 },
         ],
         thickness: 2,
-        color: '#fee761',
       }),
     ).toEqual([{ x: 4, y: -1, width: 2, height: 42 }]);
   });
 });
 
-function paintedPixels(marks: readonly Mark[], within?: PixelRect): number {
+function rasterPx(rects: readonly PixelRect[], within?: PixelRect): number {
   const painted = new Set<number>();
-  for (const { rects } of marks) {
-    for (const { x, y, width, height } of rects.map(outlineRect)) {
-      for (let py = y; py < y + height; py++) {
-        for (let px = x; px < x + width; px++) {
-          const inside =
-            within === undefined ||
-            (px >= within.x &&
-              px < within.x + within.width &&
-              py >= within.y &&
-              py < within.y + within.height);
-          if (inside) painted.add(py * 4096 + px);
-        }
+  for (const { x, y, width, height } of rects) {
+    for (let py = y; py < y + height; py++) {
+      for (let px = x; px < x + width; px++) {
+        const inside =
+          within === undefined ||
+          (px >= within.x &&
+            px < within.x + within.width &&
+            py >= within.y &&
+            py < within.y + within.height);
+        if (inside) painted.add(py * 4096 + px);
       }
     }
   }
   return painted.size;
 }
-const SMASH_MARGIN_PX = 48;
-const MIN_READABLE_PX = 1500;
-describe('marksAt', () => {
-  const { replay, stage } = compiled.get('emo-vs-tech') ?? {};
-  if (replay === undefined || stage === undefined) throw new Error('not compiled');
-  const events = vfxEvents(replay, stage, itemDefOf);
-  const smashes = events.filter((event) => event.kind === 'SMASH');
-  const glows = events.filter((event) => event.kind === 'GLOW');
-  it('puts one smash on the defender Máu bar for every AttackResolved that is not missed', () => {
+function markPx(marks: readonly Mark[], within?: PixelRect): number {
+  return rasterPx(
+    marks.flatMap(({ layers }) => layers.flatMap(({ rects }) => rects)),
+    within,
+  );
+}
+function coloursOf(marks: readonly Mark[]): Set<string> {
+  return new Set(
+    marks.flatMap(({ layers }) =>
+      layers.filter(({ rects }) => rects.length > 0).map(({ color }) => color),
+    ),
+  );
+}
+type Impact = VfxEvent & { readonly kind: 'IMPACT' };
+function impact(overrides: Partial<Impact> = {}): Impact {
+  return {
+    kind: 'IMPACT',
+    index: 7,
+    tick: 20,
+    seed: eventSeed('6006', 7),
+    at: { x: 640, y: 360 },
+    size: 'SMALL',
+    color: '#b55088',
+    rays: 'RAYS_8',
+    rings: 1,
+    shards: 10,
+    sprite: { src: 'assets/sprites/POP_CAT.png', rotation: 0, width: 64, height: 64 },
+    ...overrides,
+  };
+}
+describe('marksAt (GDD 7.1 "Va chạm", "Status")', () => {
+  it('draws shadow, body and highlight on ages 0..3 of a hit with 1 shock ring, and nothing on age 4', () => {
+    const hit = impact();
+    for (const age of [0, 1, 2, 3]) {
+      expect([...coloursOf(marksAt([hit], asTick(hit.tick + age)))].sort(), `age ${age}`).toEqual(
+        age === 1
+          ? ['#181425', '#b55088', '#fee761', '#ffffff']
+          : ['#181425', '#b55088', '#ffffff'],
+      );
+    }
+    expect(marksAt([hit], asTick(hit.tick + 4))).toEqual([]);
+    expect(marksAt([hit], asTick(hit.tick - 1))).toEqual([]);
+  });
+  it('swaps the highlight to #fee761 on a white body and the shadow to #3a4466 on a #181425 body', () => {
+    const white = impact({ color: '#ffffff', rings: 0 });
+    expect([...coloursOf(marksAt([white], asTick(white.tick)))].sort()).toEqual([
+      '#181425',
+      '#fee761',
+      '#ffffff',
+    ]);
+    const ink = impact({ color: '#181425', rings: 0 });
+    expect([...coloursOf(marksAt([ink], asTick(ink.tick)))].sort()).toEqual([
+      '#181425',
+      '#3a4466',
+      '#ffffff',
+    ]);
+  });
+  it.each(FX_SIZES)('%s core is a 28 / 36 / 44px square that shrinks to 2/3 then 1/3', (size) => {
+    const hit = impact({ size, rings: 0 });
+    const cores = [0, 1, 2].map((age) => {
+      const [mark] = marksAt([hit], asTick(hit.tick + age));
+      return mark?.layers[1]?.rects[0];
+    });
+    const full = IMPACT_CORE_PX[size];
+    expect(cores.map((core) => core?.width)).toEqual([
+      full,
+      Math.floor((full * 2) / 3),
+      Math.floor(full / 3),
+    ]);
+    expect(marksAt([hit], asTick(hit.tick + 3))).toEqual([]);
+  });
+  it('runs ring k through radius 24, 40 and a dashed 52, k ticks late', () => {
+    const hit = impact({ rings: 2 });
+    const marks = (age: number) => marksAt([hit], asTick(hit.tick + age));
+    expect(marks(0)).toHaveLength(1);
+    expect(marks(1)).toHaveLength(2);
+    expect(marks(2)).toHaveLength(3);
+    expect(marks(3)).toHaveLength(2);
+    expect(marks(4)).toHaveLength(1);
+    expect(marks(5)).toEqual([]);
+    const ringWidth = (age: number) => {
+      const body = marks(age).at(-1)?.layers[1]?.rects ?? [];
+      return (
+        Math.max(...body.map(({ x, width }) => x + width)) - Math.min(...body.map(({ x }) => x))
+      );
+    };
+    expect([1, 2, 3].map((age) => marks(age)[1]?.layers[1]?.color)).toEqual([
+      '#ffffff',
+      '#b55088',
+      '#b55088',
+    ]);
+    expect(ringWidth(2)).toBe(2 * (RING_RADII_PX[0] + 1) + 1);
+    const solid = markPx([marksAt([impact({ rings: 1 })], asTick(22))[1] as Mark]);
+    const dashed = markPx([marksAt([impact({ rings: 1 })], asTick(23))[0] as Mark]);
+    expect(dashed).toBeLessThan(solid);
+  });
+  it('gives a light hit 0 shock rings and 6 shards, a medium hit 1 ring and 10, a heavy hit 16', () => {
+    const { replay, stage } = compiled.get('zero-day-vs-supreme-gigachad') ?? {};
+    if (replay === undefined || stage === undefined) throw new Error('not compiled');
+    const impacts = eventsOf('zero-day-vs-supreme-gigachad').filter(
+      (event): event is Impact => event.kind === 'IMPACT',
+    );
+    const seen = new Set<string>();
+    for (const hit of impacts) {
+      const attack = replay.events[hit.index];
+      if (attack?.type !== 'AttackResolved') throw new Error('impact without an attack');
+      const target = attack.side === 'LEFT' ? replay.started.rightHero : replay.started.leftHero;
+      const permille = Math.min(
+        1000,
+        Math.floor((4000 * (attack.blockAbsorbed + attack.hpLost)) / target.maxHp),
+      );
+      const grade =
+        attack.isCrit || permille >= 250 ? 'HEAVY' : permille >= 100 ? 'MEDIUM' : 'LIGHT';
+      seen.add(grade);
+      expect(hit.rings, `event ${hit.index}`).toBe(grade === 'LIGHT' ? 0 : 1);
+      expect(hit.shards, `event ${hit.index}`).toBe({ LIGHT: 6, MEDIUM: 10, HEAVY: 16 }[grade]);
+      expect(particlesAt([hit], asTick(hit.tick), 0)).toHaveLength(hit.shards);
+      expect(particlesAt([hit], asTick(hit.tick + SHARD_TICKS - 1), 99)).toHaveLength(hit.shards);
+      expect(particlesAt([hit], asTick(hit.tick + SHARD_TICKS), 0)).toEqual([]);
+      expect(hit.at).toEqual(
+        pixelCentre(stage.healthBar[attack.side === 'LEFT' ? 'RIGHT' : 'LEFT']),
+      );
+    }
+    expect([...seen].sort()).toEqual(['HEAVY', 'LIGHT', 'MEDIUM']);
+  });
+  it('puts one impact on the defender Máu bar for every AttackResolved that is not missed', () => {
+    const { replay } = compiled.get('emo-vs-tech') ?? {};
+    if (replay === undefined) throw new Error('not compiled');
     const landed = replay.events.filter(
       (event) => event.type === 'AttackResolved' && !event.isMissed,
     );
-    expect(smashes).toHaveLength(landed.length);
-    for (const smash of smashes) {
-      const attack = replay.events[smash.index];
-      if (attack?.type !== 'AttackResolved') throw new Error('a smash without its attack');
-      const defender = attack.side === 'LEFT' ? 'RIGHT' : 'LEFT';
-      expect(smash.at).toEqual(pixelCentre(stage.healthBar[defender]));
+    expect(eventsOf('emo-vs-tech').filter(({ kind }) => kind === 'IMPACT')).toHaveLength(
+      landed.length,
+    );
+  });
+  it('stacks a Buff column of 1, 2 then 3 ovals for 3 ticks, merging one side and tick into one column', () => {
+    const { replay, stage } = compiled.get('emo-vs-tech') ?? {};
+    if (replay === undefined || stage === undefined) throw new Error('not compiled');
+    const columns = eventsOf('emo-vs-tech').filter(({ kind }) => kind === 'COLUMN');
+    const keys = columns.map(
+      (column) => `${column.tick}:${column.kind === 'COLUMN' && column.at.x}`,
+    );
+    expect(new Set(keys).size).toBe(keys.length);
+    const column = columns.find(({ tick }) => tick > 3);
+    if (column?.kind !== 'COLUMN') throw new Error('emo-vs-tech has no Buff after tick 3');
+    const panel = (['LEFT', 'RIGHT'] as const)
+      .map((side) => stage.heroPanel[side])
+      .find((rect) => pixelCentre(rect).x === column.at.x);
+    expect([0, 1, 2, 3].map((age) => marksAt([column], asTick(column.tick + age)).length)).toEqual([
+      1, 2, 3, 0,
+    ]);
+    const first = marksAt([column], asTick(column.tick));
+    const body = first[0]?.layers[1]?.rects ?? [];
+    expect(
+      Math.max(...body.map(({ x, width }) => x + width)) - Math.min(...body.map(({ x }) => x)),
+    ).toBe(2 * COLUMN_OVAL.rx + 1);
+    expect(markPx(first, panel)).toBe(markPx(first));
+    expect(markPx(first, panel)).toBeGreaterThanOrEqual(1500);
+  });
+  it('draws the feedback of a tick 0 StatusChanged on ticks 3..5', () => {
+    const early = eventsOf('emo-vs-tech').filter(
+      (event) => event.kind === 'COLUMN' && replayTick('emo-vs-tech', event.index) === 0,
+    );
+    expect(early.length).toBeGreaterThan(0);
+    for (const column of early) {
+      expect(column.tick).toBe(3);
+      expect([2, 3, 4, 5, 6].map((tick) => marksAt([column], asTick(tick)).length)).toEqual([
+        0, 1, 2, 3, 0,
+      ]);
     }
   });
-  it('draws a Chổi Lông Gà smash on ticks t+2..t+4 in its fx colour, full, 2/3, then 1/3 size', () => {
-    const duster = smashes.find((smash) => {
-      const trigger = replay.events[smash.index - 1];
-      return trigger?.type === 'ItemTriggered' && trigger.itemCode === 'FEATHER_DUSTER';
-    });
-    if (duster?.kind !== 'SMASH') throw new Error('no Chổi Lông Gà smash in emo-vs-tech');
-    expect([duster.size, duster.color, duster.outline]).toEqual(['SMALL', '#f6757a', '#ffffff']);
-    const at = (age: number) => marksAt([duster], asTick(duster.tick + age));
-    expect(at(0)).toEqual([]);
-    expect(at(1)).toEqual([]);
-    expect(at(SMASH_TICKS)).toEqual([]);
-    const [full, twoThirds, third] = [2, 3, 4].map((age) => at(age));
-    expect(full?.[0]?.rects[0]).toEqual({
-      x: duster.at.x - 14,
-      y: duster.at.y - 14,
-      width: 28,
-      height: 28,
-    });
-    expect(twoThirds?.[0]?.rects[0]?.width).toBe(18);
-    expect(third?.[0]?.rects[0]?.width).toBe(9);
-    const bar = {
-      x: duster.at.x - 165 - SMASH_MARGIN_PX,
-      y: duster.at.y - 14 - SMASH_MARGIN_PX,
-      width: 330 + 2 * SMASH_MARGIN_PX,
-      height: 28 + 2 * SMASH_MARGIN_PX,
-    };
-    expect(paintedPixels(full ?? [], bar)).toBeGreaterThanOrEqual(MIN_READABLE_PX);
-    for (const mark of [full, twoThirds, third].flat()) {
-      expect(PALETTE.has(mark?.color ?? '')).toBe(true);
-      expect(mark?.rects.every((rect) => Object.values(rect).every(Number.isInteger))).toBe(true);
-    }
-  });
-  it('rings the Hero panel of a buffed side for 3 ticks at radius 24, 48, 72, merging one tick into one ring', () => {
-    const buffed = new Set(
-      replay.events.flatMap((event) =>
-        event.type === 'StatusChanged' &&
-        event.delta > 0 &&
-        ['HASTE', 'EMPOWER', 'REGEN', 'LUCK', 'VAMPIRISM', 'THORNS', 'BLOCK'].includes(
-          event.statusType,
-        )
-          ? [`${event.tick}:${event.side}`]
-          : [],
+});
+function replayTick(name: GoldenName, index: number): number | undefined {
+  return compiled.get(name)?.replay.events[index]?.tick;
+}
+describe('opaque-pixel bounds (GDD 7.1 "Ngân sách diện tích")', () => {
+  it('bounds every impact, ring and column mark by its maxOpaquePx', () => {
+    const marks = [
+      ...FX_SIZES.flatMap((size) =>
+        (['STRAIGHT_4', 'DIAGONAL_4', 'RAYS_8', 'RAYS_6'] as const).flatMap((rays) =>
+          [0, 1, 2, 3, 4, 5].flatMap((age) =>
+            marksAt([impact({ size, rays, rings: 3 })], asTick(20 + age)),
+          ),
+        ),
       ),
-    );
-    expect(glows).toHaveLength(buffed.size);
-    const ring = glows.find((glow) => glow.kind === 'GLOW' && glow.tone === 'BUFF');
-    if (ring?.kind !== 'GLOW') throw new Error('no Buff ring in emo-vs-tech');
-    const widest = (age: number) => {
-      const rects = marksAt([ring], asTick(ring.tick + age))[0]?.rects ?? [];
-      return (
-        Math.max(...rects.map(({ x, width }) => x + width)) - Math.min(...rects.map(({ x }) => x))
-      );
-    };
-    expect([0, 1, 2].map((age) => widest(age))).toEqual([2 * 27 + 1, 2 * 51 + 1, 2 * 75 + 1]);
-    expect(marksAt([ring], asTick(ring.tick + GLOW_TICKS))).toEqual([]);
-    expect(marksAt([ring], asTick(ring.tick))[0]?.color).toBe('#fee761');
-    const panelOf = Object.values(stage.heroPanel).find(
-      (panel) => pixelCentre(panel).x === ring.at.x,
-    );
-    expect(paintedPixels(marksAt([ring], asTick(ring.tick + 1)), panelOf)).toBeGreaterThanOrEqual(
-      MIN_READABLE_PX,
-    );
+      ...GOLDENS.flatMap((name) =>
+        eventsOf(name)
+          .filter(({ kind }) => kind === 'COLUMN')
+          .slice(0, 2)
+          .flatMap((column) =>
+            [0, 1, 2].flatMap((age) => marksAt([column], asTick(column.tick + age))),
+          ),
+      ),
+    ];
+    expect(marks.length).toBeGreaterThan(100);
+    for (const mark of marks) expect(markPx([mark])).toBeLessThanOrEqual(mark.maxOpaquePx);
   });
+  it('bounds every particle shape by the sum of its rectangles', () => {
+    const sprite = {
+      src: 'assets/sprites/POP_CAT.png',
+      rotation: 0,
+      width: 128,
+      height: 64,
+    } as const;
+    const shapes: Particle[] = [
+      ...(['DOT', 'PLUS', 'HEX', 'CRYSTAL', 'DASH'] as const).map((shape): Particle => ({
+        shape,
+        x: 100,
+        y: 100,
+        size: 3,
+        color: '#ffffff',
+      })),
+      { shape: 'COLUMN', x: 10, y: 10, width: 8, height: 120, color: '#ffffff' },
+      { shape: 'SILHOUETTE', sprite, x: 40, y: 40, color: '#b55088' },
+      { shape: 'SHARD', sprite, cut: 9, x: 40, y: 40 },
+    ];
+    for (const particle of shapes) {
+      expect(rasterPx(particleRects(particle)), particle.shape).toBeLessThanOrEqual(
+        particleOpaquePx(particle),
+      );
+    }
+    expect(particleOpaquePx(shapes[6] as Particle)).toBe(128 * 64);
+    expect(particleOpaquePx(shapes[7] as Particle)).toBe(16);
+  });
+  it('drops whatever would pass 230 400 opaque pixels, DOM nodes before marks before particles within an event', () => {
+    const big = (key: string, index: number): FxNode => ({ key, index, maxOpaquePx: 100_000 });
+    const hit = impact({ index: 2, tick: 20, rings: 0 });
+    const frame = vfxFrameAt([hit], [big('a', 1), big('b', 2), big('c', 3)], asTick(20), 0);
+    expect([...frame.keptNodes]).toEqual(['a', 'b']);
+    expect(frame.marks).toHaveLength(1);
+    expect(frame.particles).toHaveLength(hit.shards);
+    expect(frame.maxOpaquePx).toBeLessThanOrEqual(MAX_OPAQUE_PX);
+    const full = vfxFrameAt(
+      [hit],
+      [big('a', 0), big('b', 1), { ...big('c', 1), maxOpaquePx: 30_400 }],
+      asTick(20),
+      0,
+    );
+    expect([...full.keptNodes]).toEqual(['a', 'b', 'c']);
+    expect(full.marks).toEqual([]);
+    expect(full.particles).toEqual([]);
+    expect(full.maxOpaquePx).toBe(MAX_OPAQUE_PX);
+  });
+  const hasCooldown = (code: ItemCode) => realCatalog.items.get(code)?.cooldownMs !== undefined;
+  const deliveryOf = (code: ItemCode) => {
+    const item = realCatalog.items.get(code);
+    return item === undefined ? undefined : damageDelivery(item);
+  };
+  it.each(['tech-vs-chaos', 'zero-day-vs-supreme-gigachad'] as const)(
+    '%s: on every tick, at ms 0 and mid-tick, what is drawn sums to at most 230 400 opaque pixels and 256 particles',
+    (name) => {
+      const replay = goldenReplay(name);
+      const { leftGrid, rightGrid } = replay.started;
+      const LEFT = openCellBox(leftGrid, realCatalog);
+      const RIGHT = openCellBox(rightGrid, realCatalog);
+      const cellPx = battleCellPx(LEFT, RIGHT, BACKPACK_ZONE);
+      const layout = battleLayout(cellPx, LEFT, RIGHT);
+      const views = {
+        LEFT: arenaBackpackView(leftGrid, realCatalog, cellPx),
+        RIGHT: arenaBackpackView(rightGrid, realCatalog, cellPx),
+      };
+      const stage = vfxStage(layout, views, cellPx);
+      const scene: FxScene = {
+        fx: battleFx(replay, { hasCooldown, deliveryOf }),
+        frames: replayFrames(replay),
+        layout,
+        stage,
+        views,
+        cellPx,
+      };
+      const events = vfxEvents(replay, stage, itemDefOf);
+      let peak = 0;
+      for (let tick = 0; tick <= replay.ended.tick; tick++) {
+        for (const ms of [0, 50]) {
+          const plan = fxNodePlan(scene, {
+            tick: asTick(tick),
+            tickProgress: ms / 100,
+            still: false,
+            critShown: scene.fx.critAt(asTick(tick)) !== undefined,
+          });
+          const frame = vfxFrameAt(events, plan.candidates, asTick(tick), ms);
+          const drawn =
+            plan.candidates
+              .filter(({ key }) => frame.keptNodes.has(key))
+              .reduce((sum, node) => sum + node.maxOpaquePx, 0) +
+            frame.marks.reduce((sum, mark) => sum + mark.maxOpaquePx, 0) +
+            frame.beams.reduce((sum, beam) => sum + rasterPx(strokeRects(beam)), 0) +
+            frame.particles.reduce((sum, particle) => sum + particleOpaquePx(particle), 0);
+          expect(drawn, `tick ${tick} ms ${ms}`).toBeLessThanOrEqual(MAX_OPAQUE_PX);
+          expect(frame.particles.length).toBeLessThanOrEqual(MAX_PARTICLES);
+          expect(plan.candidates.length).toBeLessThanOrEqual(24);
+          peak = Math.max(peak, drawn);
+        }
+      }
+      expect(peak).toBeGreaterThan(0);
+    },
+  );
 });

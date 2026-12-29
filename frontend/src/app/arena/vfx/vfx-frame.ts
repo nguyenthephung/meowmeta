@@ -4,16 +4,27 @@ import type { StageRect } from '../battle-layout';
 import { MS_PER_TICK_AT_1X } from '../replay/playback-clock';
 import type { StagePoint } from '../replay/fx-curves';
 import { FX_TICKS, presetParticles, type FxSize } from './fx-presets';
-import { along, direction, pick, type EndesgaColor, type Emit, type Particle } from './particle';
+import {
+  SHARD_PX,
+  along,
+  direction,
+  pick,
+  type EndesgaColor,
+  type Emit,
+  type Particle,
+} from './particle';
 import { splitMix64, type RandomInts } from './split-mix';
 import {
   pixelCentre,
   type BurstSystem,
   type FlightSystem,
   type GlowTone,
+  type MuzzleAim,
+  type RayPattern,
   type VfxEvent,
 } from './vfx-events';
 export interface BeamStroke {
+  readonly index: number;
   readonly points: readonly StagePoint[];
   readonly thickness: number;
   readonly color: EndesgaColor;
@@ -24,35 +35,75 @@ export interface PixelRect {
   readonly width: number;
   readonly height: number;
 }
-export interface Mark {
-  readonly rects: readonly PixelRect[];
+export interface MarkLayer {
   readonly color: EndesgaColor;
-  readonly outline: EndesgaColor;
+  readonly rects: readonly PixelRect[];
+}
+export interface Mark {
+  readonly index: number;
+  readonly layers: readonly MarkLayer[];
+  readonly maxOpaquePx: number;
 }
 export const MAX_PARTICLES = 256;
+export const MAX_OPAQUE_PX = 230_400;
 export const BEAM_TICKS = 3;
-export const SMASH_FIRST_AGE = 2;
-export const SMASH_TICKS = 5;
-export const GLOW_TICKS = 3;
-export const SMASH_CORE_PX = 28;
-export const SMASH_RAY_PX: Readonly<Record<FxSize, number>> = { SMALL: 32, MEDIUM: 40, LARGE: 48 };
-const SMASH_RAY_THICKNESS_PX = 4;
-const SMASH_THIRDS_LEFT = [3, 2, 1] as const;
-const SMASH_RAY_DIRECTIONS_PERMILLE: readonly StagePoint[] = [
+export const AFTERIMAGE_TICKS = 1;
+export const MUZZLE_TICKS = 3;
+export const MUZZLE_BODY_PARTICLES = 6;
+export const MUZZLE_PARTICLES = 8;
+export const SHARD_TICKS = 5;
+export const HP_EDGE_TICKS = 3;
+export const COLUMN_TICKS = 3;
+export const IMPACT_CORE_PX: Readonly<Record<FxSize, number>> = {
+  SMALL: 28,
+  MEDIUM: 36,
+  LARGE: 44,
+};
+export const IMPACT_RAY_PX: Readonly<Record<FxSize, number>> = { SMALL: 32, MEDIUM: 40, LARGE: 48 };
+const IMPACT_THIRDS_LEFT = [3, 2, 1] as const;
+const RAY_GAP_PX = [0, 8, 16] as const;
+const RAY_THICKNESS_PX = 4;
+const AXES_PERMILLE: readonly StagePoint[] = [
   { x: 1000, y: 0 },
-  { x: 707, y: 707 },
   { x: 0, y: 1000 },
-  { x: -707, y: 707 },
   { x: -1000, y: 0 },
-  { x: -707, y: -707 },
   { x: 0, y: -1000 },
+];
+const DIAGONALS_PERMILLE: readonly StagePoint[] = [
+  { x: 707, y: 707 },
+  { x: -707, y: 707 },
+  { x: -707, y: -707 },
   { x: 707, y: -707 },
 ];
-export const GLOW_RADII_PX = [24, 48, 72] as const;
-const GLOW_RIM_PX = 6;
-const GLOW_COLORS: Readonly<Record<GlowTone, Omit<Mark, 'rects'>>> = {
-  BUFF: { color: '#fee761', outline: '#ffffff' },
-  BLOCK: { color: '#0099db', outline: '#c0cbdc' },
+export const RAY_DIRECTIONS_PERMILLE: Readonly<Record<RayPattern, readonly StagePoint[]>> = {
+  STRAIGHT_4: AXES_PERMILLE,
+  DIAGONAL_4: DIAGONALS_PERMILLE,
+  RAYS_8: [...AXES_PERMILLE, ...DIAGONALS_PERMILLE],
+  RAYS_6: [
+    { x: 1000, y: 0 },
+    { x: 500, y: 866 },
+    { x: -500, y: 866 },
+    { x: -1000, y: 0 },
+    { x: -500, y: -866 },
+    { x: 500, y: -866 },
+  ],
+};
+export const RING_RADII_PX = [24, 40, 52] as const;
+const RING_THICKNESS_PX = 2;
+const RING_DASH_PX = 8;
+const DASHED_RING_STEP = 2;
+const SHADOW_OFFSET_PX = 2;
+const BEVEL_PX = 2;
+export const COLUMN_OVAL = { rx: 72, ry: 36, rimPx: 6, risePx: 12 } as const;
+const COLUMN_COLORS: Readonly<Record<GlowTone, { body: EndesgaColor; highlight: EndesgaColor }>> = {
+  BUFF: { body: '#fee761', highlight: '#ffffff' },
+  BLOCK: { body: '#0099db', highlight: '#c0cbdc' },
+};
+const HP_EDGE_COLORS: readonly EndesgaColor[] = ['#e43b44', '#e43b44', '#e43b44', '#ffffff'];
+const MUZZLE_AIM: Readonly<Record<MuzzleAim, StagePoint>> = {
+  LEFT: { x: -1, y: 0 },
+  RIGHT: { x: 1, y: 0 },
+  UP: { x: 0, y: -1 },
 };
 export const VFX_TICKS: Readonly<Record<BurstSystem | FlightSystem, number>> = {
   BURN: 8,
@@ -290,6 +341,77 @@ function sparks(visual: DamageVisual, at: StagePoint, age: number, rng: RandomIn
     });
   }
 }
+type Of<Kind extends VfxEvent['kind']> = VfxEvent & { readonly kind: Kind };
+function afterimages(
+  { sprite, color, count, from, to }: Of<'AFTERIMAGE'>,
+  age: number,
+  emit: Emit,
+) {
+  for (let k = 1; k <= count; k++) {
+    const flown = age - k / (count + 1);
+    if (flown < 0) continue;
+    emit({
+      shape: 'SILHOUETTE',
+      sprite,
+      color,
+      x: Math.floor(from.x + (to.x - from.x) * flown - sprite.width / 2),
+      y: Math.floor(from.y + (to.y - from.y) * flown - sprite.height / 2),
+    });
+  }
+}
+function muzzle(
+  { from, aim, color, shape }: Of<'MUZZLE'>,
+  age: number,
+  rng: RandomInts,
+  emit: Emit,
+) {
+  const dir = MUZZLE_AIM[aim];
+  for (let k = 0; k < MUZZLE_PARTICLES; k++) {
+    const speed = rng.int(6, 14);
+    const spread = rng.int(-5, 5);
+    emit({
+      shape,
+      x: along(from.x, dir.x * speed - dir.y * spread, 0, age),
+      y: along(from.y, dir.y * speed + dir.x * spread, 1.2, age),
+      size: 2,
+      color: k < MUZZLE_BODY_PARTICLES ? color : '#ffffff',
+    });
+  }
+}
+function shards(
+  { at, shards: count, sprite }: Of<'IMPACT'>,
+  age: number,
+  rng: RandomInts,
+  emit: Emit,
+) {
+  if (sprite === undefined) return;
+  for (let k = 0; k < count; k++) {
+    const dir = direction(rng);
+    const speed = rng.int(5, 11);
+    const lift = rng.int(2, 6);
+    const cut = rng.int(0, 65535);
+    emit({
+      shape: 'SHARD',
+      sprite,
+      cut,
+      x: along(at.x, (dir.x * speed) / 1000, 0, age),
+      y: along(at.y, (dir.y * speed) / 1000 - lift, 2, age),
+    });
+  }
+}
+function hpEdge(at: StagePoint, age: number, rng: RandomInts, emit: Emit) {
+  for (const color of HP_EDGE_COLORS) {
+    const vx = rng.int(-4, 4);
+    const vy = rng.int(-9, -4);
+    emit({
+      shape: 'DOT',
+      x: along(at.x, vx, 0, age),
+      y: along(at.y, vy, 2.4, age),
+      size: 3,
+      color,
+    });
+  }
+}
 function durationOf(event: VfxEvent): number {
   switch (event.kind) {
     case 'BURST':
@@ -301,10 +423,16 @@ function durationOf(event: VfxEvent): number {
       return BEAM_TICKS;
     case 'PRESET':
       return FX_TICKS[event.fx.style];
-    case 'SMASH':
-      return SMASH_TICKS;
-    case 'GLOW':
-      return GLOW_TICKS;
+    case 'AFTERIMAGE':
+      return AFTERIMAGE_TICKS;
+    case 'MUZZLE':
+      return MUZZLE_TICKS;
+    case 'IMPACT':
+      return SHARD_TICKS;
+    case 'HP_EDGE':
+      return HP_EDGE_TICKS;
+    case 'COLUMN':
+      return COLUMN_TICKS;
   }
 }
 function ageOf(event: VfxEvent, tick: Tick, ms: number): number | undefined {
@@ -339,23 +467,66 @@ function emitEvent(event: VfxEvent, age: number, emit: Emit): void {
     case 'PRESET':
       presetParticles(event, age, rng, emit);
       return;
-    case 'SMASH':
-    case 'GLOW':
+    case 'AFTERIMAGE':
+      afterimages(event, age, emit);
+      return;
+    case 'MUZZLE':
+      muzzle(event, age, rng, emit);
+      return;
+    case 'IMPACT':
+      shards(event, age, rng, emit);
+      return;
+    case 'HP_EDGE':
+      hpEdge(event.at, age, rng, emit);
+      return;
+    case 'COLUMN':
       return;
   }
 }
-/** Particles shown at `ms` (replay milliseconds, 0 <= ms < 100) into `tick`; past {@link MAX_PARTICLES} the events with a larger index lose their particles first. */
-export function particlesAt(events: readonly VfxEvent[], tick: Tick, ms: number): Particle[] {
-  const out: Particle[] = [];
+export type ParticleLayer = 'SHARD' | 'MUZZLE' | 'AFTERIMAGE' | 'HP_EDGE' | 'SYSTEM';
+const KEPT_FIRST: readonly ParticleLayer[] = ['SYSTEM', 'HP_EDGE', 'AFTERIMAGE', 'MUZZLE', 'SHARD'];
+function layerOf(kind: VfxEvent['kind']): ParticleLayer {
+  switch (kind) {
+    case 'IMPACT':
+      return 'SHARD';
+    case 'MUZZLE':
+    case 'AFTERIMAGE':
+    case 'HP_EDGE':
+      return kind;
+    default:
+      return 'SYSTEM';
+  }
+}
+export interface Spawned {
+  readonly index: number;
+  readonly layer: ParticleLayer;
+  readonly particle: Particle;
+}
+function spawnedAt(events: readonly VfxEvent[], tick: Tick, ms: number): Spawned[] {
+  const out: Spawned[] = [];
   for (const event of events) {
     const age = ageOf(event, tick, ms);
     if (age === undefined) continue;
-    const spawned: Particle[] = [];
-    emitEvent(event, age, (particle) => spawned.push(particle));
-    out.push(...spawned.slice(0, MAX_PARTICLES - out.length));
-    if (out.length === MAX_PARTICLES) break;
+    const layer = layerOf(event.kind);
+    emitEvent(event, age, (particle) => out.push({ index: event.index, layer, particle }));
   }
   return out;
+}
+/** At most {@link MAX_PARTICLES}: shards go first, then muzzle particles, afterimages, Máu edge particles, and last preset and system particles; within a layer the larger event index goes first (GDD 7.1 "Ngân sách hạt"). */
+export function withinParticleBudget(spawned: readonly Spawned[]): readonly Spawned[] {
+  if (spawned.length <= MAX_PARTICLES) return spawned;
+  const kept = new Set<Spawned>();
+  for (const layer of KEPT_FIRST) {
+    for (const candidate of spawned) {
+      if (kept.size === MAX_PARTICLES) break;
+      if (candidate.layer === layer) kept.add(candidate);
+    }
+  }
+  return spawned.filter((candidate) => kept.has(candidate));
+}
+/** Particles shown at `ms` (replay milliseconds, 0 <= ms < 100) into `tick`, within the particle budget. */
+export function particlesAt(events: readonly VfxEvent[], tick: Tick, ms: number): Particle[] {
+  return withinParticleBudget(spawnedAt(events, tick, ms)).map(({ particle }) => particle);
 }
 function lightningPoints(event: VfxEvent & { kind: 'BEAM' }, age: number): StagePoint[] {
   const rng = splitMix64(event.seed);
@@ -380,85 +551,284 @@ export function beamsAt(events: readonly VfxEvent[], tick: Tick, ms: number): Be
     const age = ageOf(event, tick, ms);
     if (age === undefined) return [];
     const [outer, inner] = VFX_COLORS[event.visual];
+    const { index } = event;
     switch (event.visual) {
       case 'LASER': {
         const thickness = 2 + (Math.floor(age * 4) % 3);
         const points = [event.from, event.to];
         return [
-          { points, thickness, color: outer },
-          { points, thickness: 1, color: inner },
+          { index, points, thickness, color: outer },
+          { index, points, thickness: 1, color: inner },
         ];
       }
       case 'LIGHTNING': {
         const points = lightningPoints(event, age);
         return [
-          { points, thickness: 3, color: outer },
-          { points, thickness: 1, color: inner },
+          { index, points, thickness: 3, color: outer },
+          { index, points, thickness: 1, color: inner },
         ];
       }
     }
   });
 }
-function smashRects(at: StagePoint, size: FxSize, thirds: number): PixelRect[] {
-  const core = Math.floor((SMASH_CORE_PX * thirds) / 3);
-  const reach = Math.floor(core / 2) + Math.floor((SMASH_RAY_PX[size] * thirds) / 3);
-  const thickness = Math.max(1, Math.floor((SMASH_RAY_THICKNESS_PX * thirds) / 3));
-  const half = Math.floor(core / 2);
-  const rays = SMASH_RAY_DIRECTIONS_PERMILLE.flatMap((dir) =>
-    lineRuns(
-      at,
-      {
-        x: at.x + Math.trunc((dir.x * reach) / 1000),
-        y: at.y + Math.trunc((dir.y * reach) / 1000),
-      },
-      thickness,
-    ),
-  );
-  return [{ x: at.x - half, y: at.y - half, width: core, height: core }, ...rays];
+function areaOf(rects: readonly PixelRect[]): number {
+  return rects.reduce((sum, { width, height }) => sum + width * height, 0);
 }
-function ringRects(at: StagePoint, radius: number): PixelRect[] {
-  const inner = radius - GLOW_RIM_PX / 2;
-  const outer = radius + GLOW_RIM_PX / 2;
-  const rects: PixelRect[] = [];
-  for (let dy = -outer; dy <= outer; dy++) {
-    const reach = Math.floor(Math.sqrt(outer * outer - dy * dy));
+function shadowOf(body: EndesgaColor): EndesgaColor {
+  return body === '#181425' ? '#3a4466' : '#181425';
+}
+function highlightOf(body: EndesgaColor): EndesgaColor {
+  return body === '#ffffff' ? '#fee761' : '#ffffff';
+}
+function shifted({ x, y, width, height }: PixelRect): PixelRect {
+  return { x: x + SHADOW_OFFSET_PX, y: y + SHADOW_OFFSET_PX, width, height };
+}
+interface Lit {
+  readonly body: readonly PixelRect[];
+  readonly highlight: readonly PixelRect[];
+  readonly color: EndesgaColor;
+  readonly highlightColor?: EndesgaColor;
+  readonly maxOpaquePx?: number;
+}
+function threeLayers(
+  index: number,
+  { body, highlight, color, highlightColor, maxOpaquePx }: Lit,
+): Mark {
+  return {
+    index,
+    layers: [
+      { color: shadowOf(color), rects: body.map(shifted) },
+      { color, rects: body },
+      { color: highlightColor ?? highlightOf(color), rects: highlight },
+    ],
+    maxOpaquePx: maxOpaquePx ?? 2 * areaOf(body),
+  };
+}
+function bevel({ x, y, width, height }: PixelRect): PixelRect[] {
+  if (Math.min(width, height) <= 2 * BEVEL_PX) return [{ x, y, width, height: 1 }];
+  return [
+    { x, y, width, height: BEVEL_PX },
+    { x, y: y + BEVEL_PX, width: BEVEL_PX, height: height - BEVEL_PX },
+  ];
+}
+function litEdge({ x, y, width, height }: PixelRect): PixelRect {
+  return width >= height ? { x, y, width, height: 1 } : { x, y, width: 1, height };
+}
+function ovalSpans(at: StagePoint, rx: number, ry: number, thickness: number): PixelRect[] {
+  const innerX = rx - thickness;
+  const innerY = ry - thickness;
+  const spans: PixelRect[] = [];
+  for (let dy = -ry; dy <= ry; dy++) {
+    const reach = Math.floor(rx * Math.sqrt(1 - (dy * dy) / (ry * ry)));
     const y = at.y + dy;
-    if (Math.abs(dy) >= inner) {
-      rects.push({ x: at.x - reach, y, width: 2 * reach + 1, height: 1 });
+    if (Math.abs(dy) >= innerY) {
+      spans.push({ x: at.x - reach, y, width: 2 * reach + 1, height: 1 });
       continue;
     }
-    const hole = Math.ceil(Math.sqrt(inner * inner - dy * dy));
-    rects.push(
+    const hole = Math.ceil(innerX * Math.sqrt(1 - (dy * dy) / (innerY * innerY)));
+    spans.push(
       { x: at.x - reach, y, width: reach - hole + 1, height: 1 },
       { x: at.x + hole, y, width: reach - hole + 1, height: 1 },
     );
   }
-  return rects;
+  return spans.filter(({ width }) => width > 0);
 }
-/** Smash marks on Máu bars and Buff rings on Hero panels shown on `tick` (GDD 7.1 "Đòn nhìn thấy được"); each mark is drawn as its rects grown by 1px in `outline`, then its rects in `color`. */
+function upperLeftOf(spans: readonly PixelRect[], at: StagePoint): PixelRect[] {
+  return spans
+    .filter(({ x, y }) => y < at.y && x < at.x)
+    .map((span) => ({ ...span, width: Math.min(span.width, at.x - span.x) }));
+}
+function dashes(spans: readonly PixelRect[], at: StagePoint, radius: number): PixelRect[] {
+  return spans
+    .flatMap(({ x, y, width }) =>
+      Array.from({ length: width }, (_, k): PixelRect => ({ x: x + k, y, width: 1, height: 1 })),
+    )
+    .filter(({ x, y }) => {
+      const arcPx = (Math.atan2(y - at.y, x - at.x) + Math.PI) * radius;
+      return Math.floor(arcPx / RING_DASH_PX) % 2 === 0;
+    });
+}
+/** Upper bound on the opaque pixels of an oval rim with its shadow: bounding box minus the largest box inside the hole (GDD 7.1 "Ngân sách diện tích"). */
+export function hollowBoxPx(rx: number, ry: number, thickness: number): number {
+  const outer = (2 * rx + 1 + SHADOW_OFFSET_PX) * (2 * ry + 1 + SHADOW_OFFSET_PX);
+  const halfWidth = Math.floor((rx - thickness) / Math.SQRT2) - 1;
+  const halfHeight = Math.floor((ry - thickness) / Math.SQRT2);
+  const innerWidth = 2 * halfWidth + 1 - SHADOW_OFFSET_PX;
+  const innerHeight = 2 * halfHeight + 1 - SHADOW_OFFSET_PX;
+  return innerWidth > 0 && innerHeight > 0 ? outer - innerWidth * innerHeight : outer;
+}
+interface Oval {
+  readonly at: StagePoint;
+  readonly rx: number;
+  readonly ry: number;
+  readonly rimPx: number;
+  readonly color: EndesgaColor;
+  readonly highlightColor?: EndesgaColor;
+  readonly dashed?: boolean;
+}
+function ovalMark(index: number, { at, rx, ry, rimPx, color, highlightColor, dashed }: Oval): Mark {
+  const rim = ovalSpans(at, rx, ry, rimPx);
+  const lit = upperLeftOf(ovalSpans(at, rx, ry, Math.max(1, Math.floor(rimPx / 2))), at);
+  return threeLayers(index, {
+    body: dashed === true ? dashes(rim, at, rx) : rim,
+    highlight: dashed === true ? dashes(lit, at, rx) : lit,
+    color,
+    ...(highlightColor === undefined ? {} : { highlightColor }),
+    maxOpaquePx: hollowBoxPx(rx, ry, rimPx),
+  });
+}
+function along1000(at: StagePoint, dir: StagePoint, distance: number): StagePoint {
+  return {
+    x: at.x + Math.trunc((dir.x * distance) / 1000),
+    y: at.y + Math.trunc((dir.y * distance) / 1000),
+  };
+}
+function impactMarks(event: Of<'IMPACT'>, age: number): Mark[] {
+  const { index, at, size, color } = event;
+  const marks: Mark[] = [];
+  const thirds: number | undefined = IMPACT_THIRDS_LEFT[age];
+  if (thirds !== undefined) {
+    const core = Math.floor((IMPACT_CORE_PX[size] * thirds) / 3);
+    const half = Math.floor(core / 2);
+    const square: PixelRect = { x: at.x - half, y: at.y - half, width: core, height: core };
+    const rayFrom = half + (RAY_GAP_PX[age] ?? 0);
+    const rays = RAY_DIRECTIONS_PERMILLE[event.rays].flatMap((dir) =>
+      lineRuns(
+        along1000(at, dir, rayFrom),
+        along1000(at, dir, rayFrom + IMPACT_RAY_PX[size]),
+        RAY_THICKNESS_PX,
+      ),
+    );
+    marks.push(
+      threeLayers(index, {
+        body: [square, ...rays],
+        highlight: [...bevel(square), ...rays.map(litEdge)],
+        color,
+      }),
+    );
+  }
+  for (let ring = 0; ring < event.rings; ring++) {
+    const step = age - 1 - ring;
+    const radius: number | undefined = RING_RADII_PX[step];
+    if (radius === undefined) continue;
+    marks.push(
+      ovalMark(index, {
+        at,
+        rx: radius + RING_THICKNESS_PX / 2,
+        ry: radius + RING_THICKNESS_PX / 2,
+        rimPx: RING_THICKNESS_PX,
+        color: step === 0 ? '#ffffff' : color,
+        dashed: step === DASHED_RING_STEP,
+      }),
+    );
+  }
+  return marks;
+}
+function columnMarks({ index, at, tone }: Of<'COLUMN'>, age: number): Mark[] {
+  if (age < 0 || age >= COLUMN_TICKS) return [];
+  const { rx, ry, rimPx, risePx } = COLUMN_OVAL;
+  const { body, highlight } = COLUMN_COLORS[tone];
+  return Array.from({ length: age + 1 }, (_, k) =>
+    ovalMark(index, {
+      at: { x: at.x, y: at.y - k * risePx },
+      rx,
+      ry,
+      rimPx,
+      color: body,
+      highlightColor: highlight,
+    }),
+  );
+}
+/** Impact cores, rays, shock rings and Buff columns shown on `tick` (GDD 7.1 "Va chạm", "Status"); each mark draws its shadow, body, then highlight layer. */
 export function marksAt(events: readonly VfxEvent[], tick: Tick): Mark[] {
   return events.flatMap((event): Mark[] => {
     const age = tick - event.tick;
     switch (event.kind) {
-      case 'SMASH': {
-        const thirds: number | undefined = SMASH_THIRDS_LEFT[age - SMASH_FIRST_AGE];
-        if (thirds === undefined) return [];
-        const { color, outline } = event;
-        return [{ rects: smashRects(event.at, event.size, thirds), color, outline }];
-      }
-      case 'GLOW': {
-        const radius: number | undefined = GLOW_RADII_PX[age];
-        if (radius === undefined) return [];
-        return [{ rects: ringRects(event.at, radius), ...GLOW_COLORS[event.tone] }];
-      }
+      case 'IMPACT':
+        return age < 0 ? [] : impactMarks(event, age);
+      case 'COLUMN':
+        return columnMarks(event, age);
       default:
         return [];
     }
   });
 }
-/** A rect grown by 1px on every side, for a mark outline. */
-export function outlineRect({ x, y, width, height }: PixelRect): PixelRect {
-  return { x: x - 1, y: y - 1, width: width + 2, height: height + 2 };
+export interface FxNode {
+  readonly key: string;
+  readonly index: number;
+  readonly maxOpaquePx: number;
+}
+export interface VfxFrame {
+  readonly beams: readonly BeamStroke[];
+  readonly marks: readonly Mark[];
+  readonly particles: readonly Particle[];
+  readonly keptNodes: ReadonlySet<string>;
+  readonly maxOpaquePx: number;
+}
+export const EMPTY_VFX_FRAME: VfxFrame = {
+  beams: [],
+  marks: [],
+  particles: [],
+  keptNodes: new Set(),
+  maxOpaquePx: 0,
+};
+/** Upper bound on the opaque pixels one particle paints. */
+export function particleOpaquePx(particle: Particle): number {
+  return areaOf(particleRects(particle));
+}
+const NODE_FIRST = 0;
+const MARK_NEXT = 1;
+const PARTICLE_LAST = 2;
+/** Everything drawn at `ms` into `tick`: DOM FX nodes, marks and particles in event order, dropping whatever would push the sum of maxOpaquePx past {@link MAX_OPAQUE_PX} (GDD 7.1 "Ngân sách diện tích"). */
+export function vfxFrameAt(
+  events: readonly VfxEvent[],
+  nodes: readonly FxNode[],
+  tick: Tick,
+  ms: number,
+): VfxFrame {
+  const beams = beamsAt(events, tick, ms);
+  const marks = marksAt(events, tick);
+  const spawned = withinParticleBudget(spawnedAt(events, tick, ms));
+  const candidates = [
+    ...nodes.map((node) => ({
+      of: node,
+      index: node.index,
+      order: NODE_FIRST,
+      px: node.maxOpaquePx,
+    })),
+    ...beams.map((beam) => ({
+      of: beam,
+      index: beam.index,
+      order: MARK_NEXT,
+      px: areaOf(strokeRects(beam)),
+    })),
+    ...marks.map((mark) => ({
+      of: mark,
+      index: mark.index,
+      order: MARK_NEXT,
+      px: mark.maxOpaquePx,
+    })),
+    ...spawned.map(({ index, particle }) => ({
+      of: particle,
+      index,
+      order: PARTICLE_LAST,
+      px: particleOpaquePx(particle),
+    })),
+  ].sort((a, b) => a.index - b.index || a.order - b.order);
+  const kept = new Set<unknown>();
+  let total = 0;
+  for (const candidate of candidates) {
+    if (total + candidate.px > MAX_OPAQUE_PX) continue;
+    total += candidate.px;
+    kept.add(candidate.of);
+  }
+  return {
+    beams: beams.filter((beam) => kept.has(beam)),
+    marks: marks.filter((mark) => kept.has(mark)),
+    particles: spawned.map(({ particle }) => particle).filter((particle) => kept.has(particle)),
+    keptNodes: new Set(nodes.filter((node) => kept.has(node)).map(({ key }) => key)),
+    maxOpaquePx: total,
+  };
 }
 interface Run {
   minX: number;
@@ -506,7 +876,10 @@ function lineRuns(a: StagePoint, b: StagePoint, thickness: number): PixelRect[] 
   }));
 }
 /** Bresenham rasterisation of a stroke as whole-pixel rectangles, one per run along the major axis. */
-export function strokeRects({ points, thickness }: BeamStroke): PixelRect[] {
+export function strokeRects({
+  points,
+  thickness,
+}: Pick<BeamStroke, 'points' | 'thickness'>): PixelRect[] {
   return points.slice(1).flatMap((to, k) => {
     const from = points[k];
     return from === undefined ? [] : lineRuns(from, to, thickness);
@@ -518,6 +891,10 @@ export function particleRects(particle: Particle): PixelRect[] {
   if (particle.shape === 'COLUMN') {
     return [{ x, y, width: particle.width, height: particle.height }];
   }
+  if (particle.shape === 'SILHOUETTE') {
+    return [{ x, y, width: particle.sprite.width, height: particle.sprite.height }];
+  }
+  if (particle.shape === 'SHARD') return [{ x, y, width: SHARD_PX, height: SHARD_PX }];
   const s = particle.size;
   switch (particle.shape) {
     case 'DOT':

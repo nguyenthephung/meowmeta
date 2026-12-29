@@ -33,7 +33,6 @@
     @let item = entry.item;
     <div
       class="pointer-events-none absolute inset-0"
-      [style.translate]="entry.translate"
       role="img"
       [attr.aria-label]="item.name"
       data-testid="arena-item"
@@ -41,14 +40,14 @@
       [attr.data-instance-id]="item.id"
       [attr.data-rotation]="item.rotation"
       [attr.data-cooldown]="entry.ringPermille"
-      [attr.data-bounce]="entry.bouncing"
+      [attr.data-frozen]="entry.frozen"
       [attr.data-strike]="entry.strike"
-      [attr.data-lunge-px]="entry.lunge"
+      [attr.data-strike-age]="entry.strikeAge"
       [attr.data-flash]="entry.flashing"
       [attr.data-out-of-stamina]="entry.outOfStamina"
     >
       <img
-        class="pixelated placed-shadow absolute max-w-none"
+        class="pixelated absolute max-w-none"
         [src]="item.sprite.src"
         alt=""
         [width]="item.sprite.width"
@@ -56,24 +55,29 @@
         [style.left.px]="item.sprite.left"
         [style.top.px]="item.sprite.top"
         [style.transform]="item.sprite.transform"
+        [style.translate]="entry.pose.translate"
+        [style.scale]="entry.pose.scale"
+        [style.filter]="entry.pose.filter"
         data-testid="arena-item-sprite"
       />
       @for (cell of item.cells; track $index) {
         @if (entry.shades[$index]; as shade) {
           <div
             class="absolute bg-night/35"
-            [class.border-b-2]="shade.holdsChargeEdge"
-            [class.border-butter]="shade.holdsChargeEdge"
+            [class.cooldown-edge]="shade.holdsChargeEdge"
+            [class.cooldown-edge-frozen]="shade.holdsChargeEdge && entry.frozen"
+            [style.--edge-px.px]="edgePx()"
             [style.left.px]="cell.x * cellPx()"
             [style.top.px]="cell.y * cellPx()"
             [style.width.px]="cellPx()"
             [style.height.px]="shade.heightPx"
             data-testid="cooldown-shade"
+            [attr.data-charge-edge]="shade.holdsChargeEdge"
           ></div>
         }
         @if (entry.flashing) {
           <div
-            class="absolute border-butter"
+            class="absolute border-white"
             data-testid="item-flash"
             [style.left.px]="cell.x * cellPx() + (cell.edges.left ? gap : 0)"
             [style.top.px]="cell.y * cellPx() + (cell.edges.top ? gap : 0)"

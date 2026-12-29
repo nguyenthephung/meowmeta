@@ -8,7 +8,9 @@ import {
   battleCellPx,
   openCellBox,
   ringShades,
+  spritePose,
 } from './arena-backpack-view';
+import { strikePose } from '../replay/fx-curves';
 
 const box = (width: number, height: number) => ({ x: 0, y: 0, width, height });
 
@@ -81,10 +83,10 @@ describe('ringShades', () => {
       holdsChargeEdge,
     ]);
 
-  it('shades the whole item when the ring is empty and nothing when it is full', () => {
+  it('shades the whole item with the charge edge at its foot when the ring is empty, and nothing when it is full', () => {
     expect(shades(0, 32)).toEqual([
       [32, false],
-      [32, false],
+      [32, true],
     ]);
     expect(shades(1000, 64)).toEqual([
       [0, false],
@@ -105,5 +107,52 @@ describe('ringShades', () => {
       [60, true],
       [0, false],
     ]);
+  });
+});
+
+describe('spritePose', () => {
+  const cell = { width: 64, height: 64 };
+  const shadow = (x: number, y: number) => `drop-shadow(${x}px ${y}px 0 #181425)`;
+
+  it('rests with no transform and a 2px hard shadow that falls down the screen at every rotation', () => {
+    expect(spritePose('none', 'LEFT', cell, 0)).toEqual({
+      translate: null,
+      scale: null,
+      filter: shadow(0, 2),
+    });
+    expect(spritePose('none', 'LEFT', cell, 90).filter).toBe(shadow(2, 0));
+    expect(spritePose('none', 'LEFT', cell, 180).filter).toBe(shadow(0, -2));
+    expect(spritePose('none', 'LEFT', cell, 270).filter).toBe(shadow(-2, 0));
+    expect(spritePose(strikePose(2, 'MELEE'), 'RIGHT', cell, 0)).toEqual(
+      spritePose('none', 'RIGHT', cell, 0),
+    );
+  });
+
+  it('lifts 2px then 4px on whole pixels before the trigger, MELEE pulling 4px away from the enemy', () => {
+    expect(spritePose(strikePose(-2, 'RANGED'), 'LEFT', cell, 0)).toEqual({
+      translate: '0px -2px',
+      scale: null,
+      filter: shadow(0, 4),
+    });
+    expect(spritePose(strikePose(-1, 'MELEE'), 'LEFT', cell, 0).translate).toBe('-4px -4px');
+    expect(spritePose(strikePose(-1, 'MELEE'), 'RIGHT', cell, 0).translate).toBe('4px -4px');
+  });
+
+  it('squashes about the base by shifting the centre a whole number of pixels', () => {
+    expect(spritePose(strikePose(-3, 'NONE'), 'LEFT', cell, 0)).toEqual({
+      translate: '0px 2px',
+      scale: '1.06 0.94',
+      filter: shadow(0, 2),
+    });
+  });
+
+  it('turns white on the trigger tick and lunges toward the enemy from its far edge', () => {
+    expect(spritePose(strikePose(0, 'MELEE'), 'LEFT', cell, 0)).toEqual({
+      translate: '20px 0px',
+      scale: '1.25 0.8',
+      filter: `brightness(0) invert(1) ${shadow(0, 6)}`,
+    });
+    expect(spritePose(strikePose(0, 'MELEE'), 'RIGHT', cell, 0).translate).toBe('-20px 0px');
+    expect(spritePose(strikePose(0, 'RANGED'), 'LEFT', cell, 0).translate).toBe('-9px 0px');
   });
 });

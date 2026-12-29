@@ -1,4 +1,10 @@
-import { BACKPACK_ZONE, battleLayout, centreOf, type StageRect } from './battle-layout';
+import {
+  BACKPACK_ZONE,
+  battleLayout,
+  centreOf,
+  healthCutEdge,
+  type StageRect,
+} from './battle-layout';
 const box = (width: number, height: number) => ({ x: 3, y: 1, width, height });
 const STAGE = { width: 1280, height: 720 } as const;
 function overlaps(a: StageRect, b: StageRect): boolean {
@@ -45,6 +51,18 @@ describe('battleLayout', () => {
       RIGHT: { x: 920, y: 576, width: 330, height: 28 },
     });
     expect(layout.buffRow.RIGHT).toEqual({ x: 920, y: 634, width: 330, height: 32 });
+    expect(layout.debuffRow.RIGHT).toEqual({ x: 920, y: 670, width: 330, height: 32 });
+  });
+
+  it('finds the cut edge of the Máu fill inside the 2px well border, on whole pixels', () => {
+    const bar = layout.healthBar.LEFT;
+    expect(healthCutEdge(bar, 90, 90)).toEqual({ x: bar.x + bar.width - 2, y: bar.y });
+    expect(healthCutEdge(bar, 0, 90)).toEqual({ x: bar.x + 2, y: bar.y });
+    expect(healthCutEdge(bar, 85, 90)).toEqual({
+      x: bar.x + 2 + Math.floor((326 * 85) / 90),
+      y: bar.y,
+    });
+    expect(healthCutEdge(bar, 5, 0)).toEqual({ x: bar.x + 2, y: bar.y });
   });
   it('keeps every rectangle inside 1280×720 with no two overlapping', () => {
     const rects = [

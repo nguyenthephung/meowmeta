@@ -1,5 +1,6 @@
 import type { Side, StatusType, Tick } from '../../api/contract';
 import type { BattleEvent, PublicReplay } from '../../api/battle-replay';
+import { hitGrade, traumaPermille, type HitGrade, type HpDrop } from './fx-curves';
 
 export type ShownStatus = Exclude<StatusType, 'BLOCK'>;
 export type StatusStacks = Readonly<Record<ShownStatus, number>>;
@@ -149,17 +150,77 @@ function interpolatedStamina(milestones: readonly Milestone[], lastTick: number)
   return stamina;
 }
 
-function discreteFrames(replay: PublicReplay, lastTick: number): Heroes[] {
+export interface HpReplay {
+  readonly started: Pick<PublicReplay['started'], 'leftHero' | 'rightHero'>;
+  readonly events: readonly BattleEvent[];
+}
+function startingHeroes({ started }: HpReplay): Heroes {
   const start = (maxHp: number): Discrete => ({
     hp: maxHp,
     maxHp,
     block: 0,
     statuses: NO_STATUSES,
   });
-  const heroes: Heroes = {
-    LEFT: start(replay.started.leftHero.maxHp),
-    RIGHT: start(replay.started.rightHero.maxHp),
-  };
+  return { LEFT: start(started.leftHero.maxHp), RIGHT: start(started.rightHero.maxHp) };
+}
+export type HpBySide = Readonly<Record<Side, number>>;
+/** Máu of both Heroes right after each event, by event index. */
+export function hpAfterEachEvent(replay: HpReplay): readonly HpBySide[] {
+  const heroes = startingHeroes(replay);
+  return replay.events.map((event) => {
+    applyDiscrete(heroes, event);
+    return { LEFT: heroes.LEFT.hp, RIGHT: heroes.RIGHT.hp };
+  });
+}
+export interface HeroHpDrop extends HpDrop {
+  readonly index: number;
+  readonly side: Side;
+  readonly hitGrade?: HitGrade;
+}
+function lossesOf(
+  event: BattleEvent,
+  maxHp: HpBySide,
+): { side: Side; lost: number; hitGrade?: HitGrade }[] {
+  switch (event.type) {
+    case 'AttackResolved': {
+      const defender = OTHER[event.side];
+      const grade = hitGrade(
+        traumaPermille(event.blockAbsorbed + event.hpLost, maxHp[defender]),
+        event.isCrit,
+      );
+      return [
+        { side: defender, lost: event.hpLost, hitGrade: grade },
+        { side: event.side, lost: event.thornsHpLost },
+      ];
+    }
+    case 'StatusTicked':
+      return [{ side: event.side, lost: event.hpLost }];
+    case 'FatigueTicked':
+      return [
+        { side: 'LEFT', lost: event.leftDamage },
+        { side: 'RIGHT', lost: event.rightDamage },
+      ];
+    default:
+      return [];
+  }
+}
+/** Every event that lowers a Hero's Máu by L > 0, in event order (GDD 7.1 "Mất Máu"). */
+export function hpDrops(replay: HpReplay): readonly HeroHpDrop[] {
+  const after = hpAfterEachEvent(replay);
+  const maxHp = { LEFT: replay.started.leftHero.maxHp, RIGHT: replay.started.rightHero.maxHp };
+  return replay.events.flatMap((event, index) =>
+    lossesOf(event, maxHp)
+      .filter(({ lost }) => lost > 0)
+      .map((loss): HeroHpDrop => ({
+        ...loss,
+        index,
+        tick: event.tick,
+        hpAfter: after[index][loss.side],
+      })),
+  );
+}
+function discreteFrames(replay: PublicReplay, lastTick: number): Heroes[] {
+  const heroes = startingHeroes(replay);
   const frames: Heroes[] = [];
   let next = 0;
   for (let tick = 0; tick <= lastTick; tick++) {

@@ -1,8 +1,8 @@
-@for (entry of shown(); track entry.pop.key) {
+@for (entry of numbers(); track entry.key) {
   <span
-    class="absolute -translate-x-1/2 -translate-y-full text-ui leading-none whitespace-nowrap"
+    class="damage-outline absolute -translate-x-1/2 -translate-y-full text-ui leading-none whitespace-nowrap"
     [class]="entry.toneClass"
-    [style.left]="entry.left"
+    [style.left.px]="entry.left"
     [style.top.px]="entry.top"
     [style.scale]="entry.scale"
     [style.opacity]="entry.opacity"

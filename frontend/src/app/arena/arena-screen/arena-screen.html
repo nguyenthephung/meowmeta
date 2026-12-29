@@ -43,7 +43,6 @@
               [catalog]="catalog()"
               [cellPx]="cellPx()"
               [fx]="itemFx()[side]"
-              [tickProgress]="progress()"
               [reducedMotion]="reducedMotion()"
             />
           </div>
@@ -174,7 +173,6 @@
           [style.top.px]="stage.heroPanel[side].y"
           [style.width.px]="stage.heroPanel[side].width"
           [style.height.px]="stage.heroPanel[side].height"
-          [style.translate]="heroLook()[side].translate"
           data-testid="hero-panel-slot"
           [attr.data-side]="side"
         >
@@ -186,7 +184,8 @@
             [kind]="hero.kind"
             [classCode]="hero.classCode"
             [hero]="frame()[side]"
-            [drainHp]="drainHp()[side]"
+            [health]="health()[side]"
+            [statusFx]="fxNodes().status[side]"
           />
         </div>
       }
@@ -201,48 +200,20 @@
           [classCode]="hero.classCode"
           [name]="hero.name"
           [breathing]="roundResult() === undefined"
+          [squash]="look.squash"
           [style.translate]="look.character"
           [style.filter]="look.filter"
           [attr.data-hit]="look.hit"
           data-testid="hero-character"
         />
       }
-      <mm-vfx-canvas [events]="vfx()" [reducedMotion]="reducedMotion()" />
-      @for (side of sides; track side) {
-        <div
-          class="pointer-events-none absolute"
-          [style.left.px]="stage.heroPanel[side].x"
-          [style.top.px]="stage.heroPanel[side].y"
-          [style.width.px]="stage.heroPanel[side].width"
-          [style.translate]="heroLook()[side].translate"
-        >
-          <mm-damage-numbers
-            [side]="side"
-            [pops]="pops()[side]"
-            [maxHp]="frame()[side].maxHp"
-            [tickProgress]="progress()"
-            [reducedMotion]="reducedMotion()"
-          />
-        </div>
-      }
+      <mm-vfx-canvas
+        [frame]="vfxFrame()"
+        [sprites]="canvasSprites()"
+        [reducedMotion]="reducedMotion()"
+      />
       <div class="pointer-events-none absolute inset-0" data-testid="strike-layer">
-        @for (shot of projectiles(); track shot.key) {
-          <img
-            class="pixelated pointer-events-none absolute max-w-none"
-            src="assets/ui/fx-projectile.png"
-            alt=""
-            width="16"
-            height="16"
-            [style.left.px]="shot.left"
-            [style.top.px]="shot.top"
-            [style.scale]="shot.mirrored ? '-1 1' : null"
-            data-fx="projectile"
-            data-testid="fx-projectile"
-            [attr.data-side]="shot.side"
-            [attr.data-age]="shot.age"
-          />
-        }
-        @for (ghost of ghosts(); track ghost.key) {
+        @for (ghost of fxNodes().ghosts; track ghost.key) {
           <img
             class="pixelated pointer-events-none absolute max-w-none"
             [src]="ghost.src"
@@ -255,9 +226,10 @@
             data-fx="ghost"
             data-testid="fx-ghost"
             [attr.data-side]="ghost.side"
+            [attr.data-age]="ghost.age"
           />
         }
-        @for (icon of buffIcons(); track icon.key) {
+        @for (icon of fxNodes().statusIcons; track icon.key) {
           <img
             class="pixelated pointer-events-none absolute max-w-none"
             [src]="icon.src"
@@ -272,22 +244,10 @@
             [attr.data-status]="icon.status"
           />
         }
-        @for (impact of impacts(); track impact.key) {
-          <img
-            class="pixelated pointer-events-none absolute max-w-none"
-            src="assets/ui/fx-impact.png"
-            alt=""
-            width="32"
-            height="32"
-            [style.left.px]="impact.left"
-            [style.top.px]="impact.top"
-            [style.opacity]="impact.opacity"
-            data-fx="impact"
-            data-testid="fx-impact"
-            [attr.data-side]="impact.target"
-          />
-        }
       </div>
+      @for (side of sides; track side) {
+        <mm-damage-numbers [side]="side" [numbers]="fxNodes().numbers[side]" />
+      }
     </div>
     <mm-crit-flash [flash]="crit()" />
     @if (roundResult(); as view) {

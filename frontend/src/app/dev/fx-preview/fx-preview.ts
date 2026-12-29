@@ -2,6 +2,8 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { BattleReplayScheduler } from '../../arena/replay/battle-replay-scheduler';
 import { VfxCanvas } from '../../arena/vfx/vfx-canvas';
 import { vfxEvents } from '../../arena/vfx/vfx-events';
+import { vfxFrameAt } from '../../arena/vfx/vfx-frame';
+import { MS_PER_TICK_AT_1X } from '../../arena/replay/playback-clock';
 import { Sfx } from '../../audio/sfx';
 import type { ItemDef } from '../../catalog/catalog-parser';
 import { CatalogStore } from '../../catalog/catalog-store';
@@ -10,8 +12,8 @@ import { REDUCED_MOTION } from '../../motion/reduced-motion';
 import {
   PREVIEW_ITEM_BOX,
   PREVIEW_PANEL,
-  PREVIEW_STAGE,
   previewReplay,
+  previewStage,
   previewTimeline,
 } from './fx-preview-replay';
 
@@ -85,7 +87,7 @@ interface Chosen {
           {{ detail }}
         </p>
       }
-      <mm-vfx-canvas [events]="events()" [reducedMotion]="reducedMotion()" />
+      <mm-vfx-canvas [frame]="frame()" [sprites]="sprites()" [reducedMotion]="reducedMotion()" />
     </main>
   `,
 })
@@ -105,14 +107,30 @@ export class FxPreview {
   protected readonly items = computed(() =>
     this.catalog.hasValue() ? [...this.catalog.value().items.values()] : [],
   );
-  protected readonly events = computed(() => {
+  private readonly stage = computed(() => {
+    const item = this.chosen()?.item;
+    return item === undefined ? undefined : previewStage(item);
+  });
+  private readonly events = computed(() => {
     const chosen = this.chosen();
-    if (chosen === undefined) return [];
+    const stage = this.stage();
+    if (chosen === undefined || stage === undefined) return [];
     const { item, order } = chosen;
-    return vfxEvents(previewReplay(item, order + 1), PREVIEW_STAGE, (code) =>
+    return vfxEvents(previewReplay(item, order + 1), stage, (code) =>
       code === item.code ? item : undefined,
     );
   });
+  protected readonly sprites = computed(() =>
+    [...(this.stage()?.items.LEFT.values() ?? [])].map(({ sprite }) => sprite),
+  );
+  protected readonly frame = computed(() =>
+    vfxFrameAt(
+      this.events(),
+      [],
+      this.scheduler.tick(),
+      this.scheduler.tickProgress() * MS_PER_TICK_AT_1X,
+    ),
+  );
   protected readonly detail = computed(() => {
     const item = this.chosen()?.item;
     if (item === undefined) return undefined;

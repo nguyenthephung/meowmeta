@@ -6,6 +6,7 @@ export const FULL_RING = PERMILLE;
 
 export interface CooldownTracks {
   ringPermilleAt(side: Side, itemInstanceId: InstanceId, tick: Tick): number | undefined;
+  frozenAt(side: Side, itemInstanceId: InstanceId, tick: Tick): boolean;
 }
 
 interface ItemEvents {
@@ -135,5 +136,7 @@ export function cooldownTracks(
       }
       return fill;
     },
+    frozenAt: (side, itemInstanceId, tick) =>
+      items.get(key(side, itemInstanceId))?.frozen.has(tick) ?? false,
   };
 }

@@ -8,16 +8,9 @@ import {
   viewChild,
 } from '@angular/core';
 import { BattleReplayScheduler, type PainterFrame } from '../replay/battle-replay-scheduler';
-import type { VfxEvent } from './vfx-events';
-import {
-  beamsAt,
-  marksAt,
-  outlineRect,
-  particleRects,
-  particlesAt,
-  strokeRects,
-  type PixelRect,
-} from './vfx-frame';
+import { SHARD_PX, type Particle } from './particle';
+import { SpriteCopies, type SpriteRef } from './sprite-copy';
+import { particleRects, strokeRects, type PixelRect, type VfxFrame } from './vfx-frame';
 const STAGE_WIDTH = 1280;
 const STAGE_HEIGHT = 720;
 @Component({
@@ -34,12 +27,14 @@ const STAGE_HEIGHT = 720;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VfxCanvas {
-  readonly events = input.required<readonly VfxEvent[]>();
+  readonly frame = input.required<VfxFrame>();
+  readonly sprites = input.required<readonly SpriteRef[]>();
   readonly reducedMotion = input.required<boolean>();
   protected readonly width = STAGE_WIDTH;
   protected readonly height = STAGE_HEIGHT;
   private readonly canvas = viewChild.required<ElementRef<HTMLCanvasElement>>('canvas');
   private readonly scheduler = inject(BattleReplayScheduler);
+  private readonly copies = new SpriteCopies(SHARD_PX);
   private context: CanvasRenderingContext2D | undefined;
   constructor() {
     const unregister = this.scheduler.registerPainter((frame) => this.paint(frame));
@@ -57,23 +52,57 @@ export class VfxCanvas {
     const context = this.context2d();
     context.clearRect(0, 0, STAGE_WIDTH, STAGE_HEIGHT);
     if (frame.skippedTo !== undefined || this.scheduler.ended() || this.reducedMotion()) return;
-    const ms = frame.msIntoTick * frame.speed;
+    for (const sprite of this.sprites()) this.copies.ready(sprite);
+    const { beams, marks, particles } = this.frame();
     const fill = (rects: readonly PixelRect[]) => {
       for (const { x, y, width, height } of rects) context.fillRect(x, y, width, height);
     };
-    for (const stroke of beamsAt(this.events(), frame.tick, ms)) {
+    for (const stroke of beams) {
       context.fillStyle = stroke.color;
       fill(strokeRects(stroke));
     }
-    for (const particle of particlesAt(this.events(), frame.tick, ms)) {
-      context.fillStyle = particle.color;
-      fill(particleRects(particle));
+    for (const { layers } of marks) {
+      for (const { color, rects } of layers) {
+        context.fillStyle = color;
+        fill(rects);
+      }
     }
-    for (const mark of marksAt(this.events(), frame.tick)) {
-      context.fillStyle = mark.outline;
-      fill(mark.rects.map(outlineRect));
-      context.fillStyle = mark.color;
-      fill(mark.rects);
+    for (const particle of particles) this.drawParticle(context, particle, fill);
+  }
+  private drawParticle(
+    context: CanvasRenderingContext2D,
+    particle: Particle,
+    fill: (rects: readonly PixelRect[]) => void,
+  ): void {
+    switch (particle.shape) {
+      case 'SILHOUETTE': {
+        const copy = this.copies.ready(particle.sprite);
+        if (copy !== undefined) {
+          context.drawImage(copy.silhouette(particle.color), particle.x, particle.y);
+        }
+        return;
+      }
+      case 'SHARD': {
+        const copy = this.copies.ready(particle.sprite);
+        const block = copy?.blocks[particle.cut % copy.blocks.length];
+        if (copy === undefined || block === undefined) return;
+        const { x, y } = particle;
+        context.drawImage(
+          copy.solid,
+          block.x,
+          block.y,
+          SHARD_PX,
+          SHARD_PX,
+          x,
+          y,
+          SHARD_PX,
+          SHARD_PX,
+        );
+        return;
+      }
+      default:
+        context.fillStyle = particle.color;
+        fill(particleRects(particle));
     }
   }
 }

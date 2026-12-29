@@ -257,6 +257,9 @@ function grown(particle: Particle, scale: number, particlePx: number): Particle 
   const grow = (length: number) => (length * particlePx) / scale;
   const centred = (at: number, length: number) => at - Math.floor((grow(length) - length) / 2);
   switch (particle.shape) {
+    case 'SILHOUETTE':
+    case 'SHARD':
+      return particle;
     case 'COLUMN':
       return {
         ...particle,
