@@ -4,7 +4,7 @@ info:
   version: 0.1.0
   summary: REST and battle replay contract between game-server and the Angular client.
   description: |
-    Single source of truth for Angular DTOs. Shared enums (StatusType, Rarity, Tag, ClassCode, ItemCode)
+    Single source of truth for Angular DTOs. Shared enums (StatusType, Rarity, Tag, ClassCode, ItemCode, Material)
     are referenced from `catalog/schema/common.schema.json`.
 
     Conventions:
@@ -525,6 +525,9 @@ components:
       $ref: '../catalog/schema/common.schema.json#/$defs/StatusType'
     Rarity:
       $ref: '../catalog/schema/common.schema.json#/$defs/Rarity'
+    Material:
+      description: Foley material of a catalog item or bag (GDD 7.1.1 "Âm thanh"). Carried by `Catalog.items[].material` and `Catalog.bags[].material` only; run, shop and replay payloads name items by `ItemCode` and the client looks the material up in the catalog.
+      $ref: '../catalog/schema/common.schema.json#/$defs/Material'
     Gold:
       $ref: '../catalog/schema/common.schema.json#/$defs/Gold'
 

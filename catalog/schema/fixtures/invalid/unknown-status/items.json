@@ -3,6 +3,7 @@
     "code": "BAD_CHILI",
     "name": { "vi": "Ớt Lỗi" },
     "tags": ["FOOD"],
+    "material": "FOOD",
     "rarity": "COMMON",
     "classPool": "CHAOS",
     "price": 4,

@@ -28,6 +28,11 @@
       "type": "string",
       "enum": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY", "BAG"]
     },
+    "Material": {
+      "description": "What an item or bag is made of. Client-only: picks the foley sample group (GDD 7.1.1 \"Âm thanh\", values per item and bag in GDD Phụ lục D). battle-engine and game-server read it and ignore it.",
+      "type": "string",
+      "enum": ["METAL", "CLOTH", "LEATHER", "PAPER", "WOOD", "GLASS", "CERAMIC", "FOOD", "CAT"]
+    },
     "StatusType": {
       "description": "D5: exactly 11 stackable statuses. DivineShield, item freeze, stamina freeze, energy and revive flags are not statuses.",
       "type": "string",

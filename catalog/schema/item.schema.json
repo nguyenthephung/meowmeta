@@ -7,7 +7,7 @@
   "$defs": {
     "Item": {
       "type": "object",
-      "required": ["code", "name", "tags", "rarity", "classPool", "price", "shopEligible", "cells", "effects"],
+      "required": ["code", "name", "tags", "material", "rarity", "classPool", "price", "shopEligible", "cells", "effects"],
       "properties": {
         "code": { "$ref": "common.schema.json#/$defs/ItemCode" },
         "name": { "$ref": "common.schema.json#/$defs/LocalizedName" },
@@ -17,6 +17,10 @@
           "uniqueItems": true,
           "items": { "$ref": "common.schema.json#/$defs/Tag" },
           "not": { "contains": { "const": "BAG" } }
+        },
+        "material": {
+          "description": "Foley material (GDD 7.1.1 \"Âm thanh\", GDD Phụ lục D). tools/validate_catalog.py enforces: an item tagged CAT has material CAT; an item tagged FOOD has material FOOD.",
+          "$ref": "common.schema.json#/$defs/Material"
         },
         "rarity": { "$ref": "common.schema.json#/$defs/Rarity" },
         "classPool": { "$ref": "common.schema.json#/$defs/ClassPool" },

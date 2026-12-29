@@ -3,6 +3,7 @@
     "code": "GHOST_ITEM",
     "name": { "vi": "Món Rỗng" },
     "tags": ["ACCESSORY"],
+    "material": "METAL",
     "rarity": "COMMON",
     "classPool": "ALL",
     "price": 1,

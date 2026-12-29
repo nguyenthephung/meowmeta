@@ -526,7 +526,7 @@ Mục này chốt cách engine chạy mọi Trigger, Condition và Action của 
 - **HUD Top Bar (màn Shop; bố cục chốt ở lô U: U1, U4):** 1 hàng cao `44px`, chia 3 cụm.
   - Trái: badge Class (`{tên Class} · {ClassCode}`) và badge Subclass, Tim (`icon-heart`, `5/5`), Cúp (`icon-trophy`, `0/10` hoặc `Survival 11–18`), Round.
   - Giữa: Vàng hiện có (`icon-gold`) kèm chip thu nhập Round (`base` / `interest` / `streak` từ `RunState.economy.lastIncome`, mục 1.2).
-  - Phải: nút **Công thức (Recipe Book)**, nút Âm thanh (`data-testid="sfx-toggle"`, Phase 5 T6), nút "Ván mới" (`data-testid="new-run-button"`), và nút **Toàn màn hình** ở đầu phải thanh.
+  - Phải: nút **Công thức (Recipe Book)**, nút Âm thanh (`data-testid="sfx-toggle"`, Phase 5 T6; từ V2 là nút tắt tiếng tổng) kèm nút "Âm lượng" (`data-testid="audio-settings-open"`, V2, mục 7.1.1 "Âm thanh"), nút "Ván mới" (`data-testid="new-run-button"`), và nút **Toàn màn hình** ở đầu phải thanh.
   - **Không rớt dòng, không chạm viền (B01, B13):** mỗi ô HUD `white-space: nowrap`, chữ cách viền `pixel-well` ít nhất `4px` mỗi bên. Chữ dài hơn ô (ví dụ tên Subclass "Ông Trùm Bảo Kê") cắt bằng `…` và hiện đủ trong `title`. Ở `1280×720` cả 3 cụm vừa 1 hàng. Live Build Stats (DPS, Thể lực) không nằm trên HUD (xem "Live Build Stats Bar"); nút tốc độ và Bỏ qua nằm trên thanh điều khiển của màn Battle.
   - **Ván mới (QU9, U1):** nút phụ `btn-wood`, cỡ chữ `16px`, không dùng màu CTA `#e43b44`. Bấm không gửi request và không rời trang: mở hộp xác nhận ngay trong trang (`role="alertdialog"`, `data-testid="new-run-confirm"`) ghi "Bỏ Run hiện tại? Tiến độ Round {round} sẽ mất." với nút "Ở lại" (`data-testid="new-run-cancel"`, có focus khi hộp mở) và "Bỏ Run" (`data-testid="new-run-accept"`). Trong lúc hộp mở, thao tác Shop / Grid bên dưới bị khóa. "Ở lại", `Esc` hoặc click ra ngoài hộp đóng hộp, Run giữ nguyên. "Bỏ Run" về màn chọn Class (route `/`); `POST /api/runs` chỉ gửi khi chọn Class ở màn đó (`docs/STATECHART.md` mục 5). Nút "Ván mới" của Victory modal và Game Over summary không hỏi lại, vì Run đã `phase ENDED`.
   - **Công thức (Recipe Book):** mở bảng giấy da liệt kê mọi công thức của `catalog/recipes.json` (6 ở v0.1, 26 từ Phase 5), mỗi dòng gồm món chính + món phụ → món đích kèm tên. Chỉ mở được ở Shop Phase, không mở được ở Battle. Đóng bằng nút Đóng, `Esc` hoặc click ra ngoài bảng. Bảng chỉ đọc catalog và tập "đã khám phá" dưới đây, không đổi state Run.
@@ -550,7 +550,7 @@ Mục này chốt cách engine chạy mọi Trigger, Condition và Action của 
   - **Battle Phase:**
     - **Bố cục face-off (Q5 (a), kiểu Backpack Battles):** Màn Battle chỉ vẽ ô mở (ô Túi) của mỗi Balo, không có khung lưới tối rỗng, Balo trái và phải trên nền `arena-bg.png` `1280×720` hiển thị `1:1` trong khung `1280×720` canh giữa, phần viewport ngoài khung là `page-bg-tile` (mục 7.1.1 "UI kit"). Ô `64px` (sprite `1:1` như Shop) khi bounding box ô mở của cả hai Balo vừa vùng Balo của mình (dưới đây); không vừa thì cả hai lùi thẳng về `32px` (downscale đúng `1:2`). Hai bên luôn cùng cỡ ô nên màn luôn vừa trọn `1280×720`.
       - **Tọa độ face-off (lô U, U5; tọa độ khung `1280×720`, px nguyên):** hàm thuần `battleLayout(cellPx, leftOpenBox, rightOpenBox)` trong `app/arena/` trả mọi hình chữ nhật dưới đây; DOM của màn Battle và điểm neo của Canvas VFX (Phase 5 T6) cùng đọc hàm này, nên hạt và tia không lệch khỏi món hay panel.
-        - Thanh điều khiển `data-testid="battle-controls"` (khung `frame-well`, cao `48px`) ở `y 8–56`, canh giữa ngang: nút "Nhật ký trận" (icon log-book), Round / Cúp / Tim, nút tốc độ `1x / 2x / 4x / Bỏ qua`, nút Âm thanh (`sfx-toggle`). Không phần tử nào của thanh nằm ở `y ≥ 120`, và giữa sân không có nút.
+        - Thanh điều khiển `data-testid="battle-controls"` (khung `frame-well`, cao `48px`) ở `y 8–56`, canh giữa ngang: nút "Nhật ký trận" (icon log-book), Round / Cúp / Tim, nút tốc độ `1x / 2x / 4x / Bỏ qua`, nút Âm thanh (`sfx-toggle`) và từ V2 nút "Âm lượng" (`audio-settings-open`). Không phần tử nào của thanh nằm ở `y ≥ 120`, và giữa sân không có nút.
         - Vùng Balo: trái `x 16–464`, phải `x 816–1264`, cả hai `y 64–512` (`448×448`, tức `7×7` ô `64px`). Ô mở của mỗi Balo canh giữa trong vùng của mình.
         - 2 nhân vật Class đối mặt nhau giữa sân: ảnh `160×240`, tâm ngang `x 560` (trái) và `x 720` (phải), chân ở `y 456` (ảnh `y 216–456`).
         - 2 Hero panel dưới 2 vùng Balo, `y 520–712`: trái `x 16–446`, phải `x 834–1264`.
@@ -598,18 +598,16 @@ Mục này chốt cách engine chạy mọi Trigger, Condition và Action của 
 
         - **`DAMAGE.visual`** (`catalog/schema/effect.schema.json`, tùy chọn): tia vẽ từ tâm món tới Hero panel đối thủ trong 3 tick, bắt đầu ở tick của `ItemTriggered`. `RANGED` có `visual` thì tia thay đạn `fx-projectile`; `MELEE` có `visual` thì vẫn lấy đà và lao như cũ, tia vẽ thêm. `battle-engine` đọc rồi bỏ qua trường này. Món mang `visual` (dữ liệu T6): `LASER` cho `NYAN_CAT`, `GALAXY_NYAN_CAT`, `OVERCLOCKER`; `LIGHTNING` cho `ELECTRIC_FEATHER_DUSTER`, `MECHANICAL_KEYBOARD`, `GODLY_GAMING_GEAR`, `DRIFT_KING`.
         - `prefers-reduced-motion: reduce`: Canvas vẽ `0` hạt và `0` tia.
-      - **Web Audio SFX (Phase 5 T6, Q9):** code `AudioContext` / `OfflineAudioContext` chỉ ở `app/audio/` (ESLint `meow/audio-only-in-audio`); không file âm thanh, mọi voice tổng hợp bằng oscillator, noise buffer và envelope.
-        - Bật mặc định. `AudioContext` chỉ được tạo và `resume()` ở `pointerdown` / `keydown` đầu tiên của trang (luật autoplay của trình duyệt); trước đó không có `AudioContext` nào. Master gain `0.6` → `DynamicsCompressor` → output.
-        - Nút Âm thanh `data-testid="sfx-toggle"` trên HUD Shop và thanh điều khiển Battle: `aria-pressed="true"` khi đang tắt tiếng, icon `ui/icon-sfx-on.png` khi có tiếng và `ui/icon-sfx-off.png` khi tắt. Trạng thái lưu ở `localStorage` khóa `meowmeta.sfx`, giá trị `"on"` hoặc `"off"`; giá trị khác hoặc vắng mặt là `"on"`. Tắt tiếng thì không voice nào được `start()`.
-        - Battle: `sfxCues(events, fromTick, toTick)` là hàm thuần trả cue cho các tick trong khoảng. Cue có họ: đòn thường, Crit, Block, mỗi hệ của bảng Canvas VFX, và `fx.voice` của món (mục "fx theo từng món"). Nối chuỗi: cue cùng họ cách cue trước của họ đó `≤ 3` tick thì bậc `+1`, cách `> 3` tick thì về bậc `0`; cao độ nhân `2^(min(bậc, 12) / 12)` (lên nửa cung mỗi bậc, trần 1 quãng tám). Tối đa `6` voice khởi phát mỗi frame; ở `4x` cue cùng họ cùng tick gộp thành 1. Skip không phát cue của các tick bị bỏ.
-        - Shop: cue gọi thẳng từ event handler (ngoài `app/arena/`): xu rơi vào lon tiền, giật dây, bạt phần phật, mở nắp thùng, mèo kêu khi hover lồng, Tiến hóa Auto-Craft, nút xúc giác, hết tiền (`BROKE`, `ROLL_REFUSED`).
+      - **Cue âm thanh trong trận và ở Shop (Phase 5 T6, Q9):** các cue dưới đây tổng hợp bằng oscillator, noise buffer và envelope trong code, đi kênh `sfx`. Kênh, cài đặt, nút Âm thanh, manifest file, BGM, stinger, ducking và foley theo chất liệu (lô V: V2, V3) ở mục 7.1.1 "Âm thanh".
+        - Battle: `sfxCues(events, fromTick, toTick)` là hàm thuần trả cue cho các tick trong khoảng. Cue có họ: đòn thường, Crit, Block, mỗi hệ của bảng Canvas VFX, `fx.voice` của món (mục "fx theo từng món"), và từ V3 họ foley `IMPACT` theo chất liệu của món tấn công (mục 7.1.1 "Âm thanh"). Nối chuỗi: cue cùng họ cách cue trước của họ đó `≤ 3` tick thì bậc `+1`, cách `> 3` tick thì về bậc `0`; cao độ nhân `2^(min(bậc, 12) / 12)` (lên nửa cung mỗi bậc, trần 1 quãng tám). Tối đa `6` voice khởi phát mỗi frame; ở `4x` cue cùng họ cùng tick gộp thành 1. Skip không phát cue của các tick bị bỏ.
+        - Shop: cue gọi thẳng từ event handler (ngoài `app/arena/`): xu rơi vào lon tiền, giật dây, bạt phần phật, mở nắp thùng, mèo kêu khi hover lồng, Tiến hóa Auto-Craft, nút xúc giác, hết tiền (`BROKE`, `ROLL_REFUSED`). Từ V3, tiếng xu là cue `sfx.coin` và tiếng mèo ở lồng là cue `voice.cageMeow` của manifest (mục 7.1.1 "Âm thanh"), thay 2 voice tổng hợp tương ứng.
       - **fx theo từng món (Phase 5 T6b, QU6):** mỗi món trong `catalog/items.json` mang `fx` (`catalog/schema/item.schema.json` `Fx`): `style` (1 trong 12 preset), `color` (Endesga 32), `size` (`SMALL` / `MEDIUM` / `LARGE`) và `voice` (`wave`, `pitchHz`, `durationMs`). Giá trị của cả 84 món ở Phụ lục D. Thuần dữ liệu: không code riêng cho món nào; preset đọc 4 phần này.
         - 12 preset, tên UI: `SWING` Vung, `STAB` Đâm, `SLAM` Đập, `THROW` Ném, `SHOT` Bắn, `BEAM` Tia, `WAVE` Sóng, `BURST` Nổ, `RAIN` Mưa, `BUBBLE` Bong bóng, `SPARKLE` Lấp lánh, `SHIELD` Khiên. Preset bay (`SWING` tới `BEAM`, `BUBBLE`) đi từ tâm món tới Hero panel của `targetSide`; preset tại chỗ (`WAVE`, `BURST`, `RAIN`, `SPARKLE`, `SHIELD`) vẽ ở Hero panel của `targetSide`. `size`: `SMALL` tối đa `8` hạt ở tỉ lệ `1`, `MEDIUM` `16` hạt ở tỉ lệ `2`, `LARGE` `24` hạt ở tỉ lệ `3` (px nguyên), vẫn trong ngân sách `256` hạt của Canvas.
         - Battle: mỗi `ItemTriggered` của món vẽ preset `fx` của nó trên Canvas VFX và phát `fx.voice` thay cho voice đòn thường. Hiệu ứng theo hệ (bảng Canvas VFX) và `DAMAGE.visual` vẽ chồng lên trên. Từ V5, `fx.color` và `fx.size` của món tấn công cũng quyết định vết đập trên thanh máu (mục "Đòn nhìn thấy được").
         - Shop (QU6, mọi món): khi Mua và khi thả hợp lệ vào lưới, phát `fx.voice` và 1 "dấu" DOM màu `fx.color` cỡ theo `size` tại món (tối đa `6` node FX, trong ngân sách `24` node, không Canvas ngoài `app/arena/vfx/`). Tooltip của món có dòng "Hiệu ứng: {tên preset}" kèm ô màu `fx.color`. Món không có trigger phát event trong trận (chỉ `PASSIVE`, `SHOP_START`, `SHOP_END`, `SHOP_ROLL`: `PIGGY_BANK`, `BONGO_CAT`, `RGB_GAMING_MOUSE`, `TOPAZ_GEM`) chỉ dùng `fx` ở 3 chỗ này.
         - `prefers-reduced-motion: reduce`: không hạt, không dấu DOM; voice vẫn phát (âm thanh không phụ thuộc motion). Tắt tiếng: `0` lần `start()`.
         - **Trang xem trước:** route `/dev/fx` chỉ có trong build dev và e2e (cờ môi trường Angular), không có trong build production. Trang liệt kê 84 món theo thứ tự `items.json`; bấm 1 món thì phát `fx` của nó trên Canvas VFX qua `BattleReplayScheduler` bằng 1 replay tổng hợp (1 `ItemTriggered`, thêm 1 `AttackResolved` nếu món có `DAMAGE`), và phát `fx.voice`. Trang chỉ gọi `GET /api/catalog`.
-    - **Màn kết quả Round (Phase 5 V6, QV12):** hiện ngay sau `Ended` (hết trận hoặc Skip) và thay việc tự mở Combat Log. Không thêm mutation. Client gọi `GET /api/runs/{runId}` ngay lúc `Ended` (`docs/STATECHART.md` mục 5 `ReadRun`), rồi hiện màn trong `≤ 500ms` tính từ `Ended`. Màn nằm trong `app/round-result/`, ngoài `app/arena/`, nên được dùng CSS keyframes và `element.animate()`. V6 chỉ có hình và chữ: không stinger thắng / thua, không tiếng mèo Class (chờ V2, để sau).
+    - **Màn kết quả Round (Phase 5 V6, QV12):** hiện ngay sau `Ended` (hết trận hoặc Skip) và thay việc tự mở Combat Log. Không thêm mutation. Client gọi `GET /api/runs/{runId}` ngay lúc `Ended` (`docs/STATECHART.md` mục 5 `ReadRun`), rồi hiện màn trong `≤ 500ms` tính từ `Ended`. Màn nằm trong `app/round-result/`, ngoài `app/arena/`, nên được dùng CSS keyframes và `element.animate()`. V6 chỉ làm hình và chữ. Từ V2, lúc màn hiện thì phát stinger thắng / thua (mục 7.1.1 "Âm thanh", "Stinger"); không có tiếng mèo Class (QV15).
       - Phần tử `data-testid="round-result"` (khung `frame-parchment` trên `arena-bg`) mang `data-outcome` (`WIN` / `LOSS` / `DRAW`), `data-trophies` và `data-hearts` (số sau trận).
       - Hàm thuần `roundResultView(replay, run)` (`run` là `RunState` vừa đọc ở `ReadRun`) trả: `outcome` của `BattleReplay`; Cúp sau = `run.trophies`, Cúp trước = sau `− trophyDelta`; Tim sau = `heartsRemaining`, Tim trước = sau `+ 1` khi `LOSS`, bằng sau khi khác; `incomeGold = base + interest + streak` của `run.economy.lastIncome`.
       - `incomeGold` chỉ có khi `run.phase` là `SHOP` hoặc `SUBCLASS_SELECT`, tức Run vừa sang Round mới và đã cộng thu nhập (mục 1.2, `docs/STATECHART.md` mục 1). `ENDED` không cộng thu nhập. `VICTORY_CHOICE` cũng chưa cộng (thu nhập chỉ cộng khi chọn Survival, mục 1.1), nên `lastIncome` lúc đó còn là của Round trước và không được hiện.
@@ -624,7 +622,7 @@ Mục này chốt cách engine chạy mọi Trigger, Condition và Action của 
     - **Modal chọn Subclass (Phase 5 T3):** hiện khi `phase SUBCLASS_SELECT` (sau trận hoặc sau reload), che màn Shop; mọi thao tác Shop / Grid bên dưới bị khóa. 3 thẻ theo thứ tự `subclassOffer`, mỗi thẻ vẽ sprite món Relic cùng mã và Rich Hover Tooltip đầy đủ của món đó (tên `vi` của Relic là tên Subclass). Chọn 1 thẻ gửi `POST /subclass` (có `Idempotency-Key`); reply `200` áp `RunState` mới và mở Shop. Khi Túi Class và `STARTER_BACKPACK` không còn ô trống và Storage Box có 12 mục (mục 2.1 "Hết chỗ"), modal ghi 1 dòng cảnh báo "Balo và Storage Box đã đầy: Thánh Vật sẽ không được đặt".
     - **HUD từ Phase 5 T3:** khi Run có `subclassCode`, badge Subclass cạnh badge Class ghi tên Subclass. Khi `status SURVIVAL`, ô Cúp ghi `Survival {round}/18` thay cho `{trophies}/10`.
     - **Modal Victory choice (Phase 5 T3):** hiện khi `phase VICTORY_CHOICE`, ghi Round, Cúp, Tim, Class, có 2 nút "Dừng ăn mừng" (`POST /victory-choice` `STOP`) và "Survival" (`SURVIVAL`). `STOP` dẫn tới Victory modal; `SURVIVAL` dẫn tới Shop của Round kế.
-    - **Màn kết thúc:** Victory modal (`status VICTORY`, gồm cả Survival đã kết thúc) và Game Over summary cùng ghi Round, Cúp, Tim, Class lấy từ `RunState`, và cùng có nút "Ván mới" (`data-testid="new-run-button"`, trước U4 ghi "Run mới") về thẳng màn chọn Class, không hộp xác nhận. Victory modal không có nút Survival; lựa chọn đó chỉ ở modal Victory choice. Từ V6 cả hai màn hiện thêm hàng 10 ô cúp và hàng 5 ô tim của "Màn kết quả Round" (cùng asset `ui/round/*`, cùng luật `+{trophies − 10}` của Survival), ở trạng thái cuối lấy từ `RunState`, không hoạt ảnh, nên reload hiện đúng màn đó.
+    - **Màn kết thúc:** Victory modal (`status VICTORY`, gồm cả Survival đã kết thúc) và Game Over summary cùng ghi Round, Cúp, Tim, Class lấy từ `RunState`, và cùng có nút "Ván mới" (`data-testid="new-run-button"`, trước U4 ghi "Run mới") về thẳng màn chọn Class, không hộp xác nhận. Victory modal không có nút Survival; lựa chọn đó chỉ ở modal Victory choice. Từ V6 cả hai màn hiện thêm hàng 10 ô cúp và hàng 5 ô tim của "Màn kết quả Round" (cùng asset `ui/round/*`, cùng luật `+{trophies − 10}` của Survival), ở trạng thái cuối lấy từ `RunState`, không hoạt ảnh, nên reload hiện đúng màn đó. Từ V2 màn kết thúc phát stinger và nhạc `menu` theo mục 7.1.1 "Âm thanh" ("Stinger").
     - **Chia sẻ replay (Phase 5 T3):** Combat Log sau trận có nút "Chia sẻ" (`data-testid="share-replay"`, `ui/icon-share.png`) chép `<origin>/replays/<battleId>` (`battleId` của `BattleReplay`) vào clipboard và báo "Đã chép link". Route `replays/:battleId` đọc `GET /api/battles/{battleId}/replay` (schema `PublicReplay`, không có `runId`) và phát replay chỉ đọc bằng đúng player của màn Battle (Nhịp phát, Game Feel, Skip, Combat Log từ `summary`). Route này không đọc hay sửa Run nào: không gọi `/api/runs/**`, đóng Combat Log không dẫn tới Shop, và có nút "Về MeowMeta" đi tới `/`. Id không phải UUID hoặc reply `404` hiện thông báo "Không tìm thấy trận này" kèm nút "Về MeowMeta", không halt; reply sai hợp đồng thì halt như mục 2 của `docs/STATECHART.md`.
 - **Sạp Chợ Cóc (Phase 5, thay Shop Dock):** Chỉ đổi hình và cách thao tác; luật Shop mục 2.5 (giá, seed Roll, Reserve, hoàn tiền) giữ nguyên. Ở `1280×720`: lưới Balo và Storage Box giữ chỗ và cỡ; dải dưới `y 512–712` là sạp; Storage Box (sọt tre) ở cột phải, dưới nó là bảng phấn, thúng Thu mua, lon tiền và chỗ của Dì Tư Mèo (Phase 5 T4b). Container sạp giữ `data-testid="shop-dock"`.
   - **Bố cục lô U (U2, QU5):** Balo là tâm điểm của màn Shop; Storage Box nhỏ hơn lưới và dùng đúng cỡ ô của lưới (mục 7.1 "Storage Box"), thúng Thu mua ngay dưới Storage Box; hàng sạp ở dưới; dây giật bạt "Bày lại" và nút **ĐÁNH!** đứng cạnh nhau ở mép phải. U2 sửa các tọa độ gắn với bố cục cũ (dải sạp `y 512–712` của `marketLayout`, vùng có hình của `market-bg-mid`, test vừa khung sạp, mục tiêu của `assertFlatAncestors`) trong GDD và test cùng 1 diff (QU5). Luật R1 (mặt phẳng thao tác phẳng) và R2 giữ nguyên.
@@ -782,7 +780,82 @@ Mục này chốt cách engine chạy mọi Trigger, Condition và Action của 
   - **Thùng hàng hiếm (Phase 5 T5):** offer Rarity `EPIC`, `LEGENDARY`, `GODLY` vừa xuất hiện (lần mở sạp đầu Round, hoặc ô vừa được Roll; ô Reserve không tính) được phủ nắp `ui/market/crate-lid-<rarity>.png` (`128×136`) trên `.skin` của ô. Nắp có trong DOM ngay lúc client áp offer mới, đóng trong lúc bạt quét, và bắt đầu mở khi bạt bị giật đi (lúc mở sạp: khi bạt kéo ra khỏi sạp): `rotateX 0 → −110°` quanh bản lề trên (`transform-origin: top`), `perspective(400px)`, `320ms` `steps(8)`, kèm vệt lóe màu Rarity bằng gradient bậc màu Endesga 32 (không blur); nắp rời DOM `≤ 400ms` sau lúc bắt đầu mở. Lúc nắp bắt đầu mở, Dì Tư nhận event `RARE_REVEAL` (bảng "Dì Tư Mèo"). `pointerdown` vào ô còn nắp: nắp rời DOM và món được nhấc trong cùng frame (R2). Ô có nắp vẫn nhận hover, Tooltip và kéo như ô thường.
   - **Nghiêng 3D (Phase 5 T5):** hover 1 offer Rarity `EPIC+` trên sạp: `.skin` của ô thay độ nghiêng `±4°` của mục "Shop" bằng `transform: perspective(600px) rotateX(a) rotateY(b)` (vẫn nhấc `4px`), `a`, `b` là số độ nguyên trong `±6°` theo vị trí con trỏ so với tâm hitbox (con trỏ ở mép phải → `b = +6`, mép trên → `a = +6`). Rời chuột hoặc bắt đầu kéo: `.skin` về `transform: none` trong cùng frame.
   - **Nút xúc giác (Phase 5 T5):** utility `tactile` cho mọi `btn-pixel` và dây giật bạt. `pointerdown` (nút chuột chính) vào nút bật trạng thái nhấn ngay, không đợi `click`: đổi sang sprite `btn-*-pressed` và hạ nhãn `2px`; `pointerup`, `pointercancel` hoặc con trỏ rời nút thì nảy về trạng thái thường. `keydown` `Enter` / `Space` khi nút đang focus cho cùng trạng thái nhấn, `keyup` nhả. Lúc bắt đầu nhấn gọi `navigator.vibrate(8)` khi `navigator.vibrate` tồn tại. Nút `disabled` không vào trạng thái nhấn. Trạng thái nhấn chỉ là hình: hành động của nút vẫn chạy ở `click` như cũ (dây giật bạt theo luật kéo và giữ phím của mục 7.1 "Dây giật bạt"; ĐÁNH! theo đếm ngược của mục 7.1 "Nút chính ĐÁNH!").
-  - **`prefers-reduced-motion: reduce`:** Không xu bay, nghiêng, rung, lunge, đẩy lùi, so le hay squash; không bạt quét và dây không giãn (Roll vẫn chạy); tắt lớp Không khí Shop và bỏ Chuyển cảnh; state đổi hiện ngay. Từ Phase 5 T5 cũng tắt: nắp thùng (món hiếm hiện thẳng, khăn lót Rarity vẫn sáng tĩnh; `RARE_REVEAL` phát lúc offer hiện), nghiêng 3D, cú nảy của nút xúc giác (sprite `pressed` và nhãn hạ `2px` vẫn đổi tức thì), Tiến hóa Auto-Craft (mục "Tiến hóa Auto-Craft") và rung theo chiều sâu. Từ Phase 5 T6 / T6b cũng tắt: hạt và tia Canvas (`0` hạt), Finisher (tick cuối phát theo tốc độ đang chọn) và dấu `fx` DOM ở Shop; từ V5 cũng tắt bóng món, icon status bay, vết đập và vòng sáng Buff (mục 7.1 "Đòn nhìn thấy được"); từ V6 màn kết quả Round hiện thẳng trạng thái cuối. Đếm ngược ĐÁNH! (V4) vẫn đếm đủ `3000ms`. SFX vẫn phát (chỉ nút Âm thanh tắt tiếng). Highlight tĩnh (`★` sáng, viền chớp, sprite nút, mood Dì Tư) giữ nguyên.
+  - **`prefers-reduced-motion: reduce`:** Không xu bay, nghiêng, rung, lunge, đẩy lùi, so le hay squash; không bạt quét và dây không giãn (Roll vẫn chạy); tắt lớp Không khí Shop và bỏ Chuyển cảnh; state đổi hiện ngay. Từ Phase 5 T5 cũng tắt: nắp thùng (món hiếm hiện thẳng, khăn lót Rarity vẫn sáng tĩnh; `RARE_REVEAL` phát lúc offer hiện), nghiêng 3D, cú nảy của nút xúc giác (sprite `pressed` và nhãn hạ `2px` vẫn đổi tức thì), Tiến hóa Auto-Craft (mục "Tiến hóa Auto-Craft") và rung theo chiều sâu. Từ Phase 5 T6 / T6b cũng tắt: hạt và tia Canvas (`0` hạt), Finisher (tick cuối phát theo tốc độ đang chọn) và dấu `fx` DOM ở Shop; từ V5 cũng tắt bóng món, icon status bay, vết đập và vòng sáng Buff (mục 7.1 "Đòn nhìn thấy được"); từ V6 màn kết quả Round hiện thẳng trạng thái cuối. Đếm ngược ĐÁNH! (V4) vẫn đếm đủ `3000ms`. Âm thanh không phụ thuộc motion: SFX, BGM, crossfade, ducking và foley vẫn phát (chỉ cài đặt của mục "Âm thanh" tắt tiếng). Highlight tĩnh (`★` sáng, viền chớp, sprite nút, mood Dì Tư) giữ nguyên.
+- **Âm thanh (Phase 5 T6; 3 kênh, BGM và foley từ lô V: V2, V3; QV4–QV7, QV14, QV15):** thay mục "Web Audio SFX" của T6. Chỉ là âm thanh phía client, không đổi luật game (D1–D5, A1–A3, N1–N3); cue trong trận vẫn đi qua `sfxCues` của `BattleReplayScheduler` (N3). Luật `sfxCues`, nối chuỗi và danh sách cue tổng hợp ở mục 7.1 "Cue âm thanh trong trận và ở Shop".
+  - **Chỗ đặt code:** `AudioContext`, `OfflineAudioContext`, và từ V2 cả `new Audio(`, `HTMLAudioElement` và thẻ `<audio>`, chỉ được có trong `app/audio/` (ESLint `meow/audio-only-in-audio`). Mọi âm thanh đi qua `AudioManager` của thư mục này.
+  - **Khởi tạo:** bật mặc định (Q9). `AudioContext` chỉ được tạo và `resume()` ở `pointerdown` / `keydown` đầu tiên của trang (luật autoplay của trình duyệt); trước đó không có `AudioContext` nào và `0` lần `start()`. Sau thao tác đầu tiên, BGM của cảnh hiện tại `start()` trong `≤ 1000ms`.
+    - **Thứ tự tải file:** sau thao tác đầu tiên, client tải và giải mã loop của cảnh hiện tại trước, rồi mọi cue `FILE` của kênh `sfx` và `voice`. Loop của cảnh khác tải khi vào cảnh đó; 2 stinger tải khi vào cảnh `BATTLE`. Mỗi file tải 1 lần mỗi phiên trang. Cue chưa giải mã xong thì bỏ lần phát đó, không xếp hàng để phát trễ.
+  - **3 kênh:** mỗi kênh là 1 `GainNode`; cả 3 vào master gain `0.6` → `DynamicsCompressor` → output.
+
+    | Kênh | Nội dung |
+    | :-- | :-- |
+    | `music` | 3 loop BGM và 2 stinger. Loop đi qua thêm 1 `GainNode` `musicDuck` (ducking) trước gain kênh |
+    | `sfx` | mọi cue tổng hợp của T6 / T6b (mục 7.1), foley theo chất liệu, `sfx.coin`, `sfx.misplace` |
+    | `voice` | `voice.cageMeow` ("meo?" khi hover lồng, QV15). Không có câu nói thu âm |
+
+  - **Cài đặt:** lưu ở `localStorage` khóa `meowmeta.audio.v1`, giá trị JSON `{ "masterMuted": boolean, "channels": { "music" | "sfx" | "voice": { "volume": số nguyên 0–100, "muted": boolean } } }`. Mặc định: `masterMuted: false`; `music` `50`, `sfx` `80`, `voice` `80`, không kênh nào tắt. Gain của kênh là `volume / 100`, hoặc `0` khi kênh `muted` hoặc `masterMuted`.
+    - **Parse ở biên** (1 lần lúc khởi động): khóa vắng mặt hoặc giá trị không phải JSON đúng dạng → mặc định. 1 kênh sai (`volume` không phải số nguyên trong `0–100`, `muted` không phải boolean) → chỉ kênh đó về mặc định, kênh khác giữ.
+    - **Khóa cũ của T6:** `meowmeta.sfx = "off"` đổi đúng 1 lần thành `masterMuted: true`; sau đó xóa khóa `meowmeta.sfx` (giá trị khác thì chỉ xóa).
+    - Kênh tắt hoặc tắt tổng: `0` lần `start()` trên kênh đó (không phát rồi mới hạ gain).
+  - **Nút:** `data-testid="sfx-toggle"` giữ nguyên chỗ (HUD Shop, thanh điều khiển Battle) và icon `ui/icon-sfx-{on,off}.png`; từ V2 nó bật / tắt `masterMuted` (QV14), `aria-pressed="true"` khi đang tắt tổng. Cạnh nó là nút "Âm lượng" `data-testid="audio-settings-open"` (`btn-wood`, chữ `16px`) mở bảng `data-testid="audio-settings"` (khung `frame-parchment`): 3 thanh trượt `audio-volume-{music,sfx,voice}` (`0–100`, bước `1`) và 3 nút `audio-mute-{music,sfx,voice}` (`aria-pressed`). Đổi giá trị thì áp vào gain và ghi `localStorage` ngay. Đóng bằng nút Đóng, `Esc` hoặc click ra ngoài. Bảng không đổi state Run và dùng được trong lúc đếm ngược ĐÁNH!.
+  - **Manifest (chỗ duy nhất user sửa để đổi file):** `frontend/public/assets/audio/audio-manifest.json`, client tải lúc chạy (`GET /assets/audio/audio-manifest.json`) và parse 1 lần ở biên. Dạng `{ "version": 1, "cues": { "<cueId>": Cue } }`; `cues` là object nên không thể có 2 cue trùng id. `Cue` phân nhánh theo `source`:
+    - `FILE`: `channel` (`music` / `sfx` / `voice`), `path` (tương đối với `assets/audio/`, bắt đầu bằng `<channel>/`), `gainPermille` (`0–1000`), `license` (`CC0` hoặc `CC-BY-4.0`), `sourceUrl` (trang nguồn). `CC-BY-4.0` chỉ hợp lệ ở kênh `music` và phải kèm `attribution`. Loop BGM có thêm `loopStartMs` và `loopEndMs` (số nguyên, `loopStartMs < loopEndMs`).
+    - `SYNTH_PLACEHOLDER`: `channel`, `gainPermille`, `synth` `{ "wave": SINE / SQUARE / SAWTOOTH / TRIANGLE / NOISE, "stepMs": 40–2000, "notesHz": 1–32 số nguyên, mỗi số là 0 (nghỉ) hoặc 40–2000 }` và `reason` (vì sao chưa có file). Không có `path`. Client tổng hợp chuỗi nốt này (loop BGM lặp lại chuỗi). Đây là âm **tạm**: `/dev/audio` gắn nhãn "tạm" và `tools/tests/test_audio_manifest.py` in danh sách các cue này.
+
+    ```json
+    {
+      "version": 1,
+      "cues": {
+        "music.shop": { "source": "FILE", "channel": "music", "path": "music/shop.mp3", "gainPermille": 800, "loopStartMs": 0, "loopEndMs": 96000, "license": "CC0", "sourceUrl": "https://opengameart.org/content/town-theme-rpg" },
+        "foley.METAL.HANDLE.0": { "source": "FILE", "channel": "sfx", "path": "sfx/foley/metal-handle-0.ogg", "gainPermille": 1000, "license": "CC0", "sourceUrl": "https://kenney.nl/assets/rpg-audio" },
+        "voice.cageMeow": { "source": "SYNTH_PLACEHOLDER", "channel": "voice", "gainPermille": 700, "synth": { "wave": "SINE", "stepMs": 80, "notesHz": [620, 780] }, "reason": "Chưa có file mèo kêu có license đã kiểm" }
+      }
+    }
+    ```
+
+    - **Tập cue id cố định:** `music.menu`, `music.shop`, `music.battle` (loop), `music.win`, `music.lose` (stinger), `sfx.coin`, `sfx.misplace`, `voice.cageMeow`, và `foley.<Material>.<HANDLE|IMPACT>.<n>` với `n` liên tục từ `0`, mỗi cặp (chất liệu, nhóm) có `2` hoặc `3` biến thể (QV6). Số ở ví dụ trên (`gainPermille`, `loopEndMs`) chỉ minh họa.
+    - **Manifest hỏng** (không phải JSON, thiếu cue id bắt buộc, cue sai dạng, có id lạ): không tạo `AudioContext`, không phát gì; `sfx-toggle` và `audio-settings-open` `disabled`, `title` ghi "Manifest âm thanh lỗi: {cue id hoặc lý do}". Game vẫn chơi được. `test_audio_manifest.py` chặn manifest hỏng trước khi commit.
+    - **Các bước đổi 1 file:** (1) chép file mới vào `frontend/public/assets/audio/<kênh>/`; (2) trong manifest, sửa `path` của cue đó (cue đang là `SYNTH_PLACEHOLDER` thì đổi `source` thành `FILE`, thêm `path`, `license`, `sourceUrl`, bỏ `synth` và `reason`); (3) thêm 1 dòng nguồn và license vào `frontend/public/assets/ui/LICENSES.md`; (4) chạy `(cd tools && .venv/bin/python -m pytest tests/test_audio_manifest.py)`; (5) tải lại trang và nghe ở `/dev/audio`. Không sửa code, không build lại.
+  - **Định dạng và cỡ (QV5):** ưu tiên `.ogg` Vorbis; `.mp3` chỉ được dùng ở kênh `music` khi nguồn không có `.ogg`. `sfx` / `voice`: mỗi file `≤ 64 KB` và `≤ 1.5s`, ưu tiên mono. Loop BGM `≤ 1.5 MB`, stinger `≤ 200 KB`, tổng `assets/audio/` `≤ 10 MB`, commit thẳng vào Git. Không bắt buộc chuyển mã (máy không có `ffmpeg`, `ffprobe`, `sox`, `oggenc`): file không đạt cỡ thì không commit, cue đó là `SYNTH_PLACEHOLDER` và file vào danh sách "user cần cấp".
+  - **Nguồn và license (QV4):** `sfx` và `voice` chỉ dùng CC0 (Kenney, OpenGameArt lọc CC0). BGM chỉ dùng nhạc có license ghi rõ: ưu tiên CC0; CC-BY 4.0 chỉ là ứng viên, user duyệt từng bài rồi mới dùng. Tải không được thì liệt kê file user cần tải và dùng `SYNTH_PLACEHOLDER`. Mỗi file `FILE` có 1 dòng trong `frontend/public/assets/ui/LICENSES.md` (URL và license). Danh sách nguồn: `docs/tickets/audio-sources-phase-5.md`.
+  - **BGM theo cảnh (V2):** 3 loop: `music.menu`, `music.shop` (chợ đêm, vui, nhẹ), `music.battle` (nhanh hơn). Cảnh là hàm thuần của màn đang hiện:
+
+    | Cảnh | Màn | Nhạc |
+    | :-- | :-- | :-- |
+    | `MENU` | Màn chọn Class (route `/`); Victory modal và Game Over summary | loop `music.menu` |
+    | `SHOP` | Màn Shop, kể cả khi modal chọn Subclass, modal Victory choice, Overlay Auto-Craft, Sổ Công Thức hay đếm ngược ĐÁNH! đang hiện, và trong lúc `POST /battles` đang chờ | loop `music.shop` |
+    | `BATTLE` | Màn Battle từ lúc replay bắt đầu phát tới hết `Ended`; route `replays/:battleId` | loop `music.battle` |
+    | `RESULT` | Màn kết quả Round | không loop, chỉ stinger |
+
+    - Combat Log không đổi cảnh: nó giữ cảnh của màn đã mở nó.
+    - **Crossfade:** đổi cảnh thì loop cũ đi `1 → 0` theo `cos`, loop mới đi `0 → 1` theo `sin` (equal-power) trong `800ms`, lên lịch 1 lần bằng `AudioParam.setValueCurveAtTime` lúc đổi cảnh, không timer. Nguồn cũ `stop()` ở cuối fade. Vào `RESULT` thì loop cũ fade về `0` và không có loop mới. Không lúc nào có quá 2 nguồn loop đang chạy: đổi cảnh giữa lúc đang fade thì nguồn đang tắt dần `stop()` ngay. Loop phát lại từ đầu mỗi lần vào cảnh, lặp theo `loopStartMs` / `loopEndMs`.
+  - **Stinger (V2):** `music.win` và `music.lose` phát 1 lần, không lặp, trên kênh `music`.
+    - **Màn kết quả Round:** đúng lúc màn hiện cho 1 trận (`Ended → RoundResult`, `docs/STATECHART.md` mục 5): `WIN` phát `music.win`, `LOSS` phát `music.lose`, `DRAW` không phát. Mỗi trận đúng 1 `start()`: quay lại từ Combat Log không phát lại, `pointerdown` bỏ hoạt ảnh không cắt stinger. Bấm "Tiếp tục" khi stinger còn phát thì nó fade về `0` trong `800ms` cùng crossfade.
+    - **Màn kết thúc:** khi Victory modal hoặc Game Over summary hiện trong phiên trang sau "Tiếp tục" của màn kết quả, hoặc sau `STOP` của Victory choice: Victory phát `music.win`, Game Over phát `music.lose`, đúng 1 lần; loop `music.menu` được lên lịch `start(when)` đúng lúc stinger hết (`when` = lúc phát + thời lượng buffer) rồi fade vào `800ms`, không timer. Survival kết thúc vì hết Tim vẫn là Victory (N2): màn kết quả phát `music.lose`, Victory modal phát `music.win`.
+    - Mở thẳng màn kết thúc sau reload: không stinger, `music.menu` vào ngay sau thao tác đầu tiên. Route replay chia sẻ không có màn kết quả nên không có stinger.
+  - **Ducking khi Dì Tư nói (V2):** "Dì Tư nói" là mỗi lần `shopkeeper-bubble` hiện 1 câu (1 event được hiện theo luật Ưu tiên của "Dì Tư Mèo"), tính từ lúc câu hiện tới lúc bong bóng ẩn, tức đúng `2400ms` cho mọi câu.
+    - Lúc câu hiện (`t0`), `AudioManager.duckMusicFor(2400)` lên lịch trên `musicDuck.gain`, không timer: xuống `0.4` trong `150ms`, giữ tới `t0 + 2400ms`, rồi về `1.0` trong `300ms`. Trong lúc giữ, loop BGM nghe ở `≤ 0.4 ×` mức đặt của kênh `music`.
+    - Câu mới hiện khi đang duck: hủy lịch cũ (`cancelScheduledValues`) và lên lịch lại từ giá trị hiện tại, nên mốc trả về là `t0` mới `+ 2400ms`.
+    - Rời cảnh `SHOP` giữa lúc duck: `musicDuck` về `1.0` trong `300ms` ngay lúc đó. `musicDuck` chỉ nhân lên loop; thanh trượt và nút tắt của kênh `music` không đổi. Stinger không đi qua `musicDuck`.
+    - Hội thoại gõ chữ và blip (V7, để sau) sẽ chỉ đổi `holdMs` truyền vào `duckMusicFor`.
+  - **Foley theo chất liệu (V3, QV6, QV7):** mỗi món và mỗi Túi mang `material` (`catalog/schema/common.schema.json` `Material`): `METAL` (leng keng), `CLOTH` (sột soạt), `LEATHER`, `PAPER`, `WOOD`, `GLASS`, `CERAMIC`, `FOOD`, `CAT` (meo). Giá trị từng món và từng Túi ở Phụ lục D. `battle-engine` và `game-server` đọc rồi bỏ qua trường này, như `DAMAGE.visual`.
+    - Luật dữ liệu (`tools/validate_catalog.py`): món có tag `CAT` thì `material` là `CAT`; món có tag `FOOD` thì là `FOOD`. Túi chỉ mang `CLOTH` hoặc `LEATHER` (`bag.schema.json`).
+    - Mỗi chất liệu có 2 nhóm âm, mỗi nhóm `2–3` biến thể: `HANDLE` (cầm nắm) và `IMPACT` (va đập).
+    - Hàm thuần `foleyCue(material, action, index)` trả cue id `foley.<material>.<nhóm>.<index mod n>` (`n` = số biến thể của nhóm trong manifest) cùng `playbackRate` và gain theo bảng. Không rút ngẫu nhiên: cùng chuỗi thao tác, hoặc cùng replay, luôn ra cùng danh sách file.
+
+      | `action` | Khi nào | Nhóm | `playbackRate` | Gain | Cue kèm |
+      | :-- | :-- | :-- | :-: | :-: | :-- |
+      | `PICK_UP` | Nhấc món hoặc Túi (từ sạp, lưới, Storage Box) | `HANDLE` | `1.12` | `0.7` | không |
+      | `PLACE` | Thả hợp lệ vào lưới hoặc Storage Box (gồm Mua bằng thả và Auto-Swap) | `HANDLE` | `0.94` | `1.0` | không |
+      | `MISPLACE` | Thả sai hoặc Snap-back | `HANDLE` | `0.8` | `0.8` | `sfx.misplace` (tiếng "bụp" chung) |
+      | `SELL` | Bán thành công | `HANDLE` | `1.0` | `0.9` | `sfx.coin` (tiếng xu chung) |
+      | `HIT` | `AttackResolved` không trượt | `IMPACT` | `1.0` | `1.0` | không |
+
+    - `index`: ở Shop là số thao tác foley (`PICK_UP`, `PLACE`, `MISPLACE`, `SELL`) đã phát trong Round này ở phiên trang, đếm từ `0`; ở Battle là chỉ số của event `AttackResolved` trong `events` của replay.
+    - Shop gọi foley từ event handler, lúc client áp state (kể cả áp lạc quan). Battle: `HIT` là 1 cue của `sfxCues`, họ `IMPACT:<material>`, theo `material` của món tấn công (`itemInstanceId` → catalog), chịu chung luật nối chuỗi, gộp ở `4x`, Skip và ngân sách `6` voice mỗi frame (R6).
+    - `fx.voice` của món (mục 7.1 "fx theo từng món") giữ nguyên ở `ItemTriggered` và ở Shop, nhưng từ V3 phát qua low-pass `2000 Hz` để không chói.
+    - `voice.cageMeow`: hover 1 ngăn lồng có mèo phát cue này trên kênh `voice`, mỗi ngăn tối đa 1 lần mỗi `600ms` (so bằng `AudioContext.currentTime`).
+  - **Trang nghe thử:** route `/dev/audio` chỉ có trong build dev và e2e (cùng cờ với `/dev/fx`), liệt kê mọi cue của manifest theo kênh, ghi `source`, `path`, license; bấm thì phát. Agent không nghe được, nên user duyệt âm thanh ở trang này; số đo khách quan của từng file do `tools/audio_report.py` ghi.
 - **Dì Tư Mèo (Phase 5 T4b, chỉ hình ảnh và chữ; không đổi luật Shop mục 2.5):** mèo mướp mập đội nón lá, áo bà ba tím, cầm quạt nan, ngồi ghế nhựa đỏ cạnh lon tiền, quay về phía chiếu. Phần tử `data-testid="shopkeeper"` mang `data-mood` ∈ `idle`, `happy`, `wow`, `sweep`, `whisper`, `sad`, `angry`, `sleepy`, `shrug`, mỗi mood là ảnh `ui/market/shopkeeper-<mood>.png` `192×192` hiển thị `1:1`. Dì Tư và bong bóng thoại là lớp trang trí, `pointer-events: none`, không code nào chờ chúng (R1, R2 của `docs/tickets/phase-5.md`). Dì Tư thở idle bằng CSS `steps()` chu kỳ khoảng `1200ms` theo pixel nguyên, như nhân vật Class.
   - **Phản ứng:** hàm thuần `shopkeeperReaction(event, context)` trả `{ mood, lineKey }`, `lineKey` trùng tên event. Event phát ngay lúc client áp state (kể cả áp lạc quan), không chờ reply hay animation.
 
@@ -813,7 +886,7 @@ Mục này chốt cách engine chạy mọi Trigger, Condition và Action của 
   - **Câu thoại:** tiếng Việt trong `shopkeeper-lines.ts`, mỗi `lineKey` ít nhất 2 câu (chứa các câu bắt buộc ở bảng trên). Chọn câu thứ `h mod n`, `h` là hash 32-bit tất định của chuỗi `${runId}:${round}:${actionCount}`, `actionCount` = số event đã phát trong Round này ở phiên trang. Cùng input luôn ra cùng câu.
   - **Bong bóng** `data-testid="shopkeeper-bubble"` (`ui/market/bubble.png` 9-slice `8` + `bubble-tail.png`, chữ HTML `VT323`) luôn có trong DOM với `aria-live="polite"`, rỗng và ẩn khi không có câu, `pointer-events: none`.
   - **Mách nước công thức:** hàm thuần `recipeHint(offerCode, ownedCodes, recipes)` duyệt `catalog/recipes.json` theo thứ tự mảng; công thức đầu tiên có `offerCode` là 1 nguyên liệu và nguyên liệu kia nằm trong `ownedCodes` (món trong lưới và Storage Box) cho ra mã nguyên liệu đang có đó, không có thì không gợi ý. Công thức chưa khám phá (Sổ Công Thức `???`, mục 7.1): "Món này ghép với {tên `vi` của món đang có} ra món ngon lắm nghen". Từ T5, công thức đã khám phá: "Món này ghép với {tên `vi` của món đang có} ra {tên `vi` của món đích} đó nghen" (ví dụ "… ra Pop Cat Phun Lửa đó nghen"). Ví dụ: `POP_CAT` trong Balo, hover `BIRD_EYE_CHILI` → gợi ý `POP_CAT` (công thức index `0`).
-  - **Lồng mèo có hồn:** mỗi con mèo trong lồng nhún idle `steps()` lệch pha theo `slotIndex`; hover thì `.skin` nhích ra `2px` về phía người chơi và hiện bong bóng nhỏ "meo?" của mèo (không phải `shopkeeper-bubble`); nhấc mèo ra khỏi lồng thì `ui/market/cage-door.png` (trang trí) bật mở rồi đóng lại; ngăn lồng mà `marketLayout` đặt ô đã mua hiện `sold-out-sign` ghi "Đã có chủ" thay cho "ĐÃ BÁN"; khi `marketLayout` không đặt ô nào vào lồng, ô giữ chỗ của lồng (`data-testid="cage-empty"`) hiện `ui/market/fish-bowl.png` và bảng "Mèo đi vắng". Bảng "Mèo đi vắng" nằm trên song lồng `cage-bars` theo thứ tự lớp (B03): `document.elementFromPoint` ở tâm bảng trả chính bảng. Mọi chuyển động chỉ ở `.skin` hoặc lớp trang trí (R1), tắt hết khi `prefers-reduced-motion: reduce`.
+  - **Lồng mèo có hồn:** mỗi con mèo trong lồng nhún idle `steps()` lệch pha theo `slotIndex`; hover thì `.skin` nhích ra `2px` về phía người chơi và hiện bong bóng nhỏ "meo?" của mèo (không phải `shopkeeper-bubble`), từ V3 kèm cue `voice.cageMeow` trên kênh `voice` (mục "Âm thanh", QV15); nhấc mèo ra khỏi lồng thì `ui/market/cage-door.png` (trang trí) bật mở rồi đóng lại; ngăn lồng mà `marketLayout` đặt ô đã mua hiện `sold-out-sign` ghi "Đã có chủ" thay cho "ĐÃ BÁN"; khi `marketLayout` không đặt ô nào vào lồng, ô giữ chỗ của lồng (`data-testid="cage-empty"`) hiện `ui/market/fish-bowl.png` và bảng "Mèo đi vắng". Bảng "Mèo đi vắng" nằm trên song lồng `cage-bars` theo thứ tự lớp (B03): `document.elementFromPoint` ở tâm bảng trả chính bảng. Mọi chuyển động chỉ ở `.skin` hoặc lớp trang trí (R1), tắt hết khi `prefers-reduced-motion: reduce`.
 - **Đầy đủ luồng Màn hình & Modal:** (1) Màn chọn 1/4 Class khởi đầu; (2) Màn chơi chính Shop/Battle kèm **Rich Hover Tooltip** khung `frame-parchment` khi hover món ở Balo, Storage Box và trên sạp, và từ U3 khi hover món trong 2 Balo của màn Battle (chỉ đọc catalog, không đổi đồng hồ replay) (đủ thông tin món từ catalog: tên, Rarity, tag, giá, footprint `W×H`, `cooldownMs` và `staminaCostMilli` khi món có, ô `★` và tag nhận, 1 dòng mỗi effect, `X/Y ★ active`, và dòng công thức "Ghép với … → …" / "Ghép từ … + …" theo `catalog/recipes.json`; từ Phase 5 T5, "→ …" của công thức chưa khám phá ghi `???`); (3) Màn kết quả Round sau trận (từ Phase 5 V6, mục 7.1) rồi Overlay báo kết quả Auto-Craft; (4) Modal chọn 1/3 Subclass ở Round 5; (5) Modal Victory 10 Cúp (Dừng / Survival 11–18) & Game Over Summary.
 
 ---
@@ -2376,93 +2449,109 @@ Quyết định ánh xạ (không đổi D1–D5, A1–A3, N1–N3):
 
 ---
 
-## Phụ lục D: `fx` của 84 món (Phase 5 T6b, QU6)
+## Phụ lục D: `fx` và `material` của 84 món, `material` của 9 Túi (Phase 5 T6b, QU6; V3, QV6, QV7)
 
 `engine-dev` thêm `fx` dưới đây vào đúng món trong `catalog/items.json` (`catalog/schema/item.schema.json` `Fx`, luật chạy ở mục 7.1 "fx theo từng món"), và `visual` vào action `DAMAGE` của 7 món ở mục 7.1 "Canvas VFX theo hệ". Khối JSON của Phụ lục B và C giữ nguyên, không có `fx` và `visual`; test so khớp nguyên văn của 2 phụ lục so sánh sau khi bỏ 2 trường này khỏi catalog. `tools/validate_catalog.py` kiểm: đủ 84 món có `fx`; không 2 món nào trùng cả 4 phần; 2 món cùng `style` khác nhau ở ít nhất 2 trong 3 phần `color`, `size`, `voice`. Bảng dưới thỏa luật vì mỗi món có `pitchHz` riêng và trong cùng `style` mỗi món có `color` riêng.
 
-| # | Món | `style` | `color` | `size` | `voice.wave` | `voice.pitchHz` | `voice.durationMs` |
-| :-: | :-- | :-- | :-- | :-- | :-- | --: | --: |
-| 1 | `POP_CAT` | `BUBBLE` | `#ead4aa` | `SMALL` | `SINE` | 880 | 60 |
-| 2 | `BIRD_EYE_CHILI` | `BURST` | `#e43b44` | `SMALL` | `NOISE` | 1400 | 90 |
-| 3 | `HONEYCOMB_SANDAL` | `SLAM` | `#0099db` | `MEDIUM` | `NOISE` | 220 | 90 |
-| 4 | `RUBY_GEM` | `BURST` | `#a22633` | `SMALL` | `TRIANGLE` | 1245 | 120 |
-| 5 | `BELUGA` | `SLAM` | `#ffffff` | `MEDIUM` | `SINE` | 110 | 180 |
-| 6 | `PIGGY_BANK` | `RAIN` | `#e8b796` | `SMALL` | `SINE` | 1568 | 80 |
-| 7 | `FOUR_LEAF_CLOVER` | `SPARKLE` | `#63c74d` | `SMALL` | `SINE` | 1319 | 100 |
-| 8 | `MOTORBIKE_HELMET` | `SHIELD` | `#be4a2f` | `SMALL` | `SQUARE` | 262 | 80 |
-| 9 | `CARDBOARD_ARMOR` | `SHIELD` | `#c28569` | `MEDIUM` | `NOISE` | 180 | 110 |
-| 10 | `BANANA_CAT` | `RAIN` | `#fee761` | `SMALL` | `TRIANGLE` | 494 | 160 |
-| 11 | `EMERALD_GEM` | `RAIN` | `#3e8948` | `SMALL` | `TRIANGLE` | 1109 | 120 |
-| 12 | `FEATHER_DUSTER` | `SWING` | `#f6757a` | `SMALL` | `TRIANGLE` | 523 | 70 |
-| 13 | `POWER_BANK` | `SPARKLE` | `#2ce8f5` | `SMALL` | `SQUARE` | 1047 | 90 |
-| 14 | `MEDICAL_MASK` | `SHIELD` | `#0099db` | `SMALL` | `SINE` | 698 | 90 |
-| 15 | `HUH_CAT` | `WAVE` | `#f6757a` | `SMALL` | `SINE` | 622 | 110 |
-| 16 | `DRIED_FISH` | `SPARKLE` | `#c28569` | `SMALL` | `TRIANGLE` | 587 | 80 |
-| 17 | `EL_GATO` | `SWING` | `#c0cbdc` | `MEDIUM` | `SAWTOOTH` | 440 | 100 |
-| 18 | `BUBBLE_MILK_TEA` | `BUBBLE` | `#b86f50` | `SMALL` | `SINE` | 392 | 120 |
-| 19 | `POT_LID_SHIELD` | `SHIELD` | `#c0cbdc` | `MEDIUM` | `SQUARE` | 784 | 70 |
-| 20 | `BONGO_CAT` | `SPARKLE` | `#e8b796` | `SMALL` | `TRIANGLE` | 330 | 60 |
-| 21 | `PIXEL_PIG_SPEAR` | `STAB` | `#c0cbdc` | `MEDIUM` | `SQUARE` | 349 | 110 |
-| 22 | `POP_CAT_FLAMETHROWER` | `BEAM` | `#f77622` | `MEDIUM` | `NOISE` | 700 | 220 |
-| 23 | `SACRED_FLAME_SANDAL` | `SLAM` | `#f77622` | `LARGE` | `NOISE` | 196 | 120 |
-| 24 | `TYCOON_BELUGA` | `RAIN` | `#feae34` | `LARGE` | `SINE` | 1661 | 140 |
-| 25 | `SPIKED_HELMET` | `SHIELD` | `#8b9bb4` | `LARGE` | `SAWTOOTH` | 277 | 120 |
-| 26 | `VENOM_KING_BANANA_CAT` | `RAIN` | `#63c74d` | `MEDIUM` | `TRIANGLE` | 466 | 170 |
-| 27 | `ELECTRIC_FEATHER_DUSTER` | `SWING` | `#2ce8f5` | `MEDIUM` | `SAWTOOTH` | 659 | 90 |
-| 28 | `THUMBS_UP_CAT` | `SHIELD` | `#e4a672` | `MEDIUM` | `TRIANGLE` | 415 | 140 |
-| 29 | `DEV_CAT` | `SPARKLE` | `#0099db` | `SMALL` | `SQUARE` | 932 | 60 |
-| 30 | `CRYING_CAT` | `THROW` | `#0099db` | `SMALL` | `TRIANGLE` | 554 | 120 |
-| 31 | `SMUDGE_CAT` | `WAVE` | `#c0cbdc` | `MEDIUM` | `SAWTOOTH` | 370 | 150 |
-| 32 | `MAFIA_CAT` | `SHOT` | `#5a6988` | `MEDIUM` | `SQUARE` | 233 | 70 |
-| 33 | `MAXWELL_CAT` | `BURST` | `#d77643` | `MEDIUM` | `NOISE` | 300 | 130 |
-| 34 | `NYAN_CAT` | `BEAM` | `#b55088` | `MEDIUM` | `SQUARE` | 1175 | 160 |
-| 35 | `KEYBOARD_CAT` | `SPARKLE` | `#fee761` | `MEDIUM` | `SQUARE` | 740 | 120 |
-| 36 | `GIGACHAD_CAT` | `SLAM` | `#e8b796` | `LARGE` | `SQUARE` | 98 | 180 |
-| 37 | `INSTANT_NOODLES` | `BUBBLE` | `#f77622` | `SMALL` | `TRIANGLE` | 311 | 120 |
-| 38 | `ICED_MILK_COFFEE` | `BUBBLE` | `#c28569` | `SMALL` | `SINE` | 294 | 100 |
-| 39 | `SIZZLING_BANH_MI` | `BURST` | `#feae34` | `MEDIUM` | `NOISE` | 1600 | 140 |
-| 40 | `BANANA_ICE_CREAM` | `RAIN` | `#ffffff` | `SMALL` | `SINE` | 1480 | 110 |
-| 41 | `ENERGY_DRINK` | `BUBBLE` | `#e43b44` | `MEDIUM` | `SAWTOOTH` | 831 | 100 |
-| 42 | `PEARL_YOGURT` | `BUBBLE` | `#c0cbdc` | `MEDIUM` | `TRIANGLE` | 988 | 100 |
-| 43 | `BEEF_PHO` | `SPARKLE` | `#be4a2f` | `MEDIUM` | `SINE` | 247 | 160 |
-| 44 | `COOL_SUNGLASSES` | `SPARKLE` | `#ffffff` | `SMALL` | `TRIANGLE` | 1760 | 60 |
-| 45 | `BODY_PILLOW` | `SHIELD` | `#f6757a` | `MEDIUM` | `SINE` | 165 | 150 |
-| 46 | `GRAB_JACKET` | `SHIELD` | `#63c74d` | `MEDIUM` | `TRIANGLE` | 600 | 100 |
-| 47 | `HOLY_CONICAL_HAT` | `SHIELD` | `#fee761` | `LARGE` | `TRIANGLE` | 1397 | 200 |
-| 48 | `MECHANICAL_KEYBOARD` | `SHOT` | `#2ce8f5` | `SMALL` | `SQUARE` | 1200 | 40 |
-| 49 | `RGB_GAMING_MOUSE` | `SPARKLE` | `#ff0044` | `SMALL` | `SQUARE` | 1500 | 50 |
-| 50 | `KARAOKE_SPEAKER` | `WAVE` | `#fee761` | `MEDIUM` | `SAWTOOTH` | 147 | 160 |
-| 51 | `SAPPHIRE_GEM` | `SPARKLE` | `#124e89` | `SMALL` | `SINE` | 1300 | 120 |
-| 52 | `TOPAZ_GEM` | `SPARKLE` | `#feae34` | `SMALL` | `TRIANGLE` | 1700 | 70 |
-| 53 | `FROST_POP_CAT` | `BUBBLE` | `#2ce8f5` | `MEDIUM` | `SINE` | 1000 | 80 |
-| 54 | `LEGENDARY_SANDAL` | `SLAM` | `#fee761` | `LARGE` | `SQUARE` | 250 | 80 |
-| 55 | `KEYBOARD_WARRIOR` | `THROW` | `#8b9bb4` | `MEDIUM` | `SQUARE` | 1100 | 60 |
-| 56 | `FULLSTACK_DEV_CAT` | `SPARKLE` | `#3e8948` | `MEDIUM` | `SQUARE` | 860 | 80 |
-| 57 | `INVINCIBLE_THUMBS_UP_CAT` | `SHIELD` | `#feae34` | `LARGE` | `TRIANGLE` | 208 | 180 |
-| 58 | `DJ_BONGO_CAT` | `WAVE` | `#ff0044` | `LARGE` | `SQUARE` | 131 | 180 |
-| 59 | `GODFATHER_MAFIA_CAT` | `SHOT` | `#c0cbdc` | `LARGE` | `SQUARE` | 185 | 90 |
-| 60 | `COSMIC_MAXWELL_CAT` | `BURST` | `#b55088` | `LARGE` | `NOISE` | 65 | 400 |
-| 61 | `VAMPIRE_EL_GATO` | `SWING` | `#a22633` | `LARGE` | `SAWTOOTH` | 400 | 130 |
-| 62 | `VENOM_PIG_SPEAR` | `STAB` | `#63c74d` | `LARGE` | `SAWTOOTH` | 320 | 140 |
-| 63 | `ROYAL_PEARL_COFFEE` | `BUBBLE` | `#feae34` | `LARGE` | `SINE` | 450 | 140 |
-| 64 | `SPICY_BANH_MI` | `BURST` | `#ff0044` | `MEDIUM` | `NOISE` | 1800 | 120 |
-| 65 | `SPECIAL_NOODLE_PHO` | `SPARKLE` | `#f77622` | `LARGE` | `SINE` | 230 | 200 |
-| 66 | `FROST_POT_LID_SHIELD` | `SHIELD` | `#2ce8f5` | `LARGE` | `SQUARE` | 1150 | 90 |
-| 67 | `TURBO_GRAB_JACKET` | `SHIELD` | `#3e8948` | `LARGE` | `SAWTOOTH` | 500 | 120 |
-| 68 | `IMMORTAL_CONICAL_HAT` | `SHIELD` | `#ffffff` | `LARGE` | `SINE` | 1900 | 240 |
-| 69 | `GODLY_GAMING_GEAR` | `SHOT` | `#ff0044` | `MEDIUM` | `SQUARE` | 1350 | 50 |
-| 70 | `MIND_HACK_HUH_CAT` | `WAVE` | `#2ce8f5` | `MEDIUM` | `SINE` | 900 | 130 |
-| 71 | `GALAXY_NYAN_CAT` | `BEAM` | `#68386c` | `LARGE` | `SQUARE` | 1260 | 200 |
-| 72 | `SUPREME_GIGACHAD_CAT` | `SLAM` | `#feae34` | `LARGE` | `SQUARE` | 82 | 220 |
-| 73 | `DRIFT_KING` | `BEAM` | `#2ce8f5` | `LARGE` | `SAWTOOTH` | 560 | 180 |
-| 74 | `PYRO_CAT` | `BURST` | `#f77622` | `LARGE` | `SAWTOOTH` | 175 | 160 |
-| 75 | `NITRO_CHAOS` | `BURST` | `#be4a2f` | `MEDIUM` | `NOISE` | 140 | 200 |
-| 76 | `SHARK_TYCOON` | `WAVE` | `#124e89` | `LARGE` | `SINE` | 73 | 300 |
-| 77 | `GODFATHER` | `SHOT` | `#feae34` | `MEDIUM` | `SQUARE` | 155 | 90 |
-| 78 | `GEM_MOGUL` | `SPARKLE` | `#b55088` | `LARGE` | `TRIANGLE` | 1950 | 140 |
-| 79 | `ABYSSAL_CRY` | `RAIN` | `#68386c` | `LARGE` | `SAWTOOTH` | 120 | 300 |
-| 80 | `NIGHT_OWL` | `SPARKLE` | `#a22633` | `MEDIUM` | `SAWTOOTH` | 210 | 160 |
-| 81 | `FATIGUE_MONARCH` | `SHIELD` | `#5a6988` | `LARGE` | `NOISE` | 90 | 260 |
-| 82 | `OVERCLOCKER` | `BEAM` | `#ff0044` | `MEDIUM` | `SQUARE` | 1450 | 120 |
-| 83 | `ZERO_DAY_CAT` | `WAVE` | `#63c74d` | `MEDIUM` | `SQUARE` | 960 | 80 |
-| 84 | `MECHA_FORGER` | `SLAM` | `#8b9bb4` | `MEDIUM` | `SQUARE` | 125 | 120 |
+| # | Món | `style` | `color` | `size` | `voice.wave` | `voice.pitchHz` | `voice.durationMs` | `material` |
+| :-: | :-- | :-- | :-- | :-- | :-- | --: | --: | :-- |
+| 1 | `POP_CAT` | `BUBBLE` | `#ead4aa` | `SMALL` | `SINE` | 880 | 60 | `CAT` |
+| 2 | `BIRD_EYE_CHILI` | `BURST` | `#e43b44` | `SMALL` | `NOISE` | 1400 | 90 | `FOOD` |
+| 3 | `HONEYCOMB_SANDAL` | `SLAM` | `#0099db` | `MEDIUM` | `NOISE` | 220 | 90 | `LEATHER` |
+| 4 | `RUBY_GEM` | `BURST` | `#a22633` | `SMALL` | `TRIANGLE` | 1245 | 120 | `GLASS` |
+| 5 | `BELUGA` | `SLAM` | `#ffffff` | `MEDIUM` | `SINE` | 110 | 180 | `CAT` |
+| 6 | `PIGGY_BANK` | `RAIN` | `#e8b796` | `SMALL` | `SINE` | 1568 | 80 | `CERAMIC` |
+| 7 | `FOUR_LEAF_CLOVER` | `SPARKLE` | `#63c74d` | `SMALL` | `SINE` | 1319 | 100 | `PAPER` |
+| 8 | `MOTORBIKE_HELMET` | `SHIELD` | `#be4a2f` | `SMALL` | `SQUARE` | 262 | 80 | `WOOD` |
+| 9 | `CARDBOARD_ARMOR` | `SHIELD` | `#c28569` | `MEDIUM` | `NOISE` | 180 | 110 | `PAPER` |
+| 10 | `BANANA_CAT` | `RAIN` | `#fee761` | `SMALL` | `TRIANGLE` | 494 | 160 | `CAT` |
+| 11 | `EMERALD_GEM` | `RAIN` | `#3e8948` | `SMALL` | `TRIANGLE` | 1109 | 120 | `GLASS` |
+| 12 | `FEATHER_DUSTER` | `SWING` | `#f6757a` | `SMALL` | `TRIANGLE` | 523 | 70 | `WOOD` |
+| 13 | `POWER_BANK` | `SPARKLE` | `#2ce8f5` | `SMALL` | `SQUARE` | 1047 | 90 | `METAL` |
+| 14 | `MEDICAL_MASK` | `SHIELD` | `#0099db` | `SMALL` | `SINE` | 698 | 90 | `CLOTH` |
+| 15 | `HUH_CAT` | `WAVE` | `#f6757a` | `SMALL` | `SINE` | 622 | 110 | `CAT` |
+| 16 | `DRIED_FISH` | `SPARKLE` | `#c28569` | `SMALL` | `TRIANGLE` | 587 | 80 | `FOOD` |
+| 17 | `EL_GATO` | `SWING` | `#c0cbdc` | `MEDIUM` | `SAWTOOTH` | 440 | 100 | `CAT` |
+| 18 | `BUBBLE_MILK_TEA` | `BUBBLE` | `#b86f50` | `SMALL` | `SINE` | 392 | 120 | `FOOD` |
+| 19 | `POT_LID_SHIELD` | `SHIELD` | `#c0cbdc` | `MEDIUM` | `SQUARE` | 784 | 70 | `METAL` |
+| 20 | `BONGO_CAT` | `SPARKLE` | `#e8b796` | `SMALL` | `TRIANGLE` | 330 | 60 | `CAT` |
+| 21 | `PIXEL_PIG_SPEAR` | `STAB` | `#c0cbdc` | `MEDIUM` | `SQUARE` | 349 | 110 | `METAL` |
+| 22 | `POP_CAT_FLAMETHROWER` | `BEAM` | `#f77622` | `MEDIUM` | `NOISE` | 700 | 220 | `CAT` |
+| 23 | `SACRED_FLAME_SANDAL` | `SLAM` | `#f77622` | `LARGE` | `NOISE` | 196 | 120 | `LEATHER` |
+| 24 | `TYCOON_BELUGA` | `RAIN` | `#feae34` | `LARGE` | `SINE` | 1661 | 140 | `CAT` |
+| 25 | `SPIKED_HELMET` | `SHIELD` | `#8b9bb4` | `LARGE` | `SAWTOOTH` | 277 | 120 | `METAL` |
+| 26 | `VENOM_KING_BANANA_CAT` | `RAIN` | `#63c74d` | `MEDIUM` | `TRIANGLE` | 466 | 170 | `CAT` |
+| 27 | `ELECTRIC_FEATHER_DUSTER` | `SWING` | `#2ce8f5` | `MEDIUM` | `SAWTOOTH` | 659 | 90 | `WOOD` |
+| 28 | `THUMBS_UP_CAT` | `SHIELD` | `#e4a672` | `MEDIUM` | `TRIANGLE` | 415 | 140 | `CAT` |
+| 29 | `DEV_CAT` | `SPARKLE` | `#0099db` | `SMALL` | `SQUARE` | 932 | 60 | `CAT` |
+| 30 | `CRYING_CAT` | `THROW` | `#0099db` | `SMALL` | `TRIANGLE` | 554 | 120 | `CAT` |
+| 31 | `SMUDGE_CAT` | `WAVE` | `#c0cbdc` | `MEDIUM` | `SAWTOOTH` | 370 | 150 | `CAT` |
+| 32 | `MAFIA_CAT` | `SHOT` | `#5a6988` | `MEDIUM` | `SQUARE` | 233 | 70 | `CAT` |
+| 33 | `MAXWELL_CAT` | `BURST` | `#d77643` | `MEDIUM` | `NOISE` | 300 | 130 | `CAT` |
+| 34 | `NYAN_CAT` | `BEAM` | `#b55088` | `MEDIUM` | `SQUARE` | 1175 | 160 | `CAT` |
+| 35 | `KEYBOARD_CAT` | `SPARKLE` | `#fee761` | `MEDIUM` | `SQUARE` | 740 | 120 | `CAT` |
+| 36 | `GIGACHAD_CAT` | `SLAM` | `#e8b796` | `LARGE` | `SQUARE` | 98 | 180 | `CAT` |
+| 37 | `INSTANT_NOODLES` | `BUBBLE` | `#f77622` | `SMALL` | `TRIANGLE` | 311 | 120 | `FOOD` |
+| 38 | `ICED_MILK_COFFEE` | `BUBBLE` | `#c28569` | `SMALL` | `SINE` | 294 | 100 | `FOOD` |
+| 39 | `SIZZLING_BANH_MI` | `BURST` | `#feae34` | `MEDIUM` | `NOISE` | 1600 | 140 | `FOOD` |
+| 40 | `BANANA_ICE_CREAM` | `RAIN` | `#ffffff` | `SMALL` | `SINE` | 1480 | 110 | `FOOD` |
+| 41 | `ENERGY_DRINK` | `BUBBLE` | `#e43b44` | `MEDIUM` | `SAWTOOTH` | 831 | 100 | `FOOD` |
+| 42 | `PEARL_YOGURT` | `BUBBLE` | `#c0cbdc` | `MEDIUM` | `TRIANGLE` | 988 | 100 | `FOOD` |
+| 43 | `BEEF_PHO` | `SPARKLE` | `#be4a2f` | `MEDIUM` | `SINE` | 247 | 160 | `FOOD` |
+| 44 | `COOL_SUNGLASSES` | `SPARKLE` | `#ffffff` | `SMALL` | `TRIANGLE` | 1760 | 60 | `GLASS` |
+| 45 | `BODY_PILLOW` | `SHIELD` | `#f6757a` | `MEDIUM` | `SINE` | 165 | 150 | `CLOTH` |
+| 46 | `GRAB_JACKET` | `SHIELD` | `#63c74d` | `MEDIUM` | `TRIANGLE` | 600 | 100 | `CLOTH` |
+| 47 | `HOLY_CONICAL_HAT` | `SHIELD` | `#fee761` | `LARGE` | `TRIANGLE` | 1397 | 200 | `PAPER` |
+| 48 | `MECHANICAL_KEYBOARD` | `SHOT` | `#2ce8f5` | `SMALL` | `SQUARE` | 1200 | 40 | `WOOD` |
+| 49 | `RGB_GAMING_MOUSE` | `SPARKLE` | `#ff0044` | `SMALL` | `SQUARE` | 1500 | 50 | `WOOD` |
+| 50 | `KARAOKE_SPEAKER` | `WAVE` | `#fee761` | `MEDIUM` | `SAWTOOTH` | 147 | 160 | `WOOD` |
+| 51 | `SAPPHIRE_GEM` | `SPARKLE` | `#124e89` | `SMALL` | `SINE` | 1300 | 120 | `GLASS` |
+| 52 | `TOPAZ_GEM` | `SPARKLE` | `#feae34` | `SMALL` | `TRIANGLE` | 1700 | 70 | `GLASS` |
+| 53 | `FROST_POP_CAT` | `BUBBLE` | `#2ce8f5` | `MEDIUM` | `SINE` | 1000 | 80 | `CAT` |
+| 54 | `LEGENDARY_SANDAL` | `SLAM` | `#fee761` | `LARGE` | `SQUARE` | 250 | 80 | `LEATHER` |
+| 55 | `KEYBOARD_WARRIOR` | `THROW` | `#8b9bb4` | `MEDIUM` | `SQUARE` | 1100 | 60 | `CAT` |
+| 56 | `FULLSTACK_DEV_CAT` | `SPARKLE` | `#3e8948` | `MEDIUM` | `SQUARE` | 860 | 80 | `CAT` |
+| 57 | `INVINCIBLE_THUMBS_UP_CAT` | `SHIELD` | `#feae34` | `LARGE` | `TRIANGLE` | 208 | 180 | `CAT` |
+| 58 | `DJ_BONGO_CAT` | `WAVE` | `#ff0044` | `LARGE` | `SQUARE` | 131 | 180 | `CAT` |
+| 59 | `GODFATHER_MAFIA_CAT` | `SHOT` | `#c0cbdc` | `LARGE` | `SQUARE` | 185 | 90 | `CAT` |
+| 60 | `COSMIC_MAXWELL_CAT` | `BURST` | `#b55088` | `LARGE` | `NOISE` | 65 | 400 | `CAT` |
+| 61 | `VAMPIRE_EL_GATO` | `SWING` | `#a22633` | `LARGE` | `SAWTOOTH` | 400 | 130 | `CAT` |
+| 62 | `VENOM_PIG_SPEAR` | `STAB` | `#63c74d` | `LARGE` | `SAWTOOTH` | 320 | 140 | `METAL` |
+| 63 | `ROYAL_PEARL_COFFEE` | `BUBBLE` | `#feae34` | `LARGE` | `SINE` | 450 | 140 | `FOOD` |
+| 64 | `SPICY_BANH_MI` | `BURST` | `#ff0044` | `MEDIUM` | `NOISE` | 1800 | 120 | `FOOD` |
+| 65 | `SPECIAL_NOODLE_PHO` | `SPARKLE` | `#f77622` | `LARGE` | `SINE` | 230 | 200 | `FOOD` |
+| 66 | `FROST_POT_LID_SHIELD` | `SHIELD` | `#2ce8f5` | `LARGE` | `SQUARE` | 1150 | 90 | `METAL` |
+| 67 | `TURBO_GRAB_JACKET` | `SHIELD` | `#3e8948` | `LARGE` | `SAWTOOTH` | 500 | 120 | `CLOTH` |
+| 68 | `IMMORTAL_CONICAL_HAT` | `SHIELD` | `#ffffff` | `LARGE` | `SINE` | 1900 | 240 | `PAPER` |
+| 69 | `GODLY_GAMING_GEAR` | `SHOT` | `#ff0044` | `MEDIUM` | `SQUARE` | 1350 | 50 | `WOOD` |
+| 70 | `MIND_HACK_HUH_CAT` | `WAVE` | `#2ce8f5` | `MEDIUM` | `SINE` | 900 | 130 | `CAT` |
+| 71 | `GALAXY_NYAN_CAT` | `BEAM` | `#68386c` | `LARGE` | `SQUARE` | 1260 | 200 | `CAT` |
+| 72 | `SUPREME_GIGACHAD_CAT` | `SLAM` | `#feae34` | `LARGE` | `SQUARE` | 82 | 220 | `CAT` |
+| 73 | `DRIFT_KING` | `BEAM` | `#2ce8f5` | `LARGE` | `SAWTOOTH` | 560 | 180 | `METAL` |
+| 74 | `PYRO_CAT` | `BURST` | `#f77622` | `LARGE` | `SAWTOOTH` | 175 | 160 | `PAPER` |
+| 75 | `NITRO_CHAOS` | `BURST` | `#be4a2f` | `MEDIUM` | `NOISE` | 140 | 200 | `GLASS` |
+| 76 | `SHARK_TYCOON` | `WAVE` | `#124e89` | `LARGE` | `SINE` | 73 | 300 | `LEATHER` |
+| 77 | `GODFATHER` | `SHOT` | `#feae34` | `MEDIUM` | `SQUARE` | 155 | 90 | `METAL` |
+| 78 | `GEM_MOGUL` | `SPARKLE` | `#b55088` | `LARGE` | `TRIANGLE` | 1950 | 140 | `GLASS` |
+| 79 | `ABYSSAL_CRY` | `RAIN` | `#68386c` | `LARGE` | `SAWTOOTH` | 120 | 300 | `GLASS` |
+| 80 | `NIGHT_OWL` | `SPARKLE` | `#a22633` | `MEDIUM` | `SAWTOOTH` | 210 | 160 | `CLOTH` |
+| 81 | `FATIGUE_MONARCH` | `SHIELD` | `#5a6988` | `LARGE` | `NOISE` | 90 | 260 | `METAL` |
+| 82 | `OVERCLOCKER` | `BEAM` | `#ff0044` | `MEDIUM` | `SQUARE` | 1450 | 120 | `METAL` |
+| 83 | `ZERO_DAY_CAT` | `WAVE` | `#63c74d` | `MEDIUM` | `SQUARE` | 960 | 80 | `CLOTH` |
+| 84 | `MECHA_FORGER` | `SLAM` | `#8b9bb4` | `MEDIUM` | `SQUARE` | 125 | 120 | `METAL` |
+
+**`material` (Phase 5 V3, QV6, QV7):** `engine-dev` thêm `material` của cột cuối vào đúng món trong `catalog/items.json`, và `material` của bảng dưới vào đúng Túi trong `catalog/bags.json` (`catalog/schema/common.schema.json` `Material`, luật chạy ở mục 7.1.1 "Âm thanh"). Như `fx`, khối JSON của Phụ lục B và C không có `material`; test so khớp nguyên văn so sánh sau khi bỏ cả `material`.
+- Cột `material` thỏa 2 luật của `tools/validate_catalog.py` theo `tags` của `items.json` lúc viết: món có tag `CAT` mang `CAT`, món có tag `FOOD` mang `FOOD`. 12 Relic (dòng 73–84) có tag `ACCESSORY`, nên mang chất liệu của vật trong hình, không mang `CAT`.
+- Enum không có nhựa và cao su. Món nhựa cứng (mũ bảo hiểm, bàn phím, chuột, loa) và cán tre mang `WOOD` (tiếng "cộp"); dép cao su mang `LEATHER`; lá (Cỏ 4 Lá, nón lá), bìa carton và pháo giấy mang `PAPER`.
+
+| # | Túi | `material` |
+| :-: | :-- | :-- |
+| 1 | `STARTER_BACKPACK` | `CLOTH` |
+| 2 | `CHAOS_POTTY_BAG` | `LEATHER` |
+| 3 | `RICH_CASH_SUITCASE` | `LEATHER` |
+| 4 | `EMO_TEAR_POUCH` | `CLOTH` |
+| 5 | `TECH_CHARGER_BACKPACK` | `CLOTH` |
+| 6 | `LEATHER_POUCH` | `LEATHER` |
+| 7 | `BELT_POUCH` | `LEATHER` |
+| 8 | `LONG_BACKPACK` | `CLOTH` |
+| 9 | `HASTE_POUCH` | `CLOTH` |

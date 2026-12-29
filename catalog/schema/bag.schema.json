@@ -7,10 +7,14 @@
   "$defs": {
     "Bag": {
       "type": "object",
-      "required": ["code", "name", "rarity", "classPool", "price", "shopEligible", "sellable", "movable", "cells", "effects"],
+      "required": ["code", "name", "material", "rarity", "classPool", "price", "shopEligible", "sellable", "movable", "cells", "effects"],
       "properties": {
         "code": { "$ref": "common.schema.json#/$defs/ItemCode" },
         "name": { "$ref": "common.schema.json#/$defs/LocalizedName" },
+        "material": {
+          "description": "Foley material of the bag (GDD 7.1.1 \"Âm thanh\", GDD Phụ lục D). Bags are CLOTH or LEATHER only (QV7).",
+          "allOf": [{ "$ref": "common.schema.json#/$defs/Material" }, { "enum": ["CLOTH", "LEATHER"] }]
+        },
         "rarity": { "$ref": "common.schema.json#/$defs/Rarity" },
         "classPool": { "$ref": "common.schema.json#/$defs/ClassPool" },
         "price": { "$ref": "common.schema.json#/$defs/Gold" },

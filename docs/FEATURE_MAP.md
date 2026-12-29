@@ -31,6 +31,7 @@ An agent may report UI work done only after walking every flow of the `[ACTIVE]`
 | F-10 | Victory choice and Survival | 5 |
 | F-11 | Open a replay link | 5 |
 | F-12 | Round result | 5 |
+| F-13 | Audio: channels, music, ducking, foley | 5 |
 
 **Fixture setup (F-09, F-10, `npm run e2e` since Phase 5 T3):** start the backend with the `e2e` profile, `cd backend && ./gradlew :game-server:bootRun --args='--spring.profiles.active=e2e'`. `POST /api/test-fixtures/runs` (`docs/API_CONTRACT.yaml` `createFixtureRun`) then creates a run in the Shop of a later Round; open the app on that run the way `frontend/e2e/` does. Without the profile the route answers `404`.
 
@@ -186,7 +187,7 @@ Rules: GDD 7.1 "Chia sẻ replay", STATECHART section 5.1, `docs/API_CONTRACT.ya
    - Expect "Không tìm thấy trận này" with "Về MeowMeta" and no halt for both. Expect one `GET` answered `404` for the UUID and no request for `not-a-uuid`. The only console error allowed in this step is the browser's own "Failed to load resource" line for that `404`; nothing logged by the app.
 
 ## F-12 Round result (Phase 5)
-Rules: GDD 7.1 "Màn kết quả Round" and "Màn kết thúc", STATECHART section 5 `ReadRun` and `RoundResult` (QV12, Phase 5 V6). Fixture setup above for steps 5 and 6. V6 has no stinger and no class meow (V2 is deferred), so this flow checks pictures and text only.
+Rules: GDD 7.1 "Màn kết quả Round" and "Màn kết thúc", STATECHART section 5 `ReadRun` and `RoundResult` (QV12, Phase 5 V6). Fixture setup above for steps 5 and 6. This flow checks pictures and text only; the win and lose stingers (Phase 5 V2) are checked in F-13 step 5, and there is no class meow (QV15).
 1. In a fresh Round 1 run, note `trophies` and `hearts`, press FIGHT and Skip.
    - Expect one `GET /api/runs/{runId}` sent right at `Ended`, and `round-result` shown within `500ms` of `Ended` instead of the Combat Log.
    - Expect `data-outcome` equal to the reply's `outcome` and the banner "Thắng!", "Thua!" or "Hòa"; a row of 10 trophy slots labelled "Cúp" and a row of 5 heart slots labelled "Tim".
@@ -204,3 +205,27 @@ Rules: GDD 7.1 "Màn kết quả Round" and "Màn kết thúc", STATECHART secti
    - Expect the final state at once and `document.getAnimations().length === 0` after `1s`.
 7. Play on until the run ends (F-08) and press Continue on the last round result.
    - Expect the Victory modal or Game Over summary showing the same trophy and heart rows in their final state, with no animation.
+
+## F-13 Audio: channels, music, ducking, foley (Phase 5)
+Rules: GDD 7.1.1 "Âm thanh" and GDD 7.1 "Cue âm thanh trong trận và ở Shop" (QV4–QV7, QV14, QV15; Phase 5 V2 and V3), sources in `docs/tickets/audio-sources-phase-5.md`. Fixture setup above.
+
+An agent cannot hear. This walk checks what the page exposes: `localStorage`, `aria-pressed`, `browser_network_requests` for `/assets/audio/**`, and the cue list of `/dev/audio`. Counts of `start()` per channel, gain ramps and decoded buffers are asserted by `frontend/e2e/audio.spec.ts` and `frontend/e2e/sfx.spec.ts` with spies installed by `page.addInitScript`; run both and attach their summary line. The user approves the sound itself by ear on `/dev/audio`.
+1. Open the class screen in a fresh browser profile and do not touch the page.
+   - Expect one `GET /assets/audio/audio-manifest.json` answered `200`, and no request for any `.ogg` or `.mp3` yet.
+   - Click once. Expect a request for the `path` of cue `music.menu` within `1s`.
+2. Pick a class. Press `audio-settings-open`.
+   - Expect `audio-settings` with 3 sliders `audio-volume-{music,sfx,voice}` reading `50`, `80`, `80` and 3 buttons `audio-mute-{music,sfx,voice}` with `aria-pressed="false"`; a request for the `path` of `music.shop`.
+   - Set `audio-volume-music` to `20`, press `audio-mute-voice`, reload, click once, open the panel again. Expect `20`, `aria-pressed="true"` on `audio-mute-voice`, and the same values under `localStorage` key `meowmeta.audio.v1`.
+3. Press `sfx-toggle`.
+   - Expect `aria-pressed="true"`, `masterMuted: true` in `meowmeta.audio.v1`, and the same state after a reload. Press it again before the next step.
+   - In a fresh profile set `localStorage` `meowmeta.sfx` to `"off"` and load the app. Expect `sfx-toggle` `aria-pressed="true"` and no `meowmeta.sfx` key left.
+4. In the Shop, buy an item so that Dì Tư speaks (`shopkeeper-bubble` shows a line), then pick up, place, misplace and sell items of 2 different materials, and hover a cage cat.
+   - Expect, by now, one `200` request for the `path` of every `FILE` cue of channels `sfx` and `voice` (they load after the first gesture), each requested once, and no `404`. `sfx.spec.ts` asserts that each action plays the foley buffer of that item's material (GDD Phụ lục D).
+   - `audio.spec.ts` asserts the ducking: while the bubble shows, the music gain target is at most `0.4 ×` the set level, and it returns to the set level `2400ms` after the line appeared plus a `300ms` ramp.
+5. Press FIGHT, let the replay run at `1x`, then Skip.
+   - Expect requests for the `path` of `music.battle`, `music.win` and `music.lose` when the replay starts. `audio.spec.ts` asserts the stinger: one `start()` of `music.win` on `WIN` or `music.lose` on `LOSS` when `round-result` shows, none on `DRAW`, and no second one after opening and closing the Combat Log from `round-result-log`.
+   - Play on until the run ends (F-08). `audio.spec.ts` asserts the end screen: `music.win` on the Victory modal or `music.lose` on the Game Over summary, then `music.menu`. Reload on the end screen and click once; expect `music.menu` only.
+6. Open `/dev/audio` (dev and e2e builds only).
+   - Expect one row per cue of the manifest, grouped by channel, each with its `source`, `path` and license; every `SYNTH_PLACEHOLDER` row labelled "tạm". Press 3 rows of different channels; expect no console error. Copy the list of `SYNTH_PLACEHOLDER` cues into the report.
+7. With the e2e manifest fixture that changes the `path` of one cue, reload and trigger that cue.
+   - Expect the request to go to the new URL and none to the old one.

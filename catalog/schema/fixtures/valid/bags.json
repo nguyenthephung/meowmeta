@@ -2,6 +2,7 @@
   {
     "code": "STARTER_BACKPACK",
     "name": { "vi": "Balo Khởi Đầu", "en": "Starter Backpack" },
+    "material": "CLOTH",
     "rarity": "COMMON",
     "classPool": "ALL",
     "price": 0,
@@ -18,6 +19,7 @@
   {
     "code": "CHAOS_POTTY_BAG",
     "name": { "vi": "Túi Bô Độ", "en": "Modded Exhaust Bag" },
+    "material": "LEATHER",
     "rarity": "RARE",
     "classPool": "CHAOS",
     "price": 6,
