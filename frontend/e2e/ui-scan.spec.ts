@@ -25,34 +25,6 @@ const RULES = {
   maxFontSizes: 3,
 } as const;
 type Rules = typeof RULES;
-const CONTRAST_SCOPE = {
-  U1: [
-    'header[aria-label="HUD"]',
-    '[data-testid="sell-label"]',
-    '[data-testid="cage-empty"]',
-    '[data-testid="fight-button"]',
-    '[data-testid="new-run-button"]',
-    '.btn-pixel:not(.btn-ember, .btn-blue, .btn-fight, :disabled)',
-  ],
-  U2: [
-    '[data-testid="slot-price"]',
-    '[data-slot]:not([data-held]) [data-testid="slot-sale"]',
-    '[data-testid="sell-title"]',
-    '[data-star]',
-  ],
-  U3: [
-    '[data-testid="item-tooltip"]',
-    '[data-testid="status-tooltip"]',
-    '[data-testid="recipe-line-tooltip"]',
-    '[data-testid="ghost"]',
-    '[data-testid="storage-ghost"]',
-    '[data-testid="sell-preview"]',
-  ],
-  U4: ['body'],
-  U5: [],
-} as const satisfies Record<`U${1 | 2 | 3 | 4 | 5}`, readonly string[]>;
-const CONTRAST_SELECTORS: readonly string[] = Object.values(CONTRAST_SCOPE).flat();
-
 interface Box {
   readonly left: number;
   readonly top: number;
@@ -61,7 +33,7 @@ interface Box {
 }
 interface TextSample {
   readonly label: string;
-  readonly inContrastScope: boolean;
+  readonly underTooltip: boolean;
   readonly box: Box;
   readonly color: string;
   readonly opacity: number;
@@ -163,14 +135,7 @@ async function centreOf(locator: Locator): Promise<{ x: number; y: number }> {
   return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
 }
 
-function collectTextSamples({
-  rules,
-  contrastSelectors,
-}: {
-  readonly rules: Rules;
-  readonly contrastSelectors: readonly string[];
-}): TextSample[] {
-  const contrastScope = contrastSelectors.join(', ');
+function collectTextSamples(rules: Rules): TextSample[] {
   const SKIPPED_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE', 'OPTION']);
   const boxOf = (rect: DOMRect): Box => ({
     left: rect.left,
@@ -310,8 +275,7 @@ function collectTextSamples({
     const shadowColors = style.textShadow.match(/(?:rgba?|oklab|oklch|color)\([^)]*\)/g) ?? [];
     samples.push({
       label,
-      inContrastScope:
-        !underTooltip && contrastScope !== '' && element.closest(contrastScope) !== null,
+      underTooltip,
       box: textBox,
       color: element instanceof SVGElement ? style.fill : style.color,
       opacity: opacityOf(element),
@@ -411,16 +375,13 @@ const HIDE_HELD_PIECE_CSS = `[data-testid="held-piece"] { visibility: hidden !im
 async function scan(page: Page): Promise<Scan> {
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   const heldPiece = await page.addStyleTag({ content: HIDE_HELD_PIECE_CSS });
-  const samples = await page.evaluate(collectTextSamples, {
-    rules: RULES,
-    contrastSelectors: CONTRAST_SELECTORS,
-  });
+  const samples = await page.evaluate(collectTextSamples, RULES);
   const hiddenText = await page.addStyleTag({ content: HIDE_TEXT_CSS });
   const screenshot = (await page.screenshot()).toString('base64');
   await hiddenText.evaluate((element: HTMLStyleElement) => element.remove());
   await heldPiece.evaluate((element: HTMLStyleElement) => element.remove());
   const contrast = await page.evaluate(contrastFailures, {
-    samples: samples.filter(({ inContrastScope }) => inContrastScope),
+    samples: samples.filter(({ underTooltip }) => !underTooltip),
     screenshot,
     minContrast: RULES.minContrast,
   });
@@ -451,9 +412,7 @@ for (const viewport of VIEWPORTS) {
         expect((await scan(page)).layout).toEqual([]);
         expect(errors).toEqual([]);
       });
-      test(`${name}: text in done tickets' scope reads at 4.5:1 on its real background`, async ({
-        page,
-      }) => {
+      test(`${name}: every text reads at 4.5:1 on its real background`, async ({ page }) => {
         const errors = collectErrorsWithImages(page);
         await open(page);
         expect((await scan(page)).contrast).toEqual([]);

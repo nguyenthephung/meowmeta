@@ -15,38 +15,47 @@
       [style.translate]="backgroundShift()"
     ></div>
     <div class="absolute inset-0" data-testid="arena-stage">
+      @let stage = layout();
       <div
-        class="absolute inset-x-0 top-0 flex h-[340px]"
+        class="pointer-events-none absolute inset-0"
         data-testid="arena-backpacks"
         [style.translate]="planeShift()"
       >
-        <div class="flex w-1/2 items-end justify-center pb-1">
-          <mm-arena-backpack
-            side="LEFT"
-            [grid]="replay().started.leftGrid"
-            [catalog]="catalog()"
-            [cellPx]="cellPx()"
-            [fx]="itemFx().LEFT"
-            [tickProgress]="progress()"
-            [reducedMotion]="reducedMotion()"
-          />
-        </div>
-        <div class="flex w-1/2 items-end justify-center pb-1">
-          <mm-arena-backpack
-            side="RIGHT"
-            [grid]="replay().started.rightGrid"
-            [catalog]="catalog()"
-            [cellPx]="cellPx()"
-            [fx]="itemFx().RIGHT"
-            [tickProgress]="progress()"
-            [reducedMotion]="reducedMotion()"
-          />
-        </div>
+        @for (side of sides; track side) {
+          @let zone = stage.backpackZone[side];
+          @let backpack = stage.backpack[side];
+          <div
+            class="absolute"
+            [style.left.px]="zone.x"
+            [style.top.px]="zone.y"
+            [style.width.px]="zone.width"
+            [style.height.px]="zone.height"
+            data-testid="arena-backpack-zone"
+            [attr.data-side]="side"
+          >
+            <mm-arena-backpack
+              class="absolute"
+              [style.left.px]="backpack.x - zone.x"
+              [style.top.px]="backpack.y - zone.y"
+              [side]="side"
+              [grid]="side === 'LEFT' ? replay().started.leftGrid : replay().started.rightGrid"
+              [catalog]="catalog()"
+              [cellPx]="cellPx()"
+              [fx]="itemFx()[side]"
+              [tickProgress]="progress()"
+              [reducedMotion]="reducedMotion()"
+            />
+          </div>
+        }
       </div>
-      <div class="absolute inset-x-0 top-[340px] flex h-[52px] justify-center">
+      <div
+        class="absolute inset-x-0 flex justify-center"
+        [style.top.px]="stage.controls.y"
+        [style.height.px]="stage.controls.height"
+      >
         <div
-          class="pixel-well flex items-center gap-2 px-1 [--well-border:8px]"
-          data-testid="arena-strip"
+          class="pixel-well flex h-full items-center gap-2 px-1 [--well-border:4px]"
+          data-testid="battle-controls"
         >
           <button
             type="button"
@@ -140,84 +149,67 @@
         </div>
       </div>
       @if (notice(); as notice) {
-        <p
-          class="panel-parchment absolute top-[396px] left-1/2 -translate-x-1/2 px-1 text-center text-body"
-          role="status"
-          data-testid="arena-message"
+        <div
+          class="absolute flex justify-center"
+          [style.left.px]="stage.backpackZone.LEFT.x + stage.backpackZone.LEFT.width"
+          [style.width.px]="
+            stage.backpackZone.RIGHT.x - stage.backpackZone.LEFT.x - stage.backpackZone.LEFT.width
+          "
+          [style.top.px]="stage.backpackZone.LEFT.y"
         >
-          {{ notice }}
-        </p>
-      }
-      <div class="absolute inset-x-0 bottom-0 flex h-[328px] items-end gap-3 px-3 pb-3">
-        <mm-hero-sprite
-          side="LEFT"
-          [classCode]="heroes().left.classCode"
-          [name]="heroes().left.name"
-          [style.translate]="heroLook().LEFT.character"
-          [style.filter]="heroLook().LEFT.filter"
-          [attr.data-hit]="heroLook().LEFT.hit"
-          data-testid="hero-character"
-        />
-        <div class="flex flex-1 items-end justify-center gap-4">
-          <div
-            class="relative w-[416px]"
-            [style.translate]="heroLook().LEFT.translate"
-            data-testid="hero-panel-slot"
-            [attr.data-side]="'LEFT'"
+          <p
+            class="panel-parchment px-1 text-center text-body"
+            role="status"
+            data-testid="arena-message"
           >
-            <mm-hero-panel
-              class="block"
-              side="LEFT"
-              [style.translate]="planeShift()"
-              [name]="heroes().left.name"
-              [kind]="heroes().left.kind"
-              [classCode]="heroes().left.classCode"
-              [hero]="frame().LEFT"
-              [drainHp]="drainHp().LEFT"
-            />
-            <mm-damage-numbers
-              side="LEFT"
-              [pops]="pops().LEFT"
-              [maxHp]="frame().LEFT.maxHp"
-              [tickProgress]="progress()"
-              [reducedMotion]="reducedMotion()"
-            />
-          </div>
-          <div
-            class="relative w-[416px]"
-            [style.translate]="heroLook().RIGHT.translate"
-            data-testid="hero-panel-slot"
-            [attr.data-side]="'RIGHT'"
-          >
-            <mm-hero-panel
-              class="block"
-              side="RIGHT"
-              [style.translate]="planeShift()"
-              [name]="heroes().right.name"
-              [kind]="heroes().right.kind"
-              [classCode]="heroes().right.classCode"
-              [hero]="frame().RIGHT"
-              [drainHp]="drainHp().RIGHT"
-            />
-            <mm-damage-numbers
-              side="RIGHT"
-              [pops]="pops().RIGHT"
-              [maxHp]="frame().RIGHT.maxHp"
-              [tickProgress]="progress()"
-              [reducedMotion]="reducedMotion()"
-            />
-          </div>
+            {{ notice }}
+          </p>
         </div>
+      }
+      @for (side of sides; track side) {
+        @let hero = side === 'LEFT' ? heroes().left : heroes().right;
+        @let look = heroLook()[side];
         <mm-hero-sprite
-          side="RIGHT"
-          [classCode]="heroes().right.classCode"
-          [name]="heroes().right.name"
-          [style.translate]="heroLook().RIGHT.character"
-          [style.filter]="heroLook().RIGHT.filter"
-          [attr.data-hit]="heroLook().RIGHT.hit"
+          class="absolute"
+          [style.left.px]="stage.hero[side].x"
+          [style.top.px]="stage.hero[side].y"
+          [side]="side"
+          [classCode]="hero.classCode"
+          [name]="hero.name"
+          [style.translate]="look.character"
+          [style.filter]="look.filter"
+          [attr.data-hit]="look.hit"
           data-testid="hero-character"
         />
-      </div>
+        <div
+          class="absolute"
+          [style.left.px]="stage.heroPanel[side].x"
+          [style.top.px]="stage.heroPanel[side].y"
+          [style.width.px]="stage.heroPanel[side].width"
+          [style.height.px]="stage.heroPanel[side].height"
+          [style.translate]="look.translate"
+          data-testid="hero-panel-slot"
+          [attr.data-side]="side"
+        >
+          <mm-hero-panel
+            class="block h-full"
+            [side]="side"
+            [style.translate]="planeShift()"
+            [name]="hero.name"
+            [kind]="hero.kind"
+            [classCode]="hero.classCode"
+            [hero]="frame()[side]"
+            [drainHp]="drainHp()[side]"
+          />
+          <mm-damage-numbers
+            [side]="side"
+            [pops]="pops()[side]"
+            [maxHp]="frame()[side].maxHp"
+            [tickProgress]="progress()"
+            [reducedMotion]="reducedMotion()"
+          />
+        </div>
+      }
       <div class="pointer-events-none absolute inset-0" data-testid="strike-layer">
         @for (shot of projectiles(); track shot.key) {
           <img

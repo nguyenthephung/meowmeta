@@ -57,7 +57,7 @@
       @for (cell of item.cells; track $index) {
         @if (entry.shades[$index]; as shade) {
           <div
-            class="absolute bg-wood/70"
+            class="absolute bg-night/35"
             [class.border-b-2]="shade.holdsChargeEdge"
             [class.border-butter]="shade.holdsChargeEdge"
             [style.left.px]="cell.x * cellPx()"

@@ -199,16 +199,18 @@ test('the Balo is the largest Shop work area and Storage Box slots match its 64p
   }
   expect(errors).toEqual([]);
 });
-test('the Battle and Combat Log sit on arena-bg with a well middle strip', async ({ page }) => {
+test('the Battle and Combat Log sit on arena-bg with a well controls bar on top', async ({
+  page,
+}) => {
   const errors = collectErrorsWithImages(page);
   await startRun(page);
   await page.getByTestId('fight-button').click();
   const arena = page.getByTestId('arena-screen');
   await expectSceneFrame(page, arena, 'arena-bg.png');
-  const strip = page.getByTestId('arena-strip');
-  expect(await frameOf(strip)).toEqual(WELL);
-  expect((await rectOf(strip))[3]).toBe(52);
-  expect(await strip.evaluate((s) => s.clientHeight)).toBe(36);
+  const controls = page.getByTestId('battle-controls');
+  expect(await frameOf(controls)).toEqual(WELL);
+  expect((await rectOf(controls))[3]).toBe(48);
+  expect(await controls.evaluate((bar) => bar.clientHeight)).toBe(40);
   for (const panel of await page.getByTestId('hero-panel').all()) {
     expect(await frameOf(panel)).toEqual(PARCHMENT);
     const ribbon = panel.locator('.ribbon-banner');

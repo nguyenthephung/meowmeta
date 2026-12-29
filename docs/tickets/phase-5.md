@@ -573,7 +573,7 @@ Tiêu chí pass:
 - [x] Lint hoặc test mới báo lỗi khi có chữ UI viết cứng trong template ngoài file chuỗi (có danh sách ngoại lệ cho tên riêng).
 - [x] `e2e/ui-scan.spec.ts` bật kiểm font, cỡ `≥ 16px`, tối đa 3 cỡ (U1 viết sẵn nhưng để tắt tới U4).
 - [x] Test theo tầng của ticket xanh (xem "Quy trình lô U"), `e2e/ui-scan.spec.ts` xanh.
-## [ ] U5: Bố cục màn Battle (B12)
+## [x] U5: Bố cục màn Battle (B12)
 - **Subagent:** `architect` (GDD 7.1 "Bố cục face-off", STATECHART 5 nếu đổi), rồi `ui-dev`
 - **Bị chặn bởi:** U4
 - **Làm gì:**
@@ -583,10 +583,10 @@ Tiêu chí pass:
   - Tọa độ chốt ở U5 được ghi vào GDD để T6 dùng.
 - **Commit:** `feat(frontend): move battle controls to the top and face the class heroes off in the centre`
 Tiêu chí pass:
-- [ ] Playwright: thanh điều khiển nằm hoàn toàn ở `y < 120`; tâm 2 nhân vật nằm trong dải giữa `x 400–880`; ô Balo ở Battle lớn hơn ảnh "trước" của U0.
-- [ ] Test replay hiện có (Skip, `4x`, `longtask`) vẫn xanh.
-- [ ] Kiểm tương phản của `e2e/ui-scan.spec.ts` chạy trên toàn trang, không còn danh sách selector theo ticket.
-- [ ] Test theo tầng của ticket xanh, `e2e/ui-scan.spec.ts` xanh, kèm ảnh trước/sau.
+- [x] Playwright: thanh điều khiển nằm hoàn toàn ở `y < 120`; tâm 2 nhân vật nằm trong dải giữa `x 400–880`; vùng Balo mỗi bên ở Battle là `448×448` (GDD 7.1 "Tọa độ face-off"), lớn hơn khung nửa sân `592×316` của U0 về diện tích và chiều cao; ô giữ `64px` / `32px` theo GDD, sprite `1:1` (áp lựa chọn (a) của U2: không phóng lẻ ô).
+- [x] Test replay hiện có (Skip, `4x`, `longtask`) vẫn xanh.
+- [x] Kiểm tương phản của `e2e/ui-scan.spec.ts` chạy trên toàn trang, không còn danh sách selector theo ticket.
+- [x] Test theo tầng của ticket xanh, `e2e/ui-scan.spec.ts` xanh, kèm ảnh trước/sau.
 ## [ ] T6: Procedural Canvas VFX, Web Audio SFX nối chuỗi, đòn kết liễu slow-mo
 - **Subagent:** `architect` (GDD 7.1 "Nhịp phát" + "Game Feel Battle", 7.1.1 "Lớp FX" cho phép Canvas đúng 1 chỗ; STATECHART 5 thêm trạng thái `Finisher`; `effect.schema.json`: `DamageAction.visual` tùy chọn `LASER` / `LIGHTNING`, engine đọc rồi bỏ qua), rồi `engine-dev` (schema, data món công nghệ, parser engine, icon SFX), rồi `ui-dev`
 - **Bị chặn bởi:** T3, U5. U5 dời Balo, Hero panel và nhân vật Class trên màn Battle; Canvas `1280×720` đọc các tọa độ này để đặt hạt và tia, nên làm T6 trước U5 thì phải đo lại mọi điểm neo. Gate của T6 trong lô U theo "Quy trình lô U" (thêm ảnh / clip vào `raw-assets/review/T6/` và cập nhật `docs/tickets/HANDOFF.md`).

@@ -252,7 +252,7 @@ test('Battle buttons draw their sets and a disabled button uses btn-disabled', a
   const errors = collectErrorsWithImages(page);
   await startRun(page);
   await page.getByTestId('fight-button').click();
-  await expect(page.getByTestId('arena-strip')).toBeVisible();
+  await expect(page.getByTestId('battle-controls')).toBeVisible();
   await expect(page.getByTestId('speed-1x')).toHaveAttribute('aria-pressed', 'true');
   expect(await frameFile(page.getByTestId('speed-1x'))).toBe('btn-gold-idle.png');
   expect(await frameFile(page.getByTestId('speed-2x'))).toBe('btn-wood-idle.png');

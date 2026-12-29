@@ -1,0 +1,58 @@
+import { BACKPACK_ZONE, battleLayout, centreOf, type StageRect } from './battle-layout';
+const box = (width: number, height: number) => ({ x: 3, y: 1, width, height });
+const STAGE = { width: 1280, height: 720 } as const;
+function overlaps(a: StageRect, b: StageRect): boolean {
+  return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+}
+describe('battleLayout', () => {
+  const layout = battleLayout(64, box(4, 3), box(7, 7));
+  it('puts the 48px controls bar at y 8–56, clear of y 120', () => {
+    expect(layout.controls).toEqual({ y: 8, height: 48 });
+    expect(layout.controls.y + layout.controls.height).toBeLessThan(120);
+  });
+  it('gives each side a 448×448 backpack zone at the GDD coordinates', () => {
+    expect(BACKPACK_ZONE).toEqual({ width: 448, height: 448 });
+    expect(layout.backpackZone).toEqual({
+      LEFT: { x: 16, y: 64, width: 448, height: 448 },
+      RIGHT: { x: 816, y: 64, width: 448, height: 448 },
+    });
+  });
+  it('centres the open cells in their zone on whole pixels', () => {
+    expect(layout.backpack.LEFT).toEqual({ x: 112, y: 192, width: 256, height: 192 });
+    expect(layout.backpack.RIGHT).toEqual({ x: 816, y: 64, width: 448, height: 448 });
+    const small = battleLayout(32, box(9, 7), box(1, 1));
+    expect(small.backpack.LEFT).toEqual({ x: 96, y: 176, width: 288, height: 224 });
+    expect(small.backpack.RIGHT).toEqual({ x: 1024, y: 272, width: 32, height: 32 });
+  });
+  it('faces the two 160×240 class heroes off around x 560 and x 720 with feet at y 456', () => {
+    expect(layout.hero).toEqual({
+      LEFT: { x: 480, y: 216, width: 160, height: 240 },
+      RIGHT: { x: 640, y: 216, width: 160, height: 240 },
+    });
+    expect(centreOf(layout.hero.LEFT).x).toBe(560);
+    expect(centreOf(layout.hero.RIGHT).x).toBe(720);
+  });
+  it('sets the 430px Hero panels under the zones at y 520–712', () => {
+    expect(layout.heroPanel).toEqual({
+      LEFT: { x: 16, y: 520, width: 430, height: 192 },
+      RIGHT: { x: 834, y: 520, width: 430, height: 192 },
+    });
+    expect(centreOf(layout.heroPanel.LEFT)).toEqual({ x: 231, y: 616 });
+  });
+  it('keeps every rectangle inside 1280×720 with no two overlapping', () => {
+    const rects = [
+      layout.backpackZone.LEFT,
+      layout.backpackZone.RIGHT,
+      layout.hero.LEFT,
+      layout.hero.RIGHT,
+      layout.heroPanel.LEFT,
+      layout.heroPanel.RIGHT,
+    ];
+    for (const rect of rects) {
+      expect(rect.x >= 0 && rect.y >= 0).toBe(true);
+      expect(rect.x + rect.width <= STAGE.width && rect.y + rect.height <= STAGE.height).toBe(true);
+      expect(rect.y).toBeGreaterThanOrEqual(layout.controls.y + layout.controls.height);
+    }
+    rects.forEach((a, i) => rects.slice(i + 1).forEach((b) => expect(overlaps(a, b)).toBe(false)));
+  });
+});

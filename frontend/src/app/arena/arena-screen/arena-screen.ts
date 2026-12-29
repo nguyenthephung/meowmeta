@@ -16,13 +16,13 @@ import {
   type Opponent,
   type PublicReplay,
 } from '../../api/battle-replay';
-import { asTick, type ClassCode, type InstanceId, type Side } from '../../api/contract';
+import { SIDES, asTick, type ClassCode, type InstanceId, type Side } from '../../api/contract';
 import { MAX_HEARTS } from '../../api/contract-limits';
 import type { RunState } from '../../api/run-state';
 import { damageDelivery, type GameCatalog } from '../../catalog/catalog-parser';
 import { trophySlot } from '../../shop/hud/hud-view';
-import type { Frame } from '../../shop/piece-style';
 import { ArenaBackpack } from '../arena-backpack/arena-backpack';
+import { BACKPACK_ZONE, battleLayout, centreOf } from '../battle-layout';
 import {
   arenaBackpackView,
   battleCellPx,
@@ -64,18 +64,11 @@ export type ArenaSession =
       readonly returning: boolean;
     }
   | { readonly kind: 'SHARED' };
-export const ARENA_HALF: Frame = { width: 592, height: 316 };
 
 const OUTCOME_TEXT: Readonly<Record<BattleOutcome, string>> = ARENA_TEXT.outcome;
 const OPPONENT_NAME: Readonly<Record<Opponent['kind'], string>> = ARENA_TEXT.opponent;
 const OTHER: Readonly<Record<Side, Side>> = { LEFT: 'RIGHT', RIGHT: 'LEFT' };
 const AWAY_FROM_ATTACKER: Readonly<Record<Side, number>> = { LEFT: -1, RIGHT: 1 };
-const BACKPACK_FLOOR_PX = 336;
-const STAGE_HALF_PX = 640;
-export const HERO_HIT_POINT: Readonly<Record<Side, StagePoint>> = {
-  LEFT: { x: 460, y: 578 },
-  RIGHT: { x: 892, y: 578 },
-};
 const PROJECTILE_HALF_PX = 8;
 const IMPACT_HALF_PX = 16;
 const WHITE_FILTER = 'brightness(0) invert(1)';
@@ -128,6 +121,7 @@ export class ArenaScreen implements OnInit {
   protected readonly scheduler = inject(BattleReplayScheduler);
   protected readonly reducedMotion = inject(REDUCED_MOTION);
   protected readonly maxHearts = MAX_HEARTS;
+  protected readonly sides = SIDES;
   protected readonly runStrip = computed(() => {
     const session = this.session();
     return session.kind === 'RUN'
@@ -192,12 +186,30 @@ export class ArenaScreen implements OnInit {
   });
   protected readonly backgroundShift = computed(() => translateOf(this.depth().BACKGROUND));
   protected readonly planeShift = computed(() => translateOf(this.depth().PLANE));
+  private readonly openBoxes = computed(() => {
+    const { leftGrid, rightGrid } = this.replay().started;
+    return {
+      LEFT: openCellBox(leftGrid, this.catalog()),
+      RIGHT: openCellBox(rightGrid, this.catalog()),
+    };
+  });
+  protected readonly cellPx = computed(() => {
+    const { LEFT, RIGHT } = this.openBoxes();
+    return battleCellPx(LEFT, RIGHT, BACKPACK_ZONE);
+  });
+  protected readonly layout = computed(() => {
+    const { LEFT, RIGHT } = this.openBoxes();
+    return battleLayout(this.cellPx(), LEFT, RIGHT);
+  });
+  private readonly hitPoint = computed((): Readonly<Record<Side, StagePoint>> => ({
+    LEFT: centreOf(this.layout().heroPanel.LEFT),
+    RIGHT: centreOf(this.layout().heroPanel.RIGHT),
+  }));
   private readonly itemCentres = computed(() => {
     const { leftGrid, rightGrid } = this.replay().started;
     const centres = (grid: typeof leftGrid, side: Side) => {
       const view = arenaBackpackView(grid, this.catalog(), this.cellPx());
-      const left = (side === 'LEFT' ? 0 : STAGE_HALF_PX) + (STAGE_HALF_PX - view.width) / 2;
-      const top = BACKPACK_FLOOR_PX - view.height;
+      const { x: left, y: top } = this.layout().backpack[side];
       return new Map(
         view.items.map(({ id, box }): [InstanceId, StagePoint] => [
           id,
@@ -218,7 +230,11 @@ export class ArenaScreen implements OnInit {
       .map(({ key, side, itemInstanceId, age }) => {
         const from = this.itemCentres()[side].get(itemInstanceId);
         if (from === undefined) throw new Error(`no ${side} item ${itemInstanceId} to fire from`);
-        const { x, y } = projectileArcToOpponent(from, HERO_HIT_POINT[OTHER[side]], age + progress);
+        const { x, y } = projectileArcToOpponent(
+          from,
+          this.hitPoint()[OTHER[side]],
+          age + progress,
+        );
         return {
           key,
           side,
@@ -236,8 +252,8 @@ export class ArenaScreen implements OnInit {
     this.heroHits().map(({ key, target, age }) => ({
       key,
       target,
-      left: HERO_HIT_POINT[target].x - IMPACT_HALF_PX,
-      top: HERO_HIT_POINT[target].y - IMPACT_HALF_PX,
+      left: this.hitPoint()[target].x - IMPACT_HALF_PX,
+      top: this.hitPoint()[target].y - IMPACT_HALF_PX,
       opacity: impactOpacity(age + this.progress()),
     })),
   );
@@ -269,14 +285,6 @@ export class ArenaScreen implements OnInit {
   });
   protected readonly outcome = computed(() => replayOutcome(this.replay()));
   protected readonly outcomeText = computed(() => OUTCOME_TEXT[this.outcome()]);
-  protected readonly cellPx = computed(() => {
-    const { leftGrid, rightGrid } = this.replay().started;
-    return battleCellPx(
-      openCellBox(leftGrid, this.catalog()),
-      openCellBox(rightGrid, this.catalog()),
-      ARENA_HALF,
-    );
-  });
   protected readonly heroes = computed(() => {
     const { started, opponent } = this.replay();
     const left = started.leftHero.classCode;

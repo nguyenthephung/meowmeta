@@ -1,6 +1,6 @@
 import { realCatalog } from '../../../testing/catalog-fixture';
 import { goldenReplay } from '../../../testing/replay-fixture';
-import { ARENA_HALF } from '../arena-screen/arena-screen';
+import { BACKPACK_ZONE } from '../battle-layout';
 import { CELL_PX } from '../../shop/piece-style';
 import {
   arenaBackpackView,
@@ -16,18 +16,18 @@ describe('battleCellPx', () => {
   it('only scales Shop sprites by 1:1 or 1:2', () => {
     expect(BATTLE_CELL_PX).toEqual([CELL_PX, CELL_PX / 2]);
   });
-  it('uses 64px cells when both backpacks fit their half', () => {
-    expect(battleCellPx(box(6, 3), box(9, 4), ARENA_HALF)).toBe(64);
+  it('uses 64px cells when both backpacks fit their 448×448 zone', () => {
+    expect(battleCellPx(box(6, 3), box(7, 7), BACKPACK_ZONE)).toBe(64);
   });
 
   it('drops straight to 32px for both sides when either backpack does not fit at 64px', () => {
-    expect(battleCellPx(box(6, 3), box(6, 5), ARENA_HALF)).toBe(32);
-    expect(battleCellPx(box(10, 2), box(2, 2), ARENA_HALF)).toBe(32);
+    expect(battleCellPx(box(6, 3), box(8, 2), BACKPACK_ZONE)).toBe(32);
+    expect(battleCellPx(box(2, 2), box(7, 8), BACKPACK_ZONE)).toBe(32);
     expect(battleCellPx(box(9, 7), box(2, 2), { width: 400, height: 400 })).toBe(32);
   });
 
   it('fits the full 9×7 grid at 32px', () => {
-    expect(battleCellPx(box(9, 7), box(9, 7), ARENA_HALF)).toBe(32);
+    expect(battleCellPx(box(9, 7), box(9, 7), BACKPACK_ZONE)).toBe(32);
   });
 
   it('refuses a half too small for 32px cells', () => {

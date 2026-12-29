@@ -1,5 +1,5 @@
 <section
-  class="panel-parchment flex flex-col gap-1 px-1 pb-1"
+  class="panel-parchment flex h-full flex-col gap-1 px-1"
   [attr.aria-label]="name()"
   data-testid="hero-panel"
   [attr.data-side]="side()"
@@ -8,10 +8,6 @@
     <img class="pixelated" src="assets/ui/icon-crossed-swords.png" alt="" width="32" height="32" />
     <span class="truncate" data-testid="hero-name">{{ name() }}</span>
   </h2>
-  <p class="flex items-center gap-2 font-display text-body">
-    <span class="border-2 border-plum px-1 leading-4" data-testid="hero-kind">{{ kind() }}</span>
-    <span data-testid="hero-class">{{ classCode() }}</span>
-  </p>
   <div class="flex items-center gap-2">
     <span
       class="flex w-16 shrink-0 items-center gap-0.5"
@@ -67,6 +63,12 @@
         >{{ stamina() }}</span
       >
     </div>
+    <span
+      class="shrink-0 border-2 border-plum px-1 font-display text-body leading-4"
+      data-testid="hero-kind"
+      >{{ kind() }}</span
+    >
+    <span class="shrink-0 font-display text-body" data-testid="hero-class">{{ classCode() }}</span>
   </div>
   <mm-status-row [side]="side()" group="Buffs" [types]="buffs" [stacks]="hero().statuses" />
   <mm-status-row [side]="side()" group="Debuffs" [types]="debuffs" [stacks]="hero().statuses" />

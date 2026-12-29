@@ -10,6 +10,11 @@ const VIEWPORTS = [
 ] as const;
 const HERO = { width: 160, height: 240 } as const;
 const MAX_PANEL_WIDTH = 430;
+const CONTROLS_FLOOR_Y = 120;
+const HERO_CENTRE_BAND = { left: 400, right: 880 } as const;
+const BACKPACK_ZONE = { width: 448, height: 448 } as const;
+const BATTLE_CELL_PX = [64, 32] as const;
+const COOLDOWN_SHADE = 'rgba(24, 20, 37, 0.35)';
 const BREATH_DURATION = '1.2s';
 const SPEEDS = ['1x', '2x', '4x'] as const;
 const GOLDEN_STATUS_ICONS = 2;
@@ -47,7 +52,7 @@ async function breathOf(hero: Locator): Promise<readonly string[]> {
 }
 
 for (const viewport of VIEWPORTS) {
-  test(`the Battle shows two breathing class heroes beside the Hero panels at ${viewport.width}×${viewport.height}`, async ({
+  test(`the Battle faces two breathing class heroes off in the centre, controls on top, Balo zones 448×448 at ${viewport.width}×${viewport.height}`, async ({
     page,
   }) => {
     const errors = collectErrorsWithImages(page);
@@ -121,6 +126,28 @@ for (const viewport of VIEWPORTS) {
         `${name} inside the viewport`,
       ).toBe(true);
     }
+    const shade = page.getByTestId('cooldown-shade').first();
+    await expect(shade).toBeAttached();
+    const composite = await shade.evaluate((element, reference) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 1;
+      canvas.height = 1;
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      if (context === null) throw new Error('no 2d canvas');
+      const over = (backdrop: string, color: string) => {
+        context.fillStyle = backdrop;
+        context.fillRect(0, 0, 1, 1);
+        context.fillStyle = color;
+        context.fillRect(0, 0, 1, 1);
+        return [...context.getImageData(0, 0, 1, 1).data];
+      };
+      const shadeColor = getComputedStyle(element).backgroundColor;
+      return ['#000', '#fff'].map((backdrop) => [
+        over(backdrop, shadeColor),
+        over(backdrop, reference),
+      ]);
+    }, COOLDOWN_SHADE);
+    for (const [shown, expected] of composite) expect(shown).toEqual(expected);
     for (const [i, [nameA, a]] of all.entries()) {
       for (const [nameB, b] of all.slice(i + 1)) {
         expect(overlaps(a, b), `${nameA} overlaps ${nameB}`).toBe(false);
@@ -144,6 +171,64 @@ for (const viewport of VIEWPORTS) {
     await page.screenshot({
       path: join(EVIDENCE_DIR, `battle-${viewport.width}x${viewport.height}.png`),
     });
+    await page.getByTestId('skip-button').click();
+    await expect(page.getByTestId('battle-ended')).toBeVisible();
+    const stage = await rectOf(page.getByTestId('arena-screen'));
+    const local = (rect: Rect) => ({
+      left: rect.left - stage.left,
+      top: rect.top - stage.top,
+      right: rect.right - stage.left,
+      bottom: rect.bottom - stage.top,
+    });
+    const controls = local(await rectOf(page.getByTestId('battle-controls')));
+    expect([controls.top, controls.bottom]).toEqual([8, 56]);
+    for (const child of await page.getByTestId('battle-controls').locator('*').all()) {
+      if (await child.isVisible())
+        expect(local(await rectOf(child)).bottom).toBeLessThan(CONTROLS_FLOOR_Y);
+    }
+    const centreX = (rect: Rect) => (local(rect).left + local(rect).right) / 2;
+    const settled = {
+      leftHero: await rectOf(left),
+      rightHero: await rectOf(right),
+      leftPanel: await rectOf(panels.nth(0)),
+      rightPanel: await rectOf(panels.nth(1)),
+    };
+    expect([centreX(settled.leftHero), centreX(settled.rightHero)]).toEqual([560, 720]);
+    for (const hero of [settled.leftHero, settled.rightHero]) {
+      expect(centreX(hero)).toBeGreaterThanOrEqual(HERO_CENTRE_BAND.left);
+      expect(centreX(hero)).toBeLessThanOrEqual(HERO_CENTRE_BAND.right);
+      expect([local(hero).top, local(hero).bottom]).toEqual([216, 456]);
+    }
+    const zones = page.getByTestId('arena-backpack-zone');
+    expect(
+      await Promise.all(
+        [zones.nth(0), zones.nth(1)].map(async (zone) => local(await rectOf(zone))),
+      ),
+    ).toEqual([
+      { left: 16, top: 64, right: 464, bottom: 512 },
+      { left: 816, top: 64, right: 1264, bottom: 512 },
+    ]);
+    expect(BACKPACK_ZONE.width * BACKPACK_ZONE.height).toBeGreaterThan(592 * 316);
+    expect(BACKPACK_ZONE.height).toBeGreaterThan(316);
+    expect([local(settled.leftPanel), local(settled.rightPanel)]).toEqual([
+      { left: 16, top: 520, right: 446, bottom: 712 },
+      { left: 834, top: 520, right: 1264, bottom: 712 },
+    ]);
+    const cellPx = Number(
+      await page.getByTestId('arena-backpack').first().getAttribute('data-cell-px'),
+    );
+    expect(BATTLE_CELL_PX).toContain(cellPx);
+    for (const backpack of await page.getByTestId('arena-backpack').all()) {
+      expect(Number(await backpack.getAttribute('data-cell-px'))).toBe(cellPx);
+      const zone = await rectOf(backpack.locator('xpath=../..'));
+      const own = await rectOf(backpack);
+      expect(own.left - zone.left).toBe(zone.right - own.right);
+      expect(own.top - zone.top).toBe(zone.bottom - own.bottom);
+    }
+    for (const pocket of await page.getByTestId('arena-pocket').all()) {
+      const { width, height } = await rectOf(pocket);
+      expect([width, height]).toEqual([cellPx, cellPx]);
+    }
     expect(errors).toEqual([]);
   });
 }

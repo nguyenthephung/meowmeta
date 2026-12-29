@@ -1,0 +1,80 @@
+import type { Side } from '../api/contract';
+import type { Box } from '../shop/backpack-grid/backpack-view';
+import type { Frame } from '../shop/piece-style';
+import type { BattleCellPx } from './arena-backpack/arena-backpack-view';
+import type { StagePoint } from './replay/fx-curves';
+
+export interface StageRect {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+}
+export interface StageBand {
+  readonly y: number;
+  readonly height: number;
+}
+export interface BattleLayout {
+  readonly controls: StageBand;
+  readonly backpackZone: Readonly<Record<Side, StageRect>>;
+  readonly backpack: Readonly<Record<Side, StageRect>>;
+  readonly hero: Readonly<Record<Side, StageRect>>;
+  readonly heroPanel: Readonly<Record<Side, StageRect>>;
+}
+
+export const BACKPACK_ZONE: Frame = { width: 448, height: 448 };
+const CONTROLS: StageBand = { y: 8, height: 48 };
+const BACKPACK_ZONE_TOP = 64;
+const BACKPACK_ZONE_LEFT: Readonly<Record<Side, number>> = { LEFT: 16, RIGHT: 816 };
+const HERO: Frame = { width: 160, height: 240 };
+const HERO_CENTRE_X: Readonly<Record<Side, number>> = { LEFT: 560, RIGHT: 720 };
+const HERO_FEET_Y = 456;
+const HERO_PANEL: Frame = { width: 430, height: 192 };
+const HERO_PANEL_TOP = 520;
+const HERO_PANEL_LEFT: Readonly<Record<Side, number>> = { LEFT: 16, RIGHT: 834 };
+
+export function centreOf({ x, y, width, height }: StageRect): StagePoint {
+  return { x: x + width / 2, y: y + height / 2 };
+}
+
+function bySide<T>(of: (side: Side) => T): Readonly<Record<Side, T>> {
+  return { LEFT: of('LEFT'), RIGHT: of('RIGHT') };
+}
+
+export function battleLayout(
+  cellPx: BattleCellPx,
+  leftOpenBox: Box,
+  rightOpenBox: Box,
+): BattleLayout {
+  const openBox: Readonly<Record<Side, Box>> = { LEFT: leftOpenBox, RIGHT: rightOpenBox };
+  const backpackZone = bySide((side): StageRect => ({
+    x: BACKPACK_ZONE_LEFT[side],
+    y: BACKPACK_ZONE_TOP,
+    ...BACKPACK_ZONE,
+  }));
+  return {
+    controls: CONTROLS,
+    backpackZone,
+    backpack: bySide((side): StageRect => {
+      const zone = backpackZone[side];
+      const width = openBox[side].width * cellPx;
+      const height = openBox[side].height * cellPx;
+      return {
+        x: zone.x + (zone.width - width) / 2,
+        y: zone.y + (zone.height - height) / 2,
+        width,
+        height,
+      };
+    }),
+    hero: bySide((side): StageRect => ({
+      x: HERO_CENTRE_X[side] - HERO.width / 2,
+      y: HERO_FEET_Y - HERO.height,
+      ...HERO,
+    })),
+    heroPanel: bySide((side): StageRect => ({
+      x: HERO_PANEL_LEFT[side],
+      y: HERO_PANEL_TOP,
+      ...HERO_PANEL,
+    })),
+  };
+}
