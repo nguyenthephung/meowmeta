@@ -10,6 +10,7 @@ import type { MarketRect } from '../market-layout';
     role: 'group',
     'aria-label': 'Lồng Mèo Meme',
     'data-testid': 'market-cage',
+    '[class.saturate-40]': 'empty()',
     '[style.left.px]': 'rect().left',
     '[style.top.px]': 'rect().top',
     '[style.width.px]': 'rect().width',

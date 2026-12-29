@@ -19,6 +19,22 @@ export const RARITY_CLOTH: Readonly<Record<Rarity, RarityClothSrc>> = {
   GODLY: 'assets/ui/market/cloth-godly.png',
   UNIQUE: 'assets/ui/market/cloth-unique.png',
 };
+export type RaritySymbolSrc = `assets/ui/rarity-${Lowercase<Rarity>}.png`;
+export interface RaritySymbol {
+  readonly src: RaritySymbolSrc;
+  readonly label: string;
+}
+const RARITY_SYMBOLS: Readonly<Record<Rarity, RaritySymbol>> = {
+  COMMON: { src: 'assets/ui/rarity-common.png', label: 'Thường' },
+  RARE: { src: 'assets/ui/rarity-rare.png', label: 'Hiếm' },
+  EPIC: { src: 'assets/ui/rarity-epic.png', label: 'Sử thi' },
+  LEGENDARY: { src: 'assets/ui/rarity-legendary.png', label: 'Huyền thoại' },
+  GODLY: { src: 'assets/ui/rarity-godly.png', label: 'Thần thánh' },
+  UNIQUE: { src: 'assets/ui/rarity-unique.png', label: 'Độc nhất' },
+};
+export function raritySymbol(rarity: Rarity): RaritySymbol {
+  return RARITY_SYMBOLS[rarity];
+}
 export const CELL_PX = 64;
 const THUMBNAIL_CELL_PX = [CELL_PX, CELL_PX / 2, CELL_PX / 4] as const;
 export type SpriteSrc = `assets/sprites/${string}.png`;
@@ -39,6 +55,18 @@ export function footprint(cells: Shape): Footprint {
   return {
     columns: Math.max(...cells.map((cell) => cell.dx)) + 1,
     rows: Math.max(...cells.map((cell) => cell.dy)) + 1,
+  };
+}
+export interface FootprintMap extends Footprint {
+  readonly occupied: readonly boolean[];
+}
+export function footprintMap(cells: Shape): FootprintMap {
+  const { columns, rows } = footprint(cells);
+  const taken = new Set(cells.map(({ dx, dy }) => dy * columns + dx));
+  return {
+    columns,
+    rows,
+    occupied: Array.from({ length: columns * rows }, (_, index) => taken.has(index)),
   };
 }
 function isQuarterTurned(rotation: Rotation): boolean {
@@ -89,7 +117,7 @@ export interface Frame {
   readonly height: number;
 }
 export const MARKET_SLOT_FRAME: Frame = { width: 2 * CELL_PX, height: 2 * CELL_PX };
-export const STORAGE_SLOT_FRAME: Frame = { width: 96, height: 96 };
+export const STORAGE_SLOT_FRAME: Frame = { width: CELL_PX, height: CELL_PX };
 export function thumbnailCellPx(cells: Shape, frame: Frame): number {
   const { columns, rows } = footprint(cells);
   const fit = THUMBNAIL_CELL_PX.find(

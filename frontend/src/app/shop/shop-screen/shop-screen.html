@@ -35,6 +35,7 @@
       <div class="pointer-events-none absolute inset-0 -z-20 overflow-hidden" aria-hidden="true">
         <div class="market-bg-far absolute" data-layer="market-bg-far"></div>
         <div class="market-bg-mid absolute" data-layer="market-bg-mid"></div>
+        <div class="market-dim absolute inset-0" data-layer="market-dim"></div>
       </div>
       @if (!reducedMotion()) {
         <mm-shop-atmosphere />
@@ -58,7 +59,10 @@
             <mm-build-stats-bar [stats]="screen.run.buildStats" />
           </mm-hud>
         </div>
-        <section class="pixel-panel-hollow absolute top-[46px] left-1.5 px-0.5" aria-label="Balo">
+        <section
+          class="pixel-panel-hollow absolute top-[46px] left-1.5 flex items-start gap-1 px-0.5"
+          aria-label="Balo"
+        >
           <mm-backpack-grid
             class="block"
             [backpack]="screen.scene.backpack"
@@ -72,26 +76,28 @@
             (grab)="grabFromGrid($event)"
             (toggleLock)="toggleLock($event)"
           />
+          <button
+            type="button"
+            class="btn-pixel w-28 flex-col py-1 text-lg leading-5"
+            [class.btn-blue]="screen.scene.bagMode"
+            [attr.aria-pressed]="screen.scene.bagMode"
+            [attr.aria-label]="'Chế độ Túi: ' + (screen.scene.bagMode ? 'Bật' : 'Tắt')"
+            data-testid="bag-mode-toggle"
+            (click)="toggleBagMode()"
+          >
+            <span>Chế độ Túi</span>
+            <span data-testid="bag-mode-state">{{ screen.scene.bagMode ? 'Bật' : 'Tắt' }}</span>
+          </button>
         </section>
         <mm-storage-box
-          class="absolute top-12 left-[612px]"
+          class="absolute top-12 left-[728px]"
           [storage]="screen.scene.backpack.storage"
           [catalog]="screen.catalog"
           [discovered]="screen.discovered"
           [holding]="holding()"
           (grab)="grabFromStorage($event)"
         />
-        <div class="absolute top-12 left-[1044px] flex w-[230px] flex-col gap-2">
-          <button
-            type="button"
-            class="btn-pixel h-8 self-start px-3 text-lg"
-            [class.btn-blue]="screen.scene.bagMode"
-            [attr.aria-pressed]="screen.scene.bagMode"
-            data-testid="bag-mode-toggle"
-            (click)="toggleBagMode()"
-          >
-            Bag Mode {{ screen.scene.bagMode ? 'BẬT' : 'TẮT' }}
-          </button>
+        <div class="absolute top-12 left-[1032px] flex w-[242px] flex-col gap-2">
           <p
             class="line-clamp-6 font-body text-xs leading-[14px] text-peach"
             role="status"
@@ -100,8 +106,12 @@
             {{ message() }}
           </p>
         </div>
-        <mm-sell-zone class="absolute top-[410px] left-[612px]" [preview]="screen.scene.sell" />
-        <mm-money-tin class="absolute top-[442px] left-[920px]" />
+        <mm-sell-zone
+          class="absolute top-[312px] left-[728px]"
+          [preview]="screen.scene.sell"
+          [holding]="holding()"
+        />
+        <mm-money-tin class="absolute top-[420px] left-[976px]" [holding]="holding()" />
         <mm-shopkeeper class="absolute top-[318px] left-[1044px] z-30" [run]="screen.run" />
         <div
           class="absolute left-0 w-[1280px]"
@@ -123,7 +133,7 @@
             (reveal)="revealRare()"
           />
           <mm-roll-rope
-            class="absolute top-0 left-[944px]"
+            class="absolute top-0 left-[1008px]"
             [shop]="screen.run.shop"
             [gold]="screen.run.gold"
             (roll)="roll()"

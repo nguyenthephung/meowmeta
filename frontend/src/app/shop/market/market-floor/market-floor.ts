@@ -25,7 +25,16 @@ import {
   type CardTilt3d,
 } from '../../interaction/feel';
 import { PRIMARY_BUTTON } from '../../interaction/pointer-drag';
-import { RARITY_CLOTH, spriteBox, type RarityClothSrc, type SpriteBox } from '../../piece-style';
+import {
+  RARITY_CLOTH,
+  footprintMap,
+  raritySymbol,
+  spriteBox,
+  type FootprintMap,
+  type RarityClothSrc,
+  type RaritySymbol,
+  type SpriteBox,
+} from '../../piece-style';
 import { ItemTooltip } from '../../tooltip/item-tooltip';
 import { anchorOf, tooltipView, type TooltipAnchor } from '../../tooltip/tooltip-view';
 import {
@@ -82,6 +91,8 @@ interface OfferView {
   readonly name: string;
   readonly rarity: Rarity;
   readonly cloth: RarityClothSrc;
+  readonly symbol: RaritySymbol;
+  readonly footprint: FootprintMap;
   readonly sprite: SpriteBox;
   readonly price: number;
   readonly listPrice: number | undefined;
@@ -303,6 +314,8 @@ export class MarketFloor {
       name: piece.name.vi,
       rarity: offer.rarity,
       cloth: RARITY_CLOTH[offer.rarity],
+      symbol: raritySymbol(offer.rarity),
+      footprint: footprintMap(piece.cells),
       sprite: spriteBox({
         code: offer.itemCode,
         cells: piece.cells,

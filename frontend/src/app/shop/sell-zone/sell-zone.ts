@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { DEFAULT_SELL_REFUND_PERMILLE, PERMILLE } from '../../api/contract-limits';
 import type { SellPreview } from '../interaction/drag-scene';
 
 const TONE: Readonly<Record<SellPreview['kind'], string>> = {
@@ -29,6 +30,10 @@ function labelOf(preview: SellPreview): string {
 })
 export class SellZone {
   readonly preview = input.required<SellPreview>();
+  readonly holding = input(false);
+  protected readonly hovered = signal(false);
+  protected readonly hint = computed(() => this.hovered() && !this.holding());
+  protected readonly refundPercent = (DEFAULT_SELL_REFUND_PERMILLE * 100) / PERMILLE;
 
   protected readonly label = computed(() => labelOf(this.preview()));
   protected readonly tone = computed(() => TONE[this.preview().kind]);

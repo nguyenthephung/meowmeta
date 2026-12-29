@@ -44,6 +44,7 @@
     [attr.data-slot]="slot.slotIndex"
     [attr.data-item-code]="slot.offer?.code ?? null"
     [attr.data-reserved]="slot.reserved"
+    [attr.data-held]="slot.held || null"
     (pointerdown)="onPointerDown(slot, $event)"
     (pointerenter)="onHover(slot, card, $event)"
     (pointermove)="onTilt(slot.slotIndex, card, $event)"
@@ -81,6 +82,17 @@
             [height]="offer.sprite.height"
             data-testid="slot-sprite"
           />
+        </span>
+        <span
+          class="absolute top-8 right-1 grid gap-px bg-night p-px"
+          [style.grid-template-columns]="'repeat(' + offer.footprint.columns + ', 8px)'"
+          data-testid="slot-footprint"
+          [attr.data-columns]="offer.footprint.columns"
+          [attr.data-rows]="offer.footprint.rows"
+        >
+          @for (taken of offer.footprint.occupied; track $index) {
+            <span class="h-2 w-2" [class.bg-parchment]="taken" [attr.data-occupied]="taken"></span>
+          }
         </span>
         @if (offer.listPrice !== undefined) {
           <span
@@ -145,6 +157,15 @@
     @if (slot.offer; as offer) {
       <span class="absolute top-[136px] left-0 flex h-6 w-[128px] items-center justify-between">
         <span class="price-tag flex h-5 items-center gap-1 px-1 text-base leading-none text-plum">
+          <img
+            class="pixelated"
+            [src]="offer.symbol.src"
+            [alt]="offer.symbol.label"
+            width="16"
+            height="16"
+            data-testid="slot-rarity"
+            [attr.data-rarity]="offer.rarity"
+          />
           @if (offer.listPrice !== undefined) {
             <s class="text-bark" data-testid="slot-list-price">{{ offer.listPrice }}g</s>
           }

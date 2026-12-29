@@ -120,6 +120,9 @@ POLISH_MANIFEST: tuple[Asset, ...] = tuple(
     Asset(path, (32, 32), Fill.TRANSPARENT, None, Source.CODE) for path in CURSORS
 )
 SHARE_MANIFEST: tuple[Asset, ...] = (Asset("icon-share.png", (32, 32), Fill.TRANSPARENT, None, Source.CODE),)
+RARITY_SYMBOL_MANIFEST: tuple[Asset, ...] = tuple(
+    Asset(f"rarity-{rarity}.png", (16, 16), Fill.TRANSPARENT, None, Source.CODE) for rarity in RARITIES
+)
 
 
 def market(name: str, size: tuple[int, int], fill: Fill = Fill.TRANSPARENT, slicing: Slicing = None) -> Asset:
@@ -187,6 +190,7 @@ MANIFEST = (
     *T3B_MANIFEST,
     *POLISH_MANIFEST,
     *SHARE_MANIFEST,
+    *RARITY_SYMBOL_MANIFEST,
     *MARKET_T4_MANIFEST,
     *MARKET_T4B_MANIFEST,
     *MARKET_T5_MANIFEST,
@@ -689,11 +693,28 @@ def stitch_band(image: Image.Image) -> list[Pixel]:
 
 
 @pytest.mark.parametrize("name", build_ui_kit.POCKET_TINTS)
-def test_pocket_stitching_stays_close_to_the_leather(name: str) -> None:
+def test_pocket_stitching_stays_close_to_the_face(name: str) -> None:
     image = load(named(f"{name}.png"))
-    leather = luminance(face_colour(image, 16))
-    worst = max(abs(luminance(pixel[:3]) - leather) for pixel in stitch_band(image))
-    assert worst <= STITCH_MAX_LUMA_DELTA, f"stitch band luma {worst} from leather {leather}"
+    face = luminance(face_colour(image, 16))
+    worst = max(abs(luminance(pixel[:3]) - face) for pixel in stitch_band(image))
+    assert worst <= STITCH_MAX_LUMA_DELTA, f"stitch band luma {worst} from face {face}"
+
+
+QU1_POCKET_FACE: Rgb = rgb("262b44")
+POCKET_FACE_BOX = (9, 9, 55, 55)
+ITEM_OUTLINE: Rgb = rgb("c0cbdc")
+ITEM_OUTLINE_MIN_CONTRAST_ON_POCKET = 3.0
+
+
+@pytest.mark.parametrize("name", build_ui_kit.POCKET_TINTS)
+def test_pocket_face_is_flat_qu1_iron(name: str) -> None:
+    face = load(named(f"{name}.png")).crop(POCKET_FACE_BOX)
+    assert {pixel[:3] for pixel in face.getdata()} == {QU1_POCKET_FACE}
+
+
+def test_item_outline_stands_out_on_the_pocket_face() -> None:
+    ratio = contrast_ratio(ITEM_OUTLINE, QU1_POCKET_FACE)
+    assert ratio >= ITEM_OUTLINE_MIN_CONTRAST_ON_POCKET, f"#c0cbdc is {ratio:.2f}:1 on #262b44"
 
 
 def test_cursor_hotspots() -> None:
@@ -713,3 +734,10 @@ def test_grab_cursor_hotspot_is_inside_the_middle_of_the_paw() -> None:
     left, top, right, bottom = image.getchannel("A").getbbox()
     assert left + (right - left) // 3 <= x < right - (right - left) // 3
     assert top + (bottom - top) // 3 <= y < bottom - (bottom - top) // 3
+
+
+def test_rarity_symbols_differ_in_shape_not_only_colour() -> None:
+    masks = {
+        rarity: tuple(pixel[3] > 0 for pixel in load(named(f"rarity-{rarity}.png")).getdata()) for rarity in RARITIES
+    }
+    assert len(set(masks.values())) == len(RARITIES)

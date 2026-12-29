@@ -527,11 +527,11 @@ Tiêu chí pass:
 - [x] `elementFromPoint` ở tâm bảng "Mèo đi vắng" trả đúng bảng đó.
 - [x] "Run mới" không gửi `POST /api/runs` khi chưa xác nhận; Hủy giữ nguyên Run hiện tại.
 - [x] Test theo tầng của ticket xanh (xem "Quy trình lô U"), `e2e/ui-scan.spec.ts` xanh.
-## [ ] U2: Bố cục màn Shop (B06, B07, B08, B09, B14 phần nút)
+## [x] U2: Bố cục màn Shop (B06, B07, B08, B09, B14 phần nút)
 - **Subagent:** `architect` (GDD 7.1, 7.1.1 màu và bố cục, QU1/QU5/QU8), rồi `engine-dev` (`tools/` nếu phải vẽ lại UI kit), rồi `ui-dev`
 - **Bị chặn bởi:** U1
 - **Làm gì:**
-  - Balo là tâm điểm, phóng to `1.6–1.8×`. Storage Box thu nhỏ, dùng chung cỡ ô với Balo. Thúng Thu mua nằm ngay dưới Storage Box.
+  - Balo là tâm điểm, giữ ô `64px` và sprite `1:1` (user chọn (a), giữ R3 và QU2). Storage Box thu nhỏ, dùng chung ô `64px` với Balo. Thúng Thu mua nằm ngay dưới Storage Box.
   - Hàng sạp ở dưới; "Bày lại" và "ĐÁNH!" cạnh nhau bên phải, "Bày lại" nhìn ra là nút.
   - Chiếu phẳng và tối hơn. Phố chợ phủ tối, giảm bão hòa `30–40%`. Lồng trống thì giảm bão hòa.
   - Rarity có thêm ký hiệu, không chỉ màu. Món trên sạp cho thấy hình dạng ô chiếm.
@@ -540,11 +540,11 @@ Tiêu chí pass:
   - "Bag Mode" đặt sát khung Balo, nhãn nói rõ trạng thái.
 - **Commit:** `feat(frontend): make the backpack the focal point of the Cho Coc shop`
 Tiêu chí pass:
-- [ ] Diện tích lưới Balo `≥ 1.6×` so với ảnh "trước" của U0; ô Storage Box cùng cỡ px với ô Balo.
-- [ ] Mỗi Rarity có ký hiệu riêng; Vitest kiểm 6 ký hiệu khác nhau.
-- [ ] Tương phản món trên ô Balo: mọi sprite ở catalog có màu trung bình lệch nền ô `≥ 3:1` (test Python hoặc Vitest).
-- [ ] Test T4/T5 gắn tọa độ được cập nhật theo GDD mới; `assertFlatAncestors` vẫn xanh.
-- [ ] Test theo tầng của ticket xanh, `e2e/ui-scan.spec.ts` xanh, kèm ảnh trước/sau ở `raw-assets/review/U2/`.
+- [x] Vùng Balo có diện tích lớn nhất trong các vùng thao tác của màn Shop, lớn hơn Storage Box, sạp và thúng Thu mua (đo bằng `getBoundingClientRect`); ô Storage Box cùng `64px` với ô Balo (user chọn (a)).
+- [x] Mỗi Rarity có ký hiệu riêng; Vitest kiểm 6 ký hiệu khác nhau.
+- [x] Viền món (user chọn (1)): `tools/tests/test_ui_kit.py` kiểm `#c0cbdc` tương phản `≥ 3:1` với `#262b44`; Playwright kiểm món trong Balo và Storage Box có computed `filter` đúng 4 `drop-shadow` độ nhòe `0` màu `#c0cbdc`, chỉ trên phần tử lá vẽ sprite; Playwright chụp ô chứa `COOL_SUNGLASSES` và thấy pixel `#c0cbdc` sát mép sprite.
+- [x] Test T4/T5 gắn tọa độ được cập nhật theo GDD mới; `assertFlatAncestors` vẫn xanh.
+- [x] Test theo tầng của ticket xanh, `e2e/ui-scan.spec.ts` xanh, kèm ảnh trước/sau ở `raw-assets/review/U2/`.
 ## [ ] U3: Phản hồi kéo thả (B04, B14 phần buff)
 - **Subagent:** `architect` (GDD 7.1.1 kéo thả, QU7), rồi `ui-dev`
 - **Bị chặn bởi:** U2

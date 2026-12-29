@@ -31,7 +31,12 @@ const CONTRAST_SCOPE = {
     '[data-testid="new-run-button"]',
     '.btn-pixel:not(.btn-ember, .btn-blue, .btn-fight, :disabled)',
   ],
-  U2: [],
+  U2: [
+    '[data-testid="slot-price"]',
+    '[data-slot]:not([data-held]) [data-testid="slot-sale"]',
+    '[data-testid="sell-title"]',
+    '[data-star]',
+  ],
   U3: [],
   U4: [],
   U5: [],
@@ -251,9 +256,14 @@ function collectTextSamples({
       label,
       inContrastScope: contrastScope !== '' && element.closest(contrastScope) !== null,
       box: textBox,
-      color: style.color,
+      color: element instanceof SVGElement ? style.fill : style.color,
       opacity: opacityOf(element),
-      outline: shadowColors.length >= 4 ? shadowColors[0] : undefined,
+      outline:
+        element instanceof SVGElement && style.stroke !== 'none'
+          ? style.stroke
+          : shadowColors.length >= 4
+            ? shadowColors[0]
+            : undefined,
       fontFamily: style.fontFamily
         .split(',')[0]
         .trim()
@@ -335,6 +345,9 @@ const HIDE_TEXT_CSS = `*, *::before, *::after {
   color: transparent !important;
   -webkit-text-fill-color: transparent !important;
   text-shadow: none !important;
+}
+text, tspan {
+  fill: transparent !important;
 }`;
 const HIDE_HELD_PIECE_CSS = `[data-testid="held-piece"] { visibility: hidden !important; }`;
 

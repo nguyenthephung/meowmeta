@@ -52,6 +52,7 @@ const TALK_MS = 2400;
 const IDLE_MS = 20_000;
 const CENTRE_OF_STARTER_BACKPACK: GridPoint = { x: 3, y: 3 };
 const CHEAP_REFUND_GOLD = 2;
+const ROLL_BESIDE_FIGHT_MAX_GAP_PX = 16;
 const TECH_ROUND_1_OFFER_BY_AREA: Record<Area, PinnedOffer> = {
   'market-mat': TECH_ROUND_1_SHOP.driedFish,
   'market-cage': TECH_ROUND_1_SHOP.huhCat,
@@ -878,4 +879,75 @@ test.describe('Dì Tư Mèo (T4b)', () => {
     expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
     expect(errors).toEqual([]);
   });
+});
+test('the chalkboard and the money tin carry their labels and explain themselves on hover, not while holding', async ({
+  page,
+}) => {
+  const errors = collectErrorsWithImages(page);
+  await startRun(page);
+  await expect(page.getByTestId('sell-chalkboard-label')).toHaveText('Thu mua');
+  await expect(page.getByTestId('money-tin-label')).toHaveText('Lon tiền');
+  await page.getByTestId('sell-chalkboard').hover();
+  await expect(page.getByTestId('sell-chalkboard-tooltip')).toHaveText(
+    'Thả món đã mua vào thúng để bán, dì trả 50% giá gốc',
+  );
+  await page.getByTestId('money-tin').hover();
+  await expect(page.getByTestId('sell-chalkboard-tooltip')).toHaveCount(0);
+  await expect(page.getByTestId('money-tin-tooltip')).toHaveText(
+    'Tiền mua bán đi qua lon của Dì Tư',
+  );
+  const from = await cellCentre(page, POP_CAT_ANCHOR);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  for (const testId of ['money-tin', 'sell-chalkboard']) {
+    const to = await centreOf(page.getByTestId(testId));
+    await page.mouse.move(to.x, to.y, { steps: 6 });
+    await expect(page.getByTestId('held-sprite')).toBeVisible();
+    await expect(page.getByTestId(`${testId}-tooltip`)).toHaveCount(0);
+  }
+  await page.mouse.move(from.x, from.y, { steps: 6 });
+  await page.mouse.up();
+  expect(errors).toEqual([]);
+});
+test('Bày lại is a wood button standing right beside ĐÁNH!', async ({ page }) => {
+  const errors = collectErrorsWithImages(page);
+  await startRun(page);
+  const tag = page.getByTestId('roll-button').locator('.roll-tag');
+  const frame = () => tag.evaluate((element) => getComputedStyle(element).borderImageSource);
+  expect(await frame()).toMatch(/\/assets\/ui\/btn-wood-idle\.png"\)$/);
+  const tagBox = await tag.boundingBox();
+  const fightBox = await page.getByTestId('fight-button').boundingBox();
+  if (tagBox === null || fightBox === null) throw new Error('Bày lại or ĐÁNH! has no box');
+  const gap = fightBox.x - (tagBox.x + tagBox.width);
+  expect(gap).toBeGreaterThanOrEqual(0);
+  expect(gap).toBeLessThanOrEqual(ROLL_BESIDE_FIGHT_MAX_GAP_PX);
+  expect(tagBox.y).toBeGreaterThanOrEqual(fightBox.y);
+  expect(tagBox.y + tagBox.height).toBeLessThanOrEqual(fightBox.y + fightBox.height);
+  await page.mouse.move(tagBox.x + tagBox.width / 2, tagBox.y + tagBox.height / 2);
+  await expect.poll(frame).toMatch(/\/assets\/ui\/btn-wood-hover\.png"\)$/);
+  expect(errors).toEqual([]);
+});
+test('every stall offer shows its own rarity symbol and the footprint of its cells', async ({
+  page,
+}) => {
+  const errors = collectErrorsWithImages(page);
+  const run = await startRun(page);
+  const catalog = await catalogOf(page);
+  for (const { slotIndex, offer } of run.shop.slots) {
+    if (offer === undefined) continue;
+    const slot = page.getByTestId(`shop-slot-${slotIndex}`);
+    await expect(slot.getByTestId('slot-rarity')).toHaveAttribute(
+      'src',
+      `assets/ui/rarity-${offer.rarity.toLowerCase()}.png`,
+    );
+    const cells = pieceOf(catalog, offer.itemCode).cells;
+    const map = slot.getByTestId('slot-footprint');
+    await expect(map).toHaveAttribute(
+      'data-columns',
+      String(Math.max(...cells.map((c) => c.dx)) + 1),
+    );
+    await expect(map).toHaveAttribute('data-rows', String(Math.max(...cells.map((c) => c.dy)) + 1));
+    await expect(map.locator('[data-occupied="true"]')).toHaveCount(cells.length);
+  }
+  expect(errors).toEqual([]);
 });

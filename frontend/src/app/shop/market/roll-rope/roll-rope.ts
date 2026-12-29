@@ -20,7 +20,7 @@ interface Pull {
 }
 const CORD_PX = 80;
 const TAG_TOP_PX = 56;
-const TASSEL_TOP_PX = 80;
+const TASSEL_TOP_PX = 96;
 @Component({
   selector: 'mm-roll-rope',
   templateUrl: './roll-rope.html',

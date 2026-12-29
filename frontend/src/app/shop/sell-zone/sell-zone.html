@@ -1,13 +1,33 @@
-<p
-  class="chalkboard flex h-16 w-28 items-center justify-center font-display text-lg leading-none text-parchment"
-  aria-live="polite"
-  data-testid="sell-chalkboard"
-  [attr.data-refund]="refund() ?? null"
->
-  @if (refund() !== undefined) {
-    Dì trả {{ refund() }}g
+<div class="relative flex w-28 flex-col items-center gap-1">
+  <span
+    class="bg-night px-1 font-display text-base leading-5 text-parchment"
+    data-testid="sell-chalkboard-label"
+    >Thu mua</span
+  >
+  <p
+    class="chalkboard flex h-16 w-28 items-center justify-center font-display text-lg leading-none text-parchment"
+    aria-live="polite"
+    aria-describedby="sell-chalkboard-hint"
+    data-testid="sell-chalkboard"
+    [attr.data-refund]="refund() ?? null"
+    (pointerenter)="hovered.set(true)"
+    (pointerleave)="hovered.set(false)"
+  >
+    @if (refund() !== undefined) {
+      Dì trả {{ refund() }}g
+    }
+  </p>
+  @if (hint()) {
+    <p
+      id="sell-chalkboard-hint"
+      role="tooltip"
+      class="panel-parchment pointer-events-none absolute bottom-full left-0 z-40 mb-1 w-60 font-body text-base leading-5"
+      data-testid="sell-chalkboard-tooltip"
+    >
+      Thả món đã mua vào thúng để bán, dì trả {{ refundPercent }}% giá gốc
+    </p>
   }
-</p>
+</div>
 <section
   class="sell-basket flex h-24 w-44 flex-col items-center justify-center gap-0.5 px-3 pt-3 text-center font-display text-parchment select-none"
   [class.sell-basket-active]="active()"
@@ -16,7 +36,7 @@
   data-drop-zone="SELL"
   [attr.data-sell]="preview().kind"
 >
-  <span class="text-xl leading-none text-plum">THU MUA</span>
+  <span class="text-xl leading-none text-night" data-testid="sell-title">THU MUA</span>
   <span
     class="bg-night px-1 font-display text-base leading-5"
     [class]="tone()"

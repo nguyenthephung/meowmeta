@@ -6,7 +6,7 @@ import type { GameCatalog } from '../../catalog/catalog-parser';
 import { PRIMARY_BUTTON } from '../interaction/pointer-drag';
 import { pieceDef } from '../board';
 import type { RecipeCode } from '../discovered-recipes';
-import { pieceThumbnail, STORAGE_SLOT_FRAME } from '../piece-style';
+import { pieceThumbnail, pocketTileSrc, STORAGE_SLOT_FRAME } from '../piece-style';
 import { ItemTooltip } from '../tooltip/item-tooltip';
 import { anchorOf, tooltipView, type TooltipAnchor } from '../tooltip/tooltip-view';
 
@@ -42,6 +42,7 @@ export class StorageBox {
   });
   protected readonly capacity = STORAGE_CAPACITY;
   protected readonly frame = STORAGE_SLOT_FRAME;
+  protected readonly pocketTile = `url(${pocketTileSrc('ALL')})`;
   protected readonly entries = computed(() =>
     this.storage().map((stored) => ({
       id: stored.instanceId,

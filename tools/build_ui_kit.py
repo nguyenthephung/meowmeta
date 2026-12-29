@@ -48,13 +48,13 @@ STEEL: Hex = "8b9bb4"
 SILVER: Hex = "c0cbdc"
 WHITE: Hex = "ffffff"
 RUST: Hex = "be4a2f"
-TERRACOTTA: Hex = "d77643"
 ORANGE: Hex = "f77622"
 GRAPE: Hex = "68386c"
 MAGENTA: Hex = "b55088"
 NAVY: Hex = "124e89"
 AZURE: Hex = "0099db"
 CYAN: Hex = "2ce8f5"
+DEEP_TEAL: Hex = "193c3e"
 
 WAVE = (0, 0, 1, 1, 1, 1, 0, 0, 0, 0, -1, -1, -1, -1, 0, 0)
 RIVET = (".EC.", "EHEC", "CECB", ".CB.")
@@ -68,12 +68,13 @@ class PocketTint:
 
 
 POCKET_TINTS: Mapping[str, PocketTint] = {
-    "pocket-tile": PocketTint(bevel=COPPER, stitch=RUST),
-    "pocket-tile-CHAOS": PocketTint(bevel=RED, stitch=CRIMSON),
-    "pocket-tile-RICH": PocketTint(bevel=EMBER, stitch=TERRACOTTA),
+    "pocket-tile": PocketTint(bevel=IRON_LIGHT, stitch=IRON),
+    "pocket-tile-CHAOS": PocketTint(bevel=CRIMSON, stitch=PLUM),
+    "pocket-tile-RICH": PocketTint(bevel=COPPER, stitch=BARK),
     "pocket-tile-EMO": PocketTint(bevel=MAGENTA, stitch=GRAPE),
-    "pocket-tile-TECH": PocketTint(bevel=AZURE, stitch=NAVY),
+    "pocket-tile-TECH": PocketTint(bevel=NAVY, stitch=DEEP_TEAL),
 }
+POCKET_FACE: Hex = IRON_DARK
 POCKET_PX = 64
 
 STATUS_ICONS: Mapping[str, str] = {
@@ -340,31 +341,17 @@ def ribbon_banner() -> Image.Image:
 
 
 def pocket_tile(tint: PocketTint) -> Image.Image:
-    studs = rivets(POCKET_PX, 10)
-
     def colour_at(x: int, y: int) -> Hex:
-        if (x, y) in studs:
-            return studs[(x, y)]
-        edge, depth, along = nearest_edge(x, y, POCKET_PX, POCKET_PX)
-        lit = edge.lit
+        _, depth, along = nearest_edge(x, y, POCKET_PX, POCKET_PX)
         match depth:
-            case 0:
+            case 0 | 1 | 4:
                 return OUTLINE
-            case 1:
-                return PLUM
             case 2 | 3:
                 return tint.bevel
-            case 4:
-                return COPPER if lit else PLUM
-            case 5:
-                return BARK
-            case 6 | 7:
-                return tint.stitch if (along - 6) % 6 < 4 else BARK
-            case 8:
-                return PLUM if lit else BARK
+            case 6 | 7 if (along - 6) % 6 < 4:
+                return tint.stitch
             case _:
-                grain = noise(x, y, 71)
-                return PLUM if grain < 22 else COPPER if grain > 248 else BARK
+                return POCKET_FACE
 
     return paint((POCKET_PX, POCKET_PX), colour_at)
 
@@ -826,28 +813,19 @@ def in_half_px_ellipse(dx: int, dy: int, rx: int, ry: int) -> bool:
     return dx * dx * ry * ry + dy * dy * rx * rx <= rx * rx * ry * ry
 
 
-def sedge_weave(x: int, y: int, period: int, dyed_rows: frozenset[int] = frozenset()) -> Hex:
-    cx, cy = x // 4, y // 4
-    across = (cx + cy) % 2 == 0
-    side, along = (y % 4, x) if across else (x % 4, y)
-    dyed = across and cy in dyed_rows
-    if side == 3:
-        return TAN
-    if along % 4 == 3:
-        return CRIMSON if dyed else SAND
-    if side == 0:
-        return BLUSH if dyed else PARCHMENT
-    fibre = noise(x % period, y % period, 131)
-    if dyed:
-        return CRIMSON if fibre < 24 else RED
-    return SAND if fibre < 40 else PEACH
-
-
-MAT_DYED_ROWS = frozenset({3, 4})
+def sedge_weave(x: int, y: int) -> Hex:
+    across = (x // 4 + y // 4) % 2 == 0
+    match y % 4 if across else x % 4:
+        case 0:
+            return BARK
+        case 3:
+            return OUTLINE
+        case _:
+            return PLUM
 
 
 def mat_tile() -> Image.Image:
-    return paint((32, 32), lambda x, y: sedge_weave(x, y, 32, MAT_DYED_ROWS))
+    return paint((32, 32), sedge_weave)
 
 
 def mat_binding_rim(edge: Edge, depth: int, along: int) -> Hex | None:
@@ -872,7 +850,7 @@ def mat_binding_rim(edge: Edge, depth: int, along: int) -> Hex | None:
 
 
 def mat_frame() -> Image.Image:
-    return nine_slice(16, mat_binding_rim, lambda x, y: sedge_weave((x + 2) % 16, (y + 2) % 16, 16), {})
+    return nine_slice(16, mat_binding_rim, lambda x, y: sedge_weave((x + 2) % 16, (y + 2) % 16), {})
 
 
 @dataclass(frozen=True)
@@ -1940,6 +1918,86 @@ def icon_share() -> Image.Image:
     return outlined((ICON_PX, ICON_PX), share_pixel)
 
 
+RARITY_SYMBOL_PX = 16
+RARITY_SYMBOLS: Mapping[str, tuple[str, ...]] = {
+    "common": (
+        "...LLLL...",
+        ".LLBBBBBS.",
+        ".LBBBBBBS.",
+        "LBBBBBBBBS",
+        "LBBBBBBBBS",
+        "LBBBBBBBBS",
+        "LBBBBBBBBS",
+        ".BBBBBBBS.",
+        ".SBBBBBSS.",
+        "...SSSS...",
+    ),
+    "rare": (
+        "....LB....",
+        "...LBBS...",
+        "..LBBBBS..",
+        ".LBBBBBBS.",
+        "LBBBBBBBBS",
+        "SBBBBBBBBS",
+        ".SBBBBBBS.",
+        "..SBBBBS..",
+        "...SBBS...",
+        "....SS....",
+    ),
+    "epic": (
+        "....LB....",
+        "....LB....",
+        "...LBBS...",
+        "...LBBS...",
+        "..LBBBBS..",
+        "..LBBBBS..",
+        ".LBBBBBBS.",
+        ".LBBBBBBS.",
+        "LBBBBBBBBS",
+        "SSSSSSSSSS",
+    ),
+    "legendary": (
+        "L....L....L",
+        "LB..LBB..BS",
+        "LBB.LBB.BBS",
+        "LBBBBBBBBBS",
+        "LBBBBBBBBBS",
+        "LBLBBLBBLBS",
+        "LBBBBBBBBBS",
+        "SSSSSSSSSSS",
+    ),
+    "godly": (
+        ".....LBB",
+        "....LBBS",
+        "...LBBS.",
+        "..LBBS..",
+        ".LBBBBBS",
+        "LSSSBBS.",
+        "...LBS..",
+        "..LBS...",
+        ".LBS....",
+        "LS......",
+    ),
+    "unique": (
+        "LLLLLLLLLL",
+        "B........S",
+        "B.LLLLLL.S",
+        "B.B....S.S",
+        "B.B.LL.S.S",
+        "B.B.B..S.S",
+        "B.B.BSSS.S",
+        "B.B......S",
+        "B.BSSSSSSS",
+        "B.........",
+    ),
+}
+
+
+def rarity_symbol(rarity: str) -> Image.Image:
+    tint = RARITY_TINTS[rarity]
+    return outlined_icon(RARITY_SYMBOL_PX, RARITY_SYMBOLS[rarity], {"L": tint.light, "B": tint.base, "S": tint.shade})
+
+
 DRAWN: Mapping[str, Callable[[], Image.Image]] = {
     "page-bg-tile": page_bg_tile,
     "frame-wood": frame_wood,
@@ -1959,6 +2017,7 @@ DRAWN: Mapping[str, Callable[[], Image.Image]] = {
     "icon-trophy": lambda: outlined_icon(16, TROPHY, TROPHY_LEGEND),
     "icon-craft": lambda: outlined_icon(32, HAMMER_AND_ANVIL, CRAFT_LEGEND),
     "icon-share": icon_share,
+    **{f"rarity-{rarity}": (lambda rarity=rarity: rarity_symbol(rarity)) for rarity in RARITY_SYMBOLS},
     "fx-projectile": lambda: outlined_icon(16, PROJECTILE, FX_LEGEND),
     "fx-impact": lambda: outlined_icon(32, IMPACT_SPARK, FX_LEGEND),
     "cursor-default": lambda: pixel_art(CURSOR_PX, ARROW, ARROW_LEGEND, (0, 0)),

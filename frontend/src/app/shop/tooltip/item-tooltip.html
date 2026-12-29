@@ -12,7 +12,17 @@
     view().name
   }}</strong>
   <span class="flex flex-wrap gap-x-2">
-    <span class="font-bold" data-testid="tooltip-rarity">{{ view().rarity }}</span>
+    <span class="flex items-center gap-1">
+      <img
+        class="pixelated"
+        [src]="symbol().src"
+        [alt]="symbol().label"
+        width="16"
+        height="16"
+        data-testid="tooltip-rarity-symbol"
+      />
+      <span class="font-bold" data-testid="tooltip-rarity">{{ view().rarity }}</span>
+    </span>
     <span data-testid="tooltip-tags">{{ view().tags.join(' · ') }}</span>
   </span>
   <span class="flex flex-wrap gap-x-2">

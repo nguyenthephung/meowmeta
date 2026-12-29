@@ -5,6 +5,14 @@ const VIEWPORTS = [
   { width: 1440, height: 900 },
 ] as const;
 const PLACED_SHADOW = 'drop-shadow(rgb(62, 39, 49) 0px 2px 0px)';
+const ITEM_OUTLINE_RGB = 'rgb(192, 203, 220)';
+const ITEM_OUTLINE_OFFSETS = ['1px 0px', '-1px 0px', '0px 1px', '0px -1px'] as const;
+const DROP_SHADOW = /drop-shadow\((rgb\([^)]*\)) (-?\d+px -?\d+px) (\d+px)\)/g;
+const RUN_PATH = /\/api\/runs\/[0-9a-f-]{36}$/;
+const OUTLINED_STORED_ITEM = { instanceId: 'e2eoutlinesunglasses', itemCode: 'COOL_SUNGLASSES' };
+const BAG_MODE_MAX_TOP_GAP_PX = 16;
+const OFF_PALETTE_BACKING =
+  '[data-testid="stored-entry"] { background: rgb(255, 0, 255) !important; }';
 const ONE_DECIMAL = /^\d+\.\d$/;
 const MOTE_LIMIT = 8;
 const AMBIENT = '[data-ambient]';
@@ -85,6 +93,86 @@ async function styleOf(locator: Locator, property: string): Promise<string> {
   );
 }
 
+async function expectItemOutline(sprite: Locator): Promise<void> {
+  const filter = await styleOf(sprite, 'filter');
+  const shadows = [...filter.matchAll(DROP_SHADOW)];
+  expect(shadows.map(([whole]) => whole).join(' '), 'nothing but drop-shadows').toBe(filter);
+  expect(shadows.map(([, colour, offset, blur]) => [colour, offset, blur])).toEqual(
+    ITEM_OUTLINE_OFFSETS.map((offset) => [ITEM_OUTLINE_RGB, offset, '0px']),
+  );
+  expect(await sprite.evaluate((leaf) => leaf.childElementCount)).toBe(0);
+}
+async function expectNoFilterBetween(sprite: Locator, owner: string): Promise<void> {
+  const filters = await sprite.evaluate((leaf, owner) => {
+    const found: string[] = [];
+    for (let node = leaf.parentElement; node !== null; node = node.parentElement) {
+      const filter = getComputedStyle(node).filter;
+      if (filter !== 'none') found.push(`${node.tagName}: ${filter}`);
+      if (node.matches(owner)) break;
+    }
+    return found;
+  }, owner);
+  expect(filters).toEqual([]);
+}
+async function injectStoredItem(page: Page): Promise<void> {
+  await page.route(RUN_PATH, async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    const response = await route.fetch();
+    const run = await response.json();
+    run.backpack.storage.push(OUTLINED_STORED_ITEM);
+    return route.fulfill({ response, json: run });
+  });
+  await page.reload();
+}
+interface OutlineProbe {
+  readonly outlinePixels: number;
+  readonly offColour: readonly string[];
+  readonly detached: number;
+}
+async function probeOutline(page: Page, shots: readonly string[]): Promise<OutlineProbe> {
+  return page.evaluate(async ([bare, plain, outlined]) => {
+    const decode = async (base64: string) => {
+      const image = new Image();
+      image.src = `data:image/png;base64,${base64}`;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      canvas.width = image.naturalWidth;
+      canvas.height = image.naturalHeight;
+      const context = canvas.getContext('2d', { willReadFrequently: true });
+      if (context === null) throw new Error('no 2d canvas');
+      context.drawImage(image, 0, 0);
+      return {
+        width: canvas.width,
+        height: canvas.height,
+        data: context.getImageData(0, 0, canvas.width, canvas.height).data,
+      };
+    };
+    const [a, b, c] = await Promise.all([bare, plain, outlined].map(decode));
+    const differs = (x: Uint8ClampedArray, y: Uint8ClampedArray, at: number) =>
+      x[at] !== y[at] || x[at + 1] !== y[at + 1] || x[at + 2] !== y[at + 2];
+    const sprite = (px: number, py: number) =>
+      px >= 0 &&
+      py >= 0 &&
+      px < a.width &&
+      py < a.height &&
+      differs(a.data, b.data, (py * a.width + px) * 4);
+    let outlinePixels = 0;
+    let detached = 0;
+    const offColour = new Set<string>();
+    for (let y = 0; y < c.height; y += 1) {
+      for (let x = 0; x < c.width; x += 1) {
+        const at = (y * c.width + x) * 4;
+        if (!differs(b.data, c.data, at)) continue;
+        outlinePixels += 1;
+        const rgb = `rgb(${c.data[at]}, ${c.data[at + 1]}, ${c.data[at + 2]})`;
+        if (rgb !== 'rgb(192, 203, 220)') offColour.add(rgb);
+        const touches = [-1, 0, 1].some((dy) => [-1, 0, 1].some((dx) => sprite(x + dx, y + dy)));
+        if (!touches) detached += 1;
+      }
+    }
+    return { outlinePixels, offColour: [...offColour], detached };
+  }, shots);
+}
 async function leaveBattle(page: Page): Promise<void> {
   await page.getByTestId('skip-button').click();
   await page.getByTestId('combat-log-close').click();
@@ -156,7 +244,7 @@ test('the HUD fullscreen button toggles fullscreen and mirrors it in aria-presse
   expect(errors).toEqual([]);
 });
 
-test('placed items drop the rarity border for a hard shadow while stall items keep their rarity cloth', async ({
+test('placed items drop the rarity border for the #c0cbdc outline while stall items keep their rarity cloth', async ({
   page,
 }) => {
   const errors = collectErrors(page);
@@ -177,7 +265,7 @@ test('placed items drop the rarity border for a hard shadow while stall items ke
     ).toEqual(['0px', '0px', '0px', '0px']);
   }
   for (const sprite of await page.getByTestId('item-sprite').all()) {
-    expect(await styleOf(sprite, 'filter')).toBe(PLACED_SHADOW);
+    await expectItemOutline(sprite);
     expect(await styleOf(sprite, 'image-rendering')).toBe('pixelated');
   }
   for (const slot of await page.locator('article[data-item-code]').all()) {
@@ -189,9 +277,68 @@ test('placed items drop the rarity border for a hard shadow while stall items ke
   expect(errors).toEqual([]);
 });
 
-test('Battle backpacks drop the rarity border for the same hard shadow as the Shop', async ({
+test('Balo and Storage Box items wear the 1px #c0cbdc outline on the sprite leaf only', async ({
   page,
 }) => {
+  const errors = collectErrors(page);
+  await startRun(page);
+  await injectStoredItem(page);
+  const stored = page.locator(
+    `[data-testid="stored-entry"][data-item-code="${OUTLINED_STORED_ITEM.itemCode}"]`,
+  );
+  await expect(stored).toBeVisible();
+  for (const sprite of await page.getByTestId('item-sprite').all()) {
+    await expectItemOutline(sprite);
+    await expectNoFilterBetween(sprite, '[data-testid="backpack-grid"]');
+  }
+  for (const sprite of await page.getByTestId('stored-sprite').all()) {
+    await expectItemOutline(sprite);
+    await expectNoFilterBetween(sprite, '[data-testid="storage-box"]');
+  }
+  for (const sprite of await page.getByTestId('slot-sprite').all()) {
+    expect(await styleOf(sprite, 'filter')).toBe('none');
+  }
+  const sprite = stored.getByTestId('stored-sprite');
+  const shoot = async (css: string) => {
+    const tag = await page.addStyleTag({ content: `${OFF_PALETTE_BACKING} ${css}` });
+    const shot = (await stored.screenshot({ animations: 'disabled' })).toString('base64');
+    await tag.evaluate((element: HTMLStyleElement) => element.remove());
+    return shot;
+  };
+  const leaf = '[data-testid="stored-sprite"]';
+  const probe = await probeOutline(page, [
+    await shoot(`${leaf} { visibility: hidden !important; }`),
+    await shoot(`${leaf} { filter: none !important; }`),
+    await shoot(`${leaf} { visibility: visible; }`),
+  ]);
+  expect(await sprite.isVisible()).toBe(true);
+  expect(probe.outlinePixels).toBeGreaterThan(0);
+  expect(probe.offColour).toEqual([]);
+  expect(probe.detached).toBe(0);
+  expect(errors).toEqual([]);
+});
+test('the Chế độ Túi toggle sits inside the Balo frame by its top edge and names its state', async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await startRun(page);
+  const balo = await page.locator('section[aria-label="Balo"]').boundingBox();
+  const toggle = page.getByTestId('bag-mode-toggle');
+  const box = await toggle.boundingBox();
+  if (balo === null || box === null) throw new Error('the Balo or its toggle has no box');
+  expect(box.x).toBeGreaterThanOrEqual(balo.x);
+  expect(box.x + box.width).toBeLessThanOrEqual(balo.x + balo.width);
+  expect(box.y).toBeGreaterThanOrEqual(balo.y);
+  expect(box.y - balo.y).toBeLessThanOrEqual(BAG_MODE_MAX_TOP_GAP_PX);
+  await expect(toggle).toHaveAccessibleName('Chế độ Túi: Tắt');
+  await expect(page.getByTestId('bag-mode-state')).toHaveText('Tắt');
+  await toggle.click();
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true');
+  await expect(toggle).toHaveAccessibleName('Chế độ Túi: Bật');
+  await expect(page.getByTestId('bag-mode-state')).toHaveText('Bật');
+  expect(errors).toEqual([]);
+});
+test('Battle backpacks drop the rarity border for a hard shadow', async ({ page }) => {
   const errors = collectErrors(page);
   await startRun(page);
   await page.getByTestId('fight-button').click();

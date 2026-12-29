@@ -22,12 +22,15 @@ const SCENE = { width: 1280, height: 720 } as const;
 const LARGE_VIEWPORT = { width: 1440, height: 900 } as const;
 const SHOP_LAYOUT_1280 = {
   hud: [6, 0, 1268, 44],
-  balo: [6, 46, 600, 468],
+  balo: [6, 46, 716, 468],
   grid: [16, 54, 580, 452],
-  storage: [612, 48, 424, 354],
+  storage: [728, 48, 296, 258],
   dock: [0, 514, 1280, 200],
 } as const;
 const MARKET_BG = { width: 1312, height: 736 } as const;
+const BACKDROP_SATURATE = 'saturate(0.65)';
+const BACKDROP_DIM = 'rgba(24, 20, 37, 0.35)';
+const GRID_CELL_PX = 64;
 function fileOf(cssUrl: string): string {
   return /\/([^/"]+)"?\)$/.exec(cssUrl)?.[1] ?? cssUrl;
 }
@@ -108,7 +111,15 @@ async function expectMarketScene(page: Page, scene: Locator): Promise<void> {
     ]);
     const [left, top] = await rectOf(scene);
     expect(await rectOf(art)).toEqual([left - 16, top - 8, MARKET_BG.width, MARKET_BG.height]);
+    expect(await art.evaluate((element) => getComputedStyle(element).filter)).toBe(
+      BACKDROP_SATURATE,
+    );
   }
+  const dim = scene.locator('[data-layer="market-dim"]');
+  expect(await dim.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(
+    BACKDROP_DIM,
+  );
+  expect(await rectOf(dim)).toEqual(await rectOf(scene));
   const viewport = page.viewportSize();
   if (viewport === null) throw new Error('the frame checks need a fixed viewport');
   expect(await rectOf(scene)).toEqual([
@@ -140,9 +151,12 @@ test('the Shop draws its blocks with the drawn frames on the market backdrop and
   }).toEqual(SHOP_LAYOUT_1280);
   expect(await grid.evaluate((g) => [g.clientWidth, g.clientHeight])).toEqual([576, 448]);
   expect((await rectOf(page.locator('[data-cell="0,0"]'))).slice(2)).toEqual([64, 64]);
-  for (const block of [hud, storage, page.locator('li[aria-label="Ô trống"]').first()]) {
+  for (const block of [hud, storage]) {
     expect(await frameOf(block)).toEqual(WOOD);
   }
+  const emptyStorageSlot = page.locator('li[aria-label="Ô trống"]').first();
+  expect(fileOf(await backgroundOf(emptyStorageSlot))).toBe('pocket-tile.png');
+  expect((await rectOf(emptyStorageSlot)).slice(2)).toEqual([GRID_CELL_PX, GRID_CELL_PX]);
   expect(await frameOf(balo)).toEqual(HOLLOW_WOOD);
   expect(await frameOf(grid)).toEqual(HOLLOW_WELL);
   for (const underGrid of [balo, grid, grid.locator('[data-layer="L1"]')]) {
@@ -163,6 +177,26 @@ test('the Shop draws its blocks with the drawn frames on the market backdrop and
   );
   await expectPageTileOutside(page, scene);
   await expectMarketScene(page, scene);
+  expect(errors).toEqual([]);
+});
+test('the Balo is the largest Shop work area and Storage Box slots match its 64px cell', async ({
+  page,
+}) => {
+  const errors = collectErrorsWithImages(page);
+  await startRun(page);
+  const areaOf = async (locator: Locator) => {
+    const [, , width, height] = await rectOf(locator);
+    return width * height;
+  };
+  const balo = await areaOf(page.locator('section[aria-label="Balo"]'));
+  for (const testId of ['storage-box', 'shop-dock', 'sell-zone']) {
+    expect(balo, testId).toBeGreaterThan(await areaOf(page.getByTestId(testId)));
+  }
+  const gridCell = (await rectOf(page.locator('[data-cell="0,0"]'))).slice(2);
+  expect(gridCell).toEqual([GRID_CELL_PX, GRID_CELL_PX]);
+  for (const slot of await page.locator('[data-testid="storage-box"] li').all()) {
+    expect((await rectOf(slot)).slice(2)).toEqual(gridCell);
+  }
   expect(errors).toEqual([]);
 });
 test('the Battle and Combat Log sit on arena-bg with a well middle strip', async ({ page }) => {

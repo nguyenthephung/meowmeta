@@ -72,7 +72,7 @@
         [style.transform-origin]="pivotOf(item.box)"
       >
         <img
-          class="pixelated placed-shadow pointer-events-none absolute max-w-none"
+          class="pixelated item-outline pointer-events-none absolute max-w-none"
           [src]="item.sprite.src"
           alt=""
           [width]="item.sprite.width"
@@ -110,6 +110,7 @@
         [attr.y]="star.y * cellPx + 15"
         text-anchor="middle"
         font-size="14"
+        class="star-outline"
         [class.fill-star-idle]="!star.lit"
         [class.fill-link-gold]="star.lit"
         [class.star-pulse]="star.lit"

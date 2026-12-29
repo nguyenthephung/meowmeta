@@ -14,10 +14,11 @@
     @for (entry of entries(); track entry.id) {
       <li
         #slot
-        class="pixel-panel relative flex cursor-pixel-grab touch-none items-center justify-center"
+        class="pocket-tile relative flex cursor-pixel-grab touch-none items-center justify-center"
         [class]="entry.border"
         [style.width.px]="frame.width"
         [style.height.px]="frame.height"
+        [style.background-image]="pocketTile"
         [attr.aria-label]="entry.name"
         [attr.data-item-code]="entry.code"
         [attr.data-instance-id]="entry.id"
@@ -27,23 +28,25 @@
         (pointerleave)="onLeave()"
       >
         <span
-          class="pointer-events-none absolute -inset-[6px] border-2"
+          class="pointer-events-none absolute -inset-0.5 border-2"
           [class]="entry.border"
         ></span>
         <img
-          class="pixelated pointer-events-none max-w-none"
+          class="pixelated item-outline pointer-events-none max-w-none"
           [src]="entry.sprite.src"
           alt=""
           [width]="entry.sprite.width"
           [height]="entry.sprite.height"
+          data-testid="stored-sprite"
         />
       </li>
     }
     @for (slot of emptySlots(); track slot) {
       <li
-        class="pixel-panel opacity-45"
+        class="pocket-tile opacity-60"
         [style.width.px]="frame.width"
         [style.height.px]="frame.height"
+        [style.background-image]="pocketTile"
         aria-label="Ô trống"
       ></li>
     }

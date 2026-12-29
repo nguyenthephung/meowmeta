@@ -44,7 +44,7 @@ Setup: only `cd frontend && npm start` (no backend needed).
    - `RICH`: `BELUGA` `(6,2)` and `FOUR_LEAF_CLOVER` `(7,2)`, both in the class bag `RICH_CASH_SUITCASE`.
    - `EMO`: `BANANA_CAT` `(6,2)`, `MEDICAL_MASK` `(7,2)`.
    - `TECH`: `FEATHER_DUSTER` `(6,2)`, `HUH_CAT` `(7,2)`, `DRIED_FISH` `(7,3)`.
-4. Expect every starter item drawn as its pixel sprite `assets/sprites/<CODE>.png` at `0°` with a hard pixel drop-shadow, no rarity border and no colour block with a name, both bags drawn as pocket tiles (`assets/ui/pocket-tile*.png`, the class variant for the class bag) with Bag Mode off (GDD 7.1.1), and no image request failing with `404`.
+4. Expect every starter item drawn as its pixel sprite `assets/sprites/<CODE>.png` at `0°` with a `1px` `#c0cbdc` outline (four `drop-shadow`s, blur `0`, on the sprite element only), no rarity border and no colour block with a name, both bags drawn as pocket tiles (`assets/ui/pocket-tile*.png`, the class variant for the class bag) with Bag Mode off (GDD 7.1.1), and no image request failing with `404`.
 5. Resize the viewport to `1280×720`, then to `1440×900`, then (since Phase 5 lô U, QU2) to `1920×1080`.
    - At `1920×1080` expect the `1280×720` game frame shown at `1:1` (integer scale `1`, GDD 7.1.1 "Màn lớn hơn khung"), centred, with `page-bg-tile` around it.
    - Expect at every size `document.documentElement.scrollWidth <= document.documentElement.clientWidth`, and the whole `576×448` grid, every Top bar button, the Stamina bar and the Sell zone inside the viewport (`getBoundingClientRect`).

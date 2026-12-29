@@ -1,9 +1,12 @@
+import { RARITIES } from '../api/contract';
 import { itemCode, realCatalog } from '../../testing/catalog-fixture';
 import { placeShape, type Rotation, type Shape } from '../grid-geometry/polyomino';
 import {
   CELL_PX,
+  footprintMap,
   pieceThumbnail,
   MARKET_SLOT_FRAME,
+  raritySymbol,
   spriteBox,
   STORAGE_SLOT_FRAME,
   thumbnailCellPx,
@@ -104,12 +107,36 @@ describe('piece sprites', () => {
     expect(thumbnailCellPx(shapeOf('PIXEL_PIG_SPEAR'), MARKET_SLOT_FRAME)).toBe(32);
     expect(thumbnailCellPx(shapeOf('BELUGA'), STORAGE_SLOT_FRAME)).toBe(64);
     expect(thumbnailCellPx(shapeOf('MOTORBIKE_HELMET'), STORAGE_SLOT_FRAME)).toBe(32);
-    expect(thumbnailCellPx(shapeOf('PIXEL_PIG_SPEAR'), STORAGE_SLOT_FRAME)).toBe(32);
+    expect(thumbnailCellPx(shapeOf('PIXEL_PIG_SPEAR'), STORAGE_SLOT_FRAME)).toBe(16);
     expect(thumbnailCellPx(shapeOf('STARTER_BACKPACK'), STORAGE_SLOT_FRAME)).toBe(16);
     for (const piece of pieces) {
       for (const frame of [MARKET_SLOT_FRAME, STORAGE_SLOT_FRAME]) {
         expect(CELL_PX % thumbnailCellPx(piece.cells, frame)).toBe(0);
       }
+    }
+  });
+  it('maps the unrotated footprint row by row, empty cells included', () => {
+    expect(footprintMap(shapeOf('BELUGA'))).toEqual({ columns: 1, rows: 1, occupied: [true] });
+    expect(footprintMap(shapeOf('PIXEL_PIG_SPEAR'))).toEqual({
+      columns: 1,
+      rows: 3,
+      occupied: [true, true, true],
+    });
+    for (const piece of pieces) {
+      const map = footprintMap(piece.cells);
+      expect(map.occupied.length).toBe(map.columns * map.rows);
+      expect(map.occupied.filter(Boolean).length).toBe(piece.cells.length);
+    }
+  });
+  it('gives Storage Box slots the 64px cell of the Balo grid', () => {
+    expect(STORAGE_SLOT_FRAME).toEqual({ width: CELL_PX, height: CELL_PX });
+  });
+  it('marks each of the 6 rarities with its own symbol file and Vietnamese label', () => {
+    const symbols = RARITIES.map(raritySymbol);
+    expect(new Set(symbols.map(({ src }) => src)).size).toBe(6);
+    expect(new Set(symbols.map(({ label }) => label)).size).toBe(6);
+    for (const [index, rarity] of RARITIES.entries()) {
+      expect(symbols[index].src).toBe(`assets/ui/rarity-${rarity.toLowerCase()}.png`);
     }
   });
   it('refuses a sprite that no whole-factor thumbnail fits', () => {
