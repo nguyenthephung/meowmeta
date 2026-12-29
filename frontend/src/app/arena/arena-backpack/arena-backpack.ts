@@ -12,8 +12,11 @@ import {
   type BattleCellPx,
 } from './arena-backpack-view';
 import { ARENA_TEXT } from '../../i18n/strings.vi';
+import { REST_STILL, restStepAt } from '../../shop/rarity-rest';
+import { SpriteLeaf } from '../../shop/sprite-leaf/sprite-leaf';
 @Component({
   selector: 'mm-arena-backpack',
+  imports: [SpriteLeaf],
   templateUrl: './arena-backpack.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -28,6 +31,7 @@ export class ArenaBackpack {
   readonly side = input.required<Side>();
   readonly fx = input.required<ReadonlyMap<InstanceId, ItemFx>>();
   readonly reducedMotion = input(false);
+  readonly restClockMs = input<number>();
   protected readonly view = computed(() =>
     arenaBackpackView(this.grid(), this.catalog(), this.cellPx()),
   );
@@ -54,6 +58,15 @@ export class ArenaBackpack {
         flashing: still && strike?.age === 0,
         outOfStamina,
       };
+    });
+  });
+  protected readonly rests = computed(() => {
+    const clockMs = this.restClockMs();
+    const still = this.reducedMotion();
+    return this.view().items.map(({ rest }) => {
+      if (rest === undefined || still) return undefined;
+      const step = clockMs === undefined ? REST_STILL : restStepAt(rest, clockMs);
+      return { look: rest, ...step, label: `${step.shine}/${step.dot}` };
     });
   });
   protected readonly gap = 2;

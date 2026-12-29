@@ -19,6 +19,7 @@ import {
 } from '../replay/fx-curves';
 import { hpDrops } from '../replay/replay-frames';
 import type { DotShape, EndesgaColor } from './particle';
+import { RARITY_TIER, signatureOf } from './signature';
 import type { SpriteRef } from './sprite-copy';
 import { eventSeed } from './split-mix';
 export type BurstSystem =
@@ -76,6 +77,18 @@ export type VfxEvent = Spawn &
         readonly shards: number;
         readonly sprite?: SpriteRef;
       }
+    | {
+        readonly kind: 'STREAK';
+        readonly color: EndesgaColor;
+        readonly from: StagePoint;
+        readonly to: StagePoint;
+      }
+    | {
+        readonly kind: 'RIPPLE';
+        readonly at: StagePoint;
+        readonly color: EndesgaColor;
+        readonly rings: number;
+      }
     | { readonly kind: 'HP_EDGE'; readonly at: StagePoint }
     | { readonly kind: 'COLUMN'; readonly tone: GlowTone; readonly at: StagePoint }
   );
@@ -87,7 +100,8 @@ export const SHARDS_BY_GRADE: Readonly<Record<HitGrade, number>> = {
   MEDIUM: 10,
   HEAVY: 16,
 };
-export const AFTERIMAGES = 3;
+export const STREAK_TICKS = 2;
+const MIDFIELD_X = 640;
 export type PresetEvent = VfxEvent & { readonly kind: 'PRESET' };
 export interface VfxReplay {
   readonly started: Pick<PublicReplay['started'], 'seed' | 'leftHero' | 'rightHero'>;
@@ -117,7 +131,6 @@ const GAINED_SYSTEM: Partial<Record<EventOf<'StatusChanged'>['statusType'], Burs
   BLOCK: 'BLOCK',
 };
 const UNSOURCED_IMPACT = { size: 'MEDIUM', color: '#c0cbdc', rays: 'STRAIGHT_4' } as const;
-const SOURCED_RAYS: RayPattern = 'RAYS_8';
 function glowToneOf({ statusType, delta }: EventOf<'StatusChanged'>): GlowTone | undefined {
   if (delta <= 0) return undefined;
   if (statusType === 'BLOCK') return 'BLOCK';
@@ -223,10 +236,23 @@ export function vfxEvents(
       out.push({ ...spawn, kind: 'BURST', system, over });
     switch (event.type) {
       case 'ItemTriggered': {
-        const fx = itemDefOf(event.itemCode)?.fx;
-        if (fx === undefined) return;
+        const def = itemDefOf(event.itemCode);
+        const fx = def?.fx;
+        if (def === undefined || fx === undefined) return;
         const item = itemOf(stage, event.side, event.itemInstanceId);
         const attacks = attacking.has(index);
+        const tier = RARITY_TIER[def.rarity];
+        const bar = pixelCentre(stage.healthBar[event.targetSide]);
+        if (attacks && tier.streaks && event.tick >= STREAK_TICKS) {
+          out.push({
+            ...spawn,
+            tick: event.tick - STREAK_TICKS,
+            kind: 'STREAK',
+            color: fx.color,
+            from: { x: MIDFIELD_X, y: bar.y },
+            to: bar,
+          });
+        }
         if (attacks && event.tick > 0) {
           out.push({
             ...spawn,
@@ -234,9 +260,18 @@ export function vfxEvents(
             kind: 'AFTERIMAGE',
             sprite: item.sprite,
             color: fx.color,
-            count: AFTERIMAGES,
+            count: tier.afterimages,
             from: item.anchor,
-            to: pixelCentre(stage.healthBar[event.targetSide]),
+            to: bar,
+          });
+        }
+        if (!attacks && tier.extraRings > 0) {
+          out.push({
+            ...spawn,
+            kind: 'RIPPLE',
+            at: pixelCentre(item.box),
+            color: fx.color,
+            rings: tier.extraRings,
           });
         }
         out.push({
@@ -253,7 +288,7 @@ export function vfxEvents(
           from: muzzleOf(item, aim),
           aim,
           color: fx.color,
-          shape: 'DOT',
+          shape: signatureOf({ ...def, fx }).muzzle,
         });
         return;
       }
@@ -330,20 +365,29 @@ export function vfxEvents(
           event.isCrit,
         );
         const sourced = source?.fx;
+        const gradeRings = grade === 'LIGHT' ? 0 : 1;
+        if (source === undefined || sourced === undefined) {
+          out.push({
+            ...spawn,
+            kind: 'IMPACT',
+            at: pixelCentre(stage.healthBar[OTHER[event.side]]),
+            rings: gradeRings,
+            ...UNSOURCED_IMPACT,
+            shards: 0,
+          });
+          return;
+        }
+        const tier = RARITY_TIER[source.rarity];
         out.push({
           ...spawn,
           kind: 'IMPACT',
           at: pixelCentre(stage.healthBar[OTHER[event.side]]),
-          rings: grade === 'LIGHT' ? 0 : 1,
-          ...(sourced === undefined
-            ? { ...UNSOURCED_IMPACT, shards: 0 }
-            : {
-                size: sourced.size,
-                color: sourced.color,
-                rays: SOURCED_RAYS,
-                shards: SHARDS_BY_GRADE[grade],
-                sprite: itemOf(stage, event.side, event.itemInstanceId).sprite,
-              }),
+          rings: gradeRings + tier.extraRings,
+          size: sourced.size,
+          color: sourced.color,
+          rays: signatureOf({ ...source, fx: sourced }).rays,
+          shards: SHARDS_BY_GRADE[grade] + tier.extraShards,
+          sprite: itemOf(stage, event.side, event.itemInstanceId).sprite,
         });
         return;
       }

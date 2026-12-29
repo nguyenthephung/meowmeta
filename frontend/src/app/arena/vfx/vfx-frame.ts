@@ -20,6 +20,7 @@ import {
   type FlightSystem,
   type GlowTone,
   type MuzzleAim,
+  STREAK_TICKS,
   type RayPattern,
   type VfxEvent,
 } from './vfx-events';
@@ -433,6 +434,9 @@ function durationOf(event: VfxEvent): number {
       return HP_EDGE_TICKS;
     case 'COLUMN':
       return COLUMN_TICKS;
+    case 'STREAK':
+    case 'RIPPLE':
+      return 0;
   }
 }
 function ageOf(event: VfxEvent, tick: Tick, ms: number): number | undefined {
@@ -480,6 +484,8 @@ function emitEvent(event: VfxEvent, age: number, emit: Emit): void {
       hpEdge(event.at, age, rng, emit);
       return;
     case 'COLUMN':
+    case 'STREAK':
+    case 'RIPPLE':
       return;
   }
 }
@@ -683,6 +689,22 @@ function along1000(at: StagePoint, dir: StagePoint, distance: number): StagePoin
     y: at.y + Math.trunc((dir.y * distance) / 1000),
   };
 }
+function ringMark(
+  index: number,
+  at: StagePoint,
+  radius: number,
+  step: number,
+  color: EndesgaColor,
+): Mark {
+  return ovalMark(index, {
+    at,
+    rx: radius + RING_THICKNESS_PX / 2,
+    ry: radius + RING_THICKNESS_PX / 2,
+    rimPx: RING_THICKNESS_PX,
+    color: step === 0 ? '#ffffff' : color,
+    dashed: step === DASHED_RING_STEP,
+  });
+}
 function impactMarks(event: Of<'IMPACT'>, age: number): Mark[] {
   const { index, at, size, color } = event;
   const marks: Mark[] = [];
@@ -710,17 +732,38 @@ function impactMarks(event: Of<'IMPACT'>, age: number): Mark[] {
   for (let ring = 0; ring < event.rings; ring++) {
     const step = age - 1 - ring;
     const radius: number | undefined = RING_RADII_PX[step];
-    if (radius === undefined) continue;
-    marks.push(
-      ovalMark(index, {
-        at,
-        rx: radius + RING_THICKNESS_PX / 2,
-        ry: radius + RING_THICKNESS_PX / 2,
-        rimPx: RING_THICKNESS_PX,
-        color: step === 0 ? '#ffffff' : color,
-        dashed: step === DASHED_RING_STEP,
-      }),
-    );
+    if (radius !== undefined) marks.push(ringMark(index, at, radius, step, color));
+  }
+  return marks;
+}
+const STREAK = { width: 128, height: 64, stripePx: 4, stripeInsetPx: 12 } as const;
+function streakMarks({ index, color, from, to }: Of<'STREAK'>, age: number, ms: number): Mark[] {
+  if (age < 0 || age >= STREAK_TICKS) return [];
+  const flown = (age + ms / MS_PER_TICK_AT_1X) / STREAK_TICKS;
+  const x = Math.floor(from.x + (to.x - from.x) * flown - STREAK.width / 2);
+  const y = to.y - STREAK.height / 2;
+  const body: PixelRect = { x, y, width: STREAK.width, height: STREAK.height };
+  const stripes = [STREAK.stripeInsetPx, STREAK.height - STREAK.stripeInsetPx - STREAK.stripePx];
+  return [
+    threeLayers(index, {
+      body: [body],
+      highlight: stripes.map((inset) => ({
+        x,
+        y: y + inset,
+        width: STREAK.width,
+        height: STREAK.stripePx,
+      })),
+      color,
+      highlightColor: '#ffffff',
+    }),
+  ];
+}
+function rippleMarks({ index, at, color, rings }: Of<'RIPPLE'>, age: number): Mark[] {
+  const marks: Mark[] = [];
+  for (let ring = 0; ring < rings; ring++) {
+    const step = age - 1 - ring;
+    const radius: number | undefined = RING_RADII_PX[step];
+    if (radius !== undefined) marks.push(ringMark(index, at, radius, step, color));
   }
   return marks;
 }
@@ -739,8 +782,8 @@ function columnMarks({ index, at, tone }: Of<'COLUMN'>, age: number): Mark[] {
     }),
   );
 }
-/** Impact cores, rays, shock rings and Buff columns shown on `tick` (GDD 7.1 "Va chạm", "Status"); each mark draws its shadow, body, then highlight layer. */
-export function marksAt(events: readonly VfxEvent[], tick: Tick): Mark[] {
+/** Impact cores, rays, shock rings, Buff columns and GODLY streaks shown `ms` into `tick` (GDD 7.1 "Va chạm", "Status"); each mark draws its offset dark layer, body, then highlight layer. */
+export function marksAt(events: readonly VfxEvent[], tick: Tick, ms = 0): Mark[] {
   return events.flatMap((event): Mark[] => {
     const age = tick - event.tick;
     switch (event.kind) {
@@ -748,6 +791,10 @@ export function marksAt(events: readonly VfxEvent[], tick: Tick): Mark[] {
         return age < 0 ? [] : impactMarks(event, age);
       case 'COLUMN':
         return columnMarks(event, age);
+      case 'STREAK':
+        return streakMarks(event, age, ms);
+      case 'RIPPLE':
+        return rippleMarks(event, age);
       default:
         return [];
     }
@@ -787,7 +834,7 @@ export function vfxFrameAt(
   ms: number,
 ): VfxFrame {
   const beams = beamsAt(events, tick, ms);
-  const marks = marksAt(events, tick);
+  const marks = marksAt(events, tick, ms);
   const spawned = withinParticleBudget(spawnedAt(events, tick, ms));
   const candidates = [
     ...nodes.map((node) => ({
@@ -916,6 +963,18 @@ export function particleRects(particle: Particle): PixelRect[] {
       return [
         { x, y: y - 2 * s, width: s, height: 5 * s },
         { x: x - s, y: y - s, width: 3 * s, height: 3 * s },
+      ];
+    case 'PAW':
+      return [
+        { x, y, width: 1, height: 2 },
+        { x: x + 2, y, width: 1, height: 2 },
+        { x: x + 4, y, width: 1, height: 2 },
+        { x: x + 1, y: y + 2, width: 3, height: 3 },
+      ];
+    case 'CRUMB':
+      return [
+        { x: x + 1, y, width: 2, height: 4 },
+        { x, y: y + 1, width: 4, height: 2 },
       ];
   }
 }

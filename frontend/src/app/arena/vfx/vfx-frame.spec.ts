@@ -10,6 +10,7 @@ import {
 } from '../arena-backpack/arena-backpack-view';
 import { BACKPACK_ZONE, battleLayout } from '../battle-layout';
 import { ENDESGA_32 } from './endesga32';
+import { RARITY_TIER, rayPatternOf } from './signature';
 import { eventSeed, splitMix64 } from './split-mix';
 import { pixelCentre, vfxEvents, vfxStage, type VfxEvent, type VfxStage } from './vfx-events';
 import type { Particle } from './particle';
@@ -407,8 +408,20 @@ describe('marksAt (GDD 7.1 "Va chạm", "Status")', () => {
       const grade =
         attack.isCrit || permille >= 250 ? 'HEAVY' : permille >= 100 ? 'MEDIUM' : 'LIGHT';
       seen.add(grade);
-      expect(hit.rings, `event ${hit.index}`).toBe(grade === 'LIGHT' ? 0 : 1);
-      expect(hit.shards, `event ${hit.index}`).toBe({ LIGHT: 6, MEDIUM: 10, HEAVY: 16 }[grade]);
+      const trigger = [...replay.events.slice(0, hit.index)]
+        .reverse()
+        .find(
+          (event) =>
+            event.type === 'ItemTriggered' && event.itemInstanceId === attack.itemInstanceId,
+        );
+      const source = trigger?.type === 'ItemTriggered' ? itemDefOf(trigger.itemCode) : undefined;
+      if (source === undefined) throw new Error(`no source item for event ${hit.index}`);
+      const tier = RARITY_TIER[source.rarity];
+      expect(hit.rings, `event ${hit.index}`).toBe((grade === 'LIGHT' ? 0 : 1) + tier.extraRings);
+      expect(hit.shards, `event ${hit.index}`).toBe(
+        { LIGHT: 6, MEDIUM: 10, HEAVY: 16 }[grade] + tier.extraShards,
+      );
+      expect(hit.rays).toBe(rayPatternOf(source.code));
       expect(particlesAt([hit], asTick(hit.tick), 0)).toHaveLength(hit.shards);
       expect(particlesAt([hit], asTick(hit.tick + SHARD_TICKS - 1), 99)).toHaveLength(hit.shards);
       expect(particlesAt([hit], asTick(hit.tick + SHARD_TICKS), 0)).toEqual([]);
@@ -556,7 +569,7 @@ describe('opaque-pixel bounds (GDD 7.1 "Ngân sách diện tích")', () => {
       };
       const stage = vfxStage(layout, views, cellPx);
       const scene: FxScene = {
-        fx: battleFx(replay, { hasCooldown, deliveryOf }),
+        fx: battleFx(replay, { hasCooldown, deliveryOf, tierOf: () => undefined }),
         frames: replayFrames(replay),
         layout,
         stage,
@@ -571,7 +584,7 @@ describe('opaque-pixel bounds (GDD 7.1 "Ngân sách diện tích")', () => {
             tick: asTick(tick),
             tickProgress: ms / 100,
             still: false,
-            critShown: scene.fx.critAt(asTick(tick)) !== undefined,
+            reservedNodes: scene.fx.critAt(asTick(tick)) === undefined ? 0 : 1,
           });
           const frame = vfxFrameAt(events, plan.candidates, asTick(tick), ms);
           const drawn =

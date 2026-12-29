@@ -4,7 +4,7 @@ import type { SpriteRef } from './sprite-copy';
 import type { RandomInts } from './split-mix';
 
 export type EndesgaColor = (typeof ENDESGA_32)[number];
-export type DotShape = 'DOT' | 'PLUS' | 'HEX' | 'CRYSTAL' | 'DASH';
+export type DotShape = 'DOT' | 'PLUS' | 'HEX' | 'CRYSTAL' | 'DASH' | 'PAW' | 'CRUMB';
 export type Particle =
   | {
       readonly shape: DotShape;

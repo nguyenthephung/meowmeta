@@ -259,6 +259,8 @@ function grown(particle: Particle, scale: number, particlePx: number): Particle 
   switch (particle.shape) {
     case 'SILHOUETTE':
     case 'SHARD':
+    case 'PAW':
+    case 'CRUMB':
       return particle;
     case 'COLUMN':
       return {

@@ -26,6 +26,8 @@ import {
 } from '../replay/fx-curves';
 import { hpAfterEachEvent, type ShownStatus } from '../replay/replay-frames';
 import { isDebuff, type DebuffStatus } from '../status-row/status-row';
+import type { EndesgaColor } from '../vfx/particle';
+import type { RarityTier } from '../vfx/signature';
 export const OUT_OF_STAMINA_TICKS = 6;
 export const CRIT_FLASH_TICKS = 2;
 export const DEBUFF_FLASH_TICKS = 2;
@@ -115,17 +117,31 @@ export interface BattleFx {
   statusAt(side: Side, tick: Tick): StatusFx;
   statusIconsAt(tick: Tick): readonly StatusIconFlight[];
   shakeAt(tick: Tick): Shake | undefined;
+  tierAt(tick: Tick): TierFx;
+}
+export interface TierLook {
+  readonly tier: RarityTier;
+  readonly color: EndesgaColor;
 }
 export interface FxCatalog {
   hasCooldown(code: ItemCode): boolean;
   deliveryOf(code: ItemCode): Delivery | undefined;
+  tierOf(code: ItemCode): TierLook | undefined;
 }
+export interface TierFx {
+  readonly panelRim: Readonly<Partial<Record<Side, EndesgaColor>>>;
+  readonly heroOutline: Readonly<Partial<Record<Side, EndesgaColor>>>;
+  readonly dim: boolean;
+}
+export const NO_TIER_FX: TierFx = { panelRim: {}, heroOutline: {}, dim: false };
+export const HERO_OUTLINE_TICKS = 4;
 interface Activation {
   readonly side: Side;
   readonly itemInstanceId: InstanceId;
   readonly itemCode: ItemCode;
   readonly targetSide: Side;
   readonly tick: number;
+  readonly look: TierLook | undefined;
   delivery: StrikeDelivery;
 }
 interface Indexed<T> {
@@ -190,10 +206,7 @@ function popsOf(
       return [];
   }
 }
-function activations(
-  replay: PublicReplay,
-  deliveryOf: FxCatalog['deliveryOf'],
-): ByTick<Activation> {
+function activations(replay: PublicReplay, catalog: FxCatalog): ByTick<Activation> {
   const index = byTick<Activation>(replay.ended.tick);
   let current: Activation | undefined;
   replay.events.forEach((event, key) => {
@@ -204,6 +217,7 @@ function activations(
         itemCode: event.itemCode,
         targetSide: event.targetSide,
         tick: event.tick,
+        look: catalog.tierOf(event.itemCode),
         delivery: 'NONE',
       };
       index[event.tick].push({ key, event: current });
@@ -217,7 +231,7 @@ function activations(
     ) {
       return;
     }
-    const delivery = deliveryOf(current.itemCode);
+    const delivery = catalog.deliveryOf(current.itemCode);
     if (delivery === undefined) {
       throw new Error(`${current.itemCode} attacked but has no DAMAGE delivery in the catalog`);
     }
@@ -240,7 +254,7 @@ export function battleFx(replay: PublicReplay, catalog: FxCatalog): BattleFx {
   const hits = byTick<EventOf<'AttackResolved'>>(lastTick);
   const pops = byTick<PopAtTick>(lastTick);
   const outOfStamina = byTick<EventOf<'OutOfStamina'>>(lastTick);
-  const fires = activations(replay, (code) => catalog.deliveryOf(code));
+  const fires = activations(replay, catalog);
   const gains = byTick<Gain>(lastTick);
   const lapses = byTick<Lapse>(lastTick);
   const ticked = byTick<Ticked>(lastTick);
@@ -389,6 +403,20 @@ export function battleFx(replay: PublicReplay, catalog: FxCatalog): BattleFx {
         .map(({ event, age }) => ({ ...event, age }))
         .sort((a, b) => a.key - b.key)
         .slice(0, MAX_FLYING_STATUS_ICONS),
+    tierAt(tick) {
+      const panelRim: Partial<Record<Side, EndesgaColor>> = {};
+      const heroOutline: Partial<Record<Side, EndesgaColor>> = {};
+      for (const { event, age } of recent(fires, tick, HERO_OUTLINE_TICKS).reverse()) {
+        if (event.look === undefined) continue;
+        const { tier, color } = event.look;
+        if (tier.outlinesOwner) heroOutline[event.side] = color;
+        if (tier.rimsEnemyPanel && age === 0) panelRim[OTHER[event.side]] ??= color;
+      }
+      const dim = [tick - 1, tick, tick + 1].some((at) =>
+        (fires[at] ?? []).some(({ event }) => event.look?.tier.streaks === true),
+      );
+      return { panelRim, heroOutline, dim };
+    },
     shakeAt(tick) {
       let shake: Shake | undefined;
       for (const { event, age } of recent(hits, tick, SHAKE_TICKS)) {

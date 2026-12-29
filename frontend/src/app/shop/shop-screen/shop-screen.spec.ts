@@ -285,7 +285,7 @@ describe('ShopScreen', () => {
     const items = [...root.querySelectorAll('[data-testid="backpack-item"]')].map((item) => [
       item.getAttribute('data-item-code'),
       item.getAttribute('aria-label'),
-      item.querySelector('img')?.getAttribute('src'),
+      item.querySelector('[data-testid="item-sprite"]')?.getAttribute('data-sprite-src'),
       item.textContent?.trim(),
     ]);
     expect(items).toEqual([
@@ -318,15 +318,15 @@ describe('ShopScreen', () => {
       },
     });
     const sources = (selector: string) =>
-      [...root.querySelectorAll(selector)].map((img) => img.getAttribute('src'));
-    expect(sources('[data-testid="shop-dock"] img[data-testid="slot-sprite"]')).toEqual([
+      [...root.querySelectorAll(selector)].map((leaf) => leaf.getAttribute('data-sprite-src'));
+    expect(sources('[data-testid="shop-dock"] [data-testid="slot-sprite"]')).toEqual([
       'assets/sprites/PIGGY_BANK.png',
       'assets/sprites/RUBY_GEM.png',
       'assets/sprites/LEATHER_POUCH.png',
       'assets/sprites/DRIED_FISH.png',
       'assets/sprites/BELUGA.png',
     ]);
-    expect(sources('[data-testid="storage-box"] img')).toEqual([
+    expect(sources('[data-testid="storage-box"] [data-testid="stored-sprite"]')).toEqual([
       'assets/sprites/PIXEL_PIG_SPEAR.png',
     ]);
     const pieces = root.querySelectorAll(

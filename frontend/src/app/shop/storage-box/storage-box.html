@@ -31,12 +31,13 @@
           class="pointer-events-none absolute -inset-0.5 border-2"
           [class]="entry.border"
         ></span>
-        <img
-          class="pixelated item-outline pointer-events-none max-w-none"
+        <mm-sprite-leaf
+          class="item-outline pointer-events-none relative shrink-0"
           [src]="entry.sprite.src"
-          alt=""
           [width]="entry.sprite.width"
           [height]="entry.sprite.height"
+          [rest]="entry.rest"
+          [live]="true"
           data-testid="stored-sprite"
         />
       </li>

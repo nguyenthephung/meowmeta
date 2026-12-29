@@ -1,3 +1,4 @@
+import { restLook, type RestLook } from '../rarity-rest';
 import type { InstanceId, ItemCode, Rarity } from '../../api/contract';
 import { GRID_COLUMNS, GRID_ROWS } from '../../api/contract-limits';
 import type { Backpack, RecipeLink } from '../../api/run-state';
@@ -60,6 +61,7 @@ export interface ItemView {
   readonly cells: readonly PieceCell[];
   readonly box: Box;
   readonly sprite: SpriteBox;
+  readonly rest: RestLook | undefined;
   readonly stars: StarCount;
 }
 
@@ -141,9 +143,16 @@ export function backpackView(
     activeLinks.set(source, (activeLinks.get(source) ?? 0) + 1);
   }
 
-  const items = placed.map((item): ItemView => {
+  const items = placed.map((item, index): ItemView => {
     const cells = placeShape(item);
     const box = boundingBox(cells);
+    const sprite = spriteBox({
+      code: item.def.code,
+      cells: item.cells,
+      rotation: item.rotation,
+      origin: box,
+      cellPx,
+    });
     return {
       id: item.id,
       code: item.def.code,
@@ -153,13 +162,8 @@ export function backpackView(
       anchor: item.anchor,
       cells: withEdges(cells),
       box,
-      sprite: spriteBox({
-        code: item.def.code,
-        cells: item.cells,
-        rotation: item.rotation,
-        origin: box,
-        cellPx,
-      }),
+      sprite,
+      rest: restLook(item.def.rarity, item.def.fx?.color, index, sprite),
       stars: { active: activeLinks.get(item.id) ?? 0, total: item.starSlots.length },
     };
   });

@@ -51,8 +51,10 @@
     (pointerleave)="onLeave()"
   >
     <div
-      class="skin pointer-events-none absolute inset-0"
+      class="skin stall-rest pointer-events-none absolute inset-0"
       [class.card-lift]="!slot.tilts3d"
+      [attr.data-stall-rest]="slot.offer?.stallRest"
+      [style.--stall-halo]="slot.offer?.halo"
       [class.opacity-40]="slot.held"
       [style.transform]="slot.lift"
       [attr.data-tilt]="slot.tilts3d ? '3d' : null"
@@ -74,12 +76,13 @@
           [style.animation-delay]="slot.bobDelay"
           data-testid="slot-figure"
         >
-          <img
-            class="pixelated max-w-none"
+          <mm-sprite-leaf
+            class="relative shrink-0"
             [src]="offer.sprite.src"
-            alt=""
             [width]="offer.sprite.width"
             [height]="offer.sprite.height"
+            [rest]="offer.rest"
+            [live]="true"
             data-testid="slot-sprite"
           />
         </span>

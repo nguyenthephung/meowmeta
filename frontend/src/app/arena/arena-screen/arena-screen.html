@@ -15,6 +15,14 @@
       data-testid="arena-bg"
       [style.translate]="backgroundShift()"
     ></div>
+    @if (tierFx().dim) {
+      <div
+        class="pointer-events-none absolute inset-0 bg-night/25"
+        aria-hidden="true"
+        data-fx="rarity-dim"
+        data-testid="rarity-dim"
+      ></div>
+    }
     <div class="absolute inset-0" data-testid="arena-stage">
       @let stage = layout();
       <div
@@ -43,6 +51,7 @@
               [catalog]="catalog()"
               [cellPx]="cellPx()"
               [fx]="itemFx()[side]"
+              [restClockMs]="restClockMs()"
               [reducedMotion]="reducedMotion()"
             />
           </div>
@@ -186,6 +195,7 @@
             [hero]="frame()[side]"
             [health]="health()[side]"
             [statusFx]="fxNodes().status[side]"
+            [rarityRim]="tierFx().panelRim[side]"
           />
         </div>
       }
@@ -204,6 +214,7 @@
           [style.translate]="look.character"
           [style.filter]="look.filter"
           [attr.data-hit]="look.hit"
+          [attr.data-rarity-outline]="look.outline"
           data-testid="hero-character"
         />
       }

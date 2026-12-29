@@ -31,6 +31,8 @@ interface Chosen {
     <main
       class="relative mx-auto h-[720px] w-[1280px] overflow-hidden bg-[#181425] text-body text-[#ead4aa]"
       data-testid="fx-preview"
+      [attr.data-tick]="tick()"
+      [attr.data-state]="phase()"
     >
       <section class="absolute top-0 left-0 flex h-[720px] w-[560px] flex-col gap-1 p-2">
         <h1 class="font-display text-ui">{{ text.title }}</h1>
@@ -49,6 +51,8 @@ interface Chosen {
                 [style.background-color]="chosenCode() === item.code ? '#3e2731' : null"
                 [attr.aria-pressed]="chosenCode() === item.code"
                 [attr.data-item-code]="item.code"
+                [attr.data-rarity]="item.rarity"
+                [attr.data-fx-size]="item.fx?.size"
                 data-testid="fx-preview-item"
                 (click)="play(item, order)"
               >
@@ -57,6 +61,9 @@ interface Chosen {
                   [style.background-color]="item.fx?.color"
                 ></span>
                 <span class="truncate">{{ item.name.vi }}</span>
+                <span class="ml-auto shrink-0" data-testid="fx-preview-rarity">{{
+                  item.rarity
+                }}</span>
               </button>
             </li>
           }
@@ -101,6 +108,8 @@ export class FxPreview {
     { label: FX_PREVIEW_TEXT.enemy, rect: PREVIEW_PANEL.RIGHT },
   ];
   private readonly scheduler = inject(BattleReplayScheduler);
+  protected readonly tick = this.scheduler.tick;
+  protected readonly phase = this.scheduler.phase;
   private readonly sfx = inject(Sfx);
   private readonly chosen = signal<Chosen | undefined>(undefined);
   protected readonly chosenCode = computed(() => this.chosen()?.item.code);

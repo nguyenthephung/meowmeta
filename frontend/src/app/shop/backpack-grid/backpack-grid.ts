@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
+import { REDUCED_MOTION } from '../../motion/reduced-motion';
+import { SpriteLeaf } from '../sprite-leaf/sprite-leaf';
 import { GRID_COLUMNS, GRID_ROWS } from '../../api/contract-limits';
 import type { Backpack } from '../../api/run-state';
 import type { GameCatalog } from '../../catalog/catalog-parser';
@@ -32,12 +42,13 @@ export interface GridGrab {
 
 @Component({
   selector: 'mm-backpack-grid',
-  imports: [RecipeLines, ItemTooltip],
+  imports: [RecipeLines, ItemTooltip, SpriteLeaf],
   templateUrl: './backpack-grid.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BackpackGrid {
   protected readonly text = SHOP_TEXT;
+  protected readonly still = inject(REDUCED_MOTION);
   readonly backpack = input.required<Backpack>();
   readonly catalog = input.required<GameCatalog>();
   readonly discovered = input.required<ReadonlySet<RecipeCode>>();

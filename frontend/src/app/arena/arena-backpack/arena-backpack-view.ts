@@ -127,7 +127,7 @@ function hardShadow(lengthPx: number, rotation: Rotation): string {
   )[rotation];
   return `drop-shadow(${x}px ${y}px 0 ${SHADOW_INK})`;
 }
-/** CSS of the leaf sprite for a strike pose; squash origins become whole-pixel offsets around the sprite centre, and the shadow always falls down the screen. */
+/** CSS of the leaf sprite for a strike pose; squash origins become whole-pixel offsets around the sprite centre, and the hard drop-shadow always falls down the screen. */
 export function spritePose(
   pose: StrikePose | 'none',
   side: Side,
@@ -143,10 +143,10 @@ export function spritePose(
   const fromBottom = pose.origin === 'BOTTOM' ? Math.round(((1 - scaleY) * height) / 2) : 0;
   const x = toward * (pose.towardEnemyPx + fromFarEdge) + 0;
   const y = fromBottom - pose.liftPx + 0;
-  const shadow = hardShadow(pose.shadowPx, rotation);
+  const castFilter = hardShadow(pose.shadowPx, rotation);
   return {
     translate: x === 0 && y === 0 ? null : `${x}px ${y}px`,
     scale: scaleX === 1 && scaleY === 1 ? null : `${scaleX} ${scaleY}`,
-    filter: pose.white ? `${WHITE_OUT} ${shadow}` : shadow,
+    filter: pose.white ? `${WHITE_OUT} ${castFilter}` : castFilter,
   };
 }

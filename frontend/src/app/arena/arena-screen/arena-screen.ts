@@ -38,7 +38,7 @@ import {
 import { CombatLog } from '../combat-log/combat-log';
 import { itemDef } from '../combat-log/combat-log-view';
 import { CraftOverlay } from '../craft-overlay/craft-overlay';
-import { battleFx, type ItemFx } from '../fx/battle-fx';
+import { NO_TIER_FX, battleFx, type ItemFx, type TierFx } from '../fx/battle-fx';
 import { CritFlash } from '../fx/crit-flash/crit-flash';
 import { DamageNumbers } from '../fx/damage-numbers/damage-numbers';
 import { NO_FX_NODES, fxNodePlan, keptFxNodes, type FxNodes, type FxScene } from '../fx/fx-nodes';
@@ -63,6 +63,7 @@ import { REDUCED_MOTION } from '../../motion/reduced-motion';
 import { SpeedControls } from '../speed-controls/speed-controls';
 import { VfxCanvas } from '../vfx/vfx-canvas';
 import { vfxEvents, vfxStage } from '../vfx/vfx-events';
+import { RARITY_TIER } from '../vfx/signature';
 import { EMPTY_VFX_FRAME, vfxFrameAt, type VfxFrame } from '../vfx/vfx-frame';
 import {
   afterCombatLog,
@@ -94,9 +95,18 @@ const STILL: StagePoint = { x: 0, y: 0 };
 function translateOf({ x, y }: StagePoint): string | null {
   return x === 0 && y === 0 ? null : `${x}px ${y}px`;
 }
+function hardOutline(color: string): string {
+  return [
+    `drop-shadow(1px 0 0 ${color})`,
+    `drop-shadow(-1px 0 0 ${color})`,
+    `drop-shadow(0 1px 0 ${color})`,
+    `drop-shadow(0 -1px 0 ${color})`,
+  ].join(' ');
+}
 interface HeroLook {
   readonly character: string | null;
   readonly filter: string | null;
+  readonly outline: string | null;
   readonly squash: Squash;
   readonly hit: boolean;
 }
@@ -189,6 +199,12 @@ export class ArenaScreen implements OnInit {
     return battleFx(this.replay(), {
       hasCooldown: (code) => itemDef(catalog, code).cooldownMs !== undefined,
       deliveryOf: (code) => damageDelivery(itemDef(catalog, code)),
+      tierOf: (code) => {
+        const item = catalog.items.get(code);
+        return item?.fx === undefined
+          ? undefined
+          : { tier: RARITY_TIER[item.rarity], color: item.fx.color };
+      },
     });
   });
   protected readonly itemFx = computed(
@@ -269,7 +285,7 @@ export class ArenaScreen implements OnInit {
       tick: this.scheduler.tick(),
       tickProgress: this.progress(),
       still: this.reducedMotion(),
-      critShown: this.crit() !== undefined,
+      reservedNodes: (this.crit() === undefined ? 0 : 1) + (this.tierFx().dim ? 1 : 0),
     }),
   );
   protected readonly vfxFrame = computed((): VfxFrame => {
@@ -289,13 +305,24 @@ export class ArenaScreen implements OnInit {
       : this.vfxFrame().keptNodes;
     return keptFxNodes(plan, kept);
   });
+  protected readonly tierFx = computed((): TierFx =>
+    this.ended() || this.reducedMotion() ? NO_TIER_FX : this.fx().tierAt(this.scheduler.tick()),
+  );
+  protected readonly restClockMs = computed(() =>
+    this.ended() || this.reducedMotion()
+      ? undefined
+      : (this.scheduler.tick() + this.progress()) * MS_PER_TICK_AT_1X,
+  );
   protected readonly heroLook = computed((): Readonly<Record<Side, HeroLook>> => {
     const shake = this.depth().HERO;
     const tick = this.scheduler.tick();
     const look = (side: Side): HeroLook => {
+      const rim = this.tierFx().heroOutline[side];
+      const outline = rim === undefined ? null : hardOutline(rim);
       const still: HeroLook = {
         character: translateOf(shake),
-        filter: null,
+        filter: outline,
+        outline: rim ?? null,
         squash: NO_SQUASH,
         hit: false,
       };
@@ -306,7 +333,8 @@ export class ArenaScreen implements OnInit {
       const push = AWAY_FROM_ATTACKER[side] * pose.pushPx + 0;
       return {
         character: translateOf({ x: push + shake.x, y: shake.y }),
-        filter: pose.white ? WHITE_FILTER : null,
+        filter: pose.white ? [WHITE_FILTER, outline].filter(Boolean).join(' ') : outline,
+        outline: rim ?? null,
         squash: pose.scale,
         hit: pose.white,
       };

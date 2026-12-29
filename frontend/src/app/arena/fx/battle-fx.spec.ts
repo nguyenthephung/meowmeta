@@ -1,8 +1,9 @@
-import { instanceId, realCatalog } from '../../../testing/catalog-fixture';
+import { instanceId, itemCode, realCatalog } from '../../../testing/catalog-fixture';
 import { GOLDEN_EVENTS, goldenReplay, replayDocument } from '../../../testing/replay-fixture';
 import { parseBattleReplay, type BattleReplay } from '../../api/battle-replay';
 import { asTick, type ItemCode } from '../../api/contract';
 import { damageDelivery } from '../../catalog/catalog-parser';
+import { RARITY_TIER } from '../vfx/signature';
 import { battleFx } from './battle-fx';
 
 const hasCooldown = (code: ItemCode) => realCatalog.items.get(code)?.cooldownMs !== undefined;
@@ -10,7 +11,13 @@ const deliveryOf = (code: ItemCode) => {
   const item = realCatalog.items.get(code);
   return item === undefined ? undefined : damageDelivery(item);
 };
-const fxOf = (replay: BattleReplay) => battleFx(replay, { hasCooldown, deliveryOf });
+const tierOf = (code: ItemCode) => {
+  const item = realCatalog.items.get(code);
+  return item?.fx === undefined
+    ? undefined
+    : { tier: RARITY_TIER[item.rarity], color: item.fx.color };
+};
+const fxOf = (replay: BattleReplay) => battleFx(replay, { hasCooldown, deliveryOf, tierOf });
 
 describe('battleFx', () => {
   const chaosVsRich = fxOf(goldenReplay('chaos-vs-rich'));
@@ -279,6 +286,50 @@ describe('battleFx', () => {
         const keys = fx.statusIconsAt(asTick(tick)).map(({ key }) => key);
         expect(keys.length).toBeLessThanOrEqual(6);
         expect(keys).toEqual([...keys].sort((a, b) => a - b));
+      }
+    });
+  });
+
+  describe('rarity tiers on zero-day-vs-supreme-gigachad (W2)', () => {
+    const fx = fxOf(goldenReplay('zero-day-vs-supreme-gigachad'));
+    const unique = {
+      tick: 41,
+      side: 'RIGHT',
+      color: realCatalog.items.get(itemCode('SUPREME_GIGACHAD_CAT'))?.fx?.color,
+    };
+
+    it('outlines the Class character that owns a UNIQUE item for 4 ticks from its trigger', () => {
+      const outline = (tick: number) => fx.tierAt(asTick(tick)).heroOutline.RIGHT;
+      expect(unique.color).toBeDefined();
+      expect([41, 42, 43, 44].map(outline)).toEqual(Array(4).fill(unique.color));
+      expect(outline(45)).not.toBe(unique.color);
+    });
+
+    it('rims the enemy Hero panel on the trigger tick of a LEGENDARY or higher item only', () => {
+      expect(fx.tierAt(asTick(41)).panelRim.LEFT).toBe(unique.color);
+      expect(fx.tierAt(asTick(13)).panelRim).toEqual({});
+    });
+
+    it('dims the arena from 1 tick before to 1 tick after every GODLY or UNIQUE trigger, and at no other tick', () => {
+      const replay = goldenReplay('zero-day-vs-supreme-gigachad');
+      const streaking = replay.events.flatMap((event) => {
+        if (event.type !== 'ItemTriggered') return [];
+        const rarity = realCatalog.items.get(event.itemCode)?.rarity;
+        return rarity === 'GODLY' || rarity === 'UNIQUE' ? [event.tick] : [];
+      });
+      expect(streaking).toContain(41);
+      const dimmed: boolean[] = [];
+      for (let tick = 0; tick <= replay.ended.tick; tick++) {
+        dimmed.push(fx.tierAt(asTick(tick)).dim);
+        expect(dimmed[tick], `tick ${tick}`).toBe(streaking.some((at) => Math.abs(at - tick) <= 1));
+      }
+      expect(dimmed).toContain(false);
+    });
+
+    it('adds nothing for COMMON items', () => {
+      const plain = fxOf(goldenReplay('chaos-vs-rich'));
+      for (const tick of [0, 17, 18, 35, 70]) {
+        expect(plain.tierAt(asTick(tick))).toEqual({ panelRim: {}, heroOutline: {}, dim: false });
       }
     });
   });

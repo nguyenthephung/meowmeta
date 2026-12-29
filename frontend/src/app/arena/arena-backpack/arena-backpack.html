@@ -29,8 +29,9 @@
       ></div>
     }
   }
-  @for (entry of items(); track entry.item.id) {
+  @for (entry of items(); track entry.item.id; let order = $index) {
     @let item = entry.item;
+    @let rest = rests()[order];
     <div
       class="pointer-events-none absolute inset-0"
       role="img"
@@ -46,12 +47,15 @@
       [attr.data-flash]="entry.flashing"
       [attr.data-out-of-stamina]="entry.outOfStamina"
     >
-      <img
-        class="pixelated absolute max-w-none"
+      <mm-sprite-leaf
+        class="absolute"
         [src]="item.sprite.src"
-        alt=""
         [width]="item.sprite.width"
         [height]="item.sprite.height"
+        [rest]="rest?.look"
+        [style.--rest-shine]="rest?.shine"
+        [style.--rest-dot]="rest?.dot"
+        [attr.data-rest-step]="rest?.label"
         [style.left.px]="item.sprite.left"
         [style.top.px]="item.sprite.top"
         [style.transform]="item.sprite.transform"

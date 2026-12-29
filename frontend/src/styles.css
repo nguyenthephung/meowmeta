@@ -580,6 +580,194 @@
 @utility cursor-pixel-grab {
   cursor: var(--cursor-grab);
 }
+@property --rest-shine {
+  syntax: '<integer>';
+  inherits: true;
+  initial-value: 6;
+}
+@property --rest-dot {
+  syntax: '<integer>';
+  inherits: true;
+  initial-value: 0;
+}
+@keyframes rest-shine-slow {
+  0% {
+    --rest-shine: 0;
+  }
+  7.5%,
+  100% {
+    --rest-shine: 6;
+  }
+}
+@keyframes rest-shine-fast {
+  0% {
+    --rest-shine: 0;
+  }
+  15%,
+  100% {
+    --rest-shine: 6;
+  }
+}
+@keyframes rest-dot {
+  from {
+    --rest-dot: 0;
+  }
+  to {
+    --rest-dot: 16;
+  }
+}
+@utility sprite-leaf {
+  display: block;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  &[data-rest]::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: linear-gradient(
+      135deg,
+      transparent calc(50% - 4px),
+      #ffffff calc(50% - 4px) 50%,
+      var(--rest-stripe, transparent) 50% calc(50% + 4px),
+      transparent calc(50% + 4px)
+    );
+    background-repeat: no-repeat;
+    background-size: var(--rest-tile) var(--rest-tile);
+    background-position: calc(var(--rest-from) + var(--rest-shine) * var(--rest-step))
+      var(--rest-tile-top);
+    mask-image: var(--sprite);
+    mask-size: 100% 100%;
+    mask-repeat: no-repeat;
+  }
+  &[data-rest-dots]::after {
+    --dot-a: mod(var(--rest-dot), 16);
+    --dot-b: mod(var(--rest-dot) + 8, 16);
+    --dot-c: mod(var(--rest-dot) + 4, 16);
+    --dot-d: mod(var(--rest-dot) + 12, 16);
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(var(--rest-dot-color), var(--rest-dot-color)),
+      linear-gradient(var(--rest-dot-color), var(--rest-dot-color)),
+      linear-gradient(var(--rest-dot-quarter), var(--rest-dot-quarter)),
+      linear-gradient(var(--rest-dot-quarter), var(--rest-dot-quarter));
+    background-repeat: no-repeat;
+    background-size: 4px 4px;
+    background-position:
+      calc(2px + var(--rest-dot-x) * clamp(0, min(var(--dot-a), 12 - var(--dot-a)), 4))
+        calc(2px + var(--rest-dot-y) * clamp(0, min(var(--dot-a) - 4, 16 - var(--dot-a)), 4)),
+      calc(2px + var(--rest-dot-x) * clamp(0, min(var(--dot-b), 12 - var(--dot-b)), 4))
+        calc(2px + var(--rest-dot-y) * clamp(0, min(var(--dot-b) - 4, 16 - var(--dot-b)), 4)),
+      calc(2px + var(--rest-dot-x) * clamp(0, min(var(--dot-c), 12 - var(--dot-c)), 4))
+        calc(2px + var(--rest-dot-y) * clamp(0, min(var(--dot-c) - 4, 16 - var(--dot-c)), 4)),
+      calc(2px + var(--rest-dot-x) * clamp(0, min(var(--dot-d), 12 - var(--dot-d)), 4))
+        calc(2px + var(--rest-dot-y) * clamp(0, min(var(--dot-d) - 4, 16 - var(--dot-d)), 4));
+  }
+}
+@utility rest-live {
+  animation-name: var(--rest-shine-anim), var(--rest-dot-anim, none);
+  animation-duration: var(--rest-every), var(--rest-loop, 1s);
+  animation-timing-function: steps(6, jump-end), steps(16, jump-end);
+  animation-iteration-count: infinite;
+  animation-delay: var(--rest-delay);
+}
+@property --halo-step {
+  syntax: '<integer>';
+  inherits: true;
+  initial-value: 0;
+}
+@property --spark-a {
+  syntax: '<integer>';
+  inherits: true;
+  initial-value: 0;
+}
+@property --spark-b {
+  syntax: '<integer>';
+  inherits: true;
+  initial-value: 0;
+}
+@property --spark-c {
+  syntax: '<integer>';
+  inherits: true;
+  initial-value: 0;
+}
+@keyframes stall-halo {
+  from {
+    --halo-step: 0;
+  }
+  to {
+    --halo-step: 2;
+  }
+}
+@keyframes stall-spark-a {
+  from {
+    --spark-a: 0;
+  }
+  to {
+    --spark-a: 6;
+  }
+}
+@keyframes stall-spark-b {
+  from {
+    --spark-b: 0;
+  }
+  to {
+    --spark-b: 6;
+  }
+}
+@keyframes stall-spark-c {
+  from {
+    --spark-c: 0;
+  }
+  to {
+    --spark-c: 6;
+  }
+}
+@utility stall-rest {
+  &[data-stall-rest] {
+    animation: stall-halo 2400ms steps(2, jump-end) infinite;
+  }
+  &[data-stall-rest='SPARKS'] {
+    animation:
+      stall-halo 2400ms steps(2, jump-end) infinite,
+      stall-spark-a 900ms steps(6, jump-end) infinite,
+      stall-spark-b 900ms steps(6, jump-end) -300ms infinite,
+      stall-spark-c 900ms steps(6, jump-end) -600ms infinite;
+  }
+  &[data-stall-rest] [data-testid='slot-figure']::before {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: calc(16px - 8px * var(--halo-step));
+    width: calc(96px + 16px * var(--halo-step));
+    height: 16px;
+    background-image: radial-gradient(
+      closest-side,
+      #fee761 0 40%,
+      var(--stall-halo) 40% 72%,
+      var(--color-night) 72% 100%,
+      transparent 100%
+    );
+  }
+  &[data-stall-rest='SPARKS']::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image:
+      linear-gradient(#fee761, #fee761), linear-gradient(#fee761, #fee761),
+      linear-gradient(#fee761, #fee761);
+    background-repeat: no-repeat;
+    background-size: 2px 6px;
+    background-position:
+      36px calc(96px - 4px * var(--spark-a)),
+      63px calc(88px - 4px * var(--spark-b)),
+      90px calc(100px - 4px * var(--spark-c));
+  }
+}
 @utility cooldown-edge {
   &::after {
     content: '';

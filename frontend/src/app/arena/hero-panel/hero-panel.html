@@ -4,6 +4,7 @@
   data-testid="hero-panel"
   [attr.data-side]="side()"
   [attr.data-debuff-flash]="statusFx().debuffFlash"
+  [attr.data-rarity-rim]="rarityRim()"
   [style.outline]="flashOutline()"
   [style.outline-offset.px]="flashOutline() === null ? null : -14"
 >

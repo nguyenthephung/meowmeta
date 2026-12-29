@@ -83,12 +83,13 @@
         [attr.data-rotation]="item.rotation"
         [style.transform-origin]="pivotOf(item.box)"
       >
-        <img
-          class="pixelated item-outline pointer-events-none absolute max-w-none"
+        <mm-sprite-leaf
+          class="item-outline pointer-events-none absolute"
           [src]="item.sprite.src"
-          alt=""
           [width]="item.sprite.width"
           [height]="item.sprite.height"
+          [rest]="still() ? undefined : item.rest"
+          [live]="true"
           [style.left.px]="item.sprite.left"
           [style.top.px]="item.sprite.top"
           [style.transform]="item.sprite.transform"

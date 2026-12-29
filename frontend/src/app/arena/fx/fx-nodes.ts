@@ -114,7 +114,7 @@ export interface FxMoment {
   readonly tick: Tick;
   readonly tickProgress: number;
   readonly still: boolean;
-  readonly critShown: boolean;
+  readonly reservedNodes: number;
 }
 export interface FxNodePlan extends FxNodes {
   readonly candidates: readonly FxNode[];
@@ -249,7 +249,7 @@ export function fxNodePlan(scene: FxScene, moment: FxMoment): FxNodePlan {
   );
   const written = [...numbers.LEFT, ...numbers.RIGHT, ...statusNumbers].sort(byIndex);
   const flying = [...ghosts, ...statusIcons].sort(byIndex);
-  const room = FX_NODE_LIMIT - (moment.critShown ? 1 : 0);
+  const room = FX_NODE_LIMIT - moment.reservedNodes;
   return {
     numbers,
     ghosts,

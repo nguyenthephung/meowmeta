@@ -14,6 +14,8 @@ import type { ItemCode, Rarity, Tag } from '../../../api/contract';
 import type { ShopSlotIndex } from '../../../api/run-command';
 import type { ShopState } from '../../../api/run-state';
 import type { CatalogPiece, GameCatalog } from '../../../catalog/catalog-parser';
+import { restLook, type RestLook } from '../../rarity-rest';
+import { SpriteLeaf } from '../../sprite-leaf/sprite-leaf';
 import { REDUCED_MOTION } from '../../../motion/reduced-motion';
 import { pieceDef } from '../../board';
 import type { RecipeCode } from '../../discovered-recipes';
@@ -88,6 +90,11 @@ interface LidView {
   readonly delayMs: number;
   readonly durationMs: number;
 }
+type StallRest = 'HALO' | 'SPARKS';
+const STALL_REST: Readonly<Partial<Record<Rarity, StallRest>>> = {
+  LEGENDARY: 'HALO',
+  GODLY: 'SPARKS',
+};
 interface OfferView {
   readonly code: ItemCode;
   readonly name: string;
@@ -96,6 +103,9 @@ interface OfferView {
   readonly symbol: RaritySymbol;
   readonly footprint: FootprintMap;
   readonly sprite: SpriteBox;
+  readonly rest: RestLook | undefined;
+  readonly stallRest: StallRest | null;
+  readonly halo: string;
   readonly price: number;
   readonly listPrice: number | undefined;
 }
@@ -143,7 +153,7 @@ function sameHover(a: Pick<CardHover, 'tilt' | 'tilt3d'>, b: Pick<CardHover, 'ti
 const NO_LIDS: LidPlay = { sweep: 0, reveal: 'OPEN', lids: [] };
 @Component({
   selector: 'mm-market-floor',
-  imports: [ItemTooltip, MarketCage, NgTemplateOutlet, RollTarp],
+  imports: [ItemTooltip, MarketCage, NgTemplateOutlet, RollTarp, SpriteLeaf],
   templateUrl: './market-floor.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -291,7 +301,7 @@ export class MarketFloor {
       offer:
         cell.kind === 'SOLD' || slot.offer === undefined
           ? undefined
-          : this.offerView(slot.offer, cell.cellPx),
+          : this.offerView(slot.offer, cell.cellPx, slot.slotIndex),
     };
   }
   private liftOf(lifted: CardHover | undefined, caged: boolean, tilts3d: boolean): string | null {
@@ -314,8 +324,17 @@ export class MarketFloor {
   private offerView(
     offer: NonNullable<ShopState['slots'][number]['offer']>,
     cellPx: number,
+    slotIndex: number,
   ): OfferView {
     const piece = pieceDef(this.catalog(), offer.itemCode);
+    const sprite = spriteBox({
+      code: offer.itemCode,
+      cells: piece.cells,
+      rotation: 0,
+      origin: { x: 0, y: 0 },
+      cellPx,
+    });
+    const fxColor = piece.kind === 'ITEM' ? piece.fx?.color : undefined;
     return {
       code: offer.itemCode,
       name: piece.name.vi,
@@ -323,13 +342,10 @@ export class MarketFloor {
       cloth: RARITY_CLOTH[offer.rarity],
       symbol: raritySymbol(offer.rarity),
       footprint: footprintMap(piece.cells),
-      sprite: spriteBox({
-        code: offer.itemCode,
-        cells: piece.cells,
-        rotation: 0,
-        origin: { x: 0, y: 0 },
-        cellPx,
-      }),
+      sprite,
+      rest: this.reduced() ? undefined : restLook(offer.rarity, fxColor, slotIndex, sprite),
+      stallRest: this.reduced() ? null : (STALL_REST[offer.rarity] ?? null),
+      halo: `var(--color-rarity-${offer.rarity.toLowerCase()})`,
       price: offer.price,
       listPrice: offer.onSale ? piece.price : undefined,
     };

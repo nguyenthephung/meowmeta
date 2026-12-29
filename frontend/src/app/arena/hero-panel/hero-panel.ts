@@ -45,6 +45,7 @@ export class HeroPanel {
   readonly hero = input.required<HeroFrame>();
   readonly health = input.required<HealthLook>();
   readonly statusFx = input<StatusFx>(NO_STATUS_FX);
+  readonly rarityRim = input<EndesgaColor>();
   protected readonly buffs = BUFFS;
   protected readonly debuffs = DEBUFFS;
   protected readonly maxStamina = MAX_MILLI_STAMINA;
@@ -54,7 +55,8 @@ export class HeroPanel {
   );
   protected readonly flashOutline = computed(() => {
     const debuff = this.statusFx().debuffFlash;
-    return debuff === undefined ? null : `${FLASH_BORDER_PX}px solid ${DEBUFF_FLASH_COLOR[debuff]}`;
+    const color = debuff === undefined ? this.rarityRim() : DEBUFF_FLASH_COLOR[debuff];
+    return color === undefined ? null : `${FLASH_BORDER_PX}px solid ${color}`;
   });
   protected readonly staminaPercent = computed(() =>
     percent(this.hero().milliStamina, MAX_MILLI_STAMINA),
