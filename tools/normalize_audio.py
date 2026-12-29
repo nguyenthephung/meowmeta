@@ -35,7 +35,6 @@ def trimmed(mono: np.ndarray, sample_rate_hz: int) -> np.ndarray:
 
 
 def normalize(source: Path, target: Path) -> Path:
-    """Write `source` (.wav) to `target` (.ogg Vorbis) as mono, cut to 1500 ms with a 20 ms fade at the cut."""
     if source.suffix != SOURCE_SUFFIX:
         raise ValueError(f"source must be a {SOURCE_SUFFIX} file: {source}")
     if target.suffix != TARGET_SUFFIX:

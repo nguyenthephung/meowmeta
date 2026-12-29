@@ -1,83 +1,72 @@
 from __future__ import annotations
 
 import json
-import re
 from collections import defaultdict
 from functools import cache
+from pathlib import Path
 
 import pytest
-from jsonschema import Draft202012Validator
 
 import audio_report
 import validate_catalog
 
 AUDIO_DIR = audio_report.AUDIO_DIR
-CUES: dict[str, dict] = json.loads((AUDIO_DIR / audio_report.MANIFEST_NAME).read_text(encoding="utf-8"))["cues"]
+SCHEMA = json.loads(audio_report.SCHEMA_PATH.read_text(encoding="utf-8"))
+MANIFEST = audio_report.valid_manifest(AUDIO_DIR)
+CUES: dict[str, dict] = MANIFEST["cues"]
+FILE_CUE_IDS = sorted(cue_id for cue_id, cue in CUES.items() if cue["source"] == "FILE")
 LICENCE_LINES = (AUDIO_DIR.parent / "ui" / "LICENSES.md").read_text(encoding="utf-8").splitlines()
 LICENCE_LABEL = {"CC0": "CC0 1.0", "CC-BY-4.0": "CC BY 4.0"}
-MATERIALS = validate_catalog.load_json(validate_catalog.SCHEMA_DIR / "common.schema.json")["$defs"]["Material"]["enum"]
-FOLEY_GROUPS = ("HANDLE", "IMPACT")
-FOLEY_CUE_ID = re.compile(r"foley\.([A-Z]+)\.([A-Z]+)\.(0|[1-9]\d*)")
-LOOP_CUE_IDS = ("music.menu", "music.shop", "music.battle")
-FIXED_CUE_IDS = (*LOOP_CUE_IDS, "music.win", "music.lose", "sfx.coin", "sfx.misplace", "voice.cageMeow")
-FILE_CUE_IDS = sorted(cue_id for cue_id, cue in CUES.items() if cue.get("source") == "FILE")
 
-CHANNEL = {"enum": ["music", "sfx", "voice"]}
-GAIN_PERMILLE = {"type": "integer", "minimum": 0, "maximum": 1000}
-FILE_CUE = {
-    "type": "object",
-    "required": ["source", "channel", "path", "gainPermille", "license", "sourceUrl"],
-    "additionalProperties": False,
-    "properties": {
-        "source": {"const": "FILE"},
-        "channel": CHANNEL,
-        "path": {"type": "string", "pattern": r"^(music|sfx|voice)/[a-z0-9/-]+\.(ogg|mp3)$"},
-        "gainPermille": GAIN_PERMILLE,
-        "license": {"enum": ["CC0", "CC-BY-4.0"]},
-        "sourceUrl": {"type": "string", "pattern": "^https://"},
-        "attribution": {"type": "string", "minLength": 1},
-        "loopStartMs": {"type": "integer", "minimum": 0},
-        "loopEndMs": {"type": "integer", "minimum": 1},
-    },
-    "dependentRequired": {"loopStartMs": ["loopEndMs"], "loopEndMs": ["loopStartMs"]},
-    "if": {"properties": {"license": {"const": "CC-BY-4.0"}}},
-    "then": {"required": ["attribution"], "properties": {"channel": {"const": "music"}}},
+CATALOG_SCHEMA_DIR = validate_catalog.SCHEMA_DIR
+MATERIALS = validate_catalog.load_json(CATALOG_SCHEMA_DIR / "common.schema.json")["$defs"]["Material"]["enum"]
+FX_VOICE_WAVES = validate_catalog.load_json(CATALOG_SCHEMA_DIR / "item.schema.json")["$defs"]["FxVoice"]["properties"]["wave"]["enum"]
+FOLEY_GROUPS = ("HANDLE", "IMPACT")
+
+FIXTURE_DIR = Path(__file__).parent / "fixtures" / "audio-manifest"
+VALID_FIXTURES = sorted((FIXTURE_DIR / "valid").glob("*.json"))
+INVALID_FIXTURES = sorted((FIXTURE_DIR / "invalid").glob("*.json"))
+SCHEMA_ERRORS_OF_INVALID_FIXTURE: dict[str, set[tuple[str, str]]] = {
+    "cc-by-music-without-attribution": {("$.cues['music.win']", "required")},
+    "cc-by-outside-music-channel": {("$.cues['sfx.coin'].license", "const")},
+    "cue-on-another-channel": {("$.cues['sfx.coin'].channel", "const")},
+    "file-cue-carrying-reason": {("$.cues['sfx.coin']", "additionalProperties")},
+    "file-cue-carrying-synth": {("$.cues['sfx.coin']", "additionalProperties")},
+    "file-cue-with-empty-source-url": {("$.cues['sfx.coin'].sourceUrl", "pattern")},
+    "file-cue-with-http-source-url": {("$.cues['sfx.coin'].sourceUrl", "pattern")},
+    "file-cue-without-source-url": {("$.cues['sfx.coin']", "required")},
+    "file-loop-without-loop-points": {("$.cues['music.shop']", "required")},
+    "file-path-not-lowercase-kebab": {("$.cues['sfx.coin'].path", "pattern")},
+    "file-path-outside-its-channel-directory": {("$.cues['sfx.coin'].path", "pattern")},
+    "foley-group-with-one-variant": {("$.cues", "required")},
+    "fourth-foley-variant": {("$.cues", "additionalProperties")},
+    "gain-permille-above-1000": {("$.cues['sfx.coin'].gainPermille", "maximum")},
+    "gain-permille-below-0": {("$.cues['sfx.coin'].gainPermille", "minimum")},
+    "loop-points-on-a-stinger": {("$.cues['music.win']", "not")},
+    "missing-required-cue-id": {("$.cues", "required")},
+    "mp3-path-outside-music-channel": {("$.cues['sfx.coin'].path", "pattern")},
+    "sfx-cue-with-wav-path": {("$.cues['sfx.coin'].path", "pattern")},
+    "synth-note-between-rest-and-40-hz": {("$.cues['voice.cageMeow'].synth.notesHz[0]", "anyOf")},
+    "synth-placeholder-carrying-path": {("$.cues['voice.cageMeow']", "additionalProperties")},
+    "synth-placeholder-with-empty-reason": {("$.cues['voice.cageMeow'].reason", "minLength")},
+    "synth-placeholder-without-reason": {("$.cues['voice.cageMeow']", "required")},
+    "synth-step-below-40-ms": {("$.cues['voice.cageMeow'].synth.stepMs", "minimum")},
+    "synth-without-notes": {("$.cues['voice.cageMeow'].synth.notesHz", "minItems")},
+    "unknown-cue-id": {("$.cues", "additionalProperties")},
+    "unknown-key-in-cue": {("$.cues['sfx.coin']", "additionalProperties")},
+    "unknown-source": {("$.cues['sfx.coin'].source", "enum")},
+    "unknown-top-level-key": {("$", "additionalProperties")},
+    "version-other-than-1": {("$.version", "const")},
 }
-SYNTH_PLACEHOLDER_CUE = {
-    "type": "object",
-    "required": ["source", "channel", "gainPermille", "synth", "reason"],
-    "additionalProperties": False,
-    "properties": {
-        "source": {"const": "SYNTH_PLACEHOLDER"},
-        "channel": CHANNEL,
-        "gainPermille": GAIN_PERMILLE,
-        "synth": {
-            "type": "object",
-            "required": ["wave", "stepMs", "notesHz"],
-            "additionalProperties": False,
-            "properties": {
-                "wave": {"enum": ["SINE", "SQUARE", "SAWTOOTH", "TRIANGLE", "NOISE"]},
-                "stepMs": {"type": "integer", "minimum": 40, "maximum": 2000},
-                "notesHz": {
-                    "type": "array",
-                    "minItems": 1,
-                    "maxItems": 32,
-                    "items": {"type": "integer", "anyOf": [{"const": 0}, {"minimum": 40, "maximum": 2000}]},
-                },
-            },
-        },
-        "reason": {"type": "string", "minLength": 1},
-    },
-}
-MANIFEST_SHAPE = {
-    "type": "object",
-    "required": ["version", "cues"],
-    "additionalProperties": False,
-    "properties": {
-        "version": {"const": 1},
-        "cues": {"type": "object", "additionalProperties": {"oneOf": [FILE_CUE, SYNTH_PLACEHOLDER_CUE]}},
-    },
-}
+
+
+def fixture_name(path: Path) -> str:
+    return path.stem
+
+
+def schema_errors(path: Path) -> set[tuple[str, str]]:
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    return {(error.json_path, error.validator) for error in audio_report.schema_errors(manifest)}
 
 
 @cache
@@ -85,62 +74,49 @@ def measured(cue_id: str) -> audio_report.Measurement:
     return audio_report.measure(AUDIO_DIR / CUES[cue_id]["path"])
 
 
-def shape_errors(manifest: dict) -> list[str]:
-    errors = sorted(Draft202012Validator(MANIFEST_SHAPE).iter_errors(manifest), key=lambda error: list(error.absolute_path))
-    return [error.json_path for error in errors]
+@pytest.mark.parametrize("path", VALID_FIXTURES, ids=fixture_name)
+def test_v2_schema_accepts_every_valid_fixture(path: Path) -> None:
+    assert schema_errors(path) == set()
 
 
-def test_v2_manifest_matches_the_gdd_711_shape() -> None:
-    assert shape_errors({"version": 1, "cues": CUES}) == []
+def test_v2_every_invalid_fixture_names_the_schema_rule_it_breaks() -> None:
+    assert {path.stem for path in INVALID_FIXTURES} == set(SCHEMA_ERRORS_OF_INVALID_FIXTURE)
 
 
-@pytest.mark.parametrize(
-    "broken_cue",
-    [
-        {"source": "FILE", "channel": "sfx", "path": "sfx/coin.ogg", "gainPermille": 1000, "license": "CC0"},
-        {"source": "FILE", "channel": "sfx", "path": "sfx/coin.wav", "gainPermille": 1000, "license": "CC0", "sourceUrl": "https://example.org"},
-        {"source": "FILE", "channel": "sfx", "path": "sfx/coin.ogg", "gainPermille": 1001, "license": "CC0", "sourceUrl": "https://example.org"},
-        {"source": "FILE", "channel": "sfx", "path": "sfx/coin.ogg", "gainPermille": 1000, "license": "CC-BY-4.0", "sourceUrl": "https://example.org", "attribution": "A"},
-        {"source": "FILE", "channel": "music", "path": "music/shop.mp3", "gainPermille": 800, "license": "CC-BY-4.0", "sourceUrl": "https://example.org"},
-        {"source": "FILE", "channel": "music", "path": "music/shop.mp3", "gainPermille": 800, "license": "CC0", "sourceUrl": "https://example.org", "loopStartMs": 0},
-        {"source": "SYNTH_PLACEHOLDER", "channel": "voice", "gainPermille": 700, "synth": {"wave": "SINE", "stepMs": 80, "notesHz": [620, 780]}},
-        {"source": "SYNTH_PLACEHOLDER", "channel": "voice", "gainPermille": 700, "synth": {"wave": "SINE", "stepMs": 39, "notesHz": [620]}, "reason": "r"},
-        {"source": "SYNTH_PLACEHOLDER", "channel": "voice", "gainPermille": 700, "synth": {"wave": "SINE", "stepMs": 80, "notesHz": [39]}, "reason": "r"},
-        {"source": "SYNTH_PLACEHOLDER", "channel": "voice", "gainPermille": 700, "synth": {"wave": "SINE", "stepMs": 80, "notesHz": []}, "reason": "r"},
-        {"source": "SYNTH_PLACEHOLDER", "channel": "voice", "gainPermille": 700, "synth": {"wave": "SINE", "stepMs": 80, "notesHz": [0]}, "reason": "r", "path": "voice/meow.ogg"},
-    ],
-)
-def test_v2_shape_rejects_a_cue_outside_gdd_711(broken_cue: dict) -> None:
-    assert shape_errors({"version": 1, "cues": {"sfx.coin": broken_cue}}) == ["$.cues['sfx.coin']"]
+@pytest.mark.parametrize("path", INVALID_FIXTURES, ids=fixture_name)
+def test_v2_schema_rejects_every_invalid_fixture_for_the_one_rule_in_its_name(path: Path) -> None:
+    assert schema_errors(path) == SCHEMA_ERRORS_OF_INVALID_FIXTURE[path.stem]
 
 
-def test_v2_manifest_has_exactly_the_fixed_cue_ids_and_two_or_three_foley_variants_per_group() -> None:
-    foley_ids = {cue_id for cue_id in CUES if cue_id.startswith("foley.")}
-    variants: dict[tuple[str, str], list[int]] = defaultdict(list)
-    for material, group, index in (FOLEY_CUE_ID.fullmatch(cue_id).groups() for cue_id in sorted(foley_ids)):
-        variants[(material, group)].append(int(index))
-    assert set(CUES) - foley_ids == set(FIXED_CUE_IDS)
-    assert set(variants) == {(material, group) for material in MATERIALS for group in FOLEY_GROUPS}
-    assert {key: indexes for key, indexes in variants.items() if indexes not in ([0, 1], [0, 1, 2])} == {}
+def test_v2_manifest_points_the_editor_at_the_schema_file_next_to_it() -> None:
+    assert AUDIO_DIR / MANIFEST["$schema"] == audio_report.SCHEMA_PATH
 
 
-def test_v2_every_cue_plays_on_the_channel_of_gdd_711() -> None:
-    expected = {cue_id: "sfx" if cue_id.startswith("foley.") else cue_id.split(".")[0] for cue_id in CUES}
-    assert {cue_id: cue["channel"] for cue_id, cue in CUES.items()} == expected
+def test_qv6_schema_requires_two_and_allows_three_foley_variants_per_catalog_material_and_group() -> None:
+    def foley(cue_ids: list[str]) -> set[str]:
+        return {cue_id for cue_id in cue_ids if cue_id.startswith("foley.")}
+
+    def variants(indexes: tuple[int, ...]) -> set[str]:
+        return {f"foley.{material}.{group}.{index}" for material in MATERIALS for group in FOLEY_GROUPS for index in indexes}
+
+    cues = SCHEMA["properties"]["cues"]
+    assert foley(cues["required"]) == variants((0, 1))
+    assert foley(cues["properties"]) == variants((0, 1, 2))
 
 
-def test_v2_only_loops_from_a_file_declare_loop_points_and_they_lie_inside_the_file() -> None:
-    with_loop_points = {cue_id for cue_id, cue in CUES.items() if "loopStartMs" in cue}
-    assert with_loop_points == set(LOOP_CUE_IDS) & set(FILE_CUE_IDS)
-    for cue_id in with_loop_points:
-        cue = CUES[cue_id]
-        assert cue["loopStartMs"] < cue["loopEndMs"] <= measured(cue_id).duration_ms, cue_id
+def test_v2_schema_synth_waves_are_the_catalog_fx_voice_waves() -> None:
+    assert SCHEMA["$defs"]["Synth"]["properties"]["wave"]["enum"] == FX_VOICE_WAVES
+
+
+@pytest.mark.parametrize("cue_id", sorted(cue_id for cue_id in FILE_CUE_IDS if "loopStartMs" in CUES[cue_id]))
+def test_v2_loop_points_are_ordered_and_lie_inside_the_file(cue_id: str) -> None:
+    cue = CUES[cue_id]
+    assert cue["loopStartMs"] < cue["loopEndMs"] <= measured(cue_id).duration_ms
 
 
 @pytest.mark.parametrize("cue_id", FILE_CUE_IDS)
-def test_qv5_file_cue_exists_under_its_channel_and_meets_format_size_and_duration_limits(cue_id: str) -> None:
+def test_qv5_file_cue_exists_and_meets_size_and_duration_limits(cue_id: str) -> None:
     cue = CUES[cue_id]
-    assert cue["path"].startswith(f"{cue['channel']}/")
     assert (AUDIO_DIR / cue["path"]).is_file()
     assert audio_report.limit_findings(measured(cue_id), audio_report.kind_of(cue)) == []
 
@@ -161,7 +137,6 @@ def test_qv5_audio_directory_holds_only_manifest_files_and_stays_within_10_mb() 
 
 def test_v2_audio_report_has_no_finding_on_the_committed_files_and_prints_the_listen_again_list(capsys: pytest.CaptureFixture[str]) -> None:
     findings = audio_report.report_manifest(AUDIO_DIR)
-
     listen_again = capsys.readouterr().out.split("user nghe lại")[1]
     with capsys.disabled():
         print(f"\nuser nghe lại{listen_again}", end="")

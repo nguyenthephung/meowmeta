@@ -1,4 +1,5 @@
 {
+  "$schema": "./audio-manifest.schema.json",
   "version": 1,
   "cues": {
     "music.menu": { "source": "FILE", "channel": "music", "path": "music/menu.mp3", "gainPermille": 891, "loopStartMs": 0, "loopEndMs": 49562, "license": "CC0", "sourceUrl": "https://opengameart.org/content/crystal-cave-song18" },

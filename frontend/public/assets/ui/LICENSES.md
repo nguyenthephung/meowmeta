@@ -147,7 +147,7 @@ To rebuild: unzip the 7Soul1 pack into `raw-assets/ui-kit/oga496/`, then run `to
 
 Paths are relative to `frontend/public/assets/`. `audio/audio-manifest.json` maps each cue id to its file. Every file is a byte-identical copy of the source file under a new name, except the files whose source is a `.wav`: `tools/normalize_audio.py` transcoded those to mono Ogg Vorbis and cut them to 1.5 s (CC0 sources only, GDD 7.1.1 "Định dạng và cỡ").
 
-Every pack page below was fetched with `curl` on 2026-12-30. On each page the cell "License(s):" reads "CC0" and links to http://creativecommons.org/publicdomain/zero/1.0/. The four Kenney packs are Kenney's own uploads on OpenGameArt. Kenney's "Impact Sounds" is not used: kenney.nl answers non-browser clients with 403 and serves its download through a browser step, so only the user can fetch that pack, by hand in a browser.
+Every pack page below was fetched with `curl` on 2026-12-30. On each page the cell "License(s):" reads "CC0" and links to http://creativecommons.org/publicdomain/zero/1.0/. The four Kenney packs are Kenney's own uploads on OpenGameArt. Kenney's "Impact Sounds" is not used. kenney.nl answers non-browser clients with 403 and serves its download through a browser step, so only the user can fetch that pack, by hand in a browser.
 
 The pack pages from "Battle Theme A" down were fetched with `curl --fail --max-time 60 --max-filesize 20M` and no extra headers; the "License(s):" cell of each lists only "CC0".
 

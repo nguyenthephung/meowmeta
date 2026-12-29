@@ -12,6 +12,7 @@ import audio_report
 from audio_report import Kind, Measurement
 
 SAMPLE_RATE_HZ = 48_000
+MANIFEST_OF_SYNTH_PLACEHOLDERS = Path(__file__).parent / "fixtures" / "audio-manifest" / "valid" / "every-cue-a-synth-placeholder.json"
 
 
 def write_wav(path: Path, samples: np.ndarray) -> Path:
@@ -94,11 +95,19 @@ def test_v2_only_an_sfx_or_voice_file_above_3000_hz_centroid_goes_on_the_listen_
     assert audio_report.needs_listening(measurement(".ogg", centroid_hz=centroid_hz), kind) is expected
 
 
+def write_manifest_with_coin_cue(audio_dir: Path, coin_cue: dict) -> None:
+    manifest = json.loads(MANIFEST_OF_SYNTH_PLACEHOLDERS.read_text(encoding="utf-8"))
+    manifest["cues"]["sfx.coin"] = coin_cue
+    (audio_dir / audio_report.MANIFEST_NAME).write_text(json.dumps(manifest), encoding="utf-8")
+
+
 def write_manifest_with_one_bright_sfx(audio_dir: Path, amplitude: float) -> None:
     (audio_dir / "sfx").mkdir()
     sf.write(audio_dir / "sfx" / "coin.ogg", sine(6_000, amplitude, seconds=0.2), SAMPLE_RATE_HZ, format="OGG", subtype="VORBIS")
-    cue = {"source": "FILE", "channel": "sfx", "path": "sfx/coin.ogg", "gainPermille": 1000, "license": "CC0", "sourceUrl": "https://example.org"}
-    (audio_dir / audio_report.MANIFEST_NAME).write_text(json.dumps({"version": 1, "cues": {"sfx.coin": cue}}), encoding="utf-8")
+    write_manifest_with_coin_cue(
+        audio_dir,
+        {"source": "FILE", "channel": "sfx", "path": "sfx/coin.ogg", "gainPermille": 1000, "license": "CC0", "sourceUrl": "https://example.org"},
+    )
 
 
 def test_v2_manifest_report_lists_a_bright_sfx_under_user_nghe_lai_without_a_finding(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
@@ -119,6 +128,23 @@ def test_v2_manifest_report_still_fails_a_file_played_above_minus_1_dbfs(tmp_pat
 
     assert len(findings) == 1
     assert findings[0].startswith("sfx.coin: peak ")
+
+
+def test_v2_manifest_report_turns_a_file_cue_without_path_and_gain_into_findings(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    write_manifest_with_coin_cue(tmp_path, {"source": "FILE", "channel": "sfx", "license": "CC0", "sourceUrl": "https://example.org"})
+    findings = audio_report.report_manifest(tmp_path)
+    assert findings == [
+        "audio-manifest.json $.cues['sfx.coin']: 'path' is a required property",
+        "audio-manifest.json $.cues['sfx.coin']: 'gainPermille' is a required property",
+    ]
+    assert capsys.readouterr().out == ""
+
+
+def test_v2_manifest_report_turns_text_that_is_not_json_into_a_finding(tmp_path: Path) -> None:
+    (tmp_path / audio_report.MANIFEST_NAME).write_text('{ "version": 1, "cues": { }', encoding="utf-8")
+    findings = audio_report.report_manifest(tmp_path)
+    assert len(findings) == 1
+    assert findings[0].startswith("audio-manifest.json: not JSON: ")
 
 
 @pytest.mark.parametrize(

@@ -12,10 +12,12 @@ from pathlib import Path
 
 import numpy as np
 import soundfile as sf
+from jsonschema import Draft202012Validator, ValidationError
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 AUDIO_DIR = REPO_ROOT / "frontend" / "public" / "assets" / "audio"
 MANIFEST_NAME = "audio-manifest.json"
+SCHEMA_PATH = AUDIO_DIR / "audio-manifest.schema.json"
 MAX_PLAYED_PEAK_DBFS = -1.0
 MAX_TOTAL_BYTES = 10_000_000
 FULL_GAIN_PERMILLE = 1000
@@ -123,11 +125,32 @@ def kind_of(file_cue: dict) -> Kind:
     return Kind.LOOP if "loopStartMs" in file_cue else Kind.STINGER
 
 
+class InvalidManifest(Exception):
+    def __init__(self, findings: list[str]) -> None:
+        super().__init__("\n".join(findings))
+        self.findings = findings
+
+
+def schema_errors(manifest: object) -> list[ValidationError]:
+    schema = json.loads(SCHEMA_PATH.read_text(encoding="utf-8"))
+    return sorted(Draft202012Validator(schema).iter_errors(manifest), key=lambda error: [str(step) for step in error.absolute_path])
+
+
+def valid_manifest(audio_dir: Path) -> dict:
+    try:
+        manifest = json.loads((audio_dir / MANIFEST_NAME).read_text(encoding="utf-8"))
+    except json.JSONDecodeError as error:
+        raise InvalidManifest([f"{MANIFEST_NAME}: not JSON: {error}"]) from error
+    errors = schema_errors(manifest)
+    if errors:
+        raise InvalidManifest([f"{MANIFEST_NAME} {error.json_path}: {error.message}" for error in errors])
+    return manifest
+
+
 def file_cues(audio_dir: Path) -> list[FileCue]:
-    cues = json.loads((audio_dir / MANIFEST_NAME).read_text(encoding="utf-8"))["cues"]
     return [
         FileCue(cue_id, audio_dir / cue["path"], kind_of(cue), cue["gainPermille"])
-        for cue_id, cue in cues.items()
+        for cue_id, cue in valid_manifest(audio_dir)["cues"].items()
         if cue["source"] == "FILE"
     ]
 
@@ -137,7 +160,7 @@ def unreferenced_files(audio_dir: Path) -> list[Path]:
     return sorted(
         path
         for path in audio_dir.rglob("*")
-        if path.is_file() and path.name != MANIFEST_NAME and path not in referenced
+        if path.is_file() and path.name not in (MANIFEST_NAME, SCHEMA_PATH.name) and path not in referenced
     )
 
 
@@ -192,9 +215,13 @@ def report_candidates(paths: list[Path], kind: Kind) -> list[str]:
 
 
 def report_manifest(audio_dir: Path) -> list[str]:
+    try:
+        cues = file_cues(audio_dir)
+    except InvalidManifest as invalid:
+        return invalid.findings
     findings = []
     listen_again = []
-    for cue in file_cues(audio_dir):
+    for cue in cues:
         measurement = measure(cue.path)
         print(row(cue, measurement))
         cue_findings = limit_findings(measurement, cue.kind) + played_peak_findings(measurement, cue.gain_permille)
