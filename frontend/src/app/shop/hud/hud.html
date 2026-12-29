@@ -79,6 +79,7 @@
     <button
       type="button"
       class="btn-pixel h-8 shrink-0 text-ui"
+      [disabled]="locked()"
       data-testid="recipe-book-button"
       (click)="openRecipeBook.emit()"
     >
@@ -88,6 +89,7 @@
       type="button"
       class="btn-pixel h-8 shrink-0 text-body"
       aria-haspopup="dialog"
+      [disabled]="locked()"
       data-testid="new-run-button"
       (click)="confirmingNewRun.set(true)"
     >

@@ -29,6 +29,7 @@ export class Hud {
   readonly run = input.required<RunState>();
   readonly heroClass = input.required<HeroClassDef>();
   readonly subclassName = input<string>();
+  readonly locked = input(false);
   readonly openRecipeBook = output();
 
   private readonly document = inject(DOCUMENT);

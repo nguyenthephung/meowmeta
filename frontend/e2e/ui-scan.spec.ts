@@ -8,7 +8,7 @@ import {
 } from './support/fixtures';
 import { goldenBattle } from './support/golden-battle';
 import { collectErrorsWithImages } from './support/page-errors';
-import { openFixtureRun } from './support/run-flow';
+import { openFixtureRun, startFight } from './support/run-flow';
 
 const VIEWPORTS = [
   { width: 1280, height: 720 },
@@ -98,7 +98,7 @@ const SCREENS = {
   },
   'battle in progress': async (page: Page) => {
     await openFixtureRun(page, CHAOS_ROUND_1);
-    await page.getByTestId('fight-button').click();
+    await startFight(page);
     const arena = page.getByTestId('arena-screen');
     await expect(arena).toBeVisible();
     await page.waitForFunction(
@@ -117,7 +117,7 @@ const SCREENS = {
       return route.fulfill({ response, json: { ...real, ...golden, crafted: [] } });
     });
     await openFixtureRun(page, CHAOS_ROUND_1);
-    await page.getByTestId('fight-button').click();
+    await startFight(page);
     const icon = page.getByTestId('status-icon').first();
     await icon.focus();
     await expect(icon.locator('xpath=..').getByTestId('status-tooltip')).toBeVisible();

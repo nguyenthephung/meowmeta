@@ -1,6 +1,6 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
 import { parseBattleReplay, type BattleReplay } from '../src/app/api/battle-replay';
-import { collectErrors } from './support/run-flow';
+import { collectErrors, startFight } from './support/run-flow';
 
 const RUN_ONLY_FIELDS = [
   'runId',
@@ -53,7 +53,7 @@ test('F-11 shares a replay link that replays the battle in a new browser context
       response.request().method() === 'POST' &&
       /^\/api\/runs\/[0-9a-f-]{36}\/battles$/.test(new URL(response.url()).pathname),
   );
-  await page.getByTestId('fight-button').click();
+  await startFight(page);
   const replay = parseBattleReplay(await (await fought).json());
   await page.getByTestId('skip-button').click();
   await page.getByTestId('share-replay').click();

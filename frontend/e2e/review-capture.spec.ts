@@ -6,7 +6,7 @@ import {
   pinnedSlot,
 } from './support/fixtures';
 import { collectErrorsWithImages } from './support/page-errors';
-import { openFixtureRun } from './support/run-flow';
+import { openFixtureRun, startFight } from './support/run-flow';
 
 const REVIEW_DIR = process.env['REVIEW_DIR'];
 const VIEWPORTS = [
@@ -68,7 +68,7 @@ test.describe('review capture', () => {
         await capture(page, 'shop-drag-storage');
         await page.mouse.up();
 
-        await page.locator('[data-testid="fight-button"]:enabled').click();
+        await startFight(page);
         const arena = page.getByTestId('arena-screen');
         await expect(arena).toBeVisible();
         await page.waitForFunction(

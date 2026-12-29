@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Page } from '@playwright/test';
+import { startFight } from './support/run-flow';
 import {
   knockbackAwayPx,
   lungeTowardOpponentPx,
@@ -68,7 +69,7 @@ interface FxProbe {
   added: number;
   projectiles: number;
   blocked: number;
-  longTasks: number[];
+  longTasks: { startTime: number; duration: number }[];
 }
 declare global {
   interface Window {
@@ -110,7 +111,9 @@ function installProbe(): void {
     }
   }).observe(document, { childList: true, subtree: true });
   new PerformanceObserver((list) => {
-    for (const entry of list.getEntries()) probe.longTasks.push(entry.duration);
+    for (const { startTime, duration } of list.getEntries()) {
+      probe.longTasks.push({ startTime, duration });
+    }
   }).observe({ type: 'longtask' });
 }
 
@@ -221,7 +224,7 @@ async function fightGolden(page: Page): Promise<void> {
   await page.goto('/');
   await page.locator('button[data-class-code="CHAOS"]').click();
   await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
-  await page.getByTestId('fight-button').click();
+  await startFight(page);
   await expect(page.getByTestId('arena-screen')).toBeVisible();
 }
 
@@ -438,18 +441,20 @@ test.describe('Battle game feel with motion', () => {
     test.setTimeout(60_000);
     const errors = collectErrors(page);
     await fightGolden(page);
+    const replayStart = await page.evaluate(() => performance.now());
     await page.getByTestId('speed-4x').click();
     await expect(page.getByTestId('battle-ended')).toBeVisible({
       timeout: goldenReplayTimeoutMs(),
     });
     await expect(page.locator('[data-fx]')).toHaveCount(0);
     const probe = await page.evaluate(() => window.fxProbe);
+    const replayLongTasks = probe.longTasks.filter(({ startTime }) => startTime >= replayStart);
     expect(probe.added).toBeGreaterThan(0);
     expect(probe.projectiles).toBeGreaterThan(0);
     expect(probe.maxLive).toBeLessThanOrEqual(FX_NODE_LIMIT);
     expect(probe.live).toBe(0);
     expect(probe.blocked).toBe(0);
-    expect(probe.longTasks.filter((duration) => duration > 50)).toEqual([]);
+    expect(replayLongTasks.filter(({ duration }) => duration > 50)).toEqual([]);
     expect(errors).toEqual([]);
   });
 

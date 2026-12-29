@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { startFight } from './support/run-flow';
 import { isItemCode, type ItemCode } from '../src/app/api/contract';
 import { parseCatalog, type GameCatalog, type ItemDef } from '../src/app/catalog/catalog-parser';
 import { RARITY_NAMES } from '../src/app/i18n/strings.vi';
@@ -224,7 +225,7 @@ test('the Công thức button lists every catalog recipe without touching the ru
     await expect(book).toHaveCount(0);
   }
   expect(await readRun(page, runId)).toEqual(before);
-  await page.getByTestId('fight-button').click();
+  await startFight(page);
   await expect(page.getByTestId('arena-screen')).toBeVisible();
   await expect(button).toHaveCount(0);
   await expect(book).toHaveCount(0);

@@ -16,7 +16,6 @@ import { RouterLink } from '@angular/router';
 import { isRunId, type RunId, type SubclassCode } from '../../api/contract';
 import type { VictoryPath } from '../../api/run-api';
 import { ArenaScreen } from '../../arena/arena-screen/arena-screen';
-import { Parallax } from '../../motion/parallax';
 import { REDUCED_MOTION } from '../../motion/reduced-motion';
 import type { RunCommand, ShopSlotIndex } from '../../api/run-command';
 import { GameOverSummary } from '../../run-end/game-over-summary/game-over-summary';
@@ -43,6 +42,8 @@ import {
 } from '../interaction/drag-machine';
 import { dragScene } from '../interaction/drag-scene';
 import { dropFeedback, type DropFeedback } from '../interaction/drop-feedback';
+import { FightCountdown } from '../fight-countdown';
+import { countdownSeconds, fightPhase } from '../fight-phase';
 import { HELD_SCALE, tiltFromVelocity } from '../interaction/feel';
 import { DiscoveredRecipes, type RecipeCode } from '../discovered-recipes';
 import {
@@ -116,7 +117,6 @@ function isHolding(state: DragState): boolean {
     SubclassSelect,
     RecipeBook,
     ShopAtmosphere,
-    Parallax,
   ],
   templateUrl: './shop-screen.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -149,6 +149,8 @@ export class ShopScreen {
   private readonly heldTilt = viewChild<ElementRef<HTMLElement>>('heldTilt');
   private readonly heldTurn = viewChild<ElementRef<HTMLElement>>('heldTurn');
   private readonly shopkeeper = viewChild(Shopkeeper);
+  private readonly countdown = new FightCountdown(() => void this.store.fight());
+  protected readonly locked = this.countdown.counting;
   protected readonly recipeBookOpen = signal(false);
   protected readonly rolls = signal(0);
   protected readonly newRecipes = signal<readonly string[] | undefined>(undefined);
@@ -159,7 +161,21 @@ export class ShopScreen {
   protected readonly holdingBag = computed(() => this.drag().kind === 'HOLDING_BAG');
   protected readonly reducedMotion = inject(REDUCED_MOTION);
   protected readonly bannerPhase = EVOLUTION.FIRST_CRAFT.banner;
-  protected readonly canFight = this.store.canFight;
+  protected readonly fightButton = computed(() => {
+    const phase = fightPhase(this.countdown.remainingMs(), this.store.battle() !== undefined);
+    switch (phase.kind) {
+      case 'COUNTING':
+        return {
+          disabled: false,
+          remainingMs: phase.remainingMs,
+          label: SHOP_TEXT.fightCancel(countdownSeconds(phase.remainingMs)),
+        };
+      case 'IDLE':
+        return { disabled: !this.store.canFight(), remainingMs: undefined, label: SHOP_TEXT.fight };
+      case 'FIGHTING':
+        return { disabled: true, remainingMs: undefined, label: SHOP_TEXT.fight };
+    }
+  });
   protected readonly arena = computed(() => {
     const battle = this.store.battle();
     const catalog = this.store.catalog();
@@ -265,7 +281,10 @@ export class ShopScreen {
   });
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => clearTimeout(this.bannerTimer));
+    inject(DestroyRef).onDestroy(() => {
+      clearTimeout(this.bannerTimer);
+      this.countdown.cancel();
+    });
   }
 
   protected readonly failure = computed(() => {
@@ -287,13 +306,19 @@ export class ShopScreen {
   }
 
   protected toggleBagMode(): void {
+    if (this.locked()) return;
     this.notice.set(undefined);
     this.step({ type: 'TOGGLE_BAG_MODE' });
   }
 
   protected fight(): void {
+    if (this.locked()) {
+      this.countdown.cancel();
+      return;
+    }
+    if (!this.store.canFight()) return;
     this.notice.set(undefined);
-    void this.store.fight();
+    this.countdown.start();
   }
   protected leaveBattle(): void {
     const battle = this.store.battle();
@@ -363,10 +388,12 @@ export class ShopScreen {
   }
 
   protected reserve({ slotIndex, reserved }: SlotReserve): void {
+    if (this.locked()) return;
     this.send({ kind: 'RESERVE', body: { slotIndex, reserved } });
   }
 
   protected toggleLock(link: LinkView): void {
+    if (this.locked()) return;
     this.send({
       kind: 'SET_LOCK',
       body: {
@@ -401,6 +428,10 @@ export class ShopScreen {
 
   protected onKeyDown(event: KeyboardEvent): void {
     this.skipEvolution();
+    if (event.key === 'Escape' && this.locked()) {
+      this.countdown.cancel();
+      return;
+    }
     if (!this.holding() || !isRotateKey(event)) return;
     event.preventDefault();
     this.rotateHeld();
@@ -427,7 +458,7 @@ export class ShopScreen {
 
   private grab(source: GrabSource, event: PointerEvent): void {
     event.preventDefault();
-    if (this.store.battle() !== undefined) return;
+    if (this.store.battle() !== undefined || this.locked()) return;
     this.notice.set(undefined);
     this.pointer.set(clientPoint(event));
     this.lastTarget = { zone: 'NONE' };

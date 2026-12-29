@@ -8,7 +8,7 @@ import {
   CHAOS_ROUND_1_SHOP,
   pinnedSlot,
 } from './support/fixtures';
-import { openFixtureRun } from './support/run-flow';
+import { openFixtureRun, pullRope, startFight } from './support/run-flow';
 
 const EVIDENCE_DIR = join(__dirname, '..', '..', '.verify', 'phase-4.5', 'T3b');
 const RUN_PATH = /\/api\/runs\/[0-9a-f-]{36}$/;
@@ -480,7 +480,7 @@ async function craftAfterBattle(page: Page): Promise<string[]> {
       .sort();
     return route.fulfill({ response, json: run });
   });
-  await page.getByTestId('fight-button').click();
+  await startFight(page);
   await page.getByTestId('skip-button').click();
   await page.getByTestId('combat-log-close').click();
   await expect(page.getByTestId('craft-line')).toHaveAttribute(
@@ -577,7 +577,7 @@ test.describe('with motion', () => {
     const errors = collectErrors(page);
     await startRun(page);
     const before = (await shownGold(page)).value;
-    await page.getByTestId('fight-button').click();
+    await startFight(page);
     await page.getByTestId('skip-button').click();
     await resetLog(page);
     await page.getByTestId('combat-log-close').click();
@@ -812,7 +812,7 @@ test.describe('with motion', () => {
     await startFixtureRun(page);
     const start = await resetLog(page);
     const rolled = mutation(page, '/shop/roll');
-    await page.getByTestId('roll-button').click();
+    await pullRope(page);
     await goldOf(await rolled);
     const leftToRight = await page
       .getByTestId('shop-dock')
@@ -910,7 +910,7 @@ test.describe('with motion', () => {
     const errors = collectErrors(page);
     await startRun(page);
     const rolled = mutation(page, '/shop/roll');
-    await page.getByTestId('roll-button').click();
+    await pullRope(page);
     await rolled;
     await page.waitForTimeout(90);
     await snap(page, 'c-roll-stagger');
@@ -950,7 +950,7 @@ test.describe('with prefers-reduced-motion: reduce', () => {
     await page.mouse.up();
     await drag(page, from, await centreOf(page.getByTestId('hud-round')));
     const rolled = mutation(page, '/shop/roll');
-    await page.getByTestId('roll-button').click();
+    await pullRope(page);
     const afterRoll = await goldOf(await rolled);
     expect(await shownGold(page)).toEqual({ value: afterRoll, shown: afterRoll });
     const slot = await page.locator('article[data-item-code]').first().boundingBox();

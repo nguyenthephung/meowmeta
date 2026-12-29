@@ -30,7 +30,6 @@
       class="relative isolate h-[720px] w-[1280px] shrink-0"
       [class.cursor-pixel-grab]="holding()"
       data-testid="shop-screen"
-      mmParallax
     >
       <div class="pointer-events-none absolute inset-0 -z-20 overflow-hidden" aria-hidden="true">
         <div class="market-bg-far absolute" data-layer="market-bg-far"></div>
@@ -54,6 +53,7 @@
             [run]="screen.run"
             [heroClass]="screen.heroClass"
             [subclassName]="subclassName()"
+            [locked]="locked()"
             (openRecipeBook)="recipeBookOpen.set(true)"
           />
         </div>
@@ -137,17 +137,24 @@
             class="absolute top-0 left-[1008px]"
             [shop]="screen.run.shop"
             [gold]="screen.run.gold"
+            [locked]="locked()"
             (roll)="roll()"
             (refused)="refuseRoll()"
           />
           <button
             type="button"
             class="btn-pixel btn-fight absolute top-[46px] right-1.5 h-24 w-36 text-title tracking-wider"
-            [disabled]="!canFight()"
+            [disabled]="fightButton().disabled"
             data-testid="fight-button"
             (click)="fight()"
           >
-            {{ text.fight }}
+            @if (fightButton().remainingMs; as remainingMs) {
+              <span data-testid="fight-countdown" [attr.data-remaining-ms]="remainingMs">{{
+                fightButton().label
+              }}</span>
+            } @else {
+              {{ fightButton().label }}
+            }
           </button>
         </div>
         <div

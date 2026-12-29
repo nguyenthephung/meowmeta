@@ -14,6 +14,8 @@ import {
   type CatalogPiece,
   type GameCatalog,
 } from '../src/app/catalog/catalog-parser';
+import { FIGHT_COUNTDOWN_MS } from '../src/app/shop/fight-phase';
+import { ROPE_HOLD_MS, ROPE_STRETCH_MAX_PX } from '../src/app/shop/market/rope-pull';
 import { isBroke, type ShopkeeperMood } from '../src/app/shop/market/shopkeeper';
 import { assertFlatAncestors } from './support/flat-plane';
 import {
@@ -24,7 +26,7 @@ import {
   TECH_ROUND_1_SHOP,
   type PinnedOffer,
 } from './support/fixtures';
-import { openFixtureRun, runOf } from './support/run-flow';
+import { openFixtureRun, readRun, ROPE_ROLL_PX, runOf } from './support/run-flow';
 import { collectErrorsWithImages } from './support/page-errors';
 const VIEWPORTS = [
   { width: 1280, height: 720 },
@@ -35,6 +37,9 @@ const ROLL_PATH = /\/shop\/roll$/;
 const ROLL_COST = 2;
 const CORD_PX = 80;
 const QUIET_MS = 500;
+const ENTER_TAP_MS = 100;
+const COUNTDOWN_SLACK_MS = 150;
+const CANCEL_QUIET_MS = 5_000;
 const POP_CAT_ANCHOR: GridPoint = { x: 6, y: 2 };
 const STALL_PARTS = [
   'shop-dock',
@@ -114,6 +119,9 @@ async function centreOf(locator: Locator): Promise<Point> {
   const box = await locator.boundingBox();
   if (box === null) throw new Error(`${locator} has no box`);
   return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
+}
+function xy({ x, y }: Point): [number, number] {
+  return [x, y];
 }
 async function cellCentre(page: Page, cell: GridPoint): Promise<Point> {
   return page.getByTestId('backpack-grid').evaluate((grid, { x, y }) => {
@@ -333,7 +341,7 @@ test('the Mèo đi vắng sign paints above the cage bars', async ({ page }) => 
   expect(errors).toEqual([]);
 });
 test.describe('the rope rolls', () => {
-  test('a click costs 2g and rerolls every slot but the reserved one', async ({ page }) => {
+  test('a 48px pull costs 2g and rerolls every slot but the reserved one', async ({ page }) => {
     const errors = collectErrorsWithImages(page);
     await startRun(page);
     const reserved = posted(page, /\/shop\/reserve$/);
@@ -341,7 +349,7 @@ test.describe('the rope rolls', () => {
     const before = await runOf(await reserved);
     expect(before.shop.slots[0].reserved).toBe(true);
     const rolled = posted(page, ROLL_PATH);
-    await page.getByTestId('roll-button').click();
+    await pullRope(page, ROPE_ROLL_PX);
     const after = await runOf(await rolled);
     expect(after.gold).toBe(before.gold - ROLL_COST);
     expect(stallCodes(after)[0]).toBe(stallCodes(before)[0]);
@@ -350,18 +358,20 @@ test.describe('the rope rolls', () => {
     await expectSlotsShow(page, after);
     expect(errors).toEqual([]);
   });
-  test('pulling 30px rolls on release, pulling 10px springs back without a request', async ({
+  test('a click and a 30px pull send nothing, a 45px pull rolls once on release', async ({
     page,
   }) => {
     const errors = collectErrorsWithImages(page);
     const run = await startRun(page);
     const requests = rollRequests(page);
-    await pullRope(page, 10);
+    await page.getByTestId('roll-button').click();
+    await expect(page.getByTestId('roll-hint')).toHaveText('Kéo xuống để bày lại');
+    await pullRope(page, 30);
     await page.waitForTimeout(QUIET_MS);
     expect(requests).toHaveLength(0);
     await expectGold(page, run.gold);
     const rolled = posted(page, ROLL_PATH);
-    await pullRope(page, 30);
+    await pullRope(page, 45);
     const after = await runOf(await rolled);
     expect(after.gold).toBe(run.gold - ROLL_COST);
     expect(requests).toHaveLength(1);
@@ -381,27 +391,110 @@ test.describe('the rope rolls', () => {
     const requests = rollRequests(page);
     const centre = await centreOf(rope);
     await page.mouse.click(centre.x, centre.y);
-    await pullRope(page, 30);
+    await pullRope(page, ROPE_ROLL_PX);
     await rope.focus();
-    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter', { delay: ROPE_HOLD_MS + 100 });
     await page.waitForTimeout(QUIET_MS);
     expect(requests).toHaveLength(0);
     await expectGold(page, 1);
     expect(errors).toEqual([]);
   });
-  test('Enter on the focused rope rolls too', async ({ page }) => {
+  test('tapping Enter on the focused rope sends nothing, holding it 400ms rolls once', async ({
+    page,
+  }) => {
     const errors = collectErrorsWithImages(page);
     const run = await startRun(page);
+    const requests = rollRequests(page);
     await page.getByTestId('roll-button').focus();
+    await page.keyboard.press('Enter', { delay: ENTER_TAP_MS });
+    await page.waitForTimeout(QUIET_MS);
+    expect(requests).toHaveLength(0);
     const rolled = posted(page, ROLL_PATH);
-    await page.keyboard.press('Enter');
+    await page.keyboard.press('Enter', { delay: ROPE_HOLD_MS + ENTER_TAP_MS });
     expect((await runOf(await rolled)).gold).toBe(run.gold - ROLL_COST);
+    await page.waitForTimeout(QUIET_MS);
+    expect(requests).toHaveLength(1);
     expect(errors).toEqual([]);
   });
 });
+test.describe('the ĐÁNH! countdown', () => {
+  const BATTLES_PATH = /\/api\/runs\/[0-9a-f-]{36}\/battles$/;
+  function battleRequests(page: Page): Request[] {
+    const seen: Request[] = [];
+    page.on('request', (request) => {
+      if (request.method() === 'POST' && BATTLES_PATH.test(new URL(request.url()).pathname)) {
+        seen.push(request);
+      }
+    });
+    return seen;
+  }
+  async function pressFightAt(page: Page): Promise<number> {
+    await page.getByTestId('fight-button').click();
+    return page.evaluate(() => performance.now());
+  }
+  test('reduced motion still counts 3000ms with nothing animating, locks the grid, then posts', async ({
+    page,
+  }) => {
+    const errors = collectErrorsWithImages(page);
+    await openChaosFixture(page);
+    const requests = battleRequests(page);
+    await page.mouse.move(0, 0);
+    const pressedAt = await pressFightAt(page);
+    await expect(page.getByTestId('fight-countdown')).toHaveText('Hủy · 3');
+    await page.waitForTimeout(1_000);
+    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    await page.mouse.move(...xy(await cellCentre(page, POP_CAT_ANCHOR)));
+    await page.mouse.down();
+    await expect(page.getByTestId('held-piece')).toHaveCount(0);
+    await page.mouse.up();
+    await expect(page.getByTestId('fight-countdown')).toHaveText('Hủy · 1');
+    expect(requests).toHaveLength(0);
+    await expect(page.getByTestId('arena-screen')).toBeVisible({ timeout: FIGHT_COUNTDOWN_MS });
+    const sentAfterMs = await page.evaluate(
+      (pressed) =>
+        performance
+          .getEntriesByType('resource')
+          .filter(({ name }) => /\/battles$/.test(new URL(name).pathname))
+          .map(({ startTime }) => startTime - pressed),
+      pressedAt,
+    );
+    expect(sentAfterMs).toHaveLength(1);
+    expect(sentAfterMs[0]).toBeGreaterThanOrEqual(FIGHT_COUNTDOWN_MS - COUNTDOWN_SLACK_MS);
+    expect(sentAfterMs[0]).toBeLessThanOrEqual(FIGHT_COUNTDOWN_MS + COUNTDOWN_SLACK_MS);
+    expect(requests).toHaveLength(1);
+    expect(errors).toEqual([]);
+  });
+  for (const [how, cancel] of [
+    ['a second press', (page: Page) => page.getByTestId('fight-button').click()],
+    ['Esc', (page: Page) => page.keyboard.press('Escape')],
+  ] as const) {
+    test(`${how} at 1500ms sends nothing for 5s and leaves the run and the Shop as they were`, async ({
+      page,
+    }) => {
+      const errors = collectErrorsWithImages(page);
+      const run = await openChaosFixture(page);
+      const before = await readRun(page, run.runId);
+      const requests = battleRequests(page);
+      await page.getByTestId('fight-button').click();
+      await expect(page.getByTestId('fight-countdown')).toBeVisible();
+      await page.waitForTimeout(FIGHT_COUNTDOWN_MS / 2);
+      await cancel(page);
+      await expect(page.getByTestId('fight-countdown')).toHaveCount(0);
+      await expect(page.getByTestId('fight-button')).toHaveText('ĐÁNH!');
+      await page.waitForTimeout(CANCEL_QUIET_MS);
+      expect(requests).toHaveLength(0);
+      expect(await readRun(page, run.runId)).toEqual(before);
+      await page.mouse.move(...xy(await cellCentre(page, POP_CAT_ANCHOR)));
+      await page.mouse.down();
+      await expect(page.getByTestId('held-piece')).toHaveCount(1);
+      await page.mouse.up();
+      expect(errors).toEqual([]);
+    });
+  }
+});
 test.describe('with motion', () => {
   test.use({ reducedMotion: 'no-preference' });
-  test('the tarp opens the stall, sweeps on a roll under the reserved item, and the cord stretches to 32px', async ({
+  test('the tarp opens the stall, sweeps on a roll under the reserved item, and the cord stretches to 48px', async ({
     page,
   }) => {
     const errors = collectErrorsWithImages(page);
@@ -419,8 +512,8 @@ test.describe('with motion', () => {
     await pullRope(page, 30, false);
     expect(await cordHeight(page)).toBe(CORD_PX + 30);
     const rope = await centreOf(page.getByTestId('roll-button'));
-    await page.mouse.move(rope.x, rope.y + 50, { steps: 4 });
-    expect(await cordHeight(page)).toBe(CORD_PX + 32);
+    await page.mouse.move(rope.x, rope.y + 80, { steps: 4 });
+    expect(await cordHeight(page)).toBe(CORD_PX + ROPE_STRETCH_MAX_PX);
     const rolled = posted(page, ROLL_PATH);
     await page.mouse.up();
     await rolled;
@@ -605,7 +698,7 @@ test.describe('with prefers-reduced-motion: reduce', () => {
     const tarp = page.getByTestId('roll-tarp');
     await expect(tarp).toHaveAttribute('data-state', 'IDLE');
     await expect(tarp.locator('.tarp-sheet')).toHaveCount(0);
-    await pullRope(page, 30, false);
+    await pullRope(page, ROPE_ROLL_PX, false);
     expect(await cordHeight(page)).toBe(CORD_PX);
     const rolled = posted(page, ROLL_PATH);
     await page.mouse.up();
@@ -686,7 +779,7 @@ test.describe('Dì Tư Mèo (T4b)', () => {
       (run['shop'] as { freeRolls: number }).freeRolls = 0;
     });
     const requests = rollRequests(page);
-    await pullRope(page, 30);
+    await pullRope(page, ROPE_ROLL_PX);
     await expectMood(page, 'angry');
     expect(requests).toHaveLength(0);
     await expectGold(page, 1);
@@ -702,7 +795,7 @@ test.describe('Dì Tư Mèo (T4b)', () => {
     for (let step = 0; step < 16 && !isBroke(run); step++) {
       if (run.shop.freeRolls > 0 || run.gold >= run.shop.rollCost) {
         const rolled = posted(page, ROLL_PATH);
-        await page.getByTestId('roll-button').click();
+        await pullRope(page, ROPE_ROLL_PX);
         run = await runOf(await rolled);
         continue;
       }
@@ -760,7 +853,7 @@ test.describe('Dì Tư Mèo (T4b)', () => {
     await expectMood(page, 'happy');
     await reserved;
     const rolled = posted(page, ROLL_PATH);
-    await page.getByTestId('roll-button').click();
+    await pullRope(page, ROPE_ROLL_PX);
     await expectMood(page, 'sweep');
     await rolled;
     expect(errors).toEqual([]);

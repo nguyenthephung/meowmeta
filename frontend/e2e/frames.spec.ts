@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { startFight } from './support/run-flow';
 import { collectErrorsWithImages } from './support/page-errors';
 interface Frame {
   readonly file: string;
@@ -204,7 +205,7 @@ test('the Battle and Combat Log sit on arena-bg with a well controls bar on top'
 }) => {
   const errors = collectErrorsWithImages(page);
   await startRun(page);
-  await page.getByTestId('fight-button').click();
+  await startFight(page);
   const arena = page.getByTestId('arena-screen');
   await expectSceneFrame(page, arena, 'arena-bg.png');
   const controls = page.getByTestId('battle-controls');

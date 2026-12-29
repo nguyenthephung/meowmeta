@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { startFight } from './support/run-flow';
 import { trackImageLoads } from './support/image-loads';
 import { collectErrorsWithImages } from './support/page-errors';
 const VIETNAMESE_SAMPLE = 'Tổ Lái Trầm Cảm Chế Đạo Tư Bản Ớt Chỉ Thiên';
@@ -251,7 +252,7 @@ test('Shop buttons draw idle, hover and pressed images, and toggles switch set w
 test('Battle buttons draw their sets and a disabled button uses btn-disabled', async ({ page }) => {
   const errors = collectErrorsWithImages(page);
   await startRun(page);
-  await page.getByTestId('fight-button').click();
+  await startFight(page);
   await expect(page.getByTestId('battle-controls')).toBeVisible();
   await expect(page.getByTestId('speed-1x')).toHaveAttribute('aria-pressed', 'true');
   expect(await frameFile(page.getByTestId('speed-1x'))).toBe('btn-gold-idle.png');

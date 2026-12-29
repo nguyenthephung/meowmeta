@@ -81,6 +81,7 @@ export const SHOP_TEXT = {
   bagModeState: (on: boolean) => (on ? 'Bật' : 'Tắt'),
   bagModeLabel: (on: boolean) => `Chế độ Túi: ${on ? 'Bật' : 'Tắt'}`,
   fight: 'ĐÁNH!',
+  fightCancel: (seconds: number) => `Hủy · ${seconds}`,
   newRecipes: 'Công thức mới!',
   pickClass: 'Chọn nhân vật để bắt đầu ván mới',
   loading: 'Đang tải ván…',
@@ -113,6 +114,7 @@ export const MARKET_TEXT = {
   shopkeeper: 'Dì Tư Mèo',
   rollFree: 'Miễn phí',
   roll: 'Bày lại ·',
+  rollHint: 'Kéo xuống để bày lại',
   rollLabel: (free: boolean, price: number) =>
     free ? 'Giật dây bày lại sạp, miễn phí' : `Giật dây bày lại sạp, ${price}g`,
 } as const;

@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page, type Response } from '@playwrigh
 import { parseBattleReplay, type BattleOutcome } from '../src/app/api/battle-replay';
 import { CLASS_CODES, type ClassCode } from '../src/app/api/contract';
 import type { RunState } from '../src/app/api/run-state';
-import { collectErrors, readRun, runOf } from './support/run-flow';
+import { collectErrors, pullRope, readRun, runOf, startFight } from './support/run-flow';
 const ROUND_ONE_INCOME = { base: 7, interest: 0, streak: 0 } as const;
 const RICH_SUITCASE_GOLD = 1;
 const ROLL_COST = 2;
@@ -54,7 +54,7 @@ async function storeEveryGridItem(page: Page): Promise<void> {
 }
 async function fight(page: Page): Promise<BattleOutcome> {
   const battle = posted(page, /\/battles$/);
-  await page.getByTestId('fight-button').click();
+  await startFight(page);
   const response = await battle;
   expect(response.status()).toBe(201);
   const { outcome } = parseBattleReplay(await response.json());
@@ -110,7 +110,7 @@ test('F-05 three losses in a row give one free roll in the Round 4 Shop', async 
   await expect(roll.getByTestId('roll-cost')).toHaveText('0g');
   await expect(roll).toBeEnabled();
   const free = posted(page, /\/shop\/roll$/);
-  await roll.click();
+  await pullRope(page);
   const afterFree = await runOf(await free);
   expect(afterFree.gold).toBe(run.gold);
   expect(afterFree.shop.freeRolls).toBe(0);
@@ -118,7 +118,7 @@ test('F-05 three losses in a row give one free roll in the Round 4 Shop', async 
   await expect(roll).toHaveAttribute('data-free-rolls', '0');
   await expect(roll.getByTestId('roll-cost')).toHaveText(`${ROLL_COST}g`);
   const paid = posted(page, /\/shop\/roll$/);
-  await roll.click();
+  await pullRope(page);
   const afterPaid = await runOf(await paid);
   expect(afterPaid.gold).toBe(run.gold - ROLL_COST);
   await expectGold(page, run.gold - ROLL_COST);

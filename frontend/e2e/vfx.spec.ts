@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { VFX_COLORS } from '../src/app/arena/vfx/vfx-frame';
 import { goldenBattle, goldenReplayTimeoutMs } from './support/golden-battle';
 import { fightGolden, reachTick } from './support/golden-fight';
-import { collectErrors, openFixtureRun } from './support/run-flow';
+import { collectErrors, openFixtureRun, startFight } from './support/run-flow';
 import { withWorkingTreeItems } from './support/working-tree-catalog';
 const BURNING = 'zero-day-vs-supreme-gigachad';
 const BURN_TICKS = 8;
@@ -116,7 +116,7 @@ test.describe('Canvas VFX with motion', () => {
     await withWorkingTreeItems(page);
     await openFixtureRun(page, ROUND_18);
     await expect(page.getByTestId('hud-round')).toHaveText('Round 18');
-    await page.getByTestId('fight-button').click();
+    await startFight(page);
     await expect(page.getByTestId('arena-screen')).toBeVisible();
     await page.getByTestId('speed-4x').click();
     const fourX = await page.evaluate(() => performance.now());

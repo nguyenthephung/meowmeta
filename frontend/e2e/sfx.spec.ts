@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { FINISHER_MS_PER_TICK, FINISHER_TICKS } from '../src/app/arena/replay/playback-clock';
 import { goldenBattle, goldenReplayTimeoutMs } from './support/golden-battle';
 import { fightGolden, reachTick } from './support/golden-fight';
-import { collectErrors } from './support/run-flow';
+import { collectErrors, startFight } from './support/run-flow';
 
 const WON = 'zero-day-vs-supreme-gigachad';
 const FINISHER_TOTAL_MS = FINISHER_TICKS * FINISHER_MS_PER_TICK;
@@ -132,7 +132,7 @@ test.describe('Web Audio SFX', () => {
     await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
     await expect(page.getByTestId('sfx-toggle')).toHaveAttribute('aria-pressed', 'true');
     const before = await starts(page);
-    await page.getByTestId('fight-button').click();
+    await startFight(page);
     await expect(page.getByTestId('arena-screen')).toBeVisible();
     await expect(page.getByTestId('battle-controls').getByTestId('sfx-toggle')).toHaveAttribute(
       'aria-pressed',

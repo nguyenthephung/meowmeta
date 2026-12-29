@@ -15,6 +15,8 @@ import { routes } from '../../app.routes';
 import { REDUCED_MOTION } from '../../motion/reduced-motion';
 import { RECORDING_SFX } from '../../../testing/recording-sfx';
 import { CELL_PX } from '../piece-style';
+import { FIGHT_COUNTDOWN_MS } from '../fight-phase';
+import { ROPE_HOLD_MS } from '../market/rope-pull';
 import { HALTED_TEXT, dragNoticeText } from '../shop-notice';
 
 const RUN_ID = '0b6d2c1e-8f3a-4e5b-9a7c-1d2e3f4a5b6c';
@@ -152,6 +154,49 @@ function pointer(
   at: { clientX: number; clientY: number },
 ): void {
   target.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, ...at }));
+}
+
+const ROPE_ROLL_PX = 48;
+
+function ropeOf(root: HTMLElement): HTMLElement {
+  const rope = root.querySelector<HTMLElement>('[data-testid="roll-button"]');
+  if (rope === null) throw new Error('no roll rope');
+  return rope;
+}
+
+function pullRope(root: HTMLElement, dy = ROPE_ROLL_PX): void {
+  ropeOf(root).dispatchEvent(
+    new PointerEvent('pointerdown', { bubbles: true, button: 0, clientY: 600 }),
+  );
+  document.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientY: 600 + dy }));
+  document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientY: 600 + dy }));
+}
+
+function withFakeTimers(run: () => void): void {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    run();
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
+function holdRopeKey(root: HTMLElement, holdMs = ROPE_HOLD_MS): void {
+  const rope = ropeOf(root);
+  withFakeTimers(() => {
+    rope.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }));
+    vi.advanceTimersByTime(holdMs);
+  });
+  rope.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'Enter' }));
+}
+
+function pressFight(root: HTMLElement): void {
+  const button = root.querySelector<HTMLButtonElement>('[data-testid="fight-button"]');
+  if (button === null) throw new Error('no fight button');
+  withFakeTimers(() => {
+    button.click();
+    vi.advanceTimersByTime(FIGHT_COUNTDOWN_MS);
+  });
 }
 
 function nextMutation(path: string): Promise<TestRequest> {
@@ -389,7 +434,7 @@ describe('ShopScreen', () => {
     });
     it('gets angry at the rope pulled without the gold for a Roll', async () => {
       const root = await openRun(broke);
-      root.querySelector<HTMLButtonElement>('[data-testid="roll-button"]')?.click();
+      pullRope(root);
       await settle();
       expect(mood(root)).toBe('angry');
     });
@@ -398,7 +443,7 @@ describe('ShopScreen', () => {
       slotOf(root, 2).querySelector<HTMLButtonElement>('[data-testid="reserve-button"]')?.click();
       await settle();
       expect(mood(root)).toBe('happy');
-      root.querySelector<HTMLButtonElement>('[data-testid="roll-button"]')?.click();
+      pullRope(root);
       await settle();
       expect(mood(root)).toBe('sweep');
     });
@@ -425,7 +470,7 @@ describe('ShopScreen', () => {
     });
     it('keeps the Roll sweep over a rare offer rolled in under reduced motion, with no crate lid', async () => {
       const root = await openRun(richRoundOne);
-      root.querySelector<HTMLButtonElement>('[data-testid="roll-button"]')?.click();
+      pullRope(root);
       const roll = await nextMutation('shop/roll');
       const slots = richRoundOne.shop.slots.map((slot) =>
         slot.slotIndex === 3
@@ -486,31 +531,41 @@ describe('ShopScreen', () => {
     it('greys the rope below rollCost with no free roll and sends nothing when pulled', async () => {
       const root = await openRun(withShop(1, 0));
       expect(rollButton(root)?.getAttribute('aria-disabled')).toBe('true');
-      rollButton(root)?.click();
+      pullRope(root);
       await settle();
       TestBed.inject(HttpTestingController).expectNone({
         method: 'POST',
         url: `${RUN_URL}/shop/roll`,
       });
     });
-    function pullRope(root: HTMLElement, dy: number): void {
-      const rope = rollButton(root);
-      if (rope === null) throw new Error('no roll rope');
-      rope.dispatchEvent(
-        new PointerEvent('pointerdown', { bubbles: true, button: 0, clientY: 600 }),
-      );
-      document.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientY: 600 + dy }));
-      document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientY: 600 + dy }));
-    }
-    it('rolls when the rope is pulled 30px down and released', async () => {
+    it('rolls when the rope is pulled 40px down and released', async () => {
       const root = await openRun(withShop(7, 0));
-      pullRope(root, 30);
+      pullRope(root, 40);
       (await nextMutation('shop/roll')).flush(richRoundOne);
       await settle();
     });
-    it('springs back without a request when the rope is pulled only 10px', async () => {
+    it('rolls once Enter is held 400ms on the rope', async () => {
       const root = await openRun(withShop(7, 0));
-      pullRope(root, 10);
+      holdRopeKey(root);
+      (await nextMutation('shop/roll')).flush(richRoundOne);
+      await settle();
+    });
+    it.each([
+      ['a click', (root: HTMLElement) => pullRope(root, 0)],
+      ['Enter let go before 400ms', (root: HTMLElement) => holdRopeKey(root, ROPE_HOLD_MS - 1)],
+    ])('sends nothing on %s and hints to pull the rope down', async (_, press) => {
+      const root = await openRun(withShop(7, 0));
+      press(root);
+      await settle();
+      TestBed.inject(HttpTestingController).expectNone({
+        method: 'POST',
+        url: `${RUN_URL}/shop/roll`,
+      });
+      expect(text(root, 'roll-hint')).toBe('Kéo xuống để bày lại');
+    });
+    it('springs back without a request when the rope is pulled only 39px', async () => {
+      const root = await openRun(withShop(7, 0));
+      pullRope(root, 39);
       await settle();
       TestBed.inject(HttpTestingController).expectNone({
         method: 'POST',
@@ -542,7 +597,7 @@ describe('ShopScreen', () => {
     const hero = (root: HTMLElement, side: string, testId: string) =>
       text(root, `hero-panel"][data-side="${side}"] [data-testid="${testId}`);
     async function fight(root: HTMLElement): Promise<void> {
-      fightButton(root)?.click();
+      pressFight(root);
       const http = TestBed.inject(HttpTestingController);
       (await vi.waitFor(() => http.expectOne({ method: 'POST', url: BATTLES_URL }))).flush(
         battleReply(),
@@ -554,7 +609,7 @@ describe('ShopScreen', () => {
       const root = await openRun(richRoundOne);
       expect(fightButton(root)?.textContent?.trim()).toBe('ĐÁNH!');
       expect(fightButton(root)?.disabled).toBe(false);
-      fightButton(root)?.click();
+      pressFight(root);
       const request = await vi.waitFor(() =>
         TestBed.inject(HttpTestingController).expectOne({ method: 'POST', url: BATTLES_URL }),
       );
@@ -563,9 +618,78 @@ describe('ShopScreen', () => {
       request.flush(battleReply(), created);
       await settle();
     });
+    it('counts Hủy · 3, 2, 1 and posts only once 3000ms have passed', async () => {
+      const root = await openRun(richRoundOne);
+      const http = TestBed.inject(HttpTestingController);
+      const label = () => text(root, 'fight-countdown');
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      try {
+        fightButton(root)?.click();
+        TestBed.tick();
+        expect(label()).toBe('Hủy · 3');
+        vi.advanceTimersByTime(1000);
+        TestBed.tick();
+        expect(label()).toBe('Hủy · 2');
+        vi.advanceTimersByTime(1000);
+        TestBed.tick();
+        expect(label()).toBe('Hủy · 1');
+        expect(
+          root.querySelector('[data-testid="fight-countdown"]')?.getAttribute('data-remaining-ms'),
+        ).toBe('1000');
+        vi.advanceTimersByTime(999);
+        http.expectNone({ method: 'POST', url: BATTLES_URL });
+        vi.advanceTimersByTime(1);
+      } finally {
+        vi.useRealTimers();
+      }
+      (await vi.waitFor(() => http.expectOne({ method: 'POST', url: BATTLES_URL }))).flush(
+        battleReply(),
+        created,
+      );
+      await settle();
+    });
+    it.each([
+      ['a second press', (root: HTMLElement) => fightButton(root)?.click()],
+      [
+        'Esc',
+        () =>
+          document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' })),
+      ],
+    ])('cancels the countdown on %s and sends nothing', async (_, cancel) => {
+      const root = await openRun(richRoundOne);
+      withFakeTimers(() => {
+        fightButton(root)?.click();
+        vi.advanceTimersByTime(FIGHT_COUNTDOWN_MS / 2);
+        cancel(root);
+        vi.advanceTimersByTime(FIGHT_COUNTDOWN_MS);
+      });
+      await settle();
+      TestBed.inject(HttpTestingController).expectNone({ method: 'POST', url: BATTLES_URL });
+      expect(fightButton(root)?.textContent?.trim()).toBe('ĐÁNH!');
+      expect(root.querySelector('[data-testid="fight-countdown"]')).toBeNull();
+    });
+    it('lifts nothing and refuses the rope while counting, and lifts again once cancelled', async () => {
+      const root = await openRun(richRoundOne);
+      stubElementsFromPoint(root);
+      fightButton(root)?.click();
+      await settle();
+      pointer(slotOf(root, 3), 'pointerdown', OUTSIDE);
+      pullRope(root);
+      await settle();
+      expect(heldPiece(root)).toBeNull();
+      TestBed.inject(HttpTestingController).expectNone({ method: 'POST' });
+      expect(
+        root.querySelector<HTMLButtonElement>('[data-testid="recipe-book-button"]')?.disabled,
+      ).toBe(true);
+      fightButton(root)?.click();
+      await settle();
+      pointer(slotOf(root, 3), 'pointerdown', OUTSIDE);
+      await settle();
+      expect(heldPiece(root)).not.toBeNull();
+    });
     it('disables ĐÁNH! while a mutation is pending and outside phase SHOP', async () => {
       const root = await openRun(richRoundOne);
-      root.querySelector<HTMLButtonElement>('[data-testid="roll-button"]')?.click();
+      pullRope(root);
       await settle();
       expect(fightButton(root)?.disabled).toBe(true);
       (await nextMutation('shop/roll')).flush(richRoundOne);
@@ -719,7 +843,7 @@ describe('ShopScreen', () => {
           recipeLinks: [tycoonLine],
         },
       });
-      fightButton(root)?.click();
+      pressFight(root);
       const http = TestBed.inject(HttpTestingController);
       (await vi.waitFor(() => http.expectOne({ method: 'POST', url: BATTLES_URL }))).flush(
         {
@@ -787,7 +911,7 @@ describe('ShopScreen', () => {
       expect(results().length).toBeGreaterThan(0);
       expect(results().every((result) => result.textContent?.trim() === '???')).toBe(true);
       click(root, 'recipe-book-close');
-      fightButton(root)?.click();
+      pressFight(root);
       const http = TestBed.inject(HttpTestingController);
       (await vi.waitFor(() => http.expectOne({ method: 'POST', url: BATTLES_URL }))).flush(
         {
@@ -858,7 +982,7 @@ describe('ShopScreen', () => {
     });
     it('stays in the Shop and reports a rejected FIGHT', async () => {
       const root = await openRun(richRoundOne);
-      fightButton(root)?.click();
+      pressFight(root);
       const http = TestBed.inject(HttpTestingController);
       (await vi.waitFor(() => http.expectOne({ method: 'POST', url: BATTLES_URL }))).flush(
         { type: 'about:blank', title: 'Locked', status: 409, code: 'RUN_LOCKED' },
@@ -1057,9 +1181,7 @@ describe('ShopScreen', () => {
 
   it('asks for a reload and stops sending once a reply breaks the contract', async () => {
     const root = await openRun(richRoundOne);
-    const rollButton = () =>
-      root.querySelector<HTMLButtonElement>('[data-testid="roll-button"]')?.click();
-    rollButton();
+    pullRope(root);
     (await nextMutation('shop/roll')).flush({ ...richRoundOne, hearts: 9 });
     await settle();
 
@@ -1067,7 +1189,7 @@ describe('ShopScreen', () => {
     expect(text(root, 'hud-gold')).toContain('11');
     expect(reported).toHaveLength(1);
 
-    rollButton();
+    pullRope(root);
     await settle();
     expect(text(root, 'hud-gold')).toContain('11');
     expect(text(root, 'shop-message')).toBe(HALTED_TEXT);
@@ -1135,7 +1257,7 @@ describe('ShopScreen', () => {
       const root = await openRun(richRoundOne);
       stubElementsFromPoint(root);
       pointer(slotOf(root, fishSlot), 'pointerdown', OUTSIDE);
-      root.querySelector<HTMLButtonElement>('[data-testid="roll-button"]')?.click();
+      holdRopeKey(root);
       const rolledSlots = richRoundOne.shop.slots.map((slot) =>
         slot.slotIndex === fishSlot
           ? {

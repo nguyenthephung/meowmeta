@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Locator } from '@playwright/test';
+import { startFight } from './support/run-flow';
 import { goldenBattle } from './support/golden-battle';
 import { collectErrorsWithImages } from './support/page-errors';
 
@@ -67,7 +68,7 @@ for (const viewport of VIEWPORTS) {
         response.request().method() === 'POST' &&
         /\/api\/runs\/[0-9a-f-]{36}\/battles$/.test(response.url()),
     );
-    await page.getByTestId('fight-button').click();
+    await startFight(page);
     const reply: { events: [{ type: 'BattleStarted'; rightHero: { classCode: string } }] } = await (
       await battle
     ).json();
@@ -245,7 +246,7 @@ test('every buff and debuff icon on the Hero panels explains itself on focus and
   await page.goto('/');
   await page.locator('button[data-class-code="CHAOS"]').click();
   await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
-  await page.getByTestId('fight-button').click();
+  await startFight(page);
   const icons = page.getByTestId('status-icon');
   await expect(icons).toHaveCount(GOLDEN_STATUS_ICONS);
   const holder = (icon: Locator) => icon.locator('xpath=..');

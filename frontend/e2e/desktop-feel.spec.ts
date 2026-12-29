@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { CHAOS_ROUND_1, CHAOS_ROUND_1_SHOP, pinnedSlot } from './support/fixtures';
-import { openFixtureRun } from './support/run-flow';
+import { openFixtureRun, startFight } from './support/run-flow';
 
 const VIEWPORTS = [
   { width: 1280, height: 720 },
@@ -185,7 +185,7 @@ test('the Shop and Battle never scroll at 1280×720 or 1440×900', async ({ page
   const errors = collectErrors(page);
   await startRun(page);
   await expectNoScrollbars(page);
-  await page.getByTestId('fight-button').click();
+  await startFight(page);
   await expect(page.getByTestId('arena-screen')).toBeVisible();
   await expectNoScrollbars(page);
   expect(errors).toEqual([]);
@@ -343,7 +343,7 @@ test('the Chế độ Túi toggle sits inside the Balo frame by its top edge and
 test('Battle backpacks drop the rarity border for a hard shadow', async ({ page }) => {
   const errors = collectErrors(page);
   await startRun(page);
-  await page.getByTestId('fight-button').click();
+  await startFight(page);
   await expect(page.getByTestId('arena-screen')).toBeVisible();
   const items = page.getByTestId('arena-item');
   expect(await items.count()).toBeGreaterThan(0);
@@ -410,7 +410,7 @@ test('reduced motion renders no atmosphere or scene curtain', async ({ page }) =
   const errors = collectErrors(page);
   await startRun(page);
   await expect(page.locator(AMBIENT)).toHaveCount(0);
-  await page.getByTestId('fight-button').click();
+  await startFight(page);
   await expect(page.getByTestId('arena-screen')).toBeVisible();
   await expect(page.locator(AMBIENT)).toHaveCount(0);
   await leaveBattle(page);
@@ -458,7 +458,7 @@ test.describe('with motion', () => {
     await startRun(page);
     const curtain = page.locator('[data-ambient="curtain"]');
     await expect(curtain).toHaveCount(0);
-    await page.getByTestId('fight-button').click();
+    await startFight(page);
     await expect(page.getByTestId('arena-screen')).toBeVisible();
     await expect.poll(() => mounts.length).toBe(1);
     await expect(curtain).toHaveCount(0);

@@ -12,7 +12,7 @@ import {
   CHAOS_ROUND_1_SHOP,
   pinnedSlot,
 } from './support/fixtures';
-import { openFixtureRun, runOf } from './support/run-flow';
+import { openFixtureRun, pullRope, runOf, startFight } from './support/run-flow';
 const RUN_PATH = /^\/api\/runs\/[0-9a-f-]{36}$/;
 const isRunUrl = (url: URL): boolean => RUN_PATH.test(url.pathname);
 const ROLL_PATH = /\/shop\/roll$/;
@@ -118,10 +118,26 @@ async function gridBox(page: Page): Promise<string> {
     .getByTestId('backpack-grid')
     .evaluate((grid) => JSON.stringify(grid.getBoundingClientRect()));
 }
-async function layerTransform(page: Page, layer: 'market-bg-far' | 'market-bg-mid') {
-  return page
-    .locator(`[data-layer="${layer}"]`)
-    .evaluate((element) => getComputedStyle(element).transform);
+const BACKGROUND_LAYERS = ['market-bg-far', 'market-bg-mid'] as const;
+const BACKGROUND_OFFSET: Point = { x: -16, y: -8 };
+async function backgroundLayers(page: Page): Promise<{ transform: string; offset: Point }[]> {
+  return Promise.all(
+    BACKGROUND_LAYERS.map((layer) =>
+      page.locator(`[data-layer="${layer}"]`).evaluate((element) => {
+        const screen = element.closest('[data-testid="shop-screen"]')?.getBoundingClientRect();
+        const box = element.getBoundingClientRect();
+        return {
+          transform: getComputedStyle(element).transform,
+          offset: { x: box.left - (screen?.left ?? 0), y: box.top - (screen?.top ?? 0) },
+        };
+      }),
+    ),
+  );
+}
+async function expectStillBackground(page: Page): Promise<void> {
+  for (const layer of await backgroundLayers(page)) {
+    expect(layer).toEqual({ transform: 'none', offset: BACKGROUND_OFFSET });
+  }
 }
 async function shopCorners(page: Page): Promise<Point[]> {
   const box = await page.getByTestId('shop-screen').boundingBox();
@@ -145,7 +161,7 @@ async function rollRareOnMat(page: Page): Promise<{ after: RunState; slot: Locat
     return route.fulfill({ response, json: run });
   });
   const rolled = posted(page, ROLL_PATH);
-  await page.getByTestId('roll-button').click();
+  await pullRope(page);
   const after = await runOf(await rolled);
   expect(after.shop.slots[rare.slotIndex].offer).toMatchObject({
     itemCode: rare.itemCode,
@@ -260,7 +276,7 @@ async function craftPopCatFlamethrower(page: Page): Promise<void> {
     run.backpack.recipeLinks = [];
     return route.fulfill({ response, json: run });
   });
-  await page.getByTestId('fight-button').click();
+  await startFight(page);
   await page.getByTestId('skip-button').click();
   await page.getByTestId('combat-log-close').click();
   await expect(page.getByTestId('craft-line')).toHaveAttribute(
@@ -374,18 +390,16 @@ function pair(translate: string): Point {
 }
 test.describe('with motion', () => {
   test.use({ reducedMotion: 'no-preference' });
-  test('parallax moves only market-bg-far / mid; the grid stays on its pixel at all 4 corners', async ({
+  test('market-bg-far / mid stay still at (−16, −8) and the grid stays on its pixel at all 4 corners', async ({
     page,
   }) => {
     const errors = collectErrors(page);
     await startRun(page);
     const restingGrid = await gridBox(page);
-    const restingFar = await layerTransform(page, 'market-bg-far');
+    await expectStillBackground(page);
     for (const corner of await shopCorners(page)) {
-      await page.mouse.move(corner.x, corner.y);
-      await expect.poll(() => layerTransform(page, 'market-bg-far')).not.toBe(restingFar);
-      const mid = await layerTransform(page, 'market-bg-mid');
-      expect(mid).toMatch(/^matrix\(1, 0, 0, 1, -?(16|15), -?(8|7)\)$/);
+      await page.mouse.move(corner.x, corner.y, { steps: 4 });
+      await expectStillBackground(page);
       expect(await gridBox(page)).toBe(restingGrid);
     }
     for (const testId of ['backpack-grid', 'storage-box', 'sell-zone', 'roll-button']) {
@@ -394,9 +408,7 @@ test.describe('with motion', () => {
     await assertFlatAncestors(page.locator('[data-testid^="shop-slot-"]'));
     expect(errors).toEqual([]);
   });
-  test('with parallax at full lean, one 1×1 item lands on each of the 12 STARTER_BACKPACK cells', async ({
-    page,
-  }) => {
+  test('one 1×1 item lands on each of the 12 STARTER_BACKPACK cells', async ({ page }) => {
     test.setTimeout(180_000);
     const errors = collectErrors(page);
     const run = await startFixtureRun(page);
@@ -408,14 +420,10 @@ test.describe('with motion', () => {
     expect(offer.price).toBeLessThanOrEqual(run.gold);
     const cells = await freeStarterCells(page, run);
     expect(cells).toHaveLength(12);
-    const [corner] = await shopCorners(page);
-    const restingFar = await layerTransform(page, 'market-bg-far');
     let landed = 0;
     let from = await centreOf(offered);
     let path = BUY_PATH;
     for (const cell of cells) {
-      await page.mouse.move(corner.x, corner.y);
-      await expect.poll(() => layerTransform(page, 'market-bg-far')).not.toBe(restingFar);
       const sent = posted(page, path);
       await drag(page, from, await cellCentre(page, cell));
       const response = await sent;
@@ -647,7 +655,7 @@ test.describe('with motion', () => {
       return route.fulfill({ response, json: { ...real, ...golden, crafted: [] } });
     });
     await startRun(page);
-    await page.getByTestId('fight-button').click();
+    await startFight(page);
     await expect(page.getByTestId('arena-screen')).toBeVisible();
     await page.evaluate(sampleDepth);
     await expect(page.getByTestId('battle-ended')).toBeVisible({
@@ -671,19 +679,17 @@ test.describe('with motion', () => {
 });
 test.describe('with prefers-reduced-motion: reduce', () => {
   test.use({ reducedMotion: 'reduce' });
-  test('no lid, no tilt, parallax 0, the Roll mood kept, and nothing animates after 1s idle', async ({
+  test('no lid, no tilt, a still background, the Roll mood kept, and nothing animates after 1s idle', async ({
     page,
   }) => {
     const errors = collectErrors(page);
     const before = await startFixtureRun(page);
     const restingGrid = await gridBox(page);
-    const restingFar = await layerTransform(page, 'market-bg-far');
     for (const corner of await shopCorners(page)) {
       await page.mouse.move(corner.x, corner.y);
-      expect(await layerTransform(page, 'market-bg-far')).toBe(restingFar);
+      await expectStillBackground(page);
       expect(await gridBox(page)).toBe(restingGrid);
     }
-    expect(restingFar).toBe('matrix(1, 0, 0, 1, 0, 0)');
     const { after, slot } = await rollRareOnMat(page);
     const { slotIndex } = CHAOS_ROUND_1_FIRST_ROLL.chili;
     await expect(slot.getByTestId('slot-cloth')).toHaveAttribute('data-rarity', 'EPIC');
