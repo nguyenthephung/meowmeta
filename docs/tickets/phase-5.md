@@ -617,13 +617,13 @@ Tiêu chí pass:
   2. `feat(frontend): add Web Audio SFX with chained pitch and a finisher slow motion`
 
 Tiêu chí pass:
-- [ ] Vitest: mỗi hệ trong bảng với 1 event mẫu sinh `≥ 1` hạt, chỉ màu Endesga 32, tọa độ nguyên; cùng input → cùng output; quá thời lượng → `0` hạt; ca xấu nhất (mọi event cùng 1 tick của trận Round 18) `≤ 256` hạt.
-- [ ] Vitest `sfxCues`: 5 đòn cách nhau 1 tick cho bậc `0, 1, 2, 3, 4`; cách 4 tick thì về `0`; đoạn bị Skip cho `0` cue; không frame nào quá `6` cue.
-- [ ] `test_vfx_palette.py` xanh; sửa 1 màu trong `endesga32.ts` thì đỏ.
-- [ ] Test lint-rule: `getContext` ngoài `app/arena/vfx/` và `new AudioContext()` ngoài `app/audio/` bị báo lỗi; `requestAnimationFrame` vẫn chỉ được phép trong scheduler.
-- [ ] Playwright (spy qua `page.addInitScript` lên `CanvasRenderingContext2D`, `AudioContext.prototype.resume` và `AudioScheduledSourceNode.prototype.start`, không thêm hook vào code app): trước thao tác đầu tiên không có `AudioContext` nào; sau click đầu tiên `state === "running"`; ở `1x`, tick có `BURN` có lệnh vẽ trên canvas; sau Skip, `getImageData` của canvas có tổng alpha `0`; Mute bật thì `0` lần `start()` trong cả replay, tắt thì `> 0`; reload giữ trạng thái Mute.
-- [ ] Slow-mo: ở `4x`, thời gian thực từ đầu 3 tick cuối tới `Ended` `≥ 600ms` (`performance.now()` trong trang); Skip và reduced-motion không có slow-mo; reduced-motion vẽ `0` hạt.
-- [ ] Replay `4x` của 1 trận Round 18: `PerformanceObserver` `longtask` không có task `> 50ms`.
+- [x] Vitest: mỗi hệ trong bảng với 1 event mẫu sinh `≥ 1` hạt, chỉ màu Endesga 32, tọa độ nguyên; cùng input → cùng output; quá thời lượng → `0` hạt; ca xấu nhất (mọi event cùng 1 tick của trận Round 18) `≤ 256` hạt.
+- [x] Vitest `sfxCues`: 5 đòn cách nhau 1 tick cho bậc `0, 1, 2, 3, 4`; cách 4 tick thì về `0`; đoạn bị Skip cho `0` cue; không frame nào quá `6` cue.
+- [x] `test_vfx_palette.py` xanh; sửa 1 màu trong `endesga32.ts` thì đỏ.
+- [x] Test lint-rule: `getContext` ngoài `app/arena/vfx/` và `new AudioContext()` ngoài `app/audio/` bị báo lỗi; `requestAnimationFrame` vẫn chỉ được phép trong scheduler.
+- [x] Playwright (spy qua `page.addInitScript` lên `CanvasRenderingContext2D`, `AudioContext.prototype.resume` và `AudioScheduledSourceNode.prototype.start`, không thêm hook vào code app): trước thao tác đầu tiên không có `AudioContext` nào; sau click đầu tiên `state === "running"`; ở `1x`, tick có `BURN` có lệnh vẽ trên canvas; sau Skip, `getImageData` của canvas có tổng alpha `0`; Mute bật thì `0` lần `start()` trong cả replay, tắt thì `> 0`; reload giữ trạng thái Mute.
+- [x] Slow-mo: ở `4x`, thời gian thực từ đầu 3 tick cuối tới `Ended` `≥ 600ms` (`performance.now()` trong trang); Skip và reduced-motion không có slow-mo; reduced-motion vẽ `0` hạt.
+- [x] Replay `4x` của 1 trận Round 18: `PerformanceObserver` `longtask` không có task `> 50ms`.
 - [ ] `./scripts/verify.sh --full < /dev/null` exit 0.
 - [ ] Playwright F-00 → F-11 xanh, `0` console/page error; đoạn quay ngắn từng hệ VFX gửi user duyệt.
 
