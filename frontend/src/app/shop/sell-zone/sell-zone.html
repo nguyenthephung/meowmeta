@@ -37,11 +37,19 @@
   [attr.data-sell]="preview().kind"
 >
   <span class="text-xl leading-none text-night" data-testid="sell-title">THU MUA</span>
-  <span
-    class="bg-night px-1 font-display text-base leading-5"
-    [class]="tone()"
-    data-testid="sell-label"
-  >
-    {{ label() }}
-  </span>
+  @if (selling() !== undefined) {
+    <span
+      class="bg-night px-1 font-display text-base leading-5 text-ember"
+      data-testid="sell-preview"
+      >Bán +{{ selling() }}g</span
+    >
+  } @else {
+    <span
+      class="bg-night px-1 font-display text-base leading-5"
+      [class]="tone()"
+      data-testid="sell-label"
+    >
+      {{ label() }}
+    </span>
+  }
 </section>

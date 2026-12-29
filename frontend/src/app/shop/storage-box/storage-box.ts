@@ -3,6 +3,7 @@ import type { InstanceId } from '../../api/contract';
 import { STORAGE_CAPACITY } from '../../api/contract-limits';
 import type { StoredItem } from '../../api/run-state';
 import type { GameCatalog } from '../../catalog/catalog-parser';
+import type { StorageGhost } from '../interaction/drag-scene';
 import { PRIMARY_BUTTON } from '../interaction/pointer-drag';
 import { pieceDef } from '../board';
 import type { RecipeCode } from '../discovered-recipes';
@@ -26,6 +27,7 @@ export class StorageBox {
   readonly catalog = input.required<GameCatalog>();
   readonly discovered = input.required<ReadonlySet<RecipeCode>>();
   readonly holding = input(false);
+  readonly ghost = input<StorageGhost>();
   readonly grab = output<StoredGrab>();
 
   private readonly hover = signal<{ id: InstanceId; anchor: TooltipAnchor } | undefined>(undefined);
@@ -49,9 +51,15 @@ export class StorageBox {
       ...pieceThumbnail(this.catalog(), stored.itemCode, STORAGE_SLOT_FRAME),
     })),
   );
-  protected readonly emptySlots = computed(() =>
-    Array.from({ length: STORAGE_CAPACITY - this.storage().length }, (_, index) => index),
-  );
+  protected readonly emptySlots = computed(() => {
+    const filled = this.storage().length;
+    const ghost = this.ghost();
+    return Array.from({ length: STORAGE_CAPACITY - filled }, (_, index) => ({
+      index,
+      ghost: ghost?.kind === 'SLOT' && ghost.slot === filled + index ? ghost : undefined,
+    }));
+  });
+  protected readonly full = computed(() => this.ghost()?.kind === 'FULL');
 
   protected onPointerDown(instanceId: InstanceId, event: PointerEvent): void {
     if (event.button === PRIMARY_BUTTON) this.grab.emit({ instanceId, event });

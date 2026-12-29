@@ -2,9 +2,10 @@ import { TestBed } from '@angular/core/testing';
 import type { SellPreview } from '../interaction/drag-scene';
 import { SellZone } from './sell-zone';
 
-function textOf(preview: SellPreview, testId: string): string {
+function textOf(preview: SellPreview, testId: string, selling?: number): string {
   const fixture = TestBed.createComponent(SellZone);
   fixture.componentRef.setInput('preview', preview);
+  fixture.componentRef.setInput('selling', selling);
   fixture.detectChanges();
   const element: HTMLElement | null = fixture.nativeElement.querySelector(
     `[data-testid="${testId}"]`,
@@ -30,5 +31,11 @@ describe('SellZone', () => {
   it('leaves the board blank while nothing sellable is over the basket', () => {
     expect(textOf({ kind: 'IDLE' }, 'sell-chalkboard')).toBe('');
     expect(textOf({ kind: 'NOT_OWNED' }, 'sell-chalkboard')).toBe('');
+  });
+  it('reads "Bán +Xg" in place of the refund label while an owned piece is over the basket', () => {
+    expect(textOf({ kind: 'REFUND', gold: 4 }, 'sell-preview', 4)).toBe('Bán +4g');
+    expect(textOf({ kind: 'REFUND', gold: 0 }, 'sell-preview', 0)).toBe('Bán +0g');
+    expect(textOf({ kind: 'REFUND', gold: 4 }, 'sell-label', 4)).toBe('');
+    expect(textOf({ kind: 'REFUND', gold: 4 }, 'sell-preview')).toBe('');
   });
 });

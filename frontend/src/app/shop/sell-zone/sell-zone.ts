@@ -30,6 +30,7 @@ function labelOf(preview: SellPreview): string {
 })
 export class SellZone {
   readonly preview = input.required<SellPreview>();
+  readonly selling = input<number>();
   readonly holding = input(false);
   protected readonly hovered = signal(false);
   protected readonly hint = computed(() => this.hovered() && !this.holding());

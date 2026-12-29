@@ -68,6 +68,6 @@
       >
     </div>
   </div>
-  <mm-status-row label="Buffs" [types]="buffs" [stacks]="hero().statuses" />
-  <mm-status-row label="Debuffs" [types]="debuffs" [stacks]="hero().statuses" />
+  <mm-status-row [side]="side()" label="Buffs" [types]="buffs" [stacks]="hero().statuses" />
+  <mm-status-row [side]="side()" label="Debuffs" [types]="debuffs" [stacks]="hero().statuses" />
 </section>

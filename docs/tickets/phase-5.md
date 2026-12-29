@@ -545,7 +545,7 @@ Tiêu chí pass:
 - [x] Viền món (user chọn (1)): `tools/tests/test_ui_kit.py` kiểm `#c0cbdc` tương phản `≥ 3:1` với `#262b44`; Playwright kiểm món trong Balo và Storage Box có computed `filter` đúng 4 `drop-shadow` độ nhòe `0` màu `#c0cbdc`, chỉ trên phần tử lá vẽ sprite; Playwright chụp ô chứa `COOL_SUNGLASSES` và thấy pixel `#c0cbdc` sát mép sprite.
 - [x] Test T4/T5 gắn tọa độ được cập nhật theo GDD mới; `assertFlatAncestors` vẫn xanh.
 - [x] Test theo tầng của ticket xanh, `e2e/ui-scan.spec.ts` xanh, kèm ảnh trước/sau ở `raw-assets/review/U2/`.
-## [ ] U3: Phản hồi kéo thả (B04, B14 phần buff)
+## [x] U3: Phản hồi kéo thả (B04, B14 phần buff)
 - **Subagent:** `architect` (GDD 7.1.1 kéo thả, QU7), rồi `ui-dev`
 - **Bị chặn bởi:** U2
 - **Làm gì:**
@@ -556,10 +556,10 @@ Tiêu chí pass:
   - Tooltip cho món (tên, chỉ số, hiệu ứng) và cho mọi buff/debuff.
 - **Commit:** `feat(frontend): snap the drag preview to target cells with valid and invalid states`
 Tiêu chí pass:
-- [ ] Vitest + Playwright: bounding box của preview trùng đúng các ô đích (lệch `0px`) ở 3 ca hợp lệ, chồng món, ra ngoài lưới, cả Balo lẫn Storage Box; màu xanh/đỏ đúng từng ca.
-- [ ] "Bán +Xg" chỉ hiện với món đã mua, số khớp số hoàn của F-05.
-- [ ] Mỗi icon buff/debuff trên Hero panel có Tooltip.
-- [ ] Test theo tầng của ticket xanh (xem "Quy trình lô U"), `e2e/ui-scan.spec.ts` xanh.
+- [x] Vitest + Playwright: bounding box của preview trùng đúng các ô đích (lệch `0px`) ở 3 ca hợp lệ, chồng món, ra ngoài lưới, cả Balo lẫn Storage Box; màu xanh/đỏ đúng từng ca.
+- [x] "Bán +Xg" chỉ hiện với món đã mua, số khớp số hoàn của F-05.
+- [x] Mỗi icon buff/debuff trên Hero panel có Tooltip.
+- [x] Test theo tầng của ticket xanh (xem "Quy trình lô U"), `e2e/ui-scan.spec.ts` xanh.
 ## [ ] U4: HUD gọn, tiếng Việt, chữ (B10, B11)
 - **Subagent:** `architect` (GDD 7.1 HUD, QU4), rồi `ui-dev`
 - **Bị chặn bởi:** U3

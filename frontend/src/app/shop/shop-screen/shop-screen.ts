@@ -63,7 +63,7 @@ import { isRotateKey } from '../interaction/rotation-keys';
 import { pieceDef } from '../board';
 import type { GameCatalog } from '../../catalog/catalog-parser';
 import { crateLids } from '../market/crate-lid';
-import { CELL_PX, RARITY_BORDER, spriteBox } from '../piece-style';
+import { CELL_PX, spriteBox } from '../piece-style';
 import { RunStore, type StateCommit } from '../run-store';
 import { MarketFloor, type SlotGrab, type SlotReserve } from '../market/market-floor/market-floor';
 import { STALL_HEIGHT, STALL_TOP } from '../market/market-layout';
@@ -152,7 +152,6 @@ export class ShopScreen {
   protected readonly newRecipes = signal<readonly string[] | undefined>(undefined);
   protected readonly stall = { top: STALL_TOP, height: STALL_HEIGHT } as const;
 
-  protected readonly cellPx = CELL_PX;
   protected readonly holding = computed(() => isHolding(this.drag()));
   protected readonly holdingBag = computed(() => this.drag().kind === 'HOLDING_BAG');
   protected readonly reducedMotion = inject(REDUCED_MOTION);
@@ -242,7 +241,6 @@ export class ShopScreen {
     if (screen === undefined || floating === undefined) return undefined;
     return {
       ...floating,
-      border: RARITY_BORDER[floating.piece.rarity],
       sprite: spriteBox({
         code: floating.piece.code,
         cells: floating.piece.cells,

@@ -325,6 +325,14 @@ function storageAfter(board: Board, held: Held, added: number): number {
   return board.run.backpack.storage.length + added - (held.origin.from === 'STORAGE' ? 1 : 0);
 }
 
+export function storageRefusal(
+  held: Held,
+  board: Board,
+): 'BAG_STAYS_ON_GRID' | 'STORAGE_FULL' | undefined {
+  if (held.piece.kind === 'BAG' && held.origin.from === 'GRID') return 'BAG_STAYS_ON_GRID';
+  return storageAfter(board, held, 1) > STORAGE_CAPACITY ? 'STORAGE_FULL' : undefined;
+}
+
 function placeCommand(held: Held, anchor: GridPoint): RunCommand {
   const { origin, piece, rotation } = held;
   if (origin.from === 'SHOP') {

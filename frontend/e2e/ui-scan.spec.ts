@@ -6,6 +6,7 @@ import {
   RICH_GODFATHER_ROUND_6,
   pinnedSlot,
 } from './support/fixtures';
+import { goldenBattle } from './support/golden-battle';
 import { collectErrorsWithImages } from './support/page-errors';
 import { openFixtureRun } from './support/run-flow';
 
@@ -14,6 +15,8 @@ const VIEWPORTS = [
   { width: 1920, height: 1080 },
 ] as const;
 const MID_BATTLE_TICK = 30;
+const POP_CAT_ANCHOR = '6,2';
+const BATTLES_PATH = /\/api\/runs\/[0-9a-f-]{36}\/battles$/;
 const RULES = {
   minContrast: 4.5,
   minWellClearancePx: 4,
@@ -37,7 +40,14 @@ const CONTRAST_SCOPE = {
     '[data-testid="sell-title"]',
     '[data-star]',
   ],
-  U3: [],
+  U3: [
+    '[data-testid="item-tooltip"]',
+    '[data-testid="status-tooltip"]',
+    '[data-testid="recipe-line-tooltip"]',
+    '[data-testid="ghost"]',
+    '[data-testid="storage-ghost"]',
+    '[data-testid="sell-preview"]',
+  ],
   U4: [],
   U5: [],
 } as const satisfies Record<`U${1 | 2 | 3 | 4 | 5}`, readonly string[]>;
@@ -88,6 +98,27 @@ const SCREENS = {
     await expect(page.getByTestId('held-sprite')).toBeVisible();
     await expect(page.getByTestId('fight-button')).toBeEnabled();
   },
+  'shop showing an item tooltip': async (page: Page) => {
+    await openFixtureRun(page, CHAOS_ROUND_1);
+    const item = page
+      .locator(`[data-testid="backpack-item"][data-anchor="${POP_CAT_ANCHOR}"] > div`)
+      .first();
+    const { x, y } = await centreOf(item);
+    await page.mouse.move(x, y, { steps: 4 });
+    await expect(page.getByTestId('item-tooltip')).toBeVisible();
+  },
+  'shop holding an owned item over the sell basket': async (page: Page) => {
+    await openFixtureRun(page, CHAOS_ROUND_1);
+    const item = page
+      .locator(`[data-testid="backpack-item"][data-anchor="${POP_CAT_ANCHOR}"] > div`)
+      .first();
+    const from = await centreOf(item);
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    const to = await centreOf(page.getByTestId('sell-zone'));
+    await page.mouse.move(to.x, to.y, { steps: 8 });
+    await expect(page.getByTestId('sell-preview')).toBeVisible();
+  },
   'shop in Survival': async (page: Page) => {
     await openFixtureRun(page, CHAOS_VICTORY_CHOICE_ROUND_10);
     await page.getByTestId('victory-survival').click();
@@ -105,6 +136,19 @@ const SCREENS = {
       MID_BATTLE_TICK,
     );
     await expect(arena).not.toHaveAttribute('data-state', 'ENDED');
+  },
+  'battle with a status tooltip open': async (page: Page) => {
+    const golden = goldenBattle();
+    await page.route(BATTLES_PATH, async (route) => {
+      const response = await route.fetch();
+      const real = await response.json();
+      return route.fulfill({ response, json: { ...real, ...golden, crafted: [] } });
+    });
+    await openFixtureRun(page, CHAOS_ROUND_1);
+    await page.getByTestId('fight-button').click();
+    const icon = page.getByTestId('status-icon').first();
+    await icon.focus();
+    await expect(icon.locator('xpath=..').getByTestId('status-tooltip')).toBeVisible();
   },
   'end screen': async (page: Page) => {
     await openFixtureRun(page, CHAOS_VICTORY_CHOICE_ROUND_10);
@@ -190,6 +234,9 @@ function collectTextSamples({
     const content = getComputedStyle(element, '::after').content;
     return content !== 'none' && content !== 'normal' && content !== '""';
   };
+  const tooltipBoxes = [...document.querySelectorAll('[role="tooltip"]')]
+    .filter((tooltip) => tooltip.checkVisibility())
+    .map((tooltip) => boxOf(tooltip.getBoundingClientRect()));
   const owners = new Set<Element>();
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
@@ -251,10 +298,20 @@ function collectTextSamples({
         layout.push(`text ${gap.toFixed(1)}px from the pixel-well edge`);
       }
     }
+    const underTooltip =
+      element.closest('[role="tooltip"]') === null &&
+      tooltipBoxes.some(
+        (box) =>
+          textBox.left < box.right &&
+          box.left < textBox.right &&
+          textBox.top < box.bottom &&
+          box.top < textBox.bottom,
+      );
     const shadowColors = style.textShadow.match(/(?:rgba?|oklab|oklch|color)\([^)]*\)/g) ?? [];
     samples.push({
       label,
-      inContrastScope: contrastScope !== '' && element.closest(contrastScope) !== null,
+      inContrastScope:
+        !underTooltip && contrastScope !== '' && element.closest(contrastScope) !== null,
       box: textBox,
       color: element instanceof SVGElement ? style.fill : style.color,
       opacity: opacityOf(element),

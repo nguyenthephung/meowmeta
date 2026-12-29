@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Locator } from '@playwright/test';
+import { goldenBattle } from './support/golden-battle';
 import { collectErrorsWithImages } from './support/page-errors';
 
 const VIEWPORTS = [
@@ -11,6 +12,7 @@ const HERO = { width: 160, height: 240 } as const;
 const MAX_PANEL_WIDTH = 430;
 const BREATH_DURATION = '1.2s';
 const SPEEDS = ['1x', '2x', '4x'] as const;
+const GOLDEN_STATUS_ICONS = 2;
 const EVIDENCE_DIR = join(__dirname, '..', '..', '.verify', 'phase-4.5', 'T3');
 
 interface Rect {
@@ -145,3 +147,43 @@ for (const viewport of VIEWPORTS) {
     expect(errors).toEqual([]);
   });
 }
+test('every buff and debuff icon on the Hero panels explains itself on focus and on hover', async ({
+  page,
+}) => {
+  const errors = collectErrorsWithImages(page);
+  const golden = goldenBattle();
+  await page.route(/\/api\/runs\/[0-9a-f-]{36}\/battles$/, async (route) => {
+    const response = await route.fetch();
+    const real = await response.json();
+    return route.fulfill({ response, json: { ...real, ...golden, crafted: [] } });
+  });
+  await page.goto('/');
+  await page.locator('button[data-class-code="CHAOS"]').click();
+  await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
+  await page.getByTestId('fight-button').click();
+  const icons = page.getByTestId('status-icon');
+  await expect(icons).toHaveCount(GOLDEN_STATUS_ICONS);
+  const holder = (icon: Locator) => icon.locator('xpath=..');
+  const first = icons.first();
+  await first.hover({ force: true });
+  await expect(holder(first).getByTestId('status-tooltip')).toBeVisible();
+  await page.mouse.move(0, 0);
+  await expect(holder(first).getByTestId('status-tooltip')).toBeHidden();
+  for (const icon of await icons.all()) {
+    const type = await icon.getAttribute('data-status');
+    const tooltip = holder(icon).getByTestId('status-tooltip');
+    await expect(icon).toHaveAttribute('tabindex', '0');
+    await icon.focus();
+    await expect(tooltip).toBeVisible();
+    await expect(tooltip).toHaveAttribute('data-status', type ?? '');
+    const [name, stacks] = await holder(icon).evaluate((element) =>
+      ['status-tooltip-name', 'status-stacks'].map((testId) =>
+        element.querySelector(`[data-testid="${testId}"]`)?.textContent?.trim(),
+      ),
+    );
+    expect(name).toBe(`${type} ×${stacks}`);
+    await expect(tooltip.getByTestId('status-tooltip-rule')).not.toBeEmpty();
+    await icon.blur();
+  }
+  expect(errors).toEqual([]);
+});

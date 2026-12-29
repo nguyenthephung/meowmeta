@@ -1,4 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { CHAOS_ROUND_1, CHAOS_ROUND_1_SHOP, pinnedSlot } from './support/fixtures';
+import { openFixtureRun } from './support/run-flow';
 
 const VIEWPORTS = [
   { width: 1280, height: 720 },
@@ -469,4 +471,140 @@ test.describe('with motion', () => {
     expect(trackRecreations).toEqual([]);
     expect(errors).toEqual([]);
   });
+});
+const GHOST_RGB = { valid: 'rgb(99, 199, 77)', invalid: 'rgb(228, 59, 68)' } as const;
+const STORAGE_CAPACITY = 12;
+interface CellBox {
+  readonly left: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+}
+async function boxOf(locator: Locator): Promise<CellBox> {
+  return locator.evaluate((element) => {
+    const { left, top, right, bottom } = element.getBoundingClientRect();
+    return { left, top, right, bottom };
+  });
+}
+async function gridCellsBox(page: Page, cells: readonly string[]): Promise<CellBox> {
+  const boxes = await Promise.all(
+    cells.map((cell) =>
+      boxOf(page.locator(`[data-testid="backpack-grid"] [data-layer="L1"] [data-cell="${cell}"]`)),
+    ),
+  );
+  return {
+    left: Math.min(...boxes.map(({ left }) => left)),
+    top: Math.min(...boxes.map(({ top }) => top)),
+    right: Math.max(...boxes.map(({ right }) => right)),
+    bottom: Math.max(...boxes.map(({ bottom }) => bottom)),
+  };
+}
+async function hoverGridCell(page: Page, cell: string): Promise<void> {
+  const box = await boxOf(
+    page.locator(`[data-testid="backpack-grid"] [data-layer="L1"] [data-cell="${cell}"]`),
+  );
+  await page.mouse.move((box.left + box.right) / 2, (box.top + box.bottom) / 2, { steps: 4 });
+}
+async function expectGridGhost(
+  page: Page,
+  verdict: keyof typeof GHOST_RGB,
+  cells: readonly string[],
+): Promise<void> {
+  const ghost = page.getByTestId('ghost');
+  await expect(ghost).toHaveAttribute('data-ghost', verdict);
+  const drawn = ghost.locator('[data-cell]');
+  expect(
+    await drawn.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-cell'))),
+  ).toEqual(cells);
+  const ghostBox = await drawn.evaluateAll((nodes) => {
+    const rects = nodes.map((node) => node.getBoundingClientRect());
+    return {
+      left: Math.min(...rects.map(({ left }) => left)),
+      top: Math.min(...rects.map(({ top }) => top)),
+      right: Math.max(...rects.map(({ right }) => right)),
+      bottom: Math.max(...rects.map(({ bottom }) => bottom)),
+    };
+  });
+  expect(ghostBox).toEqual(await gridCellsBox(page, cells));
+  for (const cell of await drawn.all()) {
+    expect(await styleOf(cell, 'border-top-color')).toBe(GHOST_RGB[verdict]);
+  }
+}
+async function expectStorageGhost(
+  page: Page,
+  verdict: keyof typeof GHOST_RGB,
+  target: Locator,
+): Promise<void> {
+  const ghost = page.getByTestId('storage-ghost');
+  await expect(ghost).toHaveAttribute('data-ghost', verdict);
+  expect(await boxOf(ghost)).toEqual(await boxOf(target));
+  expect(await styleOf(ghost, 'border-top-color')).toBe(GHOST_RGB[verdict]);
+}
+async function holdArmor(page: Page): Promise<void> {
+  const slot = await pinnedSlot(page, CHAOS_ROUND_1_SHOP.rareArmorOnSale);
+  const from = await slot.boundingBox();
+  if (from === null) throw new Error('the armor offer has no box');
+  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
+  await page.mouse.down();
+  await expect(page.getByTestId('held-piece')).toHaveAttribute('data-item-code', 'CARDBOARD_ARMOR');
+}
+test('the drag preview covers exactly its target cells in the Balo and the Storage Box, green when the drop lands and red when it snaps back', async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await openFixtureRun(page, CHAOS_ROUND_1);
+  await holdArmor(page);
+  await hoverGridCell(page, '3,3');
+  await expectGridGhost(page, 'valid', ['3,3', '4,3', '3,4', '4,4']);
+  await hoverGridCell(page, '6,2');
+  await expectGridGhost(page, 'invalid', ['6,2', '7,2', '6,3', '7,3']);
+  await hoverGridCell(page, '8,6');
+  await expectGridGhost(page, 'invalid', ['8,6']);
+  const storage = page.getByTestId('storage-box');
+  const storageBox = await boxOf(storage);
+  await page.mouse.move(
+    (storageBox.left + storageBox.right) / 2,
+    (storageBox.top + storageBox.bottom) / 2,
+    {
+      steps: 4,
+    },
+  );
+  await expect(page.getByTestId('ghost')).toHaveCount(0);
+  await expectStorageGhost(page, 'valid', storage.locator('li[aria-label="Ô trống"]').first());
+  await expect(page.getByTestId('held-sprite')).toBeVisible();
+  await page.mouse.move(storageBox.left - 200, storageBox.top - 20, { steps: 4 });
+  await expect(page.getByTestId('storage-ghost')).toHaveCount(0);
+  await page.mouse.up();
+  expect(errors).toEqual([]);
+});
+test('a full Storage Box turns its whole slot grid red under a held offer', async ({ page }) => {
+  const errors = collectErrors(page);
+  await page.route(RUN_PATH, async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    const response = await route.fetch();
+    const run = await response.json();
+    run.backpack.storage = Array.from({ length: STORAGE_CAPACITY }, (_, index) => ({
+      instanceId: `e2efullfish${index}`,
+      itemCode: 'DRIED_FISH',
+    }));
+    return route.fulfill({ response, json: run });
+  });
+  await openFixtureRun(page, CHAOS_ROUND_1);
+  await expect(page.getByTestId('storage-count')).toHaveText(
+    `${STORAGE_CAPACITY}/${STORAGE_CAPACITY}`,
+  );
+  await holdArmor(page);
+  const storage = page.getByTestId('storage-box');
+  const storageBox = await boxOf(storage);
+  await page.mouse.move(
+    (storageBox.left + storageBox.right) / 2,
+    (storageBox.top + storageBox.bottom) / 2,
+    {
+      steps: 4,
+    },
+  );
+  await expectStorageGhost(page, 'invalid', storage.locator('ul'));
+  await page.mouse.move(storageBox.left - 200, storageBox.top - 20, { steps: 4 });
+  await page.mouse.up();
+  expect(errors).toEqual([]);
 });

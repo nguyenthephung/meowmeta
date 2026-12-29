@@ -1,4 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import type { Side } from '../../api/contract';
+import { STATUS_RULES } from '../../i18n/strings.vi';
 import type { ShownStatus, StatusStacks } from '../replay/replay-frames';
 
 export const BUFFS = [
@@ -24,6 +26,7 @@ export type StatusIconSrc = `assets/ui/status/${ShownStatus}.png`;
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StatusRow {
+  readonly side = input.required<Side>();
   readonly label = input.required<string>();
   readonly types = input.required<readonly ShownStatus[]>();
   readonly stacks = input.required<StatusStacks>();
@@ -33,6 +36,7 @@ export class StatusRow {
       .map((type) => ({
         type,
         stacks: this.stacks()[type],
+        rule: STATUS_RULES[type],
         src: `assets/ui/status/${type}.png` satisfies StatusIconSrc,
       })),
   );

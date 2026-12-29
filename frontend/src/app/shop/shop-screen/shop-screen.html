@@ -95,6 +95,7 @@
           [catalog]="screen.catalog"
           [discovered]="screen.discovered"
           [holding]="holding()"
+          [ghost]="screen.scene.storageGhost"
           (grab)="grabFromStorage($event)"
         />
         <div class="absolute top-12 left-[1032px] flex w-[242px] flex-col gap-2">
@@ -109,6 +110,7 @@
         <mm-sell-zone
           class="absolute top-[312px] left-[728px]"
           [preview]="screen.scene.sell"
+          [selling]="screen.scene.selling"
           [holding]="holding()"
         />
         <mm-money-tin class="absolute top-[420px] left-[976px]" [holding]="holding()" />
@@ -231,17 +233,6 @@
                     [style.transform]="floating.sprite.transform"
                     data-testid="held-sprite"
                   />
-                  @for (cell of floating.cells; track $index) {
-                    <div
-                      class="absolute border-2"
-                      [class]="floating.border"
-                      [class.border-dashed]="floating.piece.kind === 'BAG'"
-                      [style.left.px]="cell.dx * cellPx"
-                      [style.top.px]="cell.dy * cellPx"
-                      [style.width.px]="cellPx"
-                      [style.height.px]="cellPx"
-                    ></div>
-                  }
                 </div>
               </div>
             </div>

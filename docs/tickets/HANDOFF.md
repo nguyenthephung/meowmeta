@@ -2,8 +2,8 @@
 ## Trạng thái
 - Nhánh `feat/phase-5`, chưa merge `main`, chưa push.
 - Đã xong: T0a, T0b, T1, T2, T3. T4, T4b và T5 xong phần kỹ thuật, còn 3 ô chờ user duyệt ảnh. Ảnh duyệt ở `raw-assets/review/` (gitignored).
-- Lô U: QU1–QU10 user chấp nhận mặc định; architect đã ghi vào GDD, FEATURE_MAP, STATECHART, schema (commit `4bd703b`, `verify.sh` xanh). U0 xong (`a6f10ad`, ảnh "trước" ở `raw-assets/review/U0/`). U1 xong: HUD, Thu mua, lồng, ĐÁNH!, hộp xác nhận "Ván mới"; `btn-wood` vẽ lại tối hơn, chip `#e8b796`; `e2e/ui-scan.spec.ts` kiểm tràn toàn trang và kiểm tương phản theo `CONTRAST_SCOPE` từng ticket (font/cỡ chữ `fixme` tới U4). U2 xong: Balo là vùng thao tác lớn nhất (`716×468`), Storage Box ô `64px`, ô Balo `#262b44`, viền món `#c0cbdc` (user chọn (1)), ký hiệu Rarity `ui/rarity-*.png`, nhãn "Thu mua"/"Lon tiền". Ảnh "sau" ở `raw-assets/review/U2/`. Cuối P1: cả bộ e2e 119 passed, 16 skipped (12 `fixme` chờ U4, 4 `review-capture`), 0 failed. Ticket kế tiếp **U3** (P2, chờ user cho chạy).
-- Sổ lỗi ở `docs/tickets/bugs-phase-5.md`: B01–B03, B05–B09, B13 đã sửa, B14 sửa phần nút; còn lại đã tái hiện, chờ U3–U5, T6, T6b.
+- Lô U: QU1–QU10 user chấp nhận mặc định; architect đã ghi vào GDD, FEATURE_MAP, STATECHART, schema (commit `4bd703b`, `verify.sh` xanh). U0 xong (`a6f10ad`, ảnh "trước" ở `raw-assets/review/U0/`). U1 xong: HUD, Thu mua, lồng, ĐÁNH!, hộp xác nhận "Ván mới"; `btn-wood` vẽ lại tối hơn, chip `#e8b796`; `e2e/ui-scan.spec.ts` kiểm tràn toàn trang và kiểm tương phản theo `CONTRAST_SCOPE` từng ticket (font/cỡ chữ `fixme` tới U4). U2 xong: Balo là vùng thao tác lớn nhất (`716×468`), Storage Box ô `64px`, ô Balo `#262b44`, viền món `#c0cbdc` (user chọn (1)), ký hiệu Rarity `ui/rarity-*.png`, nhãn "Thu mua"/"Lon tiền". Ảnh "sau" ở `raw-assets/review/U2/`. Cuối P1: cả bộ e2e 119 passed, 16 skipped (12 `fixme` chờ U4, 4 `review-capture`), 0 failed. U3 xong: preview bám đúng ô đích ở Balo và Storage Box (xanh/đỏ), nhãn "Bán +Xg", Tooltip buff/debuff và tia công thức (gắn ở nút giữa tia). Ảnh "sau" ở `raw-assets/review/U3/`. Ticket kế tiếp **U4** (P2).
+- Sổ lỗi ở `docs/tickets/bugs-phase-5.md`: B01–B03, B05–B09, B13, B04, B14 đã sửa; còn lại đã tái hiện, chờ U4–U5, T6, T6b.
 ## Lệnh
 - Cổng đầy đủ: `perl -e 'alarm 1500; exec @ARGV' ./scripts/verify.sh --full < /dev/null`
 - Stack:
@@ -13,7 +13,7 @@
 - e2e: `cd frontend && perl -e 'alarm 600; exec @ARGV' npx playwright test --timeout=20000 --reporter=line` (cần backend chạy profile `e2e`)
 - Tắt stack chơi thử: `kill $(cat /tmp/play/ng.pid /tmp/play/boot.pid)`
 ## Vấn đề mở
-- Bundle `534.9 kB` > budget `500 kB` (warning, `540 kB` sau U2); user ghi nhận, chưa xử lý.
+- Bundle `534.9 kB` > budget `500 kB` (warning, `545.8 kB` sau U3); user ghi nhận, chưa xử lý.
 - `e2e/market.spec.ts:403` fail 1 lần (không thấy `hud-round` sau `openFixtureRun`), 2 lần chạy lại đều 26/26. Chưa rõ nguyên nhân.
 - `market/roll-tag.png` không còn dùng sau U2; chưa xóa (xóa asset cần user duyệt).
 - Nút `btn-wood` giữ đinh tán ở 2 mép, trông như dấu chấm sát chữ ("Công thức.", ".Reserve."); xem lại ở U4.

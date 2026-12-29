@@ -40,9 +40,27 @@
     [attr.data-link-color]="link.color"
     [attr.data-link]="link.key"
     data-testid="recipe-lock"
+    (pointerenter)="hovered.set(link.key)"
+    (pointerleave)="leave(link)"
+    (focus)="hovered.set(link.key)"
+    (blur)="leave(link)"
     (pointerdown)="$event.stopPropagation()"
     (click)="toggleLock.emit(link)"
   >
     {{ link.locked ? '🔒' : '🔓' }}
   </button>
+}
+@if (tooltip(); as tooltip) {
+  <p
+    role="tooltip"
+    class="panel-parchment pointer-events-none absolute z-40 px-1 font-body text-base leading-5"
+    [style.width.px]="tooltipWidthPx"
+    [style.left.px]="tooltip.left"
+    [style.bottom.px]="tooltip.bottom"
+    data-testid="recipe-line-tooltip"
+    [attr.data-link]="tooltip.key"
+    [attr.data-link-color]="tooltip.color"
+  >
+    {{ tooltip.text }}
+  </p>
 }

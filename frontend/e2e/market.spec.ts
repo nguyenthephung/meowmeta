@@ -482,7 +482,7 @@ test.describe('with motion', () => {
     expect(errors).toEqual([]);
   });
 });
-test('the chalkboard chalks the F-05 refund while a held item is over the basket', async ({
+test('the chalkboard and the Bán +Xg label show the F-05 refund only while an owned item is over the basket', async ({
   page,
 }) => {
   const errors = collectErrorsWithImages(page);
@@ -497,16 +497,30 @@ test('the chalkboard chalks the F-05 refund while a held item is over the basket
   await expect(board).toHaveText('');
   const from = await cellCentre(page, POP_CAT_ANCHOR);
   const basket = await centreOf(page.getByTestId('sell-zone'));
+  const sellPreview = page.getByTestId('sell-preview');
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
+  await page.mouse.move(from.x + 8, from.y + 8, { steps: 2 });
+  await expect(page.getByTestId('held-piece')).toHaveCount(1);
+  await expect(sellPreview).toHaveCount(0);
   await page.mouse.move(basket.x, basket.y, { steps: 8 });
   await expect(board).toHaveText(`Dì trả ${refund}g`);
+  await expect(sellPreview).toHaveText(`Bán +${refund}g`);
   await expect(page.getByTestId('sell-zone')).toHaveAttribute('data-sell', 'REFUND');
   const sold = posted(page, /\/shop\/sell$/);
   await page.mouse.up();
   const after = await runOf(await sold);
   expect(after.gold).toBe(run.gold + refund);
   await expect(board).toHaveText('');
+  await expect(sellPreview).toHaveCount(0);
+  const offer = await centreOf(page.getByTestId('shop-slot-0'));
+  await page.mouse.move(offer.x, offer.y);
+  await page.mouse.down();
+  await page.mouse.move(basket.x, basket.y, { steps: 8 });
+  await expect(page.getByTestId('sell-zone')).toHaveAttribute('data-sell', 'NOT_OWNED');
+  await expect(sellPreview).toHaveCount(0);
+  await page.mouse.move(offer.x, offer.y, { steps: 8 });
+  await page.mouse.up();
   expect(errors).toEqual([]);
 });
 test('every drag and drop target sits on a flat plane', async ({ page }) => {

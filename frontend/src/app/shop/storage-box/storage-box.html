@@ -10,7 +10,7 @@
       >{{ storage().length }}/{{ capacity }}</span
     >
   </h2>
-  <ul class="grid grid-cols-4 gap-1">
+  <ul class="relative grid grid-cols-4 gap-1">
     @for (entry of entries(); track entry.id) {
       <li
         #slot
@@ -41,13 +41,35 @@
         />
       </li>
     }
-    @for (slot of emptySlots(); track slot) {
+    @for (slot of emptySlots(); track slot.index) {
       <li
-        class="pocket-tile opacity-60"
+        class="pocket-tile relative"
+        [class.opacity-60]="slot.ghost === undefined"
         [style.width.px]="frame.width"
         [style.height.px]="frame.height"
         [style.background-image]="pocketTile"
         aria-label="Ô trống"
+      >
+        @if (slot.ghost; as ghost) {
+          <span
+            class="pointer-events-none absolute inset-0 z-10 border-2"
+            [class]="
+              ghost.valid ? 'border-ghost-valid bg-ghost-valid/45' : 'border-danger bg-danger/45'
+            "
+            data-layer="L4"
+            data-testid="storage-ghost"
+            [attr.data-ghost]="ghost.valid ? 'valid' : 'invalid'"
+          ></span>
+        }
+      </li>
+    }
+    @if (full()) {
+      <li
+        class="pointer-events-none absolute inset-0 z-10 border-2 border-danger bg-danger/45"
+        aria-hidden="true"
+        data-layer="L4"
+        data-testid="storage-ghost"
+        data-ghost="invalid"
       ></li>
     }
   </ul>
