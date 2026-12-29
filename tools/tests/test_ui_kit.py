@@ -95,7 +95,8 @@ T1_MANIFEST: tuple[Asset, ...] = (
 BUTTON_SETS = ("fight", "gold", "wood", "blue")
 BUTTON_STATES = ("idle", "hover", "pressed")
 RARITIES = ("common", "rare", "epic", "legendary", "godly", "unique")
-OUTLINED_ICONS = ("icon-gold.png", "icon-heart.png", "icon-trophy.png", "icon-craft.png", "icon-share.png")
+SFX_ICONS = ("icon-sfx-on.png", "icon-sfx-off.png")
+OUTLINED_ICONS = ("icon-gold.png", "icon-heart.png", "icon-trophy.png", "icon-craft.png", "icon-share.png", *SFX_ICONS)
 FX_SPRITES = ("fx-projectile.png", "fx-impact.png")
 
 
@@ -120,6 +121,7 @@ POLISH_MANIFEST: tuple[Asset, ...] = tuple(
     Asset(path, (32, 32), Fill.TRANSPARENT, None, Source.CODE) for path in CURSORS
 )
 SHARE_MANIFEST: tuple[Asset, ...] = (Asset("icon-share.png", (32, 32), Fill.TRANSPARENT, None, Source.CODE),)
+SFX_MANIFEST: tuple[Asset, ...] = tuple(Asset(path, (16, 16), Fill.TRANSPARENT, None, Source.CODE) for path in SFX_ICONS)
 RARITY_SYMBOL_MANIFEST: tuple[Asset, ...] = tuple(
     Asset(f"rarity-{rarity}.png", (16, 16), Fill.TRANSPARENT, None, Source.CODE) for rarity in RARITIES
 )
@@ -190,6 +192,7 @@ MANIFEST = (
     *T3B_MANIFEST,
     *POLISH_MANIFEST,
     *SHARE_MANIFEST,
+    *SFX_MANIFEST,
     *RARITY_SYMBOL_MANIFEST,
     *MARKET_T4_MANIFEST,
     *MARKET_T4B_MANIFEST,
@@ -741,3 +744,15 @@ def test_rarity_symbols_differ_in_shape_not_only_colour() -> None:
         rarity: tuple(pixel[3] > 0 for pixel in load(named(f"rarity-{rarity}.png")).getdata()) for rarity in RARITIES
     }
     assert len(set(masks.values())) == len(RARITIES)
+
+
+def test_gdd71_sfx_icons_share_one_speaker_and_only_off_carries_the_red_cross() -> None:
+    sound_on, sound_off = (load(named(path)) for path in SFX_ICONS)
+    speaker_columns = (0, 0, len(build_ui_kit.SPEAKER[0]) + 2, sound_on.height)
+    assert sound_on.crop(speaker_columns).tobytes() == sound_off.crop(speaker_columns).tobytes()
+    red = rgb(build_ui_kit.RED)
+
+    def has_red(image: Image.Image) -> bool:
+        return any(image.getpixel((x, y))[:3] == red for y in range(image.height) for x in range(image.width))
+
+    assert has_red(sound_off) and not has_red(sound_on)

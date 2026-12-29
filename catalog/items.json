@@ -621,7 +621,7 @@
       {
         "trigger": { "type": "ON_COOLDOWN" },
         "actions": [
-          { "type": "DAMAGE", "min": 5, "max": 6, "delivery": "MELEE" },
+          { "type": "DAMAGE", "min": 5, "max": 6, "delivery": "MELEE", "visual": "LIGHTNING" },
           { "type": "GAIN_STATUS", "status": "HASTE", "stacks": 1 }
         ]
       }
@@ -797,7 +797,7 @@
       {
         "trigger": { "type": "ON_COOLDOWN" },
         "actions": [
-          { "type": "DAMAGE", "min": 5, "max": 5, "delivery": "RANGED" },
+          { "type": "DAMAGE", "min": 5, "max": 5, "delivery": "RANGED", "visual": "LASER" },
           { "type": "GAIN_STATUS", "status": "HASTE", "stacks": 2 },
           { "type": "GAIN_STATUS", "status": "LUCK", "stacks": 2 },
           { "type": "GAIN_STATUS", "status": "REGEN", "stacks": 2 }
@@ -1118,7 +1118,7 @@
       {
         "trigger": { "type": "ON_HIT_TAKEN" },
         "conditions": [{ "type": "EVERY_NTH_TRIGGER", "n": 4 }],
-        "actions": [{ "type": "DAMAGE", "min": 5, "max": 5, "delivery": "RANGED", "cannotMiss": true }]
+        "actions": [{ "type": "DAMAGE", "min": 5, "max": 5, "delivery": "RANGED", "cannotMiss": true, "visual": "LIGHTNING" }]
       }
     ]
   },
@@ -1673,7 +1673,7 @@
       {
         "trigger": { "type": "ON_HIT_TAKEN" },
         "conditions": [{ "type": "EVERY_NTH_TRIGGER", "n": 3 }],
-        "actions": [{ "type": "DAMAGE", "min": 8, "max": 8, "delivery": "RANGED", "cannotMiss": true }]
+        "actions": [{ "type": "DAMAGE", "min": 8, "max": 8, "delivery": "RANGED", "cannotMiss": true, "visual": "LIGHTNING" }]
       }
     ]
   },
@@ -1713,7 +1713,7 @@
       {
         "trigger": { "type": "ON_COOLDOWN" },
         "actions": [
-          { "type": "DAMAGE", "min": 10, "max": 10, "delivery": "RANGED" },
+          { "type": "DAMAGE", "min": 10, "max": 10, "delivery": "RANGED", "visual": "LASER" },
           { "type": "GAIN_STATUS", "status": "HASTE", "stacks": 3 },
           { "type": "GAIN_STATUS", "status": "LUCK", "stacks": 3 },
           { "type": "GAIN_STATUS", "status": "REGEN", "stacks": 3 },
@@ -1778,7 +1778,7 @@
       },
       {
         "trigger": { "type": "ON_OWN_ITEM_TRIGGERED", "scope": "STAR_TARGETS" },
-        "actions": [{ "type": "DAMAGE", "min": 3, "max": 3, "delivery": "RANGED" }]
+        "actions": [{ "type": "DAMAGE", "min": 3, "max": 3, "delivery": "RANGED", "visual": "LIGHTNING" }]
       }
     ]
   },
@@ -1989,7 +1989,7 @@
       {
         "trigger": { "type": "ON_OWN_ITEM_TRIGGERED", "scope": "OWN_ITEMS" },
         "conditions": [{ "type": "EVERY_NTH_TRIGGER", "n": 10 }],
-        "actions": [{ "type": "DAMAGE", "min": 12, "max": 12, "delivery": "RANGED" }]
+        "actions": [{ "type": "DAMAGE", "min": 12, "max": 12, "delivery": "RANGED", "visual": "LASER" }]
       }
     ]
   },

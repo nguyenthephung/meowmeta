@@ -706,6 +706,51 @@ CRAFT_LEGEND: Mapping[str, Hex] = {
 }
 
 FX_LEGEND: Mapping[str, Hex] = {"W": WHITE, "Y": BUTTER, "O": EMBER, "E": ORANGE, "R": RUST}
+SPEAKER = (
+    "....LD",
+    "...LMD",
+    "..LMMD",
+    "LLLMMD",
+    "LWMMMD",
+    "LMMMMD",
+    "LMMMMD",
+    "LMMMMD",
+    "DDDMMD",
+    "..DMMD",
+    "...DMD",
+    "....DD",
+)
+SOUND_WAVES = (
+    "......",
+    "....W.",
+    ".....W",
+    ".W...W",
+    "..W..W",
+    "..W..W",
+    "..W..W",
+    "..W..W",
+    ".W...W",
+    ".....W",
+    "....W.",
+    "......",
+)
+MUTE_CROSS = (
+    "......",
+    "......",
+    "......",
+    "RC..RC",
+    ".RCRC.",
+    "..RC..",
+    "..RC..",
+    ".RCRC.",
+    "RC..RC",
+    "......",
+    "......",
+    "......",
+)
+SFX_LEGEND: Mapping[str, Hex] = {"L": SILVER, "M": STEEL, "D": IRON_LIGHT, "W": WHITE, "R": RED, "C": CRIMSON}
+def speaker_with(right: tuple[str, ...]) -> tuple[str, ...]:
+    return tuple(f"{body}.{mark}" for body, mark in zip(SPEAKER, right, strict=True))
 
 CURSOR_PX = 32
 ARROW = (
@@ -2017,6 +2062,8 @@ DRAWN: Mapping[str, Callable[[], Image.Image]] = {
     "icon-trophy": lambda: outlined_icon(16, TROPHY, TROPHY_LEGEND),
     "icon-craft": lambda: outlined_icon(32, HAMMER_AND_ANVIL, CRAFT_LEGEND),
     "icon-share": icon_share,
+    "icon-sfx-on": lambda: outlined_icon(16, speaker_with(SOUND_WAVES), SFX_LEGEND),
+    "icon-sfx-off": lambda: outlined_icon(16, speaker_with(MUTE_CROSS), SFX_LEGEND),
     **{f"rarity-{rarity}": (lambda rarity=rarity: rarity_symbol(rarity)) for rarity in RARITY_SYMBOLS},
     "fx-projectile": lambda: outlined_icon(16, PROJECTILE, FX_LEGEND),
     "fx-impact": lambda: outlined_icon(32, IMPACT_SPARK, FX_LEGEND),

@@ -168,26 +168,13 @@
       }
       @for (side of sides; track side) {
         @let hero = side === 'LEFT' ? heroes().left : heroes().right;
-        @let look = heroLook()[side];
-        <mm-hero-sprite
-          class="absolute"
-          [style.left.px]="stage.hero[side].x"
-          [style.top.px]="stage.hero[side].y"
-          [side]="side"
-          [classCode]="hero.classCode"
-          [name]="hero.name"
-          [style.translate]="look.character"
-          [style.filter]="look.filter"
-          [attr.data-hit]="look.hit"
-          data-testid="hero-character"
-        />
         <div
           class="absolute"
           [style.left.px]="stage.heroPanel[side].x"
           [style.top.px]="stage.heroPanel[side].y"
           [style.width.px]="stage.heroPanel[side].width"
           [style.height.px]="stage.heroPanel[side].height"
-          [style.translate]="look.translate"
+          [style.translate]="heroLook()[side].translate"
           data-testid="hero-panel-slot"
           [attr.data-side]="side"
         >
@@ -201,6 +188,33 @@
             [hero]="frame()[side]"
             [drainHp]="drainHp()[side]"
           />
+        </div>
+      }
+      @for (side of sides; track side) {
+        @let hero = side === 'LEFT' ? heroes().left : heroes().right;
+        @let look = heroLook()[side];
+        <mm-hero-sprite
+          class="absolute"
+          [style.left.px]="stage.hero[side].x"
+          [style.top.px]="stage.hero[side].y"
+          [side]="side"
+          [classCode]="hero.classCode"
+          [name]="hero.name"
+          [style.translate]="look.character"
+          [style.filter]="look.filter"
+          [attr.data-hit]="look.hit"
+          data-testid="hero-character"
+        />
+      }
+      <mm-vfx-canvas [events]="vfx()" [reducedMotion]="reducedMotion()" />
+      @for (side of sides; track side) {
+        <div
+          class="pointer-events-none absolute"
+          [style.left.px]="stage.heroPanel[side].x"
+          [style.top.px]="stage.heroPanel[side].y"
+          [style.width.px]="stage.heroPanel[side].width"
+          [style.translate]="heroLook()[side].translate"
+        >
           <mm-damage-numbers
             [side]="side"
             [pops]="pops()[side]"

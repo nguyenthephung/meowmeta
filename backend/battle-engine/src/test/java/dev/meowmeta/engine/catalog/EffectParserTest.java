@@ -161,6 +161,22 @@ class EffectParserTest {
                 .hasMessageContaining("min");
     }
 
+    @ParameterizedTest
+    @CsvSource({"LASER", "LIGHTNING"})
+    void gdd71_damageVisual_isParsedAndIgnored(String visual) {
+        assertThat(EffectParser.action(CatalogFiles.json("{'type':'DAMAGE','min':3,'max':5,'delivery':'RANGED','visual':'" + visual + "'}"), "$"))
+                .isEqualTo(new Action.Damage(3, 5, Delivery.RANGED, Optional.empty(), false));
+    }
+
+    @Test
+    void gdd71_damageVisualOutsideLaserAndLightning_isRejected() {
+        assertThatThrownBy(() -> EffectParser.action(
+                CatalogFiles.json("{'type':'DAMAGE','min':3,'max':5,'delivery':'RANGED','visual':'FIREBALL'}"), "$"))
+                .isInstanceOf(CatalogException.class)
+                .hasMessageContaining("$.visual")
+                .hasMessageContaining("FIREBALL");
+    }
+
     @Test
     void effectSchema_amountOutOfRange_isRejected() {
         assertThatThrownBy(() -> EffectParser.action(CatalogFiles.json("{'type':'HEAL','amount':0}"), "$"))

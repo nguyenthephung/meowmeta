@@ -2,7 +2,7 @@ import { instanceId, realCatalog } from '../../../testing/catalog-fixture';
 import { GOLDEN_EVENTS, goldenReplay, replayDocument } from '../../../testing/replay-fixture';
 import { parseBattleReplay, type BattleReplay } from '../../api/battle-replay';
 import { asTick, type ItemCode } from '../../api/contract';
-import { damageDelivery } from '../../catalog/catalog-parser';
+import { damageDelivery, damageVisual } from '../../catalog/catalog-parser';
 import { battleFx } from './battle-fx';
 
 const hasCooldown = (code: ItemCode) => realCatalog.items.get(code)?.cooldownMs !== undefined;
@@ -10,7 +10,11 @@ const deliveryOf = (code: ItemCode) => {
   const item = realCatalog.items.get(code);
   return item === undefined ? undefined : damageDelivery(item);
 };
-const fxOf = (replay: BattleReplay) => battleFx(replay, { hasCooldown, deliveryOf });
+const hasBeam = (code: ItemCode) => {
+  const item = realCatalog.items.get(code);
+  return item !== undefined && damageVisual(item) !== undefined;
+};
+const fxOf = (replay: BattleReplay) => battleFx(replay, { hasCooldown, deliveryOf, hasBeam });
 
 describe('battleFx', () => {
   const chaosVsRich = fxOf(goldenReplay('chaos-vs-rich'));
@@ -89,6 +93,19 @@ describe('battleFx', () => {
       expect.objectContaining({ side: 'LEFT', itemInstanceId: 'chaositem1', age: 3 }),
     ]);
     expect(chaosVsRich.projectilesAt(asTick(22))).toEqual([]);
+  });
+  it('draws no DOM shot for a RANGED item whose DAMAGE carries a Canvas beam', () => {
+    const replay = goldenReplay('zero-day-vs-supreme-gigachad');
+    const fx = fxOf(replay);
+    const beamShots = replay.events.flatMap((event) =>
+      event.type === 'ItemTriggered' && hasBeam(event.itemCode) ? [event] : [],
+    );
+    expect(beamShots.length).toBeGreaterThan(0);
+    for (const shot of beamShots) {
+      expect(
+        fx.projectilesAt(shot.tick).filter((p) => p.itemInstanceId === shot.itemInstanceId),
+      ).toEqual([]);
+    }
   });
   it('hits the defender of every landed attack for 2 ticks, newest first', () => {
     expect(chaosVsRich.heroHitsAt(asTick(16))).toEqual([]);

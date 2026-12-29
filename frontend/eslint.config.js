@@ -7,6 +7,8 @@ const meow = require('./eslint-rules');
 
 const ARENA_TS = 'src/app/arena/**/*.ts';
 const REPLAY_SCHEDULER = 'src/app/arena/replay/battle-replay-scheduler.ts';
+const APP_TS = 'src/**/*.ts';
+const VFX_TS = 'src/app/arena/vfx/**/*.ts';
 const GENERATED_API = 'src/app/api/generated/**/*.ts';
 const UI_TEXT_ALLOWED_WORDS = ['MeowMeta', 'Dì', 'Tư', 'Round', 'Survival', 'DPS', 'x', 'g'];
 
@@ -62,6 +64,13 @@ module.exports = defineConfig([
       'meow/no-arena-timers': 'error',
       'meow/no-arena-effect': 'error',
       'meow/no-arena-web-animations': 'error',
+    },
+  },
+  {
+    files: [APP_TS],
+    ignores: [VFX_TS],
+    rules: {
+      'meow/canvas-only-in-vfx': 'error',
     },
   },
   {

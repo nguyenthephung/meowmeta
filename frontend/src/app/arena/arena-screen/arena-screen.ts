@@ -19,7 +19,7 @@ import {
 import { SIDES, asTick, type ClassCode, type InstanceId, type Side } from '../../api/contract';
 import { MAX_HEARTS } from '../../api/contract-limits';
 import type { RunState } from '../../api/run-state';
-import { damageDelivery, type GameCatalog } from '../../catalog/catalog-parser';
+import { damageDelivery, damageVisual, type GameCatalog } from '../../catalog/catalog-parser';
 import { trophySlot } from '../../shop/hud/hud-view';
 import { ArenaBackpack } from '../arena-backpack/arena-backpack';
 import { BACKPACK_ZONE, battleLayout, centreOf } from '../battle-layout';
@@ -53,6 +53,8 @@ import {
 import { replayFrames } from '../replay/replay-frames';
 import { REDUCED_MOTION } from '../../motion/reduced-motion';
 import { SpeedControls } from '../speed-controls/speed-controls';
+import { VfxCanvas } from '../vfx/vfx-canvas';
+import { vfxEvents, vfxStage } from '../vfx/vfx-events';
 import { afterClose, type PostBattleStep } from './post-battle';
 import { ARENA_TEXT, COMMON_TEXT } from '../../i18n/strings.vi';
 
@@ -105,6 +107,7 @@ function settled(items: ReadonlyMap<InstanceId, ItemFx>): ReadonlyMap<InstanceId
     HeroPanel,
     HeroSprite,
     SpeedControls,
+    VfxCanvas,
   ],
   templateUrl: './arena-screen.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -146,6 +149,7 @@ export class ArenaScreen implements OnInit {
     return battleFx(this.replay(), {
       hasCooldown: (code) => itemDef(catalog, code).cooldownMs !== undefined,
       deliveryOf: (code) => damageDelivery(itemDef(catalog, code)),
+      hasBeam: (code) => damageVisual(itemDef(catalog, code)) !== undefined,
     });
   });
   protected readonly itemFx = computed(
@@ -205,13 +209,29 @@ export class ArenaScreen implements OnInit {
     LEFT: centreOf(this.layout().heroPanel.LEFT),
     RIGHT: centreOf(this.layout().heroPanel.RIGHT),
   }));
-  private readonly itemCentres = computed(() => {
+  private readonly views = computed(() => {
     const { leftGrid, rightGrid } = this.replay().started;
-    const centres = (grid: typeof leftGrid, side: Side) => {
-      const view = arenaBackpackView(grid, this.catalog(), this.cellPx());
+    return {
+      LEFT: arenaBackpackView(leftGrid, this.catalog(), this.cellPx()),
+      RIGHT: arenaBackpackView(rightGrid, this.catalog(), this.cellPx()),
+    };
+  });
+  protected readonly vfx = computed(() => {
+    const catalog = this.catalog();
+    return vfxEvents(
+      this.replay(),
+      vfxStage(this.layout(), this.views(), this.cellPx()),
+      (code) => {
+        const item = catalog.items.get(code);
+        return item === undefined ? undefined : damageVisual(item);
+      },
+    );
+  });
+  private readonly itemCentres = computed(() => {
+    const centres = (side: Side) => {
       const { x: left, y: top } = this.layout().backpack[side];
       return new Map(
-        view.items.map(({ id, box }): [InstanceId, StagePoint] => [
+        this.views()[side].items.map(({ id, box }): [InstanceId, StagePoint] => [
           id,
           {
             x: left + (box.x + box.width / 2) * this.cellPx(),
@@ -220,7 +240,7 @@ export class ArenaScreen implements OnInit {
         ]),
       );
     };
-    return { LEFT: centres(leftGrid, 'LEFT'), RIGHT: centres(rightGrid, 'RIGHT') };
+    return { LEFT: centres('LEFT'), RIGHT: centres('RIGHT') };
   });
   protected readonly projectiles = computed(() => {
     if (this.ended() || this.reducedMotion()) return [];

@@ -86,6 +86,7 @@ export interface BattleFx {
 export interface FxCatalog {
   hasCooldown(code: ItemCode): boolean;
   deliveryOf(code: ItemCode): Delivery | undefined;
+  hasBeam(code: ItemCode): boolean;
 }
 interface Activation {
   readonly side: Side;
@@ -236,7 +237,7 @@ export function battleFx(replay: PublicReplay, catalog: FxCatalog): BattleFx {
     },
     projectilesAt: (tick) =>
       recent(fires, tick, PROJECTILE_FLIGHT_TICKS + 1)
-        .filter(({ event }) => event.delivery === 'RANGED')
+        .filter(({ event }) => event.delivery === 'RANGED' && !catalog.hasBeam(event.itemCode))
         .map(({ key, event, age }) => ({
           key,
           side: event.side,

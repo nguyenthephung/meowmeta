@@ -42,6 +42,23 @@ ts.run('meow/no-arena-timers', meow.rules['no-arena-timers'], {
   ],
 });
 
+ts.run('meow/canvas-only-in-vfx', meow.rules['canvas-only-in-vfx'], {
+  valid: ['const context = vfx.context;', 'getContext();', 'canvas[name]();'],
+  invalid: [
+    {
+      code: "canvas.getContext('2d');",
+      errors: [{ messageId: 'canvas' }],
+    },
+    {
+      code: "document.querySelector('canvas')['getContext']('webgl');",
+      errors: [{ messageId: 'canvas' }],
+    },
+    {
+      code: "new OffscreenCanvas(8, 8).getContext('2d');",
+      errors: [{ messageId: 'canvas' }],
+    },
+  ],
+});
 ts.run('meow/no-arena-effect', meow.rules['no-arena-effect'], {
   valid: [
     "import { computed } from '@angular/core'; const hp = computed(() => 1);",

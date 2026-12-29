@@ -15,7 +15,9 @@ export interface GoldenCrit {
   readonly damage: number;
   readonly targetMaxHp: number;
 }
-const GOLDEN = join(
+export type GoldenName =
+  'chaos-vs-rich' | 'emo-vs-tech' | 'overclocker-vs-immortal-hat' | 'zero-day-vs-supreme-gigachad';
+const GOLDEN_DIR = join(
   __dirname,
   '..',
   '..',
@@ -29,16 +31,16 @@ const GOLDEN = join(
   'meowmeta',
   'engine',
   'golden',
-  'chaos-vs-rich.json',
 );
+const GOLDEN = join(GOLDEN_DIR, 'chaos-vs-rich.json');
 const REPLAY_START_SLACK_MS = 5_000;
-function goldenEvents(): GoldenEvent[] {
-  return JSON.parse(readFileSync(GOLDEN, 'utf8'));
+function goldenEvents(name: GoldenName = 'chaos-vs-rich'): GoldenEvent[] {
+  return JSON.parse(readFileSync(join(GOLDEN_DIR, `${name}.json`), 'utf8'));
 }
-export function goldenBattle(): GoldenBattle {
-  const events = goldenEvents();
+export function goldenBattle(name: GoldenName = 'chaos-vs-rich'): GoldenBattle {
+  const events = goldenEvents(name);
   const ended = events.at(-1);
-  if (ended?.type !== 'BattleEnded') throw new Error(`${GOLDEN} does not end in BattleEnded`);
+  if (ended?.type !== 'BattleEnded') throw new Error(`${name} does not end in BattleEnded`);
   return { events, summary: ended.combatStatsSummary };
 }
 function isCrit(event: GoldenEvent): event is Attack {
@@ -58,10 +60,10 @@ export function goldenCrit(): GoldenCrit {
     targetMaxHp: target.maxHp,
   };
 }
-export function goldenReplayTimeoutMs(): number {
-  const events = goldenEvents();
+export function goldenReplayTimeoutMs(name: GoldenName = 'chaos-vs-rich'): number {
+  const events = goldenEvents(name);
   const lastTick = events.at(-1)?.tick;
-  if (lastTick === undefined) throw new Error(`${GOLDEN} has no events`);
+  if (lastTick === undefined) throw new Error(`${name} has no events`);
   const crits = events.filter(isCrit).length;
   return (lastTick + 1) * MS_PER_TICK_AT_1X + crits * HITSTOP_MS_PER_CRIT + REPLAY_START_SLACK_MS;
 }

@@ -1,8 +1,10 @@
 import { parseBattleReplay, type BattleReplay } from '../app/api/battle-replay';
 import chaosVsRich from '../../../backend/battle-engine/src/test/resources/dev/meowmeta/engine/golden/chaos-vs-rich.json';
+import overclockerVsImmortalHat from '../../../backend/battle-engine/src/test/resources/dev/meowmeta/engine/golden/overclocker-vs-immortal-hat.json';
 import emoVsTech from '../../../backend/battle-engine/src/test/resources/dev/meowmeta/engine/golden/emo-vs-tech.json';
 import richVsEmo from '../../../backend/battle-engine/src/test/resources/dev/meowmeta/engine/golden/rich-vs-emo.json';
 import techVsChaos from '../../../backend/battle-engine/src/test/resources/dev/meowmeta/engine/golden/tech-vs-chaos.json';
+import zeroDayVsSupremeGigachad from '../../../backend/battle-engine/src/test/resources/dev/meowmeta/engine/golden/zero-day-vs-supreme-gigachad.json';
 
 export const GOLDEN_EVENTS = {
   'chaos-vs-rich': chaosVsRich,
@@ -10,6 +12,12 @@ export const GOLDEN_EVENTS = {
   'rich-vs-emo': richVsEmo,
   'tech-vs-chaos': techVsChaos,
 };
+export const END_GAME_GOLDEN_EVENTS = {
+  'overclocker-vs-immortal-hat': overclockerVsImmortalHat,
+  'zero-day-vs-supreme-gigachad': zeroDayVsSupremeGigachad,
+};
+const EVERY_GOLDEN = { ...GOLDEN_EVENTS, ...END_GAME_GOLDEN_EVENTS };
+export type GoldenName = keyof typeof EVERY_GOLDEN;
 
 export const REPLAY_RUN_ID = '7f9a3c52-1d4e-4b8a-9c3f-2e6d8b1a0c47';
 
@@ -39,8 +47,8 @@ export const RUN_ONLY_FIELDS = {
 export function replayDocument(events: readonly object[], overrides: object = {}): object {
   return { ...publicFields(events), ...RUN_ONLY_FIELDS, ...overrides };
 }
-export function goldenReplay(name: keyof typeof GOLDEN_EVENTS): BattleReplay {
-  return parseBattleReplay(replayDocument(GOLDEN_EVENTS[name]));
+export function goldenReplay(name: GoldenName): BattleReplay {
+  return parseBattleReplay(replayDocument(EVERY_GOLDEN[name]));
 }
 export function publicReplayDocument(events: readonly object[], overrides: object = {}): object {
   return { ...publicFields(events), ...overrides };

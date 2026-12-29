@@ -9,5 +9,6 @@ module.exports = {
     'no-justification-comments': require('./rules/no-justification-comments'),
     'no-native-drag': require('./rules/no-native-drag'),
     'no-hardcoded-ui-text': require('./rules/no-hardcoded-ui-text'),
+    'canvas-only-in-vfx': require('./rules/canvas-only-in-vfx'),
   },
 };

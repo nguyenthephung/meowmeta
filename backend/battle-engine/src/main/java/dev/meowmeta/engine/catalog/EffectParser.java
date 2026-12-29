@@ -23,6 +23,7 @@ final class EffectParser {
     private static final String MAX_STACKS = "maxStacks";
     private static final String TARGET_TAGS = "targetTags";
     private static final String PER_STATUS_STACKS = "perStatusStacks";
+    private static final String VISUAL = "visual";
 
     private EffectParser() {
     }
@@ -90,10 +91,7 @@ final class EffectParser {
     static Action action(JsonNode node, String path) {
         JsonObject json = JsonObject.of(node, path);
         return switch (json.text(TYPE)) {
-            case "DAMAGE" -> json.with(() -> new Action.Damage(
-                    json.amount("min"), json.amount("max"), json.enumValue("delivery", Delivery.class),
-                    json.optionalChance("ignoreBlockPermille"), json.bool("cannotMiss", false)),
-                    TYPE, "min", "max", "delivery", "ignoreBlockPermille", "cannotMiss");
+            case "DAMAGE" -> json.with(() -> damage(json), TYPE, "min", "max", "delivery", "ignoreBlockPermille", "cannotMiss", VISUAL);
             case "GAIN_STATUS" -> json.with(
                     () -> new Action.GainStatus(json.enumValue(STATUS, StatusType.class), json.amount(STACKS), gainPerGoldHeld(json)),
                     TYPE, STATUS, STACKS, PER_GOLD_HELD, MAX_STACKS);
@@ -151,6 +149,12 @@ final class EffectParser {
             case "STEAL_BLOCK" -> json.with(() -> new Action.StealBlock(json.chance(PERMILLE)), TYPE, PERMILLE);
             default -> throw unknownType(json, "action");
         };
+    }
+
+    private static Action.Damage damage(JsonObject json) {
+        json.optionalEnum(VISUAL, Action.Damage.Visual.class);
+        return new Action.Damage(json.amount("min"), json.amount("max"), json.enumValue("delivery", Delivery.class),
+                json.optionalChance("ignoreBlockPermille"), json.bool("cannotMiss", false));
     }
 
     private static List<StatusType> statuses(JsonObject json) {

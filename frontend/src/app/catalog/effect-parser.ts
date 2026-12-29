@@ -93,6 +93,7 @@ const OWN_ITEM_SCOPES = allOf<Schemas['OnOwnItemTriggeredTrigger']['scope']>()([
 ]);
 const RETIMED_STATUSES = allOf<Schemas['EnemyStatusTickIntervalAction']['status']>()(['POISON']);
 const DELIVERIES = allOf<Schemas['DamageAction']['delivery']>()(['MELEE', 'RANGED']);
+const VISUALS = allOf<NonNullable<Schemas['DamageAction']['visual']>>()(['LASER', 'LIGHTNING']);
 const FREEZE_SELECTORS = allOf<Schemas['FreezeItemAction']['selector']>()([
   'MOST_EXPENSIVE_ENEMY_ITEM',
   'RANDOM_ENEMY_ITEM',
@@ -194,6 +195,7 @@ function damage(json: JsonReader): Action {
     throw new ContractViolation(json.field('max').path, `an integer >= min ${min}`, max);
   const ignoreBlockPermille = json.optional('ignoreBlockPermille', chance);
   const cannotMiss = json.optional('cannotMiss', (field) => field.boolean());
+  const visual = json.optional('visual', (field) => field.oneOf(VISUALS));
   return {
     type: 'DAMAGE',
     min,
@@ -201,6 +203,7 @@ function damage(json: JsonReader): Action {
     delivery: json.field('delivery').oneOf(DELIVERIES),
     ...(ignoreBlockPermille === undefined ? {} : { ignoreBlockPermille }),
     ...(cannotMiss === undefined ? {} : { cannotMiss }),
+    ...(visual === undefined ? {} : { visual }),
   };
 }
 

@@ -25,6 +25,10 @@ public sealed interface Action {
         }
     }
     record Damage(int min, int max, Delivery delivery, Optional<Permille> ignoreBlock, boolean cannotMiss) implements Action {
+        /** {@code DamageAction.visual}: a client-only replay beam (GDD 7.1 "Canvas VFX"); combat never reads it, so it is not a component. */
+        public enum Visual {
+            LASER, LIGHTNING
+        }
         public Damage {
             if (min > max) {
                 throw new IllegalArgumentException("DAMAGE min " + min + " exceeds max " + max);

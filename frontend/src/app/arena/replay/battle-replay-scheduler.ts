@@ -1,6 +1,7 @@
 import { DestroyRef, Injectable, InjectionToken, computed, inject, signal } from '@angular/core';
-import { asTick } from '../../api/contract';
+import { asTick, type Tick } from '../../api/contract';
 import {
+  MS_PER_TICK_AT_1X,
   readClock,
   skip,
   startClock,
@@ -25,6 +26,13 @@ export const ANIMATION_FRAMES = new InjectionToken<AnimationFrames>('ANIMATION_F
   }),
 });
 
+export interface PainterFrame {
+  readonly tick: Tick;
+  readonly msIntoTick: number;
+  readonly speed: Speed;
+  readonly skippedTo?: Tick;
+}
+export type Painter = (frame: PainterFrame) => void;
 @Injectable()
 export class BattleReplayScheduler {
   private readonly frames = inject(ANIMATION_FRAMES);
@@ -32,6 +40,8 @@ export class BattleReplayScheduler {
   private readonly clock = signal<PlaybackClock | undefined>(undefined);
   private originTimestampMs: number | undefined;
   private handle: number | undefined;
+  private readonly painters = new Set<Painter>();
+  private skippedTo: Tick | undefined;
   readonly elapsedMs = this.nowMs.asReadonly();
   readonly speed = computed((): Speed => this.clock()?.speed ?? 1);
   readonly reading = computed((): ClockReading => {
@@ -52,8 +62,13 @@ export class BattleReplayScheduler {
     inject(DestroyRef).onDestroy(() => this.stop());
   }
 
+  registerPainter(painter: Painter): () => void {
+    this.painters.add(painter);
+    return () => this.painters.delete(painter);
+  }
   start(timeline: PlaybackTimeline): void {
     this.stop();
+    this.skippedTo = undefined;
     this.originTimestampMs = undefined;
     this.nowMs.set(0);
     this.clock.set(startClock(timeline, 0));
@@ -67,8 +82,10 @@ export class BattleReplayScheduler {
 
   skip(): void {
     const clock = this.clock();
-    if (clock !== undefined) this.clock.set(skip(clock));
-    this.stop();
+    if (clock === undefined) return;
+    this.clock.set(skip(clock));
+    this.skippedTo = clock.timeline.lastTick;
+    this.handle ??= this.frames.request(this.onFrame);
   }
 
   stop(): void {
@@ -79,6 +96,19 @@ export class BattleReplayScheduler {
   private readonly onFrame = (timestampMs: number): void => {
     this.originTimestampMs ??= timestampMs;
     this.nowMs.set(timestampMs - this.originTimestampMs);
+    this.paint();
     this.handle = this.ended() ? undefined : this.frames.request(this.onFrame);
   };
+  private paint(): void {
+    const skippedTo = this.skippedTo;
+    this.skippedTo = undefined;
+    const speed = this.speed();
+    const frame: PainterFrame = {
+      tick: this.tick(),
+      msIntoTick: (this.tickProgress() * MS_PER_TICK_AT_1X) / speed,
+      speed,
+      ...(skippedTo === undefined ? {} : { skippedTo }),
+    };
+    for (const painter of this.painters) painter(frame);
+  }
 }

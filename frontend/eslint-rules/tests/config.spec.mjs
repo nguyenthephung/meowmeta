@@ -45,6 +45,17 @@ describe('eslint.config.js scoping', () => {
     expect(await ruleIds(RAF, 'src/app/arena/replay/other.ts')).toEqual(['meow/no-arena-timers']);
   });
 
+  it('allows getContext() only in src/app/arena/vfx/ and keeps requestAnimationFrame there banned', async () => {
+    const canvas = "document.createElement('canvas').getContext('2d');\n";
+    expect(await ruleIds(canvas, 'src/app/arena/vfx/vfx-canvas.ts')).toEqual([]);
+    expect(await ruleIds(canvas, 'src/app/arena/arena-screen/arena-screen.ts')).toEqual([
+      'meow/canvas-only-in-vfx',
+    ]);
+    expect(await ruleIds(canvas, 'src/app/shop/fx/shop-fx.ts')).toEqual([
+      'meow/canvas-only-in-vfx',
+    ]);
+    expect(await ruleIds(RAF, 'src/app/arena/vfx/vfx-canvas.ts')).toEqual(['meow/no-arena-timers']);
+  });
   it('rejects CDK drag-drop imports with an instructive message', async () => {
     const [result] = await eslint.lintText(
       "import { CdkDrag } from '@angular/cdk/drag-drop';\nexport { CdkDrag };\n",

@@ -114,6 +114,14 @@ def gdd_appendix(heading: str, next_heading: str | None) -> str:
     return appendix.split(f"## {next_heading}", 1)[0] if next_heading else appendix
 
 
+def without_damage_visual(node: Any) -> Any:
+    if isinstance(node, dict):
+        return {key: without_damage_visual(value) for key, value in node.items() if key != "visual"}
+    if isinstance(node, list):
+        return [without_damage_visual(value) for value in node]
+    return node
+
+
 def json_blocks(appendix: str) -> list[list[Json]]:
     return [json.loads(block) for block in re.findall(r"```json\n(.*?)\n```", appendix, re.DOTALL)]
 
@@ -254,14 +262,14 @@ def test_t1_self_actions_on_damage_items_are_never_on_hit_unless_danh_trung() ->
 def test_t1_appendix_b_items_and_bags_follow_the_mvp_entries_verbatim() -> None:
     appendix_items, appendix_bags = json_blocks(gdd_appendix("Phụ lục B", "Phụ lục C"))
     assert (len(appendix_items), len(appendix_bags)) == (25, 2)
-    assert catalog("items")[APPENDIX_B_END - len(appendix_items):APPENDIX_B_END] == appendix_items
+    assert without_damage_visual(catalog("items")[APPENDIX_B_END - len(appendix_items):APPENDIX_B_END]) == appendix_items
     assert catalog("bags")[-len(appendix_bags):] == appendix_bags
 
 
 def test_t2_appendix_c_crafted_items_relics_and_recipes_close_the_catalog_files_verbatim() -> None:
     crafted, relics, recipes = json_blocks(gdd_appendix("Phụ lục C", None))
     assert (len(crafted), len(relics), len(recipes)) == (20, 12, 20)
-    assert catalog("items")[APPENDIX_B_END:] == crafted + relics
+    assert without_damage_visual(catalog("items")[APPENDIX_B_END:]) == crafted + relics
     assert catalog("recipes")[MVP_RECIPE_COUNT:] == recipes
 
 

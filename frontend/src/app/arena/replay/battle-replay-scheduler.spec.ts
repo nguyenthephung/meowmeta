@@ -5,6 +5,7 @@ import {
   ANIMATION_FRAMES,
   BattleReplayScheduler,
   type AnimationFrames,
+  type PainterFrame,
 } from './battle-replay-scheduler';
 
 class FakeFrames implements AnimationFrames {
@@ -81,13 +82,40 @@ describe('BattleReplayScheduler', () => {
     expect(frames.pending.size).toBe(0);
   });
 
-  it('skips to the last tick and cancels the pending frame', () => {
+  it('skips to the last tick and paints one last frame before it stops', () => {
     const { frames, scheduler } = setup();
+    const painted: PainterFrame[] = [];
+    scheduler.registerPainter((frame) => painted.push(frame));
     scheduler.start(timeline(90));
     frames.fire(0);
     scheduler.skip();
     expect([scheduler.tick(), scheduler.ended()]).toEqual([90, true]);
+    expect(frames.pending.size).toBe(1);
+    frames.fire(40);
+    expect(painted.at(-1)).toEqual({ tick: 90, msIntoTick: 0, speed: 1, skippedTo: 90 });
     expect(frames.pending.size).toBe(0);
+  });
+  it('calls every painter inside its animation frame, after the clock moved', () => {
+    const { frames, scheduler } = setup();
+    const painted: [string, PainterFrame][] = [];
+    scheduler.registerPainter((frame) => painted.push(['a', frame]));
+    const unregister = scheduler.registerPainter((frame) => painted.push(['b', frame]));
+    scheduler.start(timeline(90, [[3, 60]]));
+    expect(painted).toEqual([]);
+    frames.fire(1000);
+    scheduler.setSpeed(2);
+    frames.fire(1070);
+    expect(painted.slice(-2)).toEqual([
+      ['a', { tick: 1, msIntoTick: 20, speed: 2 }],
+      ['b', { tick: 1, msIntoTick: 20, speed: 2 }],
+    ]);
+    unregister();
+    frames.fire(1160);
+    expect([scheduler.phase(), painted.at(-1)]).toEqual([
+      'HITSTOP',
+      ['a', { tick: 3, msIntoTick: 0, speed: 2 }],
+    ]);
+    expect(painted.filter(([name]) => name === 'b')).toHaveLength(2);
   });
 
   it('cancels its frame when its injector is destroyed', () => {

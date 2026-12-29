@@ -1,6 +1,6 @@
 import { ContractViolation } from '../api/json-reader';
 import { catalogDocument, catalogItem, itemCode } from '../../testing/catalog-fixture';
-import { damageDelivery, parseCatalog, sellRefund } from './catalog-parser';
+import { damageDelivery, damageVisual, parseCatalog, sellRefund } from './catalog-parser';
 
 function withFirstItem(patch: Record<string, unknown>): unknown {
   const [first, ...rest] = catalogDocument.items;
@@ -115,6 +115,31 @@ describe('parseCatalog', () => {
         'MELEE',
         'RANGED',
       ]),
+    );
+  });
+  it('reads the LASER or LIGHTNING beam of the 7 tech items and none elsewhere (GDD 7.1 "Canvas VFX")', () => {
+    const beams = new Map([
+      ['NYAN_CAT', 'LASER'],
+      ['GALAXY_NYAN_CAT', 'LASER'],
+      ['OVERCLOCKER', 'LASER'],
+      ['ELECTRIC_FEATHER_DUSTER', 'LIGHTNING'],
+      ['MECHANICAL_KEYBOARD', 'LIGHTNING'],
+      ['GODLY_GAMING_GEAR', 'LIGHTNING'],
+      ['DRIFT_KING', 'LIGHTNING'],
+    ]);
+    for (const [code, item] of catalog.items) {
+      expect(damageVisual(item), code).toBe(beams.get(code));
+    }
+  });
+  it('rejects a DAMAGE visual outside LASER and LIGHTNING', () => {
+    const effects = [
+      {
+        trigger: { type: 'ON_COOLDOWN' },
+        actions: [{ type: 'DAMAGE', min: 3, max: 5, delivery: 'RANGED', visual: 'PLASMA' }],
+      },
+    ];
+    expect(() => parseCatalog(withFirstItem({ effects }))).toThrowError(
+      /^\$\.items\[0\]\.effects\[0\]\.actions\[0\]\.visual: /,
     );
   });
   it('rejects a DAMAGE action without a delivery', () => {
