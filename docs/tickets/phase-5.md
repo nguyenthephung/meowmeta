@@ -647,7 +647,7 @@ Tiêu chí pass:
 - [x] Reduced-motion vẽ `0` hạt; Mute cho `0` lần `start()`.
 - [x] Trang xem trước mở được mọi món; Playwright bấm 3 món mẫu thì có lệnh vẽ canvas và có `start()`.
 - [x] Test theo tầng của ticket xanh (xem "Quy trình lô U"), `e2e/ui-scan.spec.ts` xanh.
-## [ ] U6: Rà bản quyền asset (chỉ báo cáo)
+## [x] U6: Rà bản quyền asset (chỉ báo cáo)
 - **Subagent:** `architect`
 - **Bị chặn bởi:** T6b
 - **Làm gì:**
@@ -655,7 +655,7 @@ Tiêu chí pass:
   - Đề xuất mèo tự thiết kế để thay thế. Không xóa asset nào.
 - **Commit:** `docs(phase-5): report meme-based assets and propose original replacements`
 Tiêu chí pass:
-- [ ] `docs/tickets/asset-license-report.md` có 1 dòng cho mỗi sprite trong catalog: nguồn meme (nếu có), license, rủi ro, đề xuất thay thế.
+- [x] `docs/tickets/asset-license-report.md` có 1 dòng cho mỗi sprite trong catalog: nguồn meme (nếu có), license, rủi ro, đề xuất thay thế.
 ## Cổng hoàn tất Phase 5
 - [ ] `./scripts/verify.sh --full < /dev/null` exit 0 trên `feat/phase-5`.
 - [ ] `qa-slop-hunter` đi F-00 → F-11 trên `feat/phase-5`: `0` console/page error, `0` finding chưa xử lý từ `comment-sicko` và unslop, kết luận READY TO MERGE.
