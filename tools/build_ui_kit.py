@@ -2411,6 +2411,20 @@ def icon_share() -> Image.Image:
     return outlined((ICON_PX, ICON_PX), share_pixel)
 
 
+SELECT_ARROW = (
+    "...LYYYYE...",
+    "...LYYYYE...",
+    "...LYYYYE...",
+    "...LYYYYE...",
+    "...LYYYYE...",
+    "LLLLYYYYEEEE",
+    ".LYYYYYYYYE.",
+    "..LYYYYYYE..",
+    "...LYYYYE...",
+    "....LYYE....",
+    ".....LE.....",
+)
+SELECT_ARROW_LEGEND: Mapping[str, Hex] = {"L": BUTTER, "Y": EMBER, "E": ORANGE}
 RARITY_SYMBOL_PX = 16
 RARITY_SYMBOL_24_PX = 24
 RARITY_SYMBOLS: Mapping[str, tuple[str, ...]] = {
@@ -2735,6 +2749,7 @@ DRAWN: Mapping[str, Callable[[], Image.Image]] = {
         )
         for rarity, art in RARITY_SYMBOLS.items()
     },
+    "select-arrow": lambda: outlined_icon(16, SELECT_ARROW, SELECT_ARROW_LEGEND),
     "fx-projectile": lambda: outlined_icon(16, PROJECTILE, FX_LEGEND),
     "fx-impact": lambda: outlined_icon(32, IMPACT_SPARK, FX_LEGEND),
     "cursor-default": lambda: pixel_art(CURSOR_PX, ARROW, ARROW_LEGEND, (0, 0)),

@@ -54,6 +54,7 @@ Every PNG in this directory uses only the Endesga 32 palette.
 | `rarity-legendary-24.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
 | `rarity-godly-24.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
 | `rarity-unique-24.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
+| `select-arrow.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
 | `fx-projectile.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
 | `fx-impact.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |
 | `cursor-default.png` | vẽ bằng `tools/build_ui_kit.py`, thuộc MeowMeta | MeowMeta |

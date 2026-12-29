@@ -225,6 +225,8 @@ W4_MANIFEST: tuple[Asset, ...] = (
     *(Asset(f"rarity-{rarity}-24.png", (24, 24), Fill.TRANSPARENT, None, Source.CODE) for rarity in RARITIES),
     market("price-tag-24", (48, 24), slicing=ThreeSlice(12, 24, 12, range(3, 21))),
 )
+SELECT_ARROW = "select-arrow.png"
+W5_MANIFEST: tuple[Asset, ...] = (Asset(SELECT_ARROW, (16, 16), Fill.TRANSPARENT, None, Source.CODE),)
 
 MANIFEST = (
     *T1_MANIFEST,
@@ -242,6 +244,7 @@ MANIFEST = (
     *TITLE_MANIFEST,
     *W3_MANIFEST,
     *W4_MANIFEST,
+    *W5_MANIFEST,
 )
 CODE_DRAWN = tuple(asset for asset in MANIFEST if asset.source is Source.CODE)
 
@@ -704,7 +707,10 @@ def test_shopkeeper_chair_stays_within_2px_of_idle(asset: Asset) -> None:
     assert shift_x2 <= 2 * SHOPKEEPER_MAX_CHAIR_SHIFT_PX, f"chair centre moved {shift_x2 / 2}px from idle"
 
 
-@pytest.mark.parametrize("path", (*OUTLINED_ICONS, *FX_SPRITES, *CURSORS, *MARKET_OUTLINED, *ROUND_OUTLINED, *TITLE_OUTLINED))
+@pytest.mark.parametrize(
+    "path",
+    (*OUTLINED_ICONS, *FX_SPRITES, *CURSORS, *MARKET_OUTLINED, *ROUND_OUTLINED, *TITLE_OUTLINED, SELECT_ARROW),
+)
 def test_icon_has_a_1px_dark_outline(path: str) -> None:
     image = load(named(path))
     width, height = image.size
@@ -967,3 +973,25 @@ def test_gdd71_w4_24px_price_tag_keeps_its_string_hole_inside_the_12px_left_slic
     tall = load(named("market/price-tag-24.png"))
     hole = [(x, y) for y in range(4, 20) for x in range(5, 46) if tall.getpixel((x, y))[:3] == OUTLINE]
     assert hole == [(5, 11), (6, 11), (5, 12), (6, 12)]
+
+
+def opaque_columns(image: Image.Image, y: int) -> list[int]:
+    return [x for x in range(image.width) if image.getpixel((x, y))[3] == 255]
+
+
+def test_gdd711_w5_select_arrow_points_down_at_the_middle_of_its_16px_box() -> None:
+    arrow = load(named(SELECT_ARROW))
+    _, top, _, bottom = arrow.getchannel("A").getbbox()
+    widths = [len(opaque_columns(arrow, y)) for y in range(top, bottom)]
+    widest = widths.index(max(widths))
+    assert widths[widest:] == sorted(widths[widest:], reverse=True)
+    assert widths[-1] < widths[0] < max(widths)
+    for y in range(top, bottom):
+        columns = opaque_columns(arrow, y)
+        assert columns[0] + columns[-1] == arrow.width - 1, f"row {y} is off centre"
+
+
+def test_gdd711_w5_select_arrow_is_mostly_the_feae34_of_the_selected_banner_border() -> None:
+    opaque = (pixel[:3] for pixel in load(named(SELECT_ARROW)).getdata() if pixel[3] == 255)
+    fill = Counter(colour for colour in opaque if colour != OUTLINE)
+    assert fill.most_common(1)[0][0] == rgb("feae34")
