@@ -580,7 +580,7 @@ test('the chalkboard and the Bán +Xg label show the F-05 refund only while an o
   page,
 }) => {
   const errors = collectErrorsWithImages(page);
-  const run = await startRun(page);
+  const run = await openChaosFixture(page);
   const catalog = await catalogOf(page);
   const placed = run.backpack.items.find(
     ({ anchor }) => anchor.x === POP_CAT_ANCHOR.x && anchor.y === POP_CAT_ANCHOR.y,
@@ -607,7 +607,7 @@ test('the chalkboard and the Bán +Xg label show the F-05 refund only while an o
   expect(after.gold).toBe(run.gold + refund);
   await expect(board).toHaveText('');
   await expect(sellPreview).toHaveCount(0);
-  const offer = await centreOf(page.getByTestId('shop-slot-0'));
+  const offer = await centreOf(await pinnedSlot(page, CHAOS_ROUND_1_SHOP.rareArmorOnSale));
   await page.mouse.move(offer.x, offer.y);
   await page.mouse.down();
   await page.mouse.move(basket.x, basket.y, { steps: 8 });
