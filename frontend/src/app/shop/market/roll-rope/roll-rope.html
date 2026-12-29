@@ -3,9 +3,7 @@
   class="roll-rope relative block h-[160px] w-24 touch-none font-display"
   [class.roll-rope-broke]="!affordable()"
   [attr.aria-disabled]="!affordable()"
-  [attr.aria-label]="
-    free() ? 'Giật dây bày lại sạp, miễn phí' : 'Giật dây bày lại sạp, ' + price() + 'g'
-  "
+  [attr.aria-label]="text.rollLabel(free(), price())"
   data-testid="roll-button"
   data-tactile
   [attr.data-free-rolls]="shop().freeRolls"
@@ -24,14 +22,14 @@
       [style.top.px]="tasselTop()"
     />
     <span
-      class="roll-tag absolute inset-x-0 mx-auto flex h-10 w-fit items-center px-2 text-xl leading-none whitespace-nowrap"
+      class="roll-tag absolute -right-4 flex h-10 w-fit items-center text-ui leading-none whitespace-nowrap"
       [style.top.px]="tagTop()"
     >
       @if (free()) {
-        <span data-testid="roll-free">Miễn phí</span>
+        <span data-testid="roll-free">{{ text.rollFree }}</span>
         <span class="sr-only" data-testid="roll-cost">{{ price() }}g</span>
       } @else {
-        Bày lại ·&nbsp;<span data-testid="roll-cost">{{ price() }}g</span>
+        {{ text.roll }}&nbsp;<span data-testid="roll-cost">{{ price() }}g</span>
       }
     </span>
   </span>

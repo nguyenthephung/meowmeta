@@ -1,6 +1,6 @@
 <section
   class="absolute top-0 select-none"
-  aria-label="Sạp Chợ Cóc"
+  [attr.aria-label]="text.stall"
   data-testid="shop-dock"
   [style.left.px]="stall().left"
   [style.width.px]="stall().width"
@@ -9,7 +9,7 @@
   <div
     class="market-mat absolute"
     role="group"
-    aria-label="Chiếu cói"
+    [attr.aria-label]="text.mat"
     data-testid="market-mat"
     [style.left.px]="mat().left"
     [style.top.px]="mat().top"
@@ -39,7 +39,7 @@
     [class.touch-none]="slot.offer !== undefined"
     [style.left.px]="slot.left"
     [style.top.px]="slot.top"
-    [attr.aria-label]="slot.offer?.name ?? 'Đã bán'"
+    [attr.aria-label]="slot.offer?.name ?? text.soldSlot"
     [attr.data-testid]="'shop-slot-' + slot.slotIndex"
     [attr.data-slot]="slot.slotIndex"
     [attr.data-item-code]="slot.offer?.code ?? null"
@@ -94,23 +94,23 @@
             <span class="h-2 w-2" [class.bg-parchment]="taken" [attr.data-occupied]="taken"></span>
           }
         </span>
-        @if (offer.listPrice !== undefined) {
+        @if (offer.listPrice !== undefined && !slot.held) {
           <span
-            class="sale-sign absolute top-0 right-0 flex h-7 w-12 items-center justify-center text-lg"
+            class="sale-sign absolute top-0 right-0 flex h-7 w-12 items-center justify-center text-ui"
             data-testid="slot-sale"
             >-50%</span
           >
         }
         @if (slot.meowing) {
           <span
-            class="shopkeeper-bubble absolute top-1 left-1 px-1 text-base leading-none text-plum"
+            class="shopkeeper-bubble absolute top-1 left-1 px-1 text-body leading-none text-plum"
             data-testid="cat-meow"
-            >meo?</span
+            >{{ text.meow }}</span
           >
         }
         @if (slot.reserved) {
           <span
-            class="absolute top-0 left-0 flex items-center gap-0.5 text-sm text-blush"
+            class="absolute top-0 left-0 flex items-center gap-0.5 text-body text-blush"
             data-testid="slot-reserved"
             ><img
               class="pixelated"
@@ -118,7 +118,7 @@
               alt=""
               width="24"
               height="24"
-            />Giữ hàng</span
+            />{{ text.reserved }}</span
           >
         }
         @if (slot.lid; as lid) {
@@ -148,15 +148,15 @@
         }
       } @else {
         <span
-          class="sold-out-sign absolute top-11 left-4 flex h-10 w-24 items-center justify-center text-xl text-plum"
+          class="sold-out-sign absolute top-11 left-4 flex h-10 w-24 items-center justify-center text-ui text-plum"
           data-testid="slot-sold"
-          >{{ slot.area === 'CAGE' ? 'Đã có chủ' : 'ĐÃ BÁN' }}</span
+          >{{ slot.area === cageArea ? text.soldCage : text.soldMat }}</span
         >
       }
     </div>
     @if (slot.offer; as offer) {
       <span class="absolute top-[136px] left-0 flex h-6 w-[128px] items-center justify-between">
-        <span class="price-tag flex h-5 items-center gap-1 px-1 text-base leading-none text-plum">
+        <span class="price-tag flex h-5 items-center gap-1 px-1 text-body leading-none text-plum">
           <img
             class="pixelated"
             [src]="offer.symbol.src"
@@ -167,21 +167,28 @@
             [attr.data-rarity]="offer.rarity"
           />
           @if (offer.listPrice !== undefined) {
-            <s class="text-bark" data-testid="slot-list-price">{{ offer.listPrice }}g</s>
+            <s class="text-plum" data-testid="slot-list-price">{{ offer.listPrice }}g</s>
           }
           <strong class="font-normal" data-testid="slot-price">{{ offer.price }}g</strong>
         </span>
         <button
           type="button"
-          class="btn-pixel h-6 px-1 text-sm"
+          class="btn-pixel h-6 w-8 shrink-0 px-0"
           [class.btn-blue]="slot.reserved"
           [attr.aria-pressed]="slot.reserved"
-          [attr.aria-label]="(slot.reserved ? 'Bỏ Reserve ô ' : 'Reserve ô ') + slot.slotIndex"
+          [attr.aria-label]="text.reserveLabel(slot.reserved, slot.slotIndex)"
+          [attr.title]="slot.reserved ? text.unreserve : text.reserve"
           data-testid="reserve-button"
           (pointerdown)="$event.stopPropagation()"
           (click)="reserve.emit({ slotIndex: slot.slotIndex, reserved: !slot.reserved })"
         >
-          {{ slot.reserved ? 'Reserved' : 'Reserve' }}
+          <img
+            class="pixelated max-w-none"
+            src="assets/ui/market/reserve-string.png"
+            alt=""
+            width="24"
+            height="24"
+          />
         </button>
       </span>
     }

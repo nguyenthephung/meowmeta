@@ -31,7 +31,7 @@ An agent may report UI work done only after walking every flow of the `[ACTIVE]`
 ## F-00 App shell boots (Phase 1)
 Setup: only `cd frontend && npm start` (no backend needed).
 1. Open `http://localhost:4200` at `1280×720`.
-2. Expect the heading `MeowMeta` in `VT323` (titles, HUD, buttons, damage numbers; body text uses `Be Vietnam Pro`) on the wood background `#1F1712`.
+2. Expect the heading `MeowMeta` in `VT323` (the only UI font since U4, body text and Tooltips included) on the wood background `#1F1712`.
 3. Expect `0` console errors and `0` page errors. Take a screenshot.
 
 ## F-01 Choose a class and enter Round 1 (Phase 3)

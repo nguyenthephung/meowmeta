@@ -85,7 +85,7 @@ describe('effectLines', () => {
       'Bị động: +18% sát thương mọi món của bạn (WEAPON/CAT) mỗi 5 BURN trên địch',
     ]);
     expect(effectLines(catalogItem('NITRO_CHAOS').effects)).toEqual([
-      'Bị động: giảm 25% tiêu hao Stamina của món ở ô ★',
+      'Bị động: giảm 25% tiêu hao Thể lực của món ở ô ★',
       'Mỗi 4.0 giây: +40% tốc độ 1 món ngẫu nhiên của bạn trong 3.0 giây',
     ]);
     expect(effectLines(catalogItem('SHARK_TYCOON').effects)).toEqual([
@@ -135,7 +135,7 @@ describe('effectLines', () => {
       '★ ARMOR · Mỗi 4.0 giây: hồi 3 HP',
     ]);
     expect(effectLines(catalogItem('POT_LID_SHIELD').effects)).toEqual([
-      'Khi bị đánh trúng (35% cơ hội): giảm 5 sát thương nhận vào, hút 0.4 Stamina của địch',
+      'Khi bị đánh trúng (35% cơ hội): giảm 5 sát thương nhận vào, hút 0.4 Thể lực của địch',
     ]);
     expect(effectLines(catalogItem('PIXEL_PIG_SPEAR').effects)).toEqual([
       'Khi hồi chiêu xong: 8–11 sát thương cận chiến, bỏ qua 50% Block',

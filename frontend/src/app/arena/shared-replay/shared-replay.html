@@ -5,14 +5,14 @@
   <div class="flex min-h-screen items-center justify-center">
     <main
       class="pixelated relative h-[720px] w-[1280px] shrink-0 overflow-hidden bg-[url('/assets/ui/arena-bg.png')] bg-[length:1280px_720px] bg-top-left bg-no-repeat font-display text-parchment"
-      aria-label="Replay"
+      [attr.aria-label]="text.label"
       data-testid="shared-replay"
       [attr.data-state]="shown.kind"
     >
       <div class="absolute inset-0 flex items-center justify-center bg-wood/60">
         @switch (shown.kind) {
           @case ('LOADING') {
-            <p class="text-2xl text-parchment/80">Đang tải trận…</p>
+            <p class="text-ui text-parchment">{{ text.loading }}</p>
           }
           @case ('NOT_FOUND') {
             <section
@@ -20,12 +20,12 @@
               role="alert"
               data-testid="shared-not-found"
             >
-              <h2 class="ribbon-banner w-72 text-2xl tracking-wider">{{ notFoundText }}</h2>
+              <h2 class="ribbon-banner w-72 text-title tracking-wider">{{ notFoundText }}</h2>
               <a
-                class="btn-pixel btn-ember h-10 px-6 text-2xl"
+                class="btn-pixel btn-ember h-10 px-6 text-ui"
                 routerLink="/"
                 data-testid="shared-home"
-                >Về MeowMeta</a
+                >{{ common.home }}</a
               >
             </section>
           }
@@ -34,14 +34,14 @@
               class="panel-parchment flex w-[420px] flex-col items-center gap-3 px-4 pb-4 text-plum"
               role="alert"
             >
-              <p class="pt-3 font-body text-sm font-medium" data-testid="shared-halted">
+              <p class="pt-3 text-body font-medium" data-testid="shared-halted">
                 {{ haltedText }}
               </p>
               <a
-                class="btn-pixel btn-ember h-10 px-6 text-2xl"
+                class="btn-pixel btn-ember h-10 px-6 text-ui"
                 routerLink="/"
                 data-testid="shared-home"
-                >Về MeowMeta</a
+                >{{ common.home }}</a
               >
             </section>
           }

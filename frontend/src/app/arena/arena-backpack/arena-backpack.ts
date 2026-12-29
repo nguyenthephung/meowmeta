@@ -10,6 +10,7 @@ import {
   ringShades,
   type BattleCellPx,
 } from './arena-backpack-view';
+import { ARENA_TEXT } from '../../i18n/strings.vi';
 
 const BOUNCE_LIFT_STEPS: readonly number[] = [4, 2];
 const TOWARD_OPPONENT: Readonly<Record<Side, number>> = { LEFT: 1, RIGHT: -1 };
@@ -20,6 +21,10 @@ const TOWARD_OPPONENT: Readonly<Record<Side, number>> = { LEFT: 1, RIGHT: -1 };
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ArenaBackpack {
+  protected readonly text = ARENA_TEXT;
+  protected readonly backpackLabel = computed(() =>
+    this.side() === 'LEFT' ? ARENA_TEXT.ownBackpack : ARENA_TEXT.enemyBackpack,
+  );
   readonly grid = input.required<GridSnapshot>();
   readonly catalog = input.required<GameCatalog>();
   readonly cellPx = input.required<BattleCellPx>();

@@ -3,6 +3,7 @@ import type { ClassCode, Side } from '../../api/contract';
 import { MAX_MILLI_STAMINA } from '../../api/contract-limits';
 import type { HeroFrame } from '../replay/replay-frames';
 import { BUFFS, DEBUFFS, StatusRow } from '../status-row/status-row';
+import { ARENA_TEXT } from '../../i18n/strings.vi';
 
 const MILLI_PER_TENTH = 100;
 const TENTHS_PER_STAMINA = 10;
@@ -22,6 +23,7 @@ function percent(value: number, max: number): number {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HeroPanel {
+  protected readonly text = ARENA_TEXT;
   readonly side = input.required<Side>();
   readonly name = input.required<string>();
   readonly kind = input.required<string>();

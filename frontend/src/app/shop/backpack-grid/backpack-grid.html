@@ -4,7 +4,7 @@
   [class.cursor-pixel-grab]="holding()"
   [style.width.px]="widthPx"
   [style.height.px]="heightPx"
-  aria-label="Balo 7×9"
+  [attr.aria-label]="text.backpackGrid"
   data-testid="backpack-grid"
   data-drop-zone="GRID"
   [attr.data-bag-mode]="bagMode()"
@@ -107,9 +107,9 @@
     @for (star of view().stars; track star.key) {
       <text
         [attr.x]="(star.x + 1) * cellPx - 9"
-        [attr.y]="star.y * cellPx + 15"
+        [attr.y]="star.y * cellPx + 16"
         text-anchor="middle"
-        font-size="14"
+        font-size="16"
         class="star-outline"
         [class.fill-star-idle]="!star.lit"
         [class.fill-link-gold]="star.lit"

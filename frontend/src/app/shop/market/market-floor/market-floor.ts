@@ -60,6 +60,7 @@ import {
   type StallOffer,
 } from '../market-layout';
 import { RollTarp } from '../roll-tarp/roll-tarp';
+import { MARKET_TEXT } from '../../../i18n/strings.vi';
 export interface SlotGrab {
   readonly slotIndex: ShopSlotIndex;
   readonly event: PointerEvent;
@@ -146,6 +147,8 @@ const NO_LIDS: LidPlay = { sweep: 0, reveal: 'OPEN', lids: [] };
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MarketFloor {
+  protected readonly text = MARKET_TEXT;
+  protected readonly cageArea: MarketArea = 'CAGE';
   readonly shop = input.required<ShopState>();
   readonly catalog = input.required<GameCatalog>();
   readonly discovered = input.required<ReadonlySet<RecipeCode>>();

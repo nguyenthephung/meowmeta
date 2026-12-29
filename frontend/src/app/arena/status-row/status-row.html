@@ -1,37 +1,37 @@
-<div class="flex h-8 items-center gap-2" [attr.data-testid]="'status-row-' + label()">
-  <span class="w-16 shrink-0 font-display text-base uppercase">{{ label() }}</span>
+<div class="flex h-8 items-center gap-2" [attr.data-testid]="'status-row-' + group()">
+  <span class="w-16 shrink-0 font-display text-body">{{ label() }}</span>
   @for (status of shown(); track status.type) {
     <span class="group relative block size-8 shrink-0">
       <span
         class="block size-8 focus-visible:outline-2 focus-visible:outline-plum"
         role="img"
         tabindex="0"
-        [attr.aria-label]="status.type + ' ' + status.stacks + ': ' + status.rule"
+        [attr.aria-label]="text.statusLabel(status.type, status.stacks, status.rule)"
         data-testid="status-icon"
         [attr.data-status]="status.type"
       >
         <img class="pixelated" [src]="status.src" alt="" width="32" height="32" />
         <span
-          class="pixel-well absolute -right-1.5 -bottom-1 min-w-4 px-0.5 text-center font-display text-sm leading-3 text-parchment"
+          class="pixel-well absolute -right-1.5 -bottom-1 min-w-4 px-0.5 text-center font-display text-body leading-4 text-parchment"
           data-testid="status-stacks"
           >{{ status.stacks }}</span
         >
       </span>
       <span
         role="tooltip"
-        class="panel-parchment pointer-events-none absolute bottom-full z-40 mb-1 hidden w-60 flex-col gap-0.5 px-1 font-body text-base leading-5 group-focus-within:flex group-hover:flex"
+        class="panel-parchment pointer-events-none absolute bottom-full z-40 mb-1 hidden w-60 flex-col gap-0.5 px-1 text-body leading-5 group-focus-within:flex group-hover:flex"
         [class.left-0]="side() === 'LEFT'"
         [class.right-0]="side() === 'RIGHT'"
         data-testid="status-tooltip"
         [attr.data-status]="status.type"
       >
-        <strong class="font-display text-xl leading-5 font-normal" data-testid="status-tooltip-name"
+        <strong class="font-display text-ui leading-5 font-normal" data-testid="status-tooltip-name"
           >{{ status.type }} ×{{ status.stacks }}</strong
         >
         <span data-testid="status-tooltip-rule">{{ status.rule }}</span>
       </span>
     </span>
   } @empty {
-    <span class="font-body text-xs text-plum/50" data-testid="status-empty">Không có</span>
+    <span data-testid="status-empty">{{ text.noStatus }}</span>
   }
 </div>

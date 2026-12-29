@@ -18,6 +18,7 @@ import {
   type ShopkeeperMood,
 } from '../shopkeeper';
 import { shopkeeperLine } from '../shopkeeper-lines';
+import { MARKET_TEXT } from '../../../i18n/strings.vi';
 
 export type ShopkeeperSrc = `assets/ui/market/shopkeeper-${ShopkeeperMood}.png`;
 
@@ -44,6 +45,7 @@ const IDLE_MS = 20_000;
   },
 })
 export class Shopkeeper implements OnInit {
+  protected readonly text = MARKET_TEXT;
   readonly run = input.required<RunState>();
   private readonly talk = signal<Talk | undefined>(undefined);
   private readonly asleep = signal(false);

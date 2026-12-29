@@ -62,6 +62,17 @@ describe('eslint.config.js scoping', () => {
     ]);
   });
 
+  it('rejects UI text written in templates but keeps the proper-noun exceptions', async () => {
+    expect(await ruleIds('<button>Skip</button>\n', 'src/app/arena/x.html')).toEqual([
+      'meow/no-hardcoded-ui-text',
+    ]);
+    expect(
+      await ruleIds('<h1>MeowMeta</h1><p>Round {{ n }} · DPS</p>\n', 'src/app/x.html'),
+    ).toEqual([]);
+    const inline =
+      "import { ChangeDetectionStrategy, Component } from '@angular/core';\n@Component({ selector: 'mm-x', template: '<p>Bỏ qua</p>', changeDetection: ChangeDetectionStrategy.OnPush })\nexport class X {}\n";
+    expect(await ruleIds(inline, 'src/app/shop/x.ts')).toEqual(['meow/no-hardcoded-ui-text']);
+  });
   it('rejects eslint-disable comments instead of honouring them', async () => {
     const ids = await ruleIds(
       '// eslint-disable-next-line meow/no-arena-timers\nsetTimeout(() => flash(), 60);\n',

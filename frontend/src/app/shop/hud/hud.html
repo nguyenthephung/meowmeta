@@ -1,110 +1,115 @@
 <header
   class="pixel-panel flex h-11 shrink-0 items-center gap-1 px-1 font-display whitespace-nowrap text-parchment"
-  aria-label="HUD"
+  [attr.aria-label]="text.label"
 >
-  <span
-    class="pixel-well flex h-7 shrink-0 items-center px-2 text-lg text-ember"
-    data-testid="hud-class"
-  >
-    {{ heroClass().name.vi }} · {{ run().classCode }}
-  </span>
-  @if (subclassName(); as subclassName) {
+  <div class="flex min-w-0 flex-1 items-center gap-1" data-testid="hud-left">
     <span
-      class="pixel-well h-7 max-w-28 shrink-0 truncate px-2 text-lg leading-6 text-butter"
-      data-testid="hud-subclass"
-      [attr.title]="subclassName"
-      >{{ subclassName }}</span
+      class="pixel-well flex h-7 shrink-0 items-center px-2 text-ui text-ember"
+      data-testid="hud-class"
     >
-  }
-  <span class="pixel-well flex h-7 shrink-0 items-center px-2 text-lg" data-testid="hud-round"
-    >Round {{ run().round }}</span
-  >
-  <span
-    class="pixel-well flex h-7 shrink-0 items-center gap-1 px-2 text-lg"
-    data-testid="hud-hearts"
-    [attr.aria-label]="'Tim ' + run().hearts + '/' + maxHearts"
-  >
-    <img class="pixelated" src="assets/ui/icon-heart.png" alt="" width="16" height="16" />
-    {{ run().hearts }}/{{ maxHearts }}
-  </span>
-  <span
-    class="pixel-well flex h-7 shrink-0 items-center gap-1 px-2 text-lg"
-    data-testid="hud-trophies"
-    [attr.aria-label]="trophies().label"
-  >
-    <img class="pixelated" src="assets/ui/icon-trophy.png" alt="" width="16" height="16" />
-    {{ trophies().text }}
-  </span>
-  <span
-    class="pixel-well flex h-7 shrink-0 items-center gap-1 px-2 text-lg leading-6 text-ember"
-    data-testid="hud-gold"
-    [attr.aria-label]="'Vàng ' + run().gold"
-    [attr.data-value]="run().gold"
-  >
-    <img
-      class="pixelated"
-      src="assets/ui/icon-gold.png"
-      alt=""
-      width="16"
-      height="16"
-      data-testid="hud-gold-icon"
-    />
-    <span class="sr-only">{{ run().gold }}g</span>
+      {{ heroClass().name.vi }} · {{ run().classCode }}
+    </span>
+    @if (subclassName(); as subclassName) {
+      <span
+        class="pixel-well h-7 max-w-28 shrink-0 truncate px-2 text-ui leading-6 text-butter"
+        data-testid="hud-subclass"
+        [attr.title]="subclassName"
+        >{{ subclassName }}</span
+      >
+    }
     <span
-      class="gold-count"
-      aria-hidden="true"
-      data-testid="hud-gold-count"
-      [style.--gold]="run().gold"
-    ></span>
-  </span>
-  @let income = run().economy.lastIncome;
-  <span
-    class="pixel-well flex h-7 shrink-0 items-center gap-1 px-2 text-base text-peach"
-    data-testid="income-breakdown"
-    [attr.data-base]="income.base"
-    [attr.data-interest]="income.interest"
-    [attr.data-streak]="income.streak"
-    [attr.title]="incomeLabel()"
-    [attr.aria-label]="incomeLabel()"
-  >
-    <span class="text-ember">+{{ income.base }}g</span>
-    <span>+{{ income.interest }}g lãi</span>
-    <span>+{{ income.streak }}g chuỗi</span>
-  </span>
-  <ng-content />
-  <button
-    type="button"
-    class="btn-pixel ml-auto h-8 shrink-0 px-2 text-lg"
-    data-testid="recipe-book-button"
-    (click)="openRecipeBook.emit()"
-  >
-    Công thức
-  </button>
-  <button
-    type="button"
-    class="btn-pixel h-8 shrink-0 px-2 text-base"
-    aria-haspopup="dialog"
-    data-testid="new-run-button"
-    (click)="confirmingNewRun.set(true)"
-  >
-    Ván mới
-  </button>
-  <button
-    type="button"
-    class="btn-pixel h-8 w-8 shrink-0"
-    [attr.aria-pressed]="fullscreen()"
-    [attr.aria-label]="fullscreen() ? fullscreenLabel.on : fullscreenLabel.off"
-    [attr.title]="fullscreenRefusal() ?? (fullscreen() ? fullscreenLabel.on : fullscreenLabel.off)"
-    [attr.data-refused]="fullscreenRefusal() !== undefined"
-    data-testid="fullscreen-button"
-    (click)="toggleFullscreen()"
-  >
+      class="pixel-well flex h-7 shrink-0 items-center gap-1 px-2 text-ui"
+      data-testid="hud-hearts"
+      [attr.aria-label]="common.hearts(run().hearts, maxHearts)"
+    >
+      <img class="pixelated" src="assets/ui/icon-heart.png" alt="" width="16" height="16" />
+      {{ run().hearts }}/{{ maxHearts }}
+    </span>
     <span
-      class="glyph-fullscreen"
-      [class.glyph-fullscreen-exit]="fullscreen()"
-      aria-hidden="true"
-    ></span>
-  </button>
+      class="pixel-well flex h-7 shrink-0 items-center gap-1 px-2 text-ui"
+      data-testid="hud-trophies"
+      [attr.aria-label]="trophies().label"
+    >
+      <img class="pixelated" src="assets/ui/icon-trophy.png" alt="" width="16" height="16" />
+      {{ trophies().text }}
+    </span>
+    <span class="pixel-well flex h-7 shrink-0 items-center px-2 text-ui" data-testid="hud-round">{{
+      common.round(run().round)
+    }}</span>
+  </div>
+  <div class="flex shrink-0 items-center gap-1" data-testid="hud-centre">
+    <span
+      class="pixel-well flex h-7 shrink-0 items-center gap-1 px-2 text-ui leading-6 text-ember"
+      data-testid="hud-gold"
+      [attr.aria-label]="text.goldLabel(run().gold)"
+      [attr.data-value]="run().gold"
+    >
+      <img
+        class="pixelated"
+        src="assets/ui/icon-gold.png"
+        alt=""
+        width="16"
+        height="16"
+        data-testid="hud-gold-icon"
+      />
+      <span class="sr-only">{{ common.gold(run().gold) }}</span>
+      <span
+        class="gold-count"
+        aria-hidden="true"
+        data-testid="hud-gold-count"
+        [style.--gold]="run().gold"
+      ></span>
+    </span>
+    @let income = run().economy.lastIncome;
+    <span
+      class="pixel-well flex h-7 shrink-0 items-center gap-1 px-2 text-body text-peach"
+      data-testid="income-breakdown"
+      [attr.data-base]="income.base"
+      [attr.data-interest]="income.interest"
+      [attr.data-streak]="income.streak"
+      [attr.title]="incomeLabel()"
+      [attr.aria-label]="incomeLabel()"
+    >
+      <span class="text-ember">+{{ common.gold(income.base) }}</span>
+      <span>{{ text.interest(income.interest) }}</span>
+      <span>{{ text.streak(income.streak) }}</span>
+    </span>
+  </div>
+  <div class="flex min-w-0 flex-1 items-center justify-end gap-1" data-testid="hud-right">
+    <button
+      type="button"
+      class="btn-pixel h-8 shrink-0 text-ui"
+      data-testid="recipe-book-button"
+      (click)="openRecipeBook.emit()"
+    >
+      {{ text.recipeBook }}
+    </button>
+    <button
+      type="button"
+      class="btn-pixel h-8 shrink-0 text-body"
+      aria-haspopup="dialog"
+      data-testid="new-run-button"
+      (click)="confirmingNewRun.set(true)"
+    >
+      {{ common.newRun }}
+    </button>
+    <button
+      type="button"
+      class="btn-pixel h-8 w-8 px-0 shrink-0"
+      [attr.aria-pressed]="fullscreen()"
+      [attr.aria-label]="fullscreenLabel()"
+      [attr.title]="fullscreenRefusal() ?? fullscreenLabel()"
+      [attr.data-refused]="fullscreenRefusal() !== undefined"
+      data-testid="fullscreen-button"
+      (click)="toggleFullscreen()"
+    >
+      <span
+        class="glyph-fullscreen"
+        [class.glyph-fullscreen-exit]="fullscreen()"
+        aria-hidden="true"
+      ></span>
+    </button>
+  </div>
 </header>
 @if (confirmingNewRun()) {
   <mm-new-run-confirm

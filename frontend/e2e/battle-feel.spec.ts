@@ -155,7 +155,7 @@ function startSnapshots(): void {
         drain: Number(
           panel.querySelector('[data-testid="hero-hp-drain"]')?.getAttribute('data-value'),
         ),
-        hp: Number(panel.querySelector('[aria-label="Health"]')?.getAttribute('aria-valuenow')),
+        hp: Number(panel.querySelector('[aria-label="Máu"]')?.getAttribute('aria-valuenow')),
       };
     }
     window.battleSnapshots.push({
@@ -464,7 +464,7 @@ test.describe('Battle game feel with motion', () => {
     await expect(page.locator('[data-fx]')).toHaveCount(0);
     for (const side of ['LEFT', 'RIGHT']) {
       const panel = page.locator(`[data-testid="hero-panel"][data-side="${side}"]`);
-      const hp = await panel.getByRole('meter', { name: 'Health' }).getAttribute('aria-valuenow');
+      const hp = await panel.getByRole('meter', { name: 'Máu' }).getAttribute('aria-valuenow');
       await expect(panel.getByTestId('hero-hp-drain')).toHaveAttribute('data-value', hp ?? '');
       const hero = page.locator(`[data-testid="hero-character"][data-side="${side}"]`);
       expect(await hero.evaluate((element) => getComputedStyle(element).translate)).toBe('none');

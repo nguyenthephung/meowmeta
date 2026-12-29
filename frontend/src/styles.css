@@ -1,11 +1,15 @@
 @import 'tailwindcss';
 @import '@fontsource/vt323/latin-400.css';
 @import '@fontsource/vt323/vietnamese-400.css';
-@import '@fontsource/be-vietnam-pro/400.css';
-@import '@fontsource/be-vietnam-pro/500.css';
 @theme {
   --font-display: 'VT323', ui-monospace, monospace;
-  --font-body: 'Be Vietnam Pro', ui-sans-serif, system-ui, sans-serif;
+  --text-*: initial;
+  --text-body: 16px;
+  --text-body--line-height: 20px;
+  --text-ui: 20px;
+  --text-ui--line-height: 24px;
+  --text-title: 28px;
+  --text-title--line-height: 32px;
   --color-wood: #1f1712;
   --color-night: #181425;
   --color-cell-locked: #16100c;
@@ -48,6 +52,10 @@
   }
 }
 :root {
+  --btn-padding-clear-of-rivets: 14px;
+  --text-outline-night:
+    1px 0 0 var(--color-night), -1px 0 0 var(--color-night), 0 1px 0 var(--color-night),
+    0 -1px 0 var(--color-night);
   --cursor-default-hotspot: 0 0;
   --cursor-grab-hotspot: 15 18;
   --cursor-default: url('/assets/ui/cursor-default.png') var(--cursor-default-hotspot), auto;
@@ -56,10 +64,6 @@
 @utility font-display {
   font-family: var(--font-display);
   font-synthesis-weight: none;
-}
-@utility font-body {
-  font-family: var(--font-body);
-  font-synthesis-weight: auto;
 }
 @utility pixelated {
   image-rendering: pixelated;
@@ -76,6 +80,7 @@
   justify-content: center;
   gap: 0.25rem;
   border: 2px solid transparent;
+  padding-inline: var(--btn-padding-clear-of-rivets);
   border-image: var(--btn-idle, url('/assets/ui/btn-wood-idle.png')) 16 fill / 16px round;
   image-rendering: pixelated;
   color: var(--btn-ink, var(--color-parchment));
@@ -105,7 +110,7 @@
   &:disabled {
     border-image-source: url('/assets/ui/btn-disabled.png');
     color: var(--color-tan);
-    text-shadow: 1px 1px 0 var(--color-cell-locked);
+    text-shadow: var(--text-outline-night);
     cursor: not-allowed;
   }
 }
@@ -130,8 +135,8 @@
   --btn-idle: url('/assets/ui/btn-blue-idle.png');
   --btn-hover: url('/assets/ui/btn-blue-hover.png');
   --btn-pressed: url('/assets/ui/btn-blue-pressed.png');
-  --btn-ink: var(--color-parchment);
-  --btn-ink-shadow: var(--color-navy);
+  --btn-ink: var(--color-night);
+  --btn-text-shadow: none;
 }
 @utility pixel-panel {
   border: 8px solid transparent;
@@ -162,7 +167,7 @@
   color: var(--color-parchment);
   font-family: var(--font-display);
   font-synthesis-weight: none;
-  text-shadow: 1px 1px 0 var(--color-plum);
+  text-shadow: var(--text-outline-night);
 }
 @utility market-bg-far {
   top: -8px;
@@ -223,7 +228,7 @@
   background: url('/assets/ui/market/cage-sign.png') no-repeat;
   image-rendering: pixelated;
   color: var(--color-parchment);
-  text-shadow: 1px 1px 0 var(--color-plum);
+  text-shadow: var(--text-outline-night);
   font-family: var(--font-display);
   font-synthesis-weight: none;
   line-height: 1;
@@ -361,6 +366,7 @@
 }
 @utility roll-tag {
   border: 2px solid transparent;
+  padding-inline: var(--btn-padding-clear-of-rivets);
   border-image: url('/assets/ui/btn-wood-idle.png') 16 fill / 16px round;
   image-rendering: pixelated;
   color: var(--color-parchment);
@@ -772,5 +778,8 @@ body {
   background-color: var(--color-wood);
   background-image: url('/assets/ui/page-bg-tile.png');
   color: var(--color-parchment);
-  font-family: var(--font-body);
+  font-family: var(--font-display);
+  font-size: var(--text-body);
+  line-height: var(--text-body--line-height);
+  font-synthesis-weight: none;
 }

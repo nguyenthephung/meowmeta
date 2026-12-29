@@ -446,7 +446,7 @@ Mỗi câu có mặc định đề xuất. Ticket nào cần câu nào thì ch�
 - [x] **QU1 — Màu ô Balo:** yêu cầu `#262b44`, GDD 7.1.1 ghi ô mở `#3A2A1E`. Mặc định: đổi sang `#262b44`, sửa GDD 7.1.1 trong diff U2. User chấp nhận mặc định.
 - [x] **QU2 — Màn 1920×1080:** GDD 7.1 cố định khung `1280×720` hiển thị `1:1` canh giữa; phóng `1.5×` làm nhòe pixel art. Mặc định: phóng theo bội số nguyên (`1×` ở 1920×1080, phần dư là `page-bg-tile`); Playwright chỉ kiểm không tràn và không cuộn ở 1920×1080. User chấp nhận mặc định.
 - [x] **QU3 — Nhãn "ĐÁNH!":** đổi chữ hiển thị, giữ `data-testid="fight-button"` nên F-01 → F-11 không phải viết lại. Mặc định: đồng ý. User chấp nhận mặc định.
-- [x] **QU4 — Cỡ chữ tối thiểu 16px:** U0 đo cỡ chữ hiện có và kiểm xem font hiện tại (`--font-display` / `--font-body` trong `styles.css`) có đủ dấu tiếng Việt không. Mặc định: giữ font nếu đủ dấu, gom về 3 cỡ 16/20/28px. User chấp nhận mặc định.
+- [x] **QU4 — Cỡ chữ tối thiểu 16px:** U0 đo cỡ chữ hiện có và kiểm xem font hiện tại (`--font-display` / `--font-body` trong `styles.css`) có đủ dấu tiếng Việt không. Mặc định: giữ font nếu đủ dấu, gom về 3 cỡ 16/20/28px. User chấp nhận mặc định, và chốt thêm: chỉ dùng 1 font cho toàn bộ UI. Nếu cả `--font-display` lẫn `--font-body` đủ dấu thì giữ font display (pixel); không font nào đủ thì dừng và hỏi user. U4 đo được cả hai đều đủ dấu, nên dùng `VT323`.
 - [x] **QU5 — U2 đổi bố cục làm vỡ tiêu chí T4/T5 gắn tọa độ:** dải `marketLayout` `y 512–712`, biên parallax, `assertFlatAncestors`, test vừa khung sạp. Mặc định: U2 sửa các con số đó trong GDD và test cùng diff; luật R1 (mặt phẳng thao tác phẳng) giữ nguyên. User chấp nhận mặc định.
 - [x] **QU6 — `fx` cho "84 món" hay "mọi món có kích hoạt":** món PASSIVE và Relic không có trigger thì không có đòn để vẽ. Mặc định: cả 84 món đều có `fx`; món không kích hoạt chỉ dùng `fx` khi được mua, đặt vào Balo và trên Tooltip. User chấp nhận mặc định.
 - [x] **QU7 — Đường nối synergy (U3):** GDD đã có kề ★ và tia công thức (F-04). Mặc định: U3 chỉ làm rõ 2 loại tia đã có, không thêm luật mới. User chấp nhận mặc định.
@@ -475,7 +475,7 @@ Mỗi câu có mặc định đề xuất. Ticket nào cần câu nào thì ch�
     - không `scrollWidth > clientWidth`, không tràn khung cha;
     - tương phản `≥ 4.5:1` theo màu chữ và nền thực;
     - cỡ chữ `≥ 16px`, toàn trang tối đa 3 cỡ;
-    - `fontFamily` đúng font đã chọn.
+    - `fontFamily` là `VT323` (1 font, chốt ở U4).
   - Thêm `0` console/page error.
   - Spec phụ thuộc nội dung Shop dùng fixture trong `e2e/support/fixtures.ts`.
 - **Giới hạn cứng** (bắt buộc, không ngoại lệ):
@@ -560,7 +560,7 @@ Tiêu chí pass:
 - [x] "Bán +Xg" chỉ hiện với món đã mua, số khớp số hoàn của F-05.
 - [x] Mỗi icon buff/debuff trên Hero panel có Tooltip.
 - [x] Test theo tầng của ticket xanh (xem "Quy trình lô U"), `e2e/ui-scan.spec.ts` xanh.
-## [ ] U4: HUD gọn, tiếng Việt, chữ (B10, B11)
+## [x] U4: HUD gọn, tiếng Việt, 1 font, tối đa 3 cỡ chữ (B10, B11, B17)
 - **Subagent:** `architect` (GDD 7.1 HUD, QU4), rồi `ui-dev`
 - **Bị chặn bởi:** U3
 - **Làm gì:**
@@ -570,9 +570,9 @@ Tiêu chí pass:
   - Sửa "Không có" bị rơi về font thường, màu nhạt, và tìm mọi chỗ tương tự.
 - **Commit:** `feat(frontend): compact the HUD and move every UI string to one Vietnamese strings file`
 Tiêu chí pass:
-- [ ] Lint hoặc test mới báo lỗi khi có chữ UI viết cứng trong template ngoài file chuỗi (có danh sách ngoại lệ cho tên riêng).
-- [ ] `e2e/ui-scan.spec.ts` bật kiểm font, cỡ `≥ 16px`, tối đa 3 cỡ (U1 viết sẵn nhưng để tắt tới U4).
-- [ ] Test theo tầng của ticket xanh (xem "Quy trình lô U"), `e2e/ui-scan.spec.ts` xanh.
+- [x] Lint hoặc test mới báo lỗi khi có chữ UI viết cứng trong template ngoài file chuỗi (có danh sách ngoại lệ cho tên riêng).
+- [x] `e2e/ui-scan.spec.ts` bật kiểm font, cỡ `≥ 16px`, tối đa 3 cỡ (U1 viết sẵn nhưng để tắt tới U4).
+- [x] Test theo tầng của ticket xanh (xem "Quy trình lô U"), `e2e/ui-scan.spec.ts` xanh.
 ## [ ] U5: Bố cục màn Battle (B12)
 - **Subagent:** `architect` (GDD 7.1 "Bố cục face-off", STATECHART 5 nếu đổi), rồi `ui-dev`
 - **Bị chặn bởi:** U4

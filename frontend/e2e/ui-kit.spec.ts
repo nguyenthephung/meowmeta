@@ -134,16 +134,11 @@ test('VT323 loads with its Vietnamese subset and dresses FIGHT!', async ({ page 
   }, VIETNAMESE_SAMPLE);
   expect(fonts.covers).toBe(true);
   expect(fonts.loadedVt323).toBeGreaterThanOrEqual(1);
-  for (const testId of ['fight-button', 'hud-round', 'roll-button']) {
+  for (const testId of ['fight-button', 'hud-round', 'roll-button', 'shop-message']) {
     expect(
       await page.getByTestId(testId).evaluate((element) => getComputedStyle(element).fontFamily),
     ).toMatch(/^"?VT323"?,/);
   }
-  expect(
-    await page
-      .getByTestId('shop-message')
-      .evaluate((element) => getComputedStyle(element).fontFamily),
-  ).toMatch(/^"?Be Vietnam Pro"?,/);
   expect(errors).toEqual([]);
 });
 test('every stall slot is 128×160 on its rarity cloth and the HUD counters use icons', async ({

@@ -5,10 +5,11 @@ import type { LinkView } from '../backpack-grid/backpack-view';
 import type { RecipeCode } from '../discovered-recipes';
 import { CELL_PX } from '../piece-style';
 import { SECRET_RESULT } from '../tooltip/tooltip-view';
+import { RECIPE_TEXT } from '../../i18n/strings.vi';
 const LOCK_BUTTON_PX = 20;
 const LINK_TOOLTIP_WIDTH_PX = 224;
 const LINK_TOOLTIP_GAP_PX = 14;
-export const UNFUSED_LINK_TEXT = 'Không ghép: đã khóa hoặc nguyên liệu đã dùng';
+export const UNFUSED_LINK_TEXT = RECIPE_TEXT.unfused;
 export function linkTooltipText(
   link: Pick<LinkView, 'recipeCode' | 'color'>,
   recipes: readonly RecipeDef[],
@@ -17,7 +18,7 @@ export function linkTooltipText(
   if (link.color === 'BLUE') return UNFUSED_LINK_TEXT;
   const recipe = recipes.find(({ code }) => code === link.recipeCode);
   if (recipe === undefined) throw new Error(`recipe link ${link.recipeCode} is not in the catalog`);
-  return `Sẽ ghép sau trận: ${discovered.has(recipe.code) ? recipe.result.name.vi : SECRET_RESULT}`;
+  return RECIPE_TEXT.fuses(discovered.has(recipe.code) ? recipe.result.name.vi : SECRET_RESULT);
 }
 function midpointPx(link: LinkView, axis: 'x' | 'y'): number {
   return ((link.from[axis] + link.to[axis]) / 2) * CELL_PX;
@@ -28,6 +29,7 @@ function midpointPx(link: LinkView, axis: 'x' | 'y'): number {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class RecipeLines {
+  protected readonly text = RECIPE_TEXT;
   readonly links = input.required<readonly LinkView[]>();
   readonly recipes = input.required<readonly RecipeDef[]>();
   readonly discovered = input.required<ReadonlySet<RecipeCode>>();

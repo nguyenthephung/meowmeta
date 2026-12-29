@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { isItemCode, type ItemCode } from '../src/app/api/contract';
 import { parseCatalog, type GameCatalog, type ItemDef } from '../src/app/catalog/catalog-parser';
+import { RARITY_NAMES } from '../src/app/i18n/strings.vi';
 import { footprint } from '../src/app/shop/piece-style';
 
 const VIEWPORTS = [
@@ -109,7 +110,7 @@ async function expectItemTooltip(page: Page, item: ItemDef, recipeLines: readonl
   ).toContain('/assets/ui/frame-parchment.png');
   const { columns, rows } = footprint(item.cells);
   await expect(tooltip.getByTestId('tooltip-name')).toHaveText(item.name.vi);
-  await expect(tooltip.getByTestId('tooltip-rarity')).toHaveText(item.rarity);
+  await expect(tooltip.getByTestId('tooltip-rarity')).toHaveText(RARITY_NAMES[item.rarity]);
   await expect(tooltip.getByTestId('tooltip-tags')).toHaveText(item.tags.join(' · '));
   await expect(tooltip.getByTestId('tooltip-price')).toHaveText(`Giá ${item.price}g`);
   await expect(tooltip.getByTestId('tooltip-footprint')).toHaveText(`Ô ${columns}×${rows}`);
@@ -118,7 +119,7 @@ async function expectItemTooltip(page: Page, item: ItemDef, recipeLines: readonl
   else await expect(cooldown).toHaveText(`Hồi chiêu ${seconds(item.cooldownMs)} giây`);
   const stamina = tooltip.getByTestId('tooltip-stamina');
   if (item.staminaCostMilli === undefined) await expect(stamina).toHaveCount(0);
-  else await expect(stamina).toHaveText(`Tốn ${seconds(item.staminaCostMilli)} Stamina`);
+  else await expect(stamina).toHaveText(`Tốn ${seconds(item.staminaCostMilli)} Thể lực`);
   const starSlots = tooltip.getByTestId('tooltip-star-slots');
   if (item.starSlots.length === 0) {
     await expect(starSlots).toHaveCount(0);
@@ -155,7 +156,7 @@ test('hovering an item in the grid, the Storage Box and the Shop shows its full 
       discoveredRecipeLines(catalog, popCat),
     );
     await expect(gridTooltip.getByTestId('tooltip-stars')).toHaveText(
-      new RegExp(`^\\d+/${popCat.starSlots.length} ★ active$`),
+      new RegExp(`^\\d+/${popCat.starSlots.length} ★ đang khớp$`),
     );
     await page.locator('[data-testid="stored-entry"][data-item-code="BIRD_EYE_CHILI"]').hover();
     await expectItemTooltip(page, chili, discoveredRecipeLines(catalog, chili));

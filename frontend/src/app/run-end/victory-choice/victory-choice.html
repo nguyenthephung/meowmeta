@@ -2,7 +2,7 @@
 <div class="flex min-h-screen items-center justify-center">
   <main
     class="pixelated relative h-[720px] w-[1280px] shrink-0 overflow-hidden bg-[url('/assets/ui/arena-bg.png')] bg-[length:1280px_720px] bg-top-left bg-no-repeat font-display"
-    aria-label="Victory choice"
+    [attr.aria-label]="text.choiceLabel"
     data-testid="victory-choice"
   >
     <div class="absolute inset-0 flex items-center justify-center bg-wood/60">
@@ -13,8 +13,8 @@
         aria-labelledby="victory-choice-title"
         data-testid="victory-choice-modal"
       >
-        <h2 id="victory-choice-title" class="ribbon-banner w-72 text-2xl tracking-wider">
-          {{ reason }}!
+        <h2 id="victory-choice-title" class="ribbon-banner w-72 text-title tracking-wider">
+          {{ text.choiceTitle(reason) }}
         </h2>
         <img
           class="pixelated"
@@ -24,7 +24,7 @@
           height="128"
           data-testid="run-end-class-icon"
         />
-        <p class="text-3xl" data-testid="run-end-class" [attr.data-class-code]="end.classCode">
+        <p class="text-ui" data-testid="run-end-class" [attr.data-class-code]="end.classCode">
           {{ end.className }}
         </p>
         <dl class="grid w-full grid-cols-3 gap-2">
@@ -34,10 +34,10 @@
               [attr.data-testid]="'run-end-' + stat.key"
               [attr.data-value]="stat.value"
             >
-              <dt class="text-base tracking-wide text-tan uppercase">
+              <dt class="text-body tracking-wide text-peach uppercase">
                 {{ stat.label }}
               </dt>
-              <dd class="flex items-center gap-1 text-3xl leading-none">
+              <dd class="flex items-center gap-1 text-ui leading-none">
                 @if (stat.icon; as icon) {
                   <img class="pixelated" [src]="icon" alt="" width="16" height="16" />
                 }
@@ -49,25 +49,25 @@
         <div class="mt-1 flex gap-3">
           <button
             type="button"
-            class="btn-pixel btn-ember h-10 px-6 text-2xl"
+            class="btn-pixel btn-ember h-10 px-6 text-ui"
             [disabled]="busy()"
             data-testid="victory-stop"
             (click)="chosen.emit('STOP')"
           >
-            Dừng ăn mừng
+            {{ text.stop }}
           </button>
           <button
             type="button"
-            class="btn-pixel btn-blue h-10 px-6 text-2xl"
+            class="btn-pixel btn-blue h-10 px-6 text-ui"
             [disabled]="busy()"
             data-testid="victory-survival"
             (click)="chosen.emit('SURVIVAL')"
           >
-            Survival
+            {{ text.survival }}
           </button>
         </div>
         @if (message(); as message) {
-          <p class="font-body text-xs" role="status" data-testid="victory-choice-message">
+          <p class="text-body" role="status" data-testid="victory-choice-message">
             {{ message }}
           </p>
         }

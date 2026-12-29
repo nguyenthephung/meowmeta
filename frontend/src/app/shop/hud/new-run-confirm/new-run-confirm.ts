@@ -8,6 +8,7 @@ import {
   viewChild,
 } from '@angular/core';
 import type { RunState } from '../../../api/run-state';
+import { HUD_TEXT } from '../../../i18n/strings.vi';
 @Component({
   selector: 'mm-new-run-confirm',
   templateUrl: './new-run-confirm.html',
@@ -16,6 +17,7 @@ import type { RunState } from '../../../api/run-state';
 })
 export class NewRunConfirm {
   readonly round = input.required<RunState['round']>();
+  protected readonly text = HUD_TEXT;
   readonly stay = output();
   readonly abandon = output();
   private readonly cancel = viewChild.required<ElementRef<HTMLButtonElement>>('cancel');

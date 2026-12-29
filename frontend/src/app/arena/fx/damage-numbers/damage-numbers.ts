@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
+import { ARENA_TEXT } from '../../../i18n/strings.vi';
 import type { Side } from '../../../api/contract';
 import type { HitPop } from '../battle-fx';
 import {
@@ -27,7 +28,7 @@ const TEST_ID: Readonly<Record<HitPop['kind'], string>> = {
 function look(pop: HitPop, maxHp: number, age: number, still: boolean) {
   switch (pop.kind) {
     case 'MISS':
-      return { tone: 'MISS' as const, text: 'Trượt', scale: 1 };
+      return { tone: 'MISS' as const, text: ARENA_TEXT.miss, scale: 1 };
     case 'HEAL':
       return { ...numberLook(pop), scale: damageSizeScale(pop.amount, maxHp) };
     case 'HIT': {

@@ -159,9 +159,9 @@ function actionText(action: Action): string {
     case 'HEAL':
       return `hồi ${action.amount} HP`;
     case 'STAMINA':
-      return `+${oneDecimal(action.milliStamina)} Stamina`;
+      return `+${oneDecimal(action.milliStamina)} Thể lực`;
     case 'DRAIN_ENEMY_STAMINA':
-      return `hút ${oneDecimal(action.milliStamina)} Stamina của địch`;
+      return `hút ${oneDecimal(action.milliStamina)} Thể lực của địch`;
     case 'SPEED_MODIFIER': {
       const duration =
         action.durationMs === undefined ? '' : ` trong ${seconds(action.durationMs)}`;
@@ -188,7 +188,7 @@ function actionText(action: Action): string {
     case 'FREEZE_ITEM':
       return `đóng băng ${FREEZE_TARGET[action.selector]} ${seconds(action.durationMs)}`;
     case 'FREEZE_STAMINA':
-      return `đóng băng hồi Stamina của địch ${seconds(action.durationMs)}`;
+      return `đóng băng hồi Thể lực của địch ${seconds(action.durationMs)}`;
     case 'CLEANSE': {
       const count = action.count === 'ALL' ? 'mọi' : `${action.count}`;
       return `xóa ${count} ${action.kind.toLowerCase()} của ${HERO[action.from]}`;
@@ -210,7 +210,7 @@ function actionText(action: Action): string {
     case 'EFFECT_AMPLIFY':
       return `+${percent(action.permille)} hiệu lực của ${TARGET[action.target]}`;
     case 'STAMINA_COST_REDUCTION':
-      return `giảm ${percent(action.permille)} tiêu hao Stamina của ${TARGET[action.target]}`;
+      return `giảm ${percent(action.permille)} tiêu hao Thể lực của ${TARGET[action.target]}`;
     case 'FATIGUE_DAMAGE_REDUCTION':
       return `giảm ${percent(action.permille)} sát thương Fatigue nhận vào`;
     case 'ENEMY_STATUS_TICK_INTERVAL':

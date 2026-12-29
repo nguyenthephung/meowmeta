@@ -6,8 +6,9 @@ import type { RecipeCode } from '../shop/discovered-recipes';
 import { ItemTooltip } from '../shop/tooltip/item-tooltip';
 import { anchorOf, type TooltipAnchor } from '../shop/tooltip/tooltip-view';
 import { subclassCards } from './subclass-view';
+import { SUBCLASS_TEXT } from '../i18n/strings.vi';
 
-export const NO_ROOM_WARNING = 'Balo và Storage Box đã đầy: Thánh Vật sẽ không được đặt';
+export const NO_ROOM_WARNING = SUBCLASS_TEXT.noRoom;
 
 @Component({
   selector: 'mm-subclass-select',
@@ -16,6 +17,7 @@ export const NO_ROOM_WARNING = 'Balo và Storage Box đã đầy: Thánh Vật s
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SubclassSelect {
+  protected readonly text = SUBCLASS_TEXT;
   readonly offer = input.required<SubclassOffer>();
   readonly catalog = input.required<GameCatalog>();
   readonly discovered = input.required<ReadonlySet<RecipeCode>>();

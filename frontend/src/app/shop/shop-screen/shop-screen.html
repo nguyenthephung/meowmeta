@@ -55,13 +55,11 @@
             [heroClass]="screen.heroClass"
             [subclassName]="subclassName()"
             (openRecipeBook)="recipeBookOpen.set(true)"
-          >
-            <mm-build-stats-bar [stats]="screen.run.buildStats" />
-          </mm-hud>
+          />
         </div>
         <section
           class="pixel-panel-hollow absolute top-[46px] left-1.5 flex items-start gap-1 px-0.5"
-          aria-label="Balo"
+          [attr.aria-label]="text.backpack"
         >
           <mm-backpack-grid
             class="block"
@@ -76,18 +74,23 @@
             (grab)="grabFromGrid($event)"
             (toggleLock)="toggleLock($event)"
           />
-          <button
-            type="button"
-            class="btn-pixel w-28 flex-col py-1 text-lg leading-5"
-            [class.btn-blue]="screen.scene.bagMode"
-            [attr.aria-pressed]="screen.scene.bagMode"
-            [attr.aria-label]="'Chế độ Túi: ' + (screen.scene.bagMode ? 'Bật' : 'Tắt')"
-            data-testid="bag-mode-toggle"
-            (click)="toggleBagMode()"
-          >
-            <span>Chế độ Túi</span>
-            <span data-testid="bag-mode-state">{{ screen.scene.bagMode ? 'Bật' : 'Tắt' }}</span>
-          </button>
+          <div class="flex w-28 flex-col gap-1">
+            <button
+              type="button"
+              class="btn-pixel w-28 flex-col px-1 py-1 leading-5"
+              [class.btn-blue]="screen.scene.bagMode"
+              [attr.aria-pressed]="screen.scene.bagMode"
+              [attr.aria-label]="text.bagModeLabel(screen.scene.bagMode)"
+              data-testid="bag-mode-toggle"
+              (click)="toggleBagMode()"
+            >
+              <span>{{ text.bagMode }}</span>
+              <span class="text-ui" data-testid="bag-mode-state">{{
+                text.bagModeState(screen.scene.bagMode)
+              }}</span>
+            </button>
+            <mm-build-stats-bar [stats]="screen.run.buildStats" />
+          </div>
         </section>
         <mm-storage-box
           class="absolute top-12 left-[728px]"
@@ -99,11 +102,7 @@
           (grab)="grabFromStorage($event)"
         />
         <div class="absolute top-12 left-[1032px] flex w-[242px] flex-col gap-2">
-          <p
-            class="line-clamp-6 font-body text-xs leading-[14px] text-peach"
-            role="status"
-            data-testid="shop-message"
-          >
+          <p class="line-clamp-6 text-body text-peach" role="status" data-testid="shop-message">
             {{ message() }}
           </p>
         </div>
@@ -143,12 +142,12 @@
           />
           <button
             type="button"
-            class="btn-pixel btn-fight absolute top-[46px] right-1.5 h-24 w-36 text-[28px] tracking-wider"
+            class="btn-pixel btn-fight absolute top-[46px] right-1.5 h-24 w-36 text-title tracking-wider"
             [disabled]="!canFight()"
             data-testid="fight-button"
             (click)="fight()"
           >
-            ĐÁNH!
+            {{ text.fight }}
           </button>
         </div>
         <div
@@ -166,10 +165,10 @@
             [style.animation-duration.ms]="bannerPhase.durationMs"
             (animationend)="hideBanner()"
           >
-            <p class="ribbon-banner w-72 text-2xl tracking-wider">Công thức mới!</p>
+            <p class="ribbon-banner w-72 text-title tracking-wider">{{ text.newRecipes }}</p>
             @for (name of names; track $index) {
               <p
-                class="pixel-well px-2 text-xl leading-6 text-butter"
+                class="pixel-well px-2 text-ui leading-6 text-butter"
                 data-testid="evolution-banner-name"
               >
                 {{ name }}
@@ -243,14 +242,12 @@
           class="absolute inset-0 m-auto flex h-fit w-fit flex-col items-center gap-3 font-display text-parchment"
           role="alert"
         >
-          <p class="text-lg">{{ failure }}</p>
-          <a class="btn-pixel btn-ember h-9 px-4 text-lg" routerLink="/"
-            >Chọn Class để bắt đầu Run mới</a
-          >
+          <p class="text-ui">{{ failure }}</p>
+          <a class="btn-pixel btn-ember h-9 text-ui" routerLink="/">{{ text.pickClass }}</a>
         </section>
       } @else {
-        <p class="absolute inset-0 m-auto h-fit w-fit font-display text-parchment/70">
-          Đang tải Run…
+        <p class="absolute inset-0 m-auto h-fit w-fit font-display text-parchment">
+          {{ text.loading }}
         </p>
       }
     </main>

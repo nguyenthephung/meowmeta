@@ -1,5 +1,6 @@
 import { MAX_ROUND, TROPHY_GOAL } from '../../api/contract-limits';
 import type { RunState } from '../../api/run-state';
+import { COMMON_TEXT } from '../../i18n/strings.vi';
 
 export interface TrophySlot {
   readonly text: string;
@@ -12,5 +13,5 @@ export function trophySlot(run: RunState): TrophySlot {
     return { text, label: text };
   }
   const text = `${run.trophies}/${TROPHY_GOAL}`;
-  return { text, label: `Cúp ${text}` };
+  return { text, label: COMMON_TEXT.trophies(text) };
 }

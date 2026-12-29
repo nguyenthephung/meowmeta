@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import type { BuildStats } from '../../api/run-state';
+import { BUILD_STATS_TEXT } from '../../i18n/strings.vi';
 
 const SHOWN_DIGITS = 1;
 const perSecond = new Intl.NumberFormat('en-US', {
@@ -20,6 +21,7 @@ export function formatPerSecond(milli: number): string {
 })
 export class BuildStatsBar {
   readonly stats = input.required<BuildStats>();
+  protected readonly text = BUILD_STATS_TEXT;
 
   protected readonly dps = computed(() => formatPerSecond(this.stats().dpsMilli));
   protected readonly staminaUse = computed(() =>

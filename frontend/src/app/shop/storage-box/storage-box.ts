@@ -10,6 +10,7 @@ import type { RecipeCode } from '../discovered-recipes';
 import { pieceThumbnail, pocketTileSrc, STORAGE_SLOT_FRAME } from '../piece-style';
 import { ItemTooltip } from '../tooltip/item-tooltip';
 import { anchorOf, tooltipView, type TooltipAnchor } from '../tooltip/tooltip-view';
+import { STORAGE_TEXT } from '../../i18n/strings.vi';
 
 export interface StoredGrab {
   readonly instanceId: InstanceId;
@@ -23,6 +24,7 @@ export interface StoredGrab {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StorageBox {
+  protected readonly text = STORAGE_TEXT;
   readonly storage = input.required<readonly StoredItem[]>();
   readonly catalog = input.required<GameCatalog>();
   readonly discovered = input.required<ReadonlySet<RecipeCode>>();

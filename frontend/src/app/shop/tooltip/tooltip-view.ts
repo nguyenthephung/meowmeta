@@ -1,6 +1,7 @@
 import { TAGS, type ItemCode, type Rarity, type Tag } from '../../api/contract';
 import type { CatalogPiece, ItemDef, RecipeDef } from '../../catalog/catalog-parser';
 import { effectLines, oneDecimal } from '../../catalog/effect-text';
+import { COMMON_TEXT, TOOLTIP_TEXT } from '../../i18n/strings.vi';
 import type { RecipeCode } from '../discovered-recipes';
 import { footprint } from '../piece-style';
 
@@ -49,7 +50,7 @@ function starSlotText(item: ItemDef): string | undefined {
   if (item.starSlots.length === 0) return undefined;
   const accepted = new Set(item.starSlots.flatMap((slot) => slot.accepts));
   const tags = TAGS.filter((tag) => accepted.has(tag));
-  return `${item.starSlots.length} ô ★ nhận ${tags.join(', ')}`;
+  return TOOLTIP_TEXT.starSlots(item.starSlots.length, tags.join(', '));
 }
 
 function recipeLines(
@@ -58,12 +59,12 @@ function recipeLines(
   discovered: ReadonlySet<RecipeCode>,
 ): string[] {
   return recipes.flatMap(({ code: recipeCode, primary, secondary, result }) => {
-    if (result.code === code) return [`Ghép từ ${primary.name.vi} + ${secondary.name.vi}`];
+    if (result.code === code) return [TOOLTIP_TEXT.craftedFrom(primary.name.vi, secondary.name.vi)];
     const partner =
       primary.code === code ? secondary : secondary.code === code ? primary : undefined;
     if (partner === undefined) return [];
     const made = discovered.has(recipeCode) ? result.name.vi : SECRET_RESULT;
-    return [`Ghép với ${partner.name.vi} → ${made}`];
+    return [TOOLTIP_TEXT.craftsWith(partner.name.vi, made)];
   });
 }
 
@@ -77,7 +78,7 @@ export function tooltipView(
     code: piece.code,
     name: piece.name.vi,
     rarity: piece.rarity,
-    price: `${piece.price}g`,
+    price: COMMON_TEXT.gold(piece.price),
     footprint: `${columns}×${rows}`,
     effects: effectLines(piece.effects),
   };
@@ -94,11 +95,14 @@ export function tooltipView(
   return {
     ...common,
     tags: piece.tags,
-    cooldown: piece.cooldownMs === undefined ? undefined : `${oneDecimal(piece.cooldownMs)} giây`,
+    cooldown:
+      piece.cooldownMs === undefined
+        ? undefined
+        : TOOLTIP_TEXT.seconds(oneDecimal(piece.cooldownMs)),
     stamina:
       piece.staminaCostMilli === undefined
         ? undefined
-        : `${oneDecimal(piece.staminaCostMilli)} Stamina`,
+        : TOOLTIP_TEXT.staminaAmount(oneDecimal(piece.staminaCostMilli)),
     starSlots: starSlotText(piece),
     recipes: recipeLines(piece.code, recipes, discovered),
   };

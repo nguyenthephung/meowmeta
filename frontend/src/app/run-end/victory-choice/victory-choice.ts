@@ -3,6 +3,7 @@ import type { VictoryPath } from '../../api/run-api';
 import type { RunState } from '../../api/run-state';
 import type { HeroClassDef } from '../../catalog/catalog-parser';
 import { VICTORY_REASON, runEndView } from '../run-end-view';
+import { RUN_END_TEXT } from '../../i18n/strings.vi';
 
 @Component({
   selector: 'mm-victory-choice',
@@ -10,6 +11,7 @@ import { VICTORY_REASON, runEndView } from '../run-end-view';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VictoryChoice {
+  protected readonly text = RUN_END_TEXT;
   readonly run = input.required<RunState>();
   readonly heroClass = input.required<HeroClassDef>();
   readonly busy = input(false);

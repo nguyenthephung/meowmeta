@@ -1,4 +1,5 @@
 import type { ClassCode, ClassPool, ItemCode, Rarity } from '../api/contract';
+import { RARITY_NAMES } from '../i18n/strings.vi';
 import type { GameCatalog } from '../catalog/catalog-parser';
 import type { GridPoint, Rotation, Shape } from '../grid-geometry/polyomino';
 import { pieceDef } from './board';
@@ -25,12 +26,12 @@ export interface RaritySymbol {
   readonly label: string;
 }
 const RARITY_SYMBOLS: Readonly<Record<Rarity, RaritySymbol>> = {
-  COMMON: { src: 'assets/ui/rarity-common.png', label: 'Thường' },
-  RARE: { src: 'assets/ui/rarity-rare.png', label: 'Hiếm' },
-  EPIC: { src: 'assets/ui/rarity-epic.png', label: 'Sử thi' },
-  LEGENDARY: { src: 'assets/ui/rarity-legendary.png', label: 'Huyền thoại' },
-  GODLY: { src: 'assets/ui/rarity-godly.png', label: 'Thần thánh' },
-  UNIQUE: { src: 'assets/ui/rarity-unique.png', label: 'Độc nhất' },
+  COMMON: { src: 'assets/ui/rarity-common.png', label: RARITY_NAMES.COMMON },
+  RARE: { src: 'assets/ui/rarity-rare.png', label: RARITY_NAMES.RARE },
+  EPIC: { src: 'assets/ui/rarity-epic.png', label: RARITY_NAMES.EPIC },
+  LEGENDARY: { src: 'assets/ui/rarity-legendary.png', label: RARITY_NAMES.LEGENDARY },
+  GODLY: { src: 'assets/ui/rarity-godly.png', label: RARITY_NAMES.GODLY },
+  UNIQUE: { src: 'assets/ui/rarity-unique.png', label: RARITY_NAMES.UNIQUE },
 };
 export function raritySymbol(rarity: Rarity): RaritySymbol {
   return RARITY_SYMBOLS[rarity];

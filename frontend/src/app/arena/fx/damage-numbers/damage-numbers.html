@@ -1,9 +1,7 @@
 @for (entry of shown(); track entry.pop.key) {
   <span
-    class="absolute -translate-x-1/2 -translate-y-full font-display leading-none font-bold whitespace-nowrap"
+    class="absolute -translate-x-1/2 -translate-y-full text-ui leading-none whitespace-nowrap"
     [class]="entry.toneClass"
-    [class.text-3xl]="entry.pop.kind !== 'MISS'"
-    [class.text-xl]="entry.pop.kind === 'MISS'"
     [style.left]="entry.left"
     [style.top.px]="entry.top"
     [style.scale]="entry.scale"

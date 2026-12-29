@@ -1,4 +1,4 @@
-<span class="cage-sign pointer-events-none absolute" aria-hidden="true">MÈO MEME</span>
+<span class="cage-sign pointer-events-none absolute" aria-hidden="true">{{ text.cageSign }}</span>
 <ng-content />
 <span class="cage-bars pointer-events-none absolute" aria-hidden="true"></span>
 @if (empty()) {
@@ -7,14 +7,14 @@
     data-testid="cage-empty"
   >
     <span
-      class="sold-out-sign absolute top-11 left-4 flex h-10 w-24 items-center justify-center text-lg text-plum"
+      class="sold-out-sign absolute top-11 left-4 flex h-10 w-24 items-center justify-center text-body text-plum"
       data-testid="cage-empty-sign"
-      >Mèo đi vắng</span
+      >{{ text.cageEmpty }}</span
     >
     <img
       class="pixelated absolute top-[100px] left-12 max-w-none"
       src="assets/ui/market/fish-bowl.png"
-      alt="Bát cá khô"
+      [alt]="text.fishBowl"
       width="32"
       height="24"
       data-testid="cage-fish-bowl"

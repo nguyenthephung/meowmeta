@@ -8,6 +8,7 @@ const meow = require('./eslint-rules');
 const ARENA_TS = 'src/app/arena/**/*.ts';
 const REPLAY_SCHEDULER = 'src/app/arena/replay/battle-replay-scheduler.ts';
 const GENERATED_API = 'src/app/api/generated/**/*.ts';
+const UI_TEXT_ALLOWED_WORDS = ['MeowMeta', 'Dì', 'Tư', 'Round', 'Survival', 'DPS', 'x', 'g'];
 
 module.exports = defineConfig([
   {
@@ -81,6 +82,7 @@ module.exports = defineConfig([
     plugins: { meow },
     rules: {
       'meow/no-native-drag': 'error',
+      'meow/no-hardcoded-ui-text': ['error', { allowedWords: UI_TEXT_ALLOWED_WORDS }],
     },
   },
   {

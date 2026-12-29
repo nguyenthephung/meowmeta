@@ -48,7 +48,7 @@ const CONTRAST_SCOPE = {
     '[data-testid="storage-ghost"]',
     '[data-testid="sell-preview"]',
   ],
-  U4: [],
+  U4: ['body'],
   U5: [],
 } as const satisfies Record<`U${1 | 2 | 3 | 4 | 5}`, readonly string[]>;
 const CONTRAST_SELECTORS: readonly string[] = Object.values(CONTRAST_SCOPE).flat();
@@ -459,9 +459,11 @@ for (const viewport of VIEWPORTS) {
         expect((await scan(page)).contrast).toEqual([]);
         expect(errors).toEqual([]);
       });
-      test.fixme(`${name}: one font, at least 16px, at most 3 sizes (U4)`, async ({ page }) => {
+      test(`${name}: one font, at least 16px, at most 3 sizes (U4)`, async ({ page }) => {
+        const errors = collectErrorsWithImages(page);
         await open(page);
         expect((await scan(page)).fonts).toEqual([]);
+        expect(errors).toEqual([]);
       });
     }
   });

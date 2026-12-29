@@ -12,11 +12,10 @@ import { Router } from '@angular/router';
 import { MAX_HEARTS } from '../../api/contract-limits';
 import type { RunState } from '../../api/run-state';
 import type { HeroClassDef } from '../../catalog/catalog-parser';
+import { COMMON_TEXT, HUD_TEXT } from '../../i18n/strings.vi';
 import { toggleFullscreen } from './fullscreen';
 import { trophySlot } from './hud-view';
 import { NewRunConfirm } from './new-run-confirm/new-run-confirm';
-
-const FULLSCREEN_LABEL = { on: 'Thoát toàn màn hình', off: 'Toàn màn hình' } as const;
 
 @Component({
   selector: 'mm-hud',
@@ -36,12 +35,16 @@ export class Hud {
   protected readonly confirmingNewRun = signal(false);
   protected readonly fullscreen = signal(this.document.fullscreenElement !== null);
   protected readonly fullscreenRefusal = signal<string | undefined>(undefined);
-  protected readonly fullscreenLabel = FULLSCREEN_LABEL;
+  protected readonly text = HUD_TEXT;
+  protected readonly common = COMMON_TEXT;
+  protected readonly fullscreenLabel = computed(() =>
+    this.fullscreen() ? HUD_TEXT.fullscreenOn : HUD_TEXT.fullscreenOff,
+  );
   protected readonly maxHearts = MAX_HEARTS;
   protected readonly trophies = computed(() => trophySlot(this.run()));
   protected readonly incomeLabel = computed(() => {
     const { base, interest, streak } = this.run().economy.lastIncome;
-    return `Thu nhập Round: ${base}g cơ bản, ${interest}g lãi, ${streak}g chuỗi`;
+    return HUD_TEXT.income(base, interest, streak);
   });
 
   protected abandonRun(): void {

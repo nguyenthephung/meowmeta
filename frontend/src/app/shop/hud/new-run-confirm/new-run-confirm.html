@@ -12,26 +12,26 @@
     aria-labelledby="new-run-confirm-text"
     data-testid="new-run-confirm"
   >
-    <p id="new-run-confirm-text" class="text-center text-xl">
-      Bỏ Run hiện tại? Tiến độ Round {{ round() }} sẽ mất.
+    <p id="new-run-confirm-text" class="text-center text-ui">
+      {{ text.confirmAbandon(round()) }}
     </p>
     <div class="flex gap-3">
       <button
         #cancel
         type="button"
-        class="btn-pixel h-9 px-4 text-xl"
+        class="btn-pixel h-9 text-ui"
         data-testid="new-run-cancel"
         (click)="stay.emit()"
       >
-        Ở lại
+        {{ text.stay }}
       </button>
       <button
         type="button"
-        class="btn-pixel h-9 px-4 text-xl"
+        class="btn-pixel h-9 text-ui"
         data-testid="new-run-accept"
         (click)="abandon.emit()"
       >
-        Bỏ Run
+        {{ text.abandon }}
       </button>
     </div>
   </section>

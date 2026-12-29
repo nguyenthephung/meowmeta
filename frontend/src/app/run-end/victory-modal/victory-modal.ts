@@ -3,6 +3,7 @@ import { RouterLink } from '@angular/router';
 import type { RunState } from '../../api/run-state';
 import type { HeroClassDef } from '../../catalog/catalog-parser';
 import { VICTORY_REASON, runEndView } from '../run-end-view';
+import { COMMON_TEXT, RUN_END_TEXT } from '../../i18n/strings.vi';
 @Component({
   selector: 'mm-victory-modal',
   imports: [RouterLink],
@@ -10,6 +11,8 @@ import { VICTORY_REASON, runEndView } from '../run-end-view';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class VictoryModal {
+  protected readonly text = RUN_END_TEXT;
+  protected readonly common = COMMON_TEXT;
   readonly run = input.required<RunState>();
   readonly heroClass = input.required<HeroClassDef>();
   protected readonly view = computed(() => runEndView(this.run(), this.heroClass()));

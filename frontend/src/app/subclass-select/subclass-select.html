@@ -9,15 +9,17 @@
     aria-labelledby="subclass-title"
     data-testid="subclass-modal"
   >
-    <h2 id="subclass-title" class="ribbon-banner w-80 text-2xl tracking-wider">Chọn Chuyển Chức</h2>
-    <p class="font-body text-sm font-medium">Chọn 1 Thánh Vật, miễn phí.</p>
+    <h2 id="subclass-title" class="ribbon-banner w-80 text-title tracking-wider">
+      {{ text.title }}
+    </h2>
+    <p class="text-body">{{ text.subtitle }}</p>
     <ul class="grid w-full grid-cols-3 gap-3">
       @for (card of cards(); track card.code) {
         <li>
           <button
             #cardButton
             type="button"
-            class="btn-pixel flex h-48 w-full flex-col items-center justify-center gap-2 px-2"
+            class="btn-pixel flex h-48 w-full flex-col items-center justify-center gap-2"
             [disabled]="busy()"
             data-testid="subclass-card"
             [attr.data-subclass-code]="card.code"
@@ -34,14 +36,14 @@
               width="96"
               height="96"
             />
-            <span class="text-xl leading-6" data-testid="subclass-card-name">{{ card.name }}</span>
+            <span class="text-ui leading-6" data-testid="subclass-card-name">{{ card.name }}</span>
           </button>
         </li>
       }
     </ul>
     @if (!hasRoom()) {
       <p
-        class="pixel-well px-2 font-body text-xs font-medium text-crimson"
+        class="pixel-well px-2 text-body font-medium text-crimson"
         role="alert"
         data-testid="subclass-no-room"
       >
@@ -49,7 +51,7 @@
       </p>
     }
     @if (message(); as message) {
-      <p class="font-body text-xs" role="status" data-testid="subclass-message">
+      <p class="text-body" role="status" data-testid="subclass-message">
         {{ message }}
       </p>
     }

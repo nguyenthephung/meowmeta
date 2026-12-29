@@ -15,9 +15,10 @@ import { RunApi } from '../../api/run-api';
 import type { GameCatalog } from '../../catalog/catalog-parser';
 import { CatalogStore } from '../../catalog/catalog-store';
 import { ArenaScreen, type ArenaSession } from '../arena-screen/arena-screen';
+import { COMMON_TEXT, SHARED_REPLAY_TEXT } from '../../i18n/strings.vi';
 
-export const SHARED_NOT_FOUND_TEXT = 'Không tìm thấy trận này';
-export const SHARED_HALTED_TEXT = 'Không phát được trận này. Hãy tải lại trang (F5).';
+export const SHARED_NOT_FOUND_TEXT = SHARED_REPLAY_TEXT.notFound;
+export const SHARED_HALTED_TEXT = SHARED_REPLAY_TEXT.halted;
 const NETWORK_FAILURE = 0;
 const BAD_REQUEST = 400;
 const NOT_FOUND = 404;
@@ -42,6 +43,8 @@ type SharedView =
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class SharedReplay {
+  protected readonly text = SHARED_REPLAY_TEXT;
+  protected readonly common = COMMON_TEXT;
   readonly battleId = input.required<string>();
   private readonly api = inject(RunApi);
   private readonly errorHandler = inject(ErrorHandler);

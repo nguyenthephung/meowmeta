@@ -1,6 +1,6 @@
 <div
   role="tooltip"
-  class="panel-parchment pointer-events-none fixed z-40 flex flex-col gap-0.5 px-1 font-body text-xs leading-4"
+  class="panel-parchment pointer-events-none fixed z-40 flex flex-col gap-0.5 px-1 text-body leading-4"
   [style.width.px]="width"
   [style.left.px]="placement().left"
   [style.top.px]="placement().top"
@@ -8,7 +8,7 @@
   data-testid="item-tooltip"
   [attr.data-item-code]="view().code"
 >
-  <strong class="font-display text-lg font-normal" data-testid="tooltip-name">{{
+  <strong class="font-display text-ui font-normal" data-testid="tooltip-name">{{
     view().name
   }}</strong>
   <span class="flex flex-wrap gap-x-2">
@@ -21,18 +21,18 @@
         height="16"
         data-testid="tooltip-rarity-symbol"
       />
-      <span class="font-bold" data-testid="tooltip-rarity">{{ view().rarity }}</span>
+      <span class="font-bold" data-testid="tooltip-rarity">{{ symbol().label }}</span>
     </span>
     <span data-testid="tooltip-tags">{{ view().tags.join(' · ') }}</span>
   </span>
   <span class="flex flex-wrap gap-x-2">
-    <span data-testid="tooltip-price">Giá {{ view().price }}</span>
-    <span data-testid="tooltip-footprint">Ô {{ view().footprint }}</span>
+    <span data-testid="tooltip-price">{{ text.price(view().price) }}</span>
+    <span data-testid="tooltip-footprint">{{ text.footprint(view().footprint) }}</span>
     @if (view().cooldown; as cooldown) {
-      <span data-testid="tooltip-cooldown">Hồi chiêu {{ cooldown }}</span>
+      <span data-testid="tooltip-cooldown">{{ text.cooldown(cooldown) }}</span>
     }
     @if (view().stamina; as stamina) {
-      <span data-testid="tooltip-stamina">Tốn {{ stamina }}</span>
+      <span data-testid="tooltip-stamina">{{ text.stamina(stamina) }}</span>
     }
   </span>
   @if (view().starSlots; as starSlots) {
@@ -40,7 +40,7 @@
   }
   @if (stars(); as stars) {
     @if (stars.total > 0) {
-      <span data-testid="tooltip-stars">{{ stars.active }}/{{ stars.total }} ★ active</span>
+      <span data-testid="tooltip-stars">{{ text.stars(stars.active, stars.total) }}</span>
     }
   }
   @if (view().effects.length > 0) {

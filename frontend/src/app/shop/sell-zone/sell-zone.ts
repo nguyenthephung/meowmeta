@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
 import { DEFAULT_SELL_REFUND_PERMILLE, PERMILLE } from '../../api/contract-limits';
 import type { SellPreview } from '../interaction/drag-scene';
+import { SELL_TEXT } from '../../i18n/strings.vi';
 
 const TONE: Readonly<Record<SellPreview['kind'], string>> = {
   REFUND: 'text-ember',
@@ -12,13 +13,13 @@ const TONE: Readonly<Record<SellPreview['kind'], string>> = {
 function labelOf(preview: SellPreview): string {
   switch (preview.kind) {
     case 'REFUND':
-      return `+${preview.gold}g`;
+      return SELL_TEXT.refundLabel(preview.gold);
     case 'NOT_SELLABLE':
-      return 'Túi này không bán được';
+      return SELL_TEXT.notSellable;
     case 'NOT_OWNED':
-      return 'Chưa mua thì không bán được';
+      return SELL_TEXT.notOwned;
     case 'IDLE':
-      return 'Thả đồ vào đây để bán';
+      return SELL_TEXT.idle;
   }
 }
 
@@ -29,6 +30,7 @@ function labelOf(preview: SellPreview): string {
   host: { class: 'flex items-end gap-2' },
 })
 export class SellZone {
+  protected readonly text = SELL_TEXT;
   readonly preview = input.required<SellPreview>();
   readonly selling = input<number>();
   readonly holding = input(false);

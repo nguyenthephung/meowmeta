@@ -1,11 +1,11 @@
 <div class="relative flex w-28 flex-col items-center gap-1">
   <span
-    class="bg-night px-1 font-display text-base leading-5 text-parchment"
+    class="bg-night px-1 font-display text-body leading-5 text-parchment"
     data-testid="sell-chalkboard-label"
-    >Thu mua</span
+    >{{ text.boardTitle }}</span
   >
   <p
-    class="chalkboard flex h-16 w-28 items-center justify-center font-display text-lg leading-none text-parchment"
+    class="chalkboard flex h-16 w-28 items-center justify-center font-display text-ui leading-none text-parchment"
     aria-live="polite"
     aria-describedby="sell-chalkboard-hint"
     data-testid="sell-chalkboard"
@@ -13,39 +13,43 @@
     (pointerenter)="hovered.set(true)"
     (pointerleave)="hovered.set(false)"
   >
-    @if (refund() !== undefined) {
-      Dì trả {{ refund() }}g
+    @let refundGold = refund();
+    @if (refundGold !== undefined) {
+      {{ text.refund(refundGold) }}
     }
   </p>
   @if (hint()) {
     <p
       id="sell-chalkboard-hint"
       role="tooltip"
-      class="panel-parchment pointer-events-none absolute bottom-full left-0 z-40 mb-1 w-60 font-body text-base leading-5"
+      class="panel-parchment pointer-events-none absolute bottom-full left-0 z-40 mb-1 w-60 text-body leading-5"
       data-testid="sell-chalkboard-tooltip"
     >
-      Thả món đã mua vào thúng để bán, dì trả {{ refundPercent }}% giá gốc
+      {{ text.hint(refundPercent) }}
     </p>
   }
 </div>
 <section
   class="sell-basket flex h-24 w-44 flex-col items-center justify-center gap-0.5 px-3 pt-3 text-center font-display text-parchment select-none"
   [class.sell-basket-active]="active()"
-  aria-label="Bán đồ"
+  [attr.aria-label]="text.basket"
   data-testid="sell-zone"
   data-drop-zone="SELL"
   [attr.data-sell]="preview().kind"
 >
-  <span class="text-xl leading-none text-night" data-testid="sell-title">THU MUA</span>
-  @if (selling() !== undefined) {
+  <span class="text-ui leading-none text-night" data-testid="sell-title">{{
+    text.basketTitle
+  }}</span>
+  @let sellingGold = selling();
+  @if (sellingGold !== undefined) {
     <span
-      class="bg-night px-1 font-display text-base leading-5 text-ember"
+      class="bg-night px-1 font-display text-body leading-5 text-ember"
       data-testid="sell-preview"
-      >Bán +{{ selling() }}g</span
+      >{{ text.preview(sellingGold) }}</span
     >
   } @else {
     <span
-      class="bg-night px-1 font-display text-base leading-5"
+      class="bg-night px-1 font-display text-body leading-5"
       [class]="tone()"
       data-testid="sell-label"
     >

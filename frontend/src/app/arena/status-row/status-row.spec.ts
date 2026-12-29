@@ -17,7 +17,7 @@ const NONE: StatusStacks = {
 function render(stacks: StatusStacks): HTMLElement {
   const fixture = TestBed.createComponent(StatusRow);
   fixture.componentRef.setInput('side', 'LEFT');
-  fixture.componentRef.setInput('label', 'Buffs');
+  fixture.componentRef.setInput('group', 'Buffs');
   fixture.componentRef.setInput('types', [...BUFFS, ...DEBUFFS]);
   fixture.componentRef.setInput('stacks', stacks);
   fixture.detectChanges();

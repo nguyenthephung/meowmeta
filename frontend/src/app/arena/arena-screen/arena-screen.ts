@@ -54,6 +54,7 @@ import { replayFrames } from '../replay/replay-frames';
 import { REDUCED_MOTION } from '../../motion/reduced-motion';
 import { SpeedControls } from '../speed-controls/speed-controls';
 import { afterClose, type PostBattleStep } from './post-battle';
+import { ARENA_TEXT, COMMON_TEXT } from '../../i18n/strings.vi';
 
 export type ArenaSession =
   | {
@@ -65,13 +66,8 @@ export type ArenaSession =
   | { readonly kind: 'SHARED' };
 export const ARENA_HALF: Frame = { width: 592, height: 316 };
 
-const OUTCOME_TEXT: Readonly<Record<BattleOutcome, string>> = {
-  WIN: 'Thắng',
-  LOSS: 'Thua',
-  DRAW: 'Hòa',
-};
-
-const OPPONENT_NAME: Readonly<Record<Opponent['kind'], string>> = { GHOST: 'Ghost', BOT: 'Bot' };
+const OUTCOME_TEXT: Readonly<Record<BattleOutcome, string>> = ARENA_TEXT.outcome;
+const OPPONENT_NAME: Readonly<Record<Opponent['kind'], string>> = ARENA_TEXT.opponent;
 const OTHER: Readonly<Record<Side, Side>> = { LEFT: 'RIGHT', RIGHT: 'LEFT' };
 const AWAY_FROM_ATTACKER: Readonly<Record<Side, number>> = { LEFT: -1, RIGHT: 1 };
 const BACKPACK_FLOOR_PX = 336;
@@ -122,6 +118,8 @@ function settled(items: ReadonlyMap<InstanceId, ItemFx>): ReadonlyMap<InstanceId
   providers: [BattleReplayScheduler],
 })
 export class ArenaScreen implements OnInit {
+  protected readonly text = ARENA_TEXT;
+  protected readonly common = COMMON_TEXT;
   readonly replay = input.required<PublicReplay>();
   readonly session = input.required<ArenaSession>();
   readonly catalog = input.required<GameCatalog>();
@@ -286,12 +284,15 @@ export class ArenaScreen implements OnInit {
     return {
       left: {
         classCode: left,
-        name: `Bạn · ${this.className(left)}`,
-        kind: 'BẠN',
+        name: ARENA_TEXT.you(this.className(left)),
+        kind: ARENA_TEXT.youKind,
       },
       right: {
         classCode: right,
-        name: `${opponent.displayName ?? OPPONENT_NAME[opponent.kind]} · ${this.className(right)}`,
+        name: ARENA_TEXT.opponentName(
+          opponent.displayName ?? OPPONENT_NAME[opponent.kind],
+          this.className(right),
+        ),
         kind: opponent.kind,
       },
     };

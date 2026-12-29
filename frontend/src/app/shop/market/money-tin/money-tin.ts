@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, signal } from '@angular/core';
+import { MARKET_TEXT } from '../../../i18n/strings.vi';
 @Component({
   selector: 'mm-money-tin',
   templateUrl: './money-tin.html',
@@ -12,6 +13,7 @@ import { ChangeDetectionStrategy, Component, computed, input, signal } from '@an
   },
 })
 export class MoneyTin {
+  protected readonly text = MARKET_TEXT;
   readonly holding = input(false);
   protected readonly hovered = signal(false);
   protected readonly hint = computed(() => this.hovered() && !this.holding());

@@ -4,6 +4,7 @@ import { Router } from '@angular/router';
 import { CLASS_CODES, type ClassCode } from '../api/contract';
 import { RunApi } from '../api/run-api';
 import { spriteSrc } from '../shop/piece-style';
+import { CLASS_SELECT_TEXT } from '../i18n/strings.vi';
 const CLASS_ICON_PX = 128;
 
 type CreateRunState =
@@ -17,6 +18,7 @@ type CreateRunState =
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ClassSelect {
+  protected readonly text = CLASS_SELECT_TEXT;
   private readonly runApi = inject(RunApi);
   private readonly router = inject(Router);
 
@@ -37,7 +39,7 @@ export class ClassSelect {
           : error instanceof Error
             ? error.message
             : String(error);
-      this.state.set({ kind: 'FAILED', message: `Không tạo được Run (${message}).` });
+      this.state.set({ kind: 'FAILED', message: CLASS_SELECT_TEXT.failed(message) });
     }
   }
 }

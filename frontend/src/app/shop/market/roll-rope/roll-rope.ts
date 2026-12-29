@@ -13,6 +13,7 @@ import { rollPrice, type ShopState } from '../../../api/run-state';
 import { REDUCED_MOTION } from '../../../motion/reduced-motion';
 import { PRIMARY_BUTTON } from '../../interaction/pointer-drag';
 import { ROPE_JERK, ropePull } from '../rope-pull';
+import { MARKET_TEXT } from '../../../i18n/strings.vi';
 interface Pull {
   readonly pointerId: number;
   readonly startY: number;
@@ -33,6 +34,7 @@ const TASSEL_TOP_PX = 96;
   },
 })
 export class RollRope {
+  protected readonly text = MARKET_TEXT;
   readonly shop = input.required<ShopState>();
   readonly gold = input.required<number>();
   readonly roll = output();

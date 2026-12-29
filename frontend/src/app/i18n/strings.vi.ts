@@ -1,5 +1,5 @@
+import type { Rarity } from '../api/contract';
 import type { ShownStatus } from '../arena/replay/replay-frames';
-
 export const STATUS_RULES: Readonly<Record<ShownStatus, string>> = {
   HASTE: 'Mỗi stack tăng 2% tốc độ hồi chiêu và hồi Thể lực.',
   EMPOWER: 'Mỗi stack cộng 1 sát thương cho mọi đòn của Vũ khí và Mèo.',
@@ -12,3 +12,211 @@ export const STATUS_RULES: Readonly<Record<ShownStatus, string>> = {
   BLIND: 'Mỗi stack giảm 5% độ chính xác, tỉ lệ trúng tối thiểu 20%.',
   COLD: 'Mỗi stack giảm 2% tốc độ hồi chiêu và hồi Thể lực.',
 };
+export const RARITY_NAMES: Readonly<Record<Rarity, string>> = {
+  COMMON: 'Thường',
+  RARE: 'Hiếm',
+  EPIC: 'Sử thi',
+  LEGENDARY: 'Huyền thoại',
+  GODLY: 'Thần thánh',
+  UNIQUE: 'Độc nhất',
+};
+const seconds = (text: string) => `${text} giây`;
+export const COMMON_TEXT = {
+  close: 'Đóng',
+  home: 'Về MeowMeta',
+  newRun: 'Ván mới',
+  gold: (gold: number) => `${gold}g`,
+  hearts: (hearts: number, max: number) => `Tim ${hearts}/${max}`,
+  trophies: (text: string) => `Cúp ${text}`,
+  round: (round: number) => `Round ${round}`,
+} as const;
+export const CLASS_SELECT_TEXT = {
+  tagline: 'Đấu Balo 2D',
+  title: 'Chọn 1 trong 4 nhân vật',
+  creating: (classCode: string) => `Đang tạo ván ${classCode}…`,
+  failed: (reason: string) => `Không tạo được ván (${reason}).`,
+} as const;
+export const HUD_TEXT = {
+  label: 'HUD',
+  goldLabel: (gold: number) => `Vàng ${gold}`,
+  interest: (gold: number) => `+${gold}g lãi`,
+  streak: (gold: number) => `+${gold}g chuỗi`,
+  income: (base: number, interest: number, streak: number) =>
+    `Thu nhập Round: ${base}g cơ bản, ${interest}g lãi, ${streak}g chuỗi`,
+  recipeBook: 'Công thức',
+  fullscreenOn: 'Thoát toàn màn hình',
+  fullscreenOff: 'Toàn màn hình',
+  confirmAbandon: (round: number) => `Bỏ Run hiện tại? Tiến độ Round ${round} sẽ mất.`,
+  stay: 'Ở lại',
+  abandon: 'Bỏ Run',
+} as const;
+export const BUILD_STATS_TEXT = {
+  label: 'Chỉ số Balo',
+  dps: 'DPS',
+  staminaUse: 'Thể lực dùng/giây',
+  staminaRegen: 'Thể lực hồi/giây',
+  meter: 'Thể lực dùng so với hồi',
+} as const;
+export const SHOP_TEXT = {
+  backpack: 'Balo',
+  backpackGrid: 'Balo 7×9',
+  bagMode: 'Chế độ Túi',
+  bagModeState: (on: boolean) => (on ? 'Bật' : 'Tắt'),
+  bagModeLabel: (on: boolean) => `Chế độ Túi: ${on ? 'Bật' : 'Tắt'}`,
+  fight: 'ĐÁNH!',
+  newRecipes: 'Công thức mới!',
+  pickClass: 'Chọn nhân vật để bắt đầu ván mới',
+  loading: 'Đang tải ván…',
+  runNotFound: 'Không tìm thấy ván này.',
+  httpFailure: (status: number) => `Máy chủ trả lỗi HTTP ${status}.`,
+} as const;
+export const STORAGE_TEXT = {
+  title: 'Sọt cất đồ',
+  emptySlot: 'Ô trống',
+} as const;
+export const MARKET_TEXT = {
+  stall: 'Sạp Chợ Cóc',
+  mat: 'Chiếu cói',
+  cage: 'Lồng Mèo Meme',
+  cageSign: 'MÈO MEME',
+  cageEmpty: 'Mèo đi vắng',
+  fishBowl: 'Bát cá khô',
+  soldSlot: 'Đã bán',
+  soldMat: 'ĐÃ BÁN',
+  soldCage: 'Đã có chủ',
+  meow: 'meo?',
+  reserved: 'Giữ hàng',
+  reserve: 'Giữ hàng',
+  unreserve: 'Bỏ giữ',
+  reserveLabel: (reserved: boolean, slotIndex: number) =>
+    `${reserved ? 'Bỏ giữ hàng ô' : 'Giữ hàng ô'} ${slotIndex}`,
+  moneyTin: 'Lon tiền',
+  moneyTinImage: 'Lon tiền của Dì Tư',
+  moneyTinHint: 'Tiền mua bán đi qua lon của Dì Tư',
+  shopkeeper: 'Dì Tư Mèo',
+  rollFree: 'Miễn phí',
+  roll: 'Bày lại ·',
+  rollLabel: (free: boolean, price: number) =>
+    free ? 'Giật dây bày lại sạp, miễn phí' : `Giật dây bày lại sạp, ${price}g`,
+} as const;
+export const SELL_TEXT = {
+  boardTitle: 'Thu mua',
+  basket: 'Bán đồ',
+  basketTitle: 'THU MUA',
+  refund: (gold: number) => `Dì trả ${gold}g`,
+  preview: (gold: number) => `Bán +${gold}g`,
+  hint: (percent: number) => `Thả món đã mua vào thúng để bán, dì trả ${percent}% giá gốc`,
+  refundLabel: (gold: number) => `+${gold}g`,
+  notSellable: 'Túi này không bán được',
+  notOwned: 'Chưa mua thì không bán được',
+  idle: 'Thả đồ vào đây để bán',
+} as const;
+export const TOOLTIP_TEXT = {
+  price: (price: string) => `Giá ${price}`,
+  footprint: (footprint: string) => `Ô ${footprint}`,
+  cooldown: (cooldown: string) => `Hồi chiêu ${cooldown}`,
+  stamina: (stamina: string) => `Tốn ${stamina}`,
+  staminaAmount: (amount: string) => `${amount} Thể lực`,
+  seconds,
+  stars: (active: number, total: number) => `${active}/${total} ★ đang khớp`,
+  starSlots: (count: number, tags: string) => `${count} ô ★ nhận ${tags}`,
+  craftedFrom: (primary: string, secondary: string) => `Ghép từ ${primary} + ${secondary}`,
+  craftsWith: (partner: string, result: string) => `Ghép với ${partner} → ${result}`,
+} as const;
+export const RECIPE_TEXT = {
+  close: 'Đóng bảng Công thức',
+  title: 'Công thức',
+  lock: (locked: boolean, recipeCode: string) =>
+    `${locked ? 'Mở khóa tia' : 'Khóa tia'} ${recipeCode}`,
+  unfused: 'Không ghép: đã khóa hoặc nguyên liệu đã dùng',
+  fuses: (result: string) => `Sẽ ghép sau trận: ${result}`,
+} as const;
+export const DRAG_NOTICE_TEXT = {
+  PLACEMENT_OUT_OF_BOUNDS: 'Ra ngoài lưới 7×9, món quay về chỗ cũ.',
+  PLACEMENT_ON_LOCKED_CELL: 'Có ô bị khóa (chưa có Túi), món quay về chỗ cũ.',
+  PLACEMENT_OVERLAPS_MULTIPLE: 'Đè lên từ 2 món trở lên, món quay về chỗ cũ.',
+  PLACEMENT_OVERLAPS_BAG: 'Túi không được đè lên Túi khác.',
+  STORAGE_FULL: 'Sọt cất đồ đã đủ 12 mục.',
+  NOT_ENOUGH_GOLD: 'Không đủ Vàng.',
+  NOT_SELLABLE: 'Túi này không bán được.',
+  NOT_OWNED: 'Món trên sạp chưa mua nên không bán được.',
+  NO_DROP_ZONE: 'Thả ra ngoài, món quay về chỗ cũ.',
+  BAG_STAYS_ON_GRID: 'Túi trong Balo chỉ rời lưới khi bán.',
+  OFFER_CHANGED: 'Ô trên sạp đã đổi món, món quay về chỗ cũ.',
+  BAG_NOT_EMPTY: 'Túi còn đồ, không nhấc được.',
+  NOT_MOVABLE: 'Túi này không di chuyển được.',
+  BAG_MODE_REQUIRED: 'Bật Chế độ Túi để kéo Túi.',
+  ITEM_MODE_REQUIRED: 'Tắt Chế độ Túi để kéo đồ.',
+} as const;
+export const MUTATION_TEXT = {
+  halted: 'Máy chủ trả dữ liệu sai hợp đồng, đã ngừng gửi thao tác. Hãy tải lại trang (F5).',
+  rejected: (status: number, code: string) =>
+    `Máy chủ từ chối (${status} ${code}), đã quay về trạng thái của máy chủ.`,
+  unsent: (reason: string) =>
+    `Không gửi được thao tác (${reason}), đã quay về trạng thái của máy chủ.`,
+} as const;
+export const SUBCLASS_TEXT = {
+  title: 'Chọn Chuyển Chức',
+  subtitle: 'Chọn 1 Thánh Vật, miễn phí.',
+  noRoom: 'Balo và Sọt cất đồ đã đầy: Thánh Vật sẽ không được đặt',
+} as const;
+export const RUN_END_TEXT = {
+  label: 'Kết thúc ván',
+  victory: 'Chiến thắng!',
+  gameOver: 'Thua cuộc',
+  choiceLabel: 'Chọn sau chiến thắng',
+  choiceTitle: (reason: string) => `${reason}!`,
+  stop: 'Dừng ăn mừng',
+  survival: 'Survival',
+  round: 'Round',
+  trophies: 'Cúp',
+  hearts: 'Tim',
+  outOfHearts: 'Hết Tim',
+  outOfRounds: (maxRound: number) => `Hết Round ${maxRound}`,
+  trophyGoal: (goal: number) => `Đủ ${goal} Cúp`,
+} as const;
+export const ARENA_TEXT = {
+  label: 'Trận đấu',
+  openLog: 'Nhật ký trận',
+  result: 'Kết quả trận',
+  continue: 'Tiếp tục',
+  skip: 'Bỏ qua',
+  speed: (speed: number) => `${speed}x`,
+  outcome: { WIN: 'Thắng', LOSS: 'Thua', DRAW: 'Hòa' },
+  opponent: { GHOST: 'Ghost', BOT: 'Bot' },
+  you: (className: string) => `Bạn · ${className}`,
+  opponentName: (name: string, className: string) => `${name} · ${className}`,
+  youKind: 'BẠN',
+  ownBackpack: 'Balo của bạn',
+  enemyBackpack: 'Balo đối thủ',
+  outOfStamina: 'Hết Thể lực',
+  miss: 'Trượt',
+  block: (block: number) => `Block ${block}`,
+  health: 'Máu',
+  stamina: 'Thể lực',
+  statusGroup: { Buffs: 'Có lợi', Debuffs: 'Bất lợi' },
+  noStatus: 'Không có',
+  statusLabel: (type: string, stacks: number, rule: string) => `${type} ${stacks}: ${rule}`,
+} as const;
+export const COMBAT_LOG_TEXT = {
+  title: 'Nhật ký trận',
+  damage: 'Sát thương',
+  block: 'Block',
+  heal: 'Hồi máu',
+  noItems: 'Không có món',
+  share: 'Chia sẻ',
+  copied: 'Đã chép link',
+  copyFailed: 'Không chép được link',
+  metric: (label: string, value: number) => `${label} ${value}`,
+} as const;
+export const CRAFT_TEXT = {
+  title: 'Ghép đồ',
+  placedIn: { GRID: 'Balo', STORAGE: 'Sọt cất đồ' },
+  destination: (place: string) => `→ ${place}`,
+} as const;
+export const SHARED_REPLAY_TEXT = {
+  label: 'Xem lại trận',
+  loading: 'Đang tải trận…',
+  notFound: 'Không tìm thấy trận này',
+  halted: 'Không phát được trận này. Hãy tải lại trang (F5).',
+} as const;

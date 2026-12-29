@@ -1,22 +1,22 @@
 <img
   class="pixelated pointer-events-none block max-w-none"
   src="assets/ui/market/money-tin.png"
-  alt="Lon tiền của Dì Tư"
+  [alt]="text.moneyTinImage"
   width="48"
   height="64"
 />
 <span
-  class="bg-night px-1 font-display text-base leading-5 whitespace-nowrap text-parchment"
+  class="bg-night px-1 font-display text-body leading-5 whitespace-nowrap text-parchment"
   data-testid="money-tin-label"
-  >Lon tiền</span
+  >{{ text.moneyTin }}</span
 >
 @if (hint()) {
   <p
     id="money-tin-hint"
     role="tooltip"
-    class="panel-parchment pointer-events-none absolute bottom-full left-0 z-40 mb-1 w-56 font-body text-base leading-5"
+    class="panel-parchment pointer-events-none absolute bottom-full left-0 z-40 mb-1 w-56 text-body leading-5"
     data-testid="money-tin-tooltip"
   >
-    Tiền mua bán đi qua lon của Dì Tư
+    {{ text.moneyTinHint }}
   </p>
 }

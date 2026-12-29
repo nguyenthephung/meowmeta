@@ -690,7 +690,7 @@ describe('ShopScreen', () => {
       await settle();
       expect(root.querySelector('[data-testid="arena-screen"]')).toBeNull();
       expect(root.querySelector('[data-testid="fight-button"]')).toBeNull();
-      expect(text(root, 'game-over-summary')).toContain('Game Over');
+      expect(text(root, 'game-over-summary')).toContain('Thua cuộc');
       expect(text(root, 'run-end-reason')).toBe('Hết Tim');
       expect(text(root, 'run-end-round')).toBe('Round 2');
       expect(text(root, 'run-end-hearts')).toBe('Tim 0/5');
@@ -744,7 +744,7 @@ describe('ShopScreen', () => {
       expect(line?.getAttribute('data-item-code')).toBe('TYCOON_BELUGA');
       expect(line?.getAttribute('data-placed-in')).toBe('STORAGE');
       expect(line?.textContent).toContain('Beluga Tỉ Phú');
-      expect(line?.textContent).toContain('Storage Box');
+      expect(line?.textContent).toContain('Sọt cất đồ');
       click(root, 'craft-overlay-close');
       await readRoundTwo(root, {
         ...roundTwo,
@@ -895,7 +895,7 @@ describe('ShopScreen', () => {
       await settle();
       const tooltip = root.querySelector('[data-testid="item-tooltip"]');
       expect(tooltip?.getAttribute('data-item-code')).toBe('GODFATHER');
-      expect(text(root, 'tooltip-rarity')).toBe('UNIQUE');
+      expect(text(root, 'tooltip-rarity')).toBe('Độc nhất');
     });
     it('warns that the relic will not be placed when both scanned bags and the Storage Box are full', async () => {
       const starter = Array.from({ length: 12 }, (_, index) => ({
@@ -919,7 +919,7 @@ describe('ShopScreen', () => {
         backpack: { ...picking.backpack, items: [...starter, ...suitcase], storage },
       });
       expect(text(root, 'subclass-no-room')).toBe(
-        'Balo và Storage Box đã đầy: Thánh Vật sẽ không được đặt',
+        'Balo và Sọt cất đồ đã đầy: Thánh Vật sẽ không được đặt',
       );
     });
     it('posts the picked Subclass with an Idempotency-Key and opens the Shop with the Subclass badge', async () => {
@@ -1021,9 +1021,9 @@ describe('ShopScreen', () => {
       expect(text(root, 'run-end-trophies')).toBe('Cúp 10/10');
       expect(text(root, 'run-end-hearts')).toBe('Tim 2/5');
       const actions = [...root.querySelectorAll('button, a')].map((el) => el.textContent?.trim());
-      expect(actions).toEqual(['Run mới']);
+      expect(actions).toEqual(['Ván mới']);
     });
-    it('goes to the class screen on Run mới', async () => {
+    it('goes to the class screen on Ván mới', async () => {
       const harness = await openRunHarness({ ...victory, status: 'GAME_OVER', trophies: 4 });
       harness.routeNativeElement
         ?.querySelector<HTMLAnchorElement>('[data-testid="new-run-button"]')
@@ -1044,7 +1044,7 @@ describe('ShopScreen', () => {
     http.expectNone((request) => request.url.startsWith('/api/runs'));
     harness.detectChanges();
     expect(harness.routeNativeElement?.querySelector('[role="alert"]')?.textContent).toContain(
-      'Không tìm thấy Run này.',
+      'Không tìm thấy ván này.',
     );
   });
 

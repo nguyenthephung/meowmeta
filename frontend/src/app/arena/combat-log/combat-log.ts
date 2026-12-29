@@ -11,21 +11,32 @@ import {
 import type { BattleOutcome, CombatStatsSummary } from '../../api/battle-replay';
 import type { GameCatalog } from '../../catalog/catalog-parser';
 import { combatLogView } from './combat-log-view';
+import { COMBAT_LOG_TEXT, COMMON_TEXT } from '../../i18n/strings.vi';
 
 export const METRICS = [
   {
     key: 'damage',
-    label: 'Sát thương',
+    label: COMBAT_LOG_TEXT.damage,
     icon: 'assets/ui/icon-crossed-swords.png',
     fill: 'bg-danger',
   },
-  { key: 'block', label: 'Block', icon: 'assets/ui/status/BLOCK.png', fill: 'bg-link-blue' },
-  { key: 'heal', label: 'Hồi máu', icon: 'assets/ui/status/REGEN.png', fill: 'bg-stamina' },
+  {
+    key: 'block',
+    label: COMBAT_LOG_TEXT.block,
+    icon: 'assets/ui/status/BLOCK.png',
+    fill: 'bg-link-blue',
+  },
+  {
+    key: 'heal',
+    label: COMBAT_LOG_TEXT.heal,
+    icon: 'assets/ui/status/REGEN.png',
+    fill: 'bg-stamina',
+  },
 ] as const;
 type ShareState = 'IDLE' | 'COPIED' | 'FAILED';
 const SHARE_TEXT: Readonly<Record<Exclude<ShareState, 'IDLE'>, string>> = {
-  COPIED: 'Đã chép link',
-  FAILED: 'Không chép được link',
+  COPIED: COMBAT_LOG_TEXT.copied,
+  FAILED: COMBAT_LOG_TEXT.copyFailed,
 };
 export function replayLink(origin: string, battleId: string): string {
   return `${origin}/replays/${encodeURIComponent(battleId)}`;
@@ -37,6 +48,8 @@ export function replayLink(origin: string, battleId: string): string {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CombatLog {
+  protected readonly text = COMBAT_LOG_TEXT;
+  protected readonly common = COMMON_TEXT;
   readonly battleId = input.required<string>();
   readonly summary = input.required<CombatStatsSummary>();
   readonly catalog = input.required<GameCatalog>();

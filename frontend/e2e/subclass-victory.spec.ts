@@ -59,7 +59,7 @@ test('F-09 picks 1 of 3 Subclass relics on entering Round 5', async ({ page }) =
     await card.hover();
     const tooltip = page.getByTestId('item-tooltip');
     await expect(tooltip).toHaveAttribute('data-item-code', code);
-    await expect(tooltip.getByTestId('tooltip-rarity')).toHaveText('UNIQUE');
+    await expect(tooltip.getByTestId('tooltip-rarity')).toHaveText('Độc nhất');
     await expect(tooltip.getByTestId('tooltip-effect').first()).toBeVisible();
   }
   await expect(page.getByTestId('subclass-no-room')).toHaveCount(0);

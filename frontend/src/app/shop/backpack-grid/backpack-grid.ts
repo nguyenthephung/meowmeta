@@ -17,6 +17,7 @@ import type { RecipeCode } from '../discovered-recipes';
 import { ItemTooltip } from '../tooltip/item-tooltip';
 import { tooltipView, type TooltipAnchor } from '../tooltip/tooltip-view';
 import { backpackView, type Box, type LinkView, type StarPreview } from './backpack-view';
+import { SHOP_TEXT } from '../../i18n/strings.vi';
 
 interface GridHover {
   readonly cell: GridPoint;
@@ -36,6 +37,7 @@ export interface GridGrab {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class BackpackGrid {
+  protected readonly text = SHOP_TEXT;
   readonly backpack = input.required<Backpack>();
   readonly catalog = input.required<GameCatalog>();
   readonly discovered = input.required<ReadonlySet<RecipeCode>>();

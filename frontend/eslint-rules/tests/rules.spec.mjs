@@ -159,3 +159,56 @@ html.run('meow/no-native-drag (template)', meow.rules['no-native-drag'], {
     },
   ],
 });
+const ALLOWED_WORDS = [{ allowedWords: ['MeowMeta', 'Round', 'DPS', 'x', 'g'] }];
+html.run('meow/no-hardcoded-ui-text', meow.rules['no-hardcoded-ui-text'], {
+  valid: [
+    { code: '<button>{{ text.skip }}</button>', options: ALLOWED_WORDS },
+    { code: '<h1>MeowMeta</h1><span>Round {{ round }}</span>', options: ALLOWED_WORDS },
+    { code: '<span>{{ price }}g · {{ speed }}x</span><b>→ ★ ×{{ n }}</b>', options: ALLOWED_WORDS },
+    {
+      code: '<img alt="" [attr.aria-label]="text.close" [title]="item.name" />',
+      options: ALLOWED_WORDS,
+    },
+    {
+      code: '<div [class.on]="side === \'LEFT\'" data-testid="hud-round"></div>',
+      options: ALLOWED_WORDS,
+    },
+  ],
+  invalid: [
+    {
+      code: '<button>Skip</button>',
+      options: ALLOWED_WORDS,
+      errors: [{ messageId: 'hardcodedText', data: { text: 'Skip' } }],
+    },
+    {
+      code: '<p>Bỏ Run hiện tại? Round {{ round }} sẽ mất.</p>',
+      options: ALLOWED_WORDS,
+      errors: [
+        { messageId: 'hardcodedText', data: { text: 'Bỏ Run hiện tại? Round' } },
+        { messageId: 'hardcodedText', data: { text: 'sẽ mất.' } },
+      ],
+    },
+    {
+      code: "<span>{{ on ? 'Bật' : 'Tắt' }}</span>",
+      options: ALLOWED_WORDS,
+      errors: [
+        { messageId: 'hardcodedText', data: { text: 'Bật' } },
+        { messageId: 'hardcodedText', data: { text: 'Tắt' } },
+      ],
+    },
+    {
+      code: '<img alt="Bát cá khô" />',
+      options: ALLOWED_WORDS,
+      errors: [{ messageId: 'hardcodedText', data: { text: 'Bát cá khô' } }],
+    },
+    {
+      code: '<div [attr.aria-label]="\'Tim \' + hearts"></div>',
+      options: ALLOWED_WORDS,
+      errors: [{ messageId: 'hardcodedText', data: { text: 'Tim' } }],
+    },
+    {
+      code: '<button title="Open Log"></button>',
+      errors: [{ messageId: 'hardcodedText', data: { text: 'Open Log' } }],
+    },
+  ],
+});

@@ -1,12 +1,12 @@
 <section
   class="pixel-panel m-auto flex flex-col gap-1.5 p-1.5 select-none"
-  aria-label="Storage Box"
+  [attr.aria-label]="text.title"
   data-testid="storage-box"
   data-drop-zone="STORAGE"
 >
-  <h2 class="flex h-6 items-center gap-2 font-display text-lg text-parchment">
-    Storage Box
-    <span class="pixel-well px-1.5 text-base text-sand" data-testid="storage-count"
+  <h2 class="flex h-6 items-center gap-2 font-display text-ui text-parchment">
+    {{ text.title }}
+    <span class="pixel-well px-1.5 text-body text-sand" data-testid="storage-count"
       >{{ storage().length }}/{{ capacity }}</span
     >
   </h2>
@@ -48,7 +48,7 @@
         [style.width.px]="frame.width"
         [style.height.px]="frame.height"
         [style.background-image]="pocketTile"
-        aria-label="Ô trống"
+        [attr.aria-label]="text.emptySlot"
       >
         @if (slot.ghost; as ghost) {
           <span

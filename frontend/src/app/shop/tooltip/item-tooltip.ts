@@ -7,6 +7,7 @@ import {
   type TooltipAnchor,
   type TooltipView,
 } from './tooltip-view';
+import { TOOLTIP_TEXT } from '../../i18n/strings.vi';
 
 @Component({
   selector: 'mm-item-tooltip',
@@ -14,6 +15,7 @@ import {
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ItemTooltip {
+  protected readonly text = TOOLTIP_TEXT;
   readonly view = input.required<TooltipView>();
   readonly anchor = input.required<TooltipAnchor>();
   readonly stars = input<StarCount>();

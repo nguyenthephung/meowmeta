@@ -12,7 +12,7 @@ describe('tooltipView', () => {
       price: '4g',
       footprint: '1×2',
       cooldown: '2.0 giây',
-      stamina: '0.8 Stamina',
+      stamina: '0.8 Thể lực',
       starSlots: '4 ô ★ nhận FOOD',
       effects: [
         'Khi hồi chiêu xong: 3–5 sát thương tầm xa',

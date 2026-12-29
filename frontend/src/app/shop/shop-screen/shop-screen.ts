@@ -66,6 +66,7 @@ import { crateLids } from '../market/crate-lid';
 import { CELL_PX, spriteBox } from '../piece-style';
 import { RunStore, type StateCommit } from '../run-store';
 import { MarketFloor, type SlotGrab, type SlotReserve } from '../market/market-floor/market-floor';
+import { SHOP_TEXT } from '../../i18n/strings.vi';
 import { STALL_HEIGHT, STALL_TOP } from '../market/market-layout';
 import { MoneyTin } from '../market/money-tin/money-tin';
 import { recipeHint } from '../market/recipe-hint';
@@ -78,11 +79,10 @@ import { HALTED_TEXT, dragNoticeText, failureText, type DragNotice } from '../sh
 import { StorageBox, type StoredGrab } from '../storage-box/storage-box';
 
 const NOT_FOUND = 404;
-const RUN_NOT_FOUND = 'Không tìm thấy Run này.';
 
 function describeFailure(error: Error): string {
   if (error instanceof HttpErrorResponse) {
-    return error.status === NOT_FOUND ? RUN_NOT_FOUND : `Máy chủ trả lỗi HTTP ${error.status}.`;
+    return error.status === NOT_FOUND ? SHOP_TEXT.runNotFound : SHOP_TEXT.httpFailure(error.status);
   }
   return error.message;
 }
@@ -151,6 +151,7 @@ export class ShopScreen {
   protected readonly rolls = signal(0);
   protected readonly newRecipes = signal<readonly string[] | undefined>(undefined);
   protected readonly stall = { top: STALL_TOP, height: STALL_HEIGHT } as const;
+  protected readonly text = SHOP_TEXT;
 
   protected readonly holding = computed(() => isHolding(this.drag()));
   protected readonly holdingBag = computed(() => this.drag().kind === 'HOLDING_BAG');
@@ -266,7 +267,7 @@ export class ShopScreen {
   }
 
   protected readonly failure = computed(() => {
-    if (this.runId() === undefined) return RUN_NOT_FOUND;
+    if (this.runId() === undefined) return SHOP_TEXT.runNotFound;
     const error = this.store.loadError();
     return error === undefined ? undefined : describeFailure(error);
   });
