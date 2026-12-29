@@ -6,7 +6,7 @@ Phạm vi theo `docs/ROADMAP.md` Phase 5: trọn 80 món (46 món gốc + 26 mó
 
 Không ticket nào đổi D1–D5, A1–A3, N1–N3 (Q5: chưa thêm decay debuff). Sprite của cả 80 món, 12 Relic và `STARTER_BACKPACK` đã có trong `sprites/` (97 file + `heroes/`), nên các ticket nội dung chỉ nạp `catalog/` và kiểm sprite, không vẽ thêm.
 
-Số ticket là 17. 9 ticket gốc (T0a–T6) đã vượt khung 6–8 ban đầu: phần sạp Chợ Cóc user giao thêm không vừa 1 phiên nếu gộp chung với Dì Tư Mèo, nên tách T4 (sạp và Roll) và T4b (Dì Tư và lồng mèo). Sau T5 user giao thêm **lô U** (U0–U6, 7 ticket) để sửa UI/UX theo 16 lỗi ở `docs/tickets/bugs-phase-5.md`, và T6b (`fx` theo từng món) để hoàn tất VFX/SFX. Lô U và T6b chạy nối tiếp theo "Quy trình lô U"; mọi ticket chỉ bắt đầu khi các câu hỏi ở "Câu hỏi mở cho user" mà ticket đó cần đã có câu trả lời.
+Số ticket là 17. 9 ticket gốc (T0a–T6) đã vượt khung 6–8 ban đầu: phần sạp Chợ Cóc user giao thêm không vừa 1 phiên nếu gộp chung với Dì Tư Mèo, nên tách T4 (sạp và Roll) và T4b (Dì Tư và lồng mèo). Sau T5 user giao thêm **lô U** (U0–U6, 7 ticket) để sửa UI/UX theo 16 lỗi ở `docs/tickets/bugs-phase-5.md`, và T6b (`fx` theo từng món) để hoàn tất VFX/SFX. Lô U và T6b chạy nối tiếp theo "Quy trình lô U"; mọi ticket chỉ bắt đầu khi các câu hỏi ở "Câu hỏi mở cho user" mà ticket đó cần đã có câu trả lời. Sau đó user giao **lô V**; theo QV1 chỉ 4 ticket V1, V4, V5, V6 nằm trong Phase 5, còn V0, V2, V3, V7, V8, V9 để sau.
 
 Viết tắt đường dẫn:
 - `engine/` = `backend/battle-engine/src/main/java/dev/meowmeta/engine/`, `engine-test/` = `backend/battle-engine/src/test/`
@@ -32,6 +32,11 @@ Viết tắt đường dẫn:
 | T6 | Procedural Canvas VFX, Web Audio SFX nối chuỗi, đòn kết liễu slow-mo | `architect` → `engine-dev` + `ui-dev` | Frontend (+ 1 trường catalog) | T3, U5 | Không |
 | T6b | `fx` theo từng món: dữ liệu 84 món, preset VFX / SFX, trang xem trước | `architect` → `engine-dev` + `ui-dev` | Full-stack | T6 | Không |
 | U6 | Báo cáo asset dựa trên meme hoặc nhân vật có thật (chỉ báo cáo, không xóa) | `architect` | Docs | T6b | Không |
+| V1 | Shop roll không trùng món (QV2, QV3) | `architect` → `engine-dev` + `ui-dev` | Full-stack | QV2, QV3 | Không |
+| V4 | Chống bấm nhầm ĐÁNH! và Bày lại, bỏ parallax (QV8, QV9, QV10) | `architect` → `ui-dev` | Frontend | V1; QV8, QV9, QV10 | Không |
+| V5 | Đòn đánh và buff nhìn thấy được (QV11) | `architect` → `ui-dev` | Frontend | QV11; số đo "trước" do orchestrator chụp (V0 để sau) | Không |
+| V6 | Màn kết quả Round và màn kết thúc có cúp, tim (QV12); chỉ hình và chữ | `architect` → `engine-dev` (`tools/`) + `ui-dev` | Frontend | V5; QV12 | Không |
+| V0, V2, V3, V7, V8, V9 | Nguồn âm thanh, audio 3 kênh, foley, hội thoại gõ chữ, màn chọn Class, ô Balo vải khâu | — | — | **Để sau** (QV1, ngoài Phase 5) | — |
 
 Đồ thị phụ thuộc:
 
@@ -40,6 +45,10 @@ T0a ──► T0b ──┬──► T1 ──► T2 ─────────
               │                       ├──► T3 ─────────────────────────────────────┐
               └──► T4 ──► T4b ──► T5 ─┘                                            │
                                   └──► U0 ──► U1 ──► U2 ──► U3 ──► U4 ──► U5 ──────┴──► T6 ──► T6b ──► U6 ──► Cổng Phase 5
+
+Lô V (chạy nối tiếp theo phiên của "Quy trình lô V", trước Cổng Phase 5):
+V1 ──► V4 ──► V5 ──► V6 ──► Cổng lô V ──► Cổng Phase 5
+V0, V2, V3, V7, V8, V9: để sau (QV1)
 ```
 
 - T0a → T0b nối tiếp: T0b dùng `catalog/bots.json` và đường cong HP T0a chốt.
@@ -113,7 +122,7 @@ y 712  └───────────────────────�
 ```
 
 1. **Roll = giật dây bạt.** Nút Roll là 1 sợi dây thừng tua đỏ treo từ mái bạt ở mép phải chiếu, đeo thẻ gỗ ghi "Bày lại · 2g", "Miễn phí" (Roll miễn phí của T0b) hoặc chữ xám khi không đủ vàng. Vẫn là `<button data-testid="roll-button">`.
-   - Click (thả mà không kéo) hoặc kéo dây xuống `≥ 24px` rồi thả thì Roll. Dây giãn theo con trỏ tối đa `32px` (pixel nguyên); kéo `< 24px` rồi thả thì dây bật lại, không Roll. `Enter` / `Space` khi focus cũng Roll.
+   - Click (thả mà không kéo) hoặc kéo dây xuống `≥ 24px` rồi thả thì Roll. **Thay bởi V4 (QV9):** chỉ kéo `≥ 40px` rồi thả mới Roll, click không Roll (GDD 7.1 "Dây giật bạt"). Dây giãn theo con trỏ tối đa `32px` (pixel nguyên); kéo `< 24px` rồi thả thì dây bật lại, không Roll. `Enter` / `Space` khi focus cũng Roll.
    - Request gửi ngay lúc thả, state mới áp ngay như hiện nay. Phần hình: tấm bạt sọc quét từ phải sang trái phủ chiếu và lồng (khoảng `140ms`), rồi bị giật đi (khoảng `160ms`), hàng mới bật vào so le như Roll của Phase 4.5. Món đang "Giữ hàng" nằm trên lớp bạt, không bị phủ. Bạt `pointer-events: none` (R2).
    - Không đủ vàng và không có Roll miễn phí: giật dây thì dây giật cục, không gửi request; từ T4b Dì Tư chuyển `angry`.
 2. **Mở sạp đầu Round.** Khi Shop của Round mới mở, tấm bạt được kéo ra khỏi chiếu 1 lần và dây đèn bật sáng theo bậc. Từ T4b Dì Tư nói "Hàng mới về nè!" kèm câu theo chuỗi thắng / thua và tiền lãi.
@@ -371,9 +380,9 @@ Tiêu chí pass:
 - [x] User đã duyệt `market-bg-far` và `market-bg-mid`; 2 file đúng `1312×736`, `test_ui_kit.py` có dòng manifest cho chúng; lệnh `pixelize.py` đã dùng có trong báo cáo.
 - [x] `pytest tools/tests/test_ui_kit.py` xanh: 28 file T4 đúng kích thước, chỉ Endesga 32, alpha `0`/`255`, cắt lát đúng manifest, dựng lại giống từng byte, mỗi file có 1 dòng `LICENSES.md`.
 - [x] Vitest `marketLayout`: duyệt mọi tổ hợp 5 offer với footprint {`1×1`, `1×2`, `2×1`, `2×2`, `1×3`} × {CAT, không CAT}: offer `CAT` luôn trong lồng, thứ tự theo `slotIndex`, không ô nào chồng nhau kể cả sau lệch `±4px`, mọi ô nằm trong dải `y 512–712` và `x 0–1280`; cùng `round` → cùng lệch.
-- [x] Vitest `ropePull`: `dy = 0` (click) → `fires`; `dy = 23` → không; `dy = 24` → `fires`; `dy = 80` → `stretchPx = 32`.
+- [x] Vitest `ropePull`: `dy = 0` (click) → `fires`; `dy = 23` → không; `dy = 24` → `fires`; `dy = 80` → `stretchPx = 32`. **Thay bởi V4 (QV9):** click không còn Roll, ngưỡng `40`, giãn tối đa `48` (GDD 7.1 "Dây giật bạt").
 - [x] Playwright ở `1280×720` và `1440×900`: mọi phần tử sạp nằm trong viewport, `scrollWidth <= clientWidth`; slot có offer tag `CAT` nằm trong `market-cage`.
-- [x] Playwright Roll: click dây trừ `2g` và đổi 5 offer (trừ ô Reserve) giống nút cũ; kéo dây `30px` rồi thả cũng Roll; kéo `10px` rồi thả không gửi request; khi vàng `< 2` và không có Roll miễn phí, giật dây không gửi request; món Reserve vẫn hiện trong lúc bạt quét.
+- [x] Playwright Roll (**phần "click dây là Roll" và "kéo `30px` cũng Roll" thay bởi V4, QV9**): click dây trừ `2g` và đổi 5 offer (trừ ô Reserve) giống nút cũ; kéo dây `30px` rồi thả cũng Roll; kéo `10px` rồi thả không gửi request; khi vàng `< 2` và không có Roll miễn phí, giật dây không gửi request; món Reserve vẫn hiện trong lúc bạt quét.
 - [x] Playwright: món cầm đè thúng Thu mua thì `sell-chalkboard` hiện đúng số hoàn của F-05; mua 1 món thì xu bay tới `money-tin`.
 - [x] `assertFlatAncestors` xanh trên cả 6 nhóm mục tiêu; kéo 1 món từ chiếu và 1 con mèo từ lồng thả vào 4 ô góc của `STARTER_BACKPACK`: server đặt đúng ô đã nhắm (4/4 mỗi nguồn).
 - [x] `prefers-reduced-motion: reduce`: không bạt quét, dây không giãn; sau `1s` không thao tác `document.getAnimations().length === 0`.
@@ -414,7 +423,7 @@ Tiêu chí pass:
 - **Bị chặn bởi:** T4b
 - **Song song:** T1 hoặc T2 (lane Frontend)
 - **Làm gì:**
-  - **Parallax Shop:** listener `pointermove` (passive) trên màn Shop ghi 2 CSS custom property cho lớp `market-bg-far` / `market-bg-mid`. Offset = `round(hệ số × vị trí con trỏ chuẩn hóa × biên)`, biên `±16px` ngang / `±8px` dọc, hệ số `0.5` / `1.0`, nhảy theo pixel nguyên. Chỉ 2 lớp nền dịch; mặt phẳng thao tác đứng yên (R1).
+  - **Parallax Shop** (**xóa ở V4, QV10**; GDD 7.1.1 "Nền Shop đứng yên"): listener `pointermove` (passive) trên màn Shop ghi 2 CSS custom property cho lớp `market-bg-far` / `market-bg-mid`. Offset = `round(hệ số × vị trí con trỏ chuẩn hóa × biên)`, biên `±16px` ngang / `±8px` dọc, hệ số `0.5` / `1.0`, nhảy theo pixel nguyên. Chỉ 2 lớp nền dịch; mặt phẳng thao tác đứng yên (R1).
   - **Thùng hàng hiếm:** offer `EPIC` / `LEGENDARY` / `GODLY` xuất hiện dưới nắp thùng (`ui/market/crate-lid-<rarity>.png`) khi mở sạp hoặc sau khi bạt quét xong. Nắp mở bằng `rotateX` quanh bản lề trên, `perspective` khoảng `400px`, khoảng `320ms` `steps(8)`, kèm vệt lóe Rarity bằng gradient bậc màu Endesga, rồi rời DOM; Dì Tư chuyển `wow`. `pointerdown` vào ô lúc nắp đang mở thì bỏ nắp và nhấc món ngay (R2).
   - **Nghiêng 3D:** hover món hiếm thì `.skin` nghiêng `rotateX/rotateY` trong `±6°` theo con trỏ, `perspective` khoảng `600px`; rời chuột hoặc bắt đầu kéo thì về `transform: none` trong cùng frame.
   - **Nút xúc giác:** utility `tactile` cho `btn-pixel` và dây giật bạt: trạng thái nhấn bắt đầu từ `pointerdown` (không đợi `click`), đổi sang sprite `*-pressed` và hạ nhãn `2px`, nảy lại khi `pointerup` / `pointercancel`; `Enter` / `Space` cho cùng phản hồi; `navigator.vibrate(8)` khi trình duyệt hỗ trợ; nút disabled không nhấn.
@@ -429,12 +438,12 @@ Tiêu chí pass:
 
 Tiêu chí pass:
 - [x] `test_ui_kit.py` xanh cho 3 file `crate-lid-*`.
-- [x] Vitest: offset parallax luôn là số nguyên trong `±16` / `±8`; timeline Tiến hóa `≤ 1200ms` / `≤ 800ms`; parse `discoveredRecipes` (JSON hỏng → rỗng, mã lạ bị bỏ); hệ số rung `0.5 / 1.0 / 1.25` cho pixel nguyên.
-- [x] Playwright: đưa con trỏ tới 4 góc màn Shop thì transform của `market-bg-far` đổi, còn `getBoundingClientRect` của lưới trùng mốc ban đầu (lệch `0px`) ở cả 4 góc; `assertFlatAncestors` xanh.
-- [x] Quét thả: khi parallax đang lệch tối đa, mua 1 món `1×1` thả lần lượt vào 12 ô của `STARTER_BACKPACK`: server đặt đúng 12/12.
+- [x] Vitest: offset parallax luôn là số nguyên trong `±16` / `±8` (**thay bởi V4, QV10:** parallax bị xóa, nền đứng yên ở `(−16, −8)`); timeline Tiến hóa `≤ 1200ms` / `≤ 800ms`; parse `discoveredRecipes` (JSON hỏng → rỗng, mã lạ bị bỏ); hệ số rung `0.5 / 1.0 / 1.25` cho pixel nguyên.
+- [x] Playwright: đưa con trỏ tới 4 góc màn Shop thì transform của `market-bg-far` đổi, còn `getBoundingClientRect` của lưới trùng mốc ban đầu (lệch `0px`) ở cả 4 góc; `assertFlatAncestors` xanh. **Thay bởi V4 (QV10):** transform của 2 lớp nền không đổi ở 4 góc.
+- [x] Quét thả (**phần "parallax lệch tối đa" thay bởi V4, QV10**; quét thả 12 ô vẫn giữ): khi parallax đang lệch tối đa, mua 1 món `1×1` thả lần lượt vào 12 ô của `STARTER_BACKPACK`: server đặt đúng 12/12.
 - [x] Món hiếm: có nắp ngay sau Roll và nắp rời DOM trong `≤ 400ms`; `pointerdown` ở `50ms` sau Roll nhấc được món ngay (món cầm hiện trong frame kế).
 - [x] Sổ Công Thức ở profile trình duyệt mới hiện `???` cho mọi món đích; sau F-07 dòng `Pop Cat Phun Lửa` hiện tên, và Dì Tư mách nước `BIRD_EYE_CHILI` nói tên "Pop Cat Phun Lửa".
-- [x] `prefers-reduced-motion: reduce`: không nắp, không nghiêng, parallax `0`; sau `1s` không thao tác `document.getAnimations().length === 0`; state và kết quả F-07 giống chế độ thường.
+- [x] `prefers-reduced-motion: reduce`: không nắp, không nghiêng, parallax `0` (parallax xóa ở V4); sau `1s` không thao tác `document.getAnimations().length === 0`; state và kết quả F-07 giống chế độ thường.
 - [x] Battle: trong lúc rung Crit, offset `arena-bg` = `round(0.5 × offset Balo)` (đọc computed style ở 3 frame).
 - [x] ESLint `meow/*` xanh (không timer, `effect()` hay Web Animations API trong `app/arena/`).
 - [ ] Playwright F-01 → F-08 xanh, `0` console/page error; `npm run e2e` xanh 3 lần liên tiếp; ảnh chụp hoặc đoạn quay ngắn của nắp thùng, nghiêng, Tiến hóa gửi user duyệt.
@@ -657,7 +666,7 @@ Tiêu chí pass:
 Tiêu chí pass:
 - [x] `docs/tickets/asset-license-report.md` có 1 dòng cho mỗi sprite trong catalog: nguồn meme (nếu có), license, rủi ro, đề xuất thay thế.
 ## Lô V: âm thanh, màn kết quả và cảm giác chơi
-Trạng thái: **chờ user trả lời QV1–QV19**. Chưa sửa GDD, STATECHART, FEATURE_MAP, schema hay code. Bảng ticket và đồ thị phụ thuộc ở đầu file chưa có lô V; architect thêm vào sau khi QV1 chốt phạm vi.
+Trạng thái: **QV1 đã chốt: Phase 5 chỉ làm V1, V4, V5, V6**; V0, V2, V3, V7, V8, V9 để sau (credit có hạn), cùng các câu QV4–QV7 và QV13–QV19 của chúng. Bước hợp đồng của 4 ticket đã xong 1 lần: GDD 2.5 "Không trùng món", 7.1 "Dây giật bạt", "Nút chính ĐÁNH!", "Đòn nhìn thấy được", "Màn kết quả Round", "Màn kết thúc", 7.1.1 "Nền Shop đứng yên" (thay "Parallax Shop") và ngoại lệ R2; STATECHART mục 5 `FightCountdown`, `ReadRun`, `RoundResult`; FEATURE_MAP F-05, F-06, F-07, F-08, F-09, F-11 và F-12 "Round result"; ROADMAP Output Phase 5. Không đổi `catalog/` hay schema. Bảng tổng ở đầu file đã có lô V.
 
 10 ticket (V0–V9), gom theo yêu cầu của user:
 - Âm thanh: A1 (V2), A2 (V3), A3 (V2, V6, V7).
@@ -669,51 +678,51 @@ Chỉ QV2, QV3 đổi luật gameplay (GDD 2.5 Kinh tế Shop). Không câu nào
 
 ### Câu hỏi mở cho user
 Mỗi câu có mặc định đề xuất. Ticket nào cần câu nào thì chỉ bắt đầu khi câu đó đã được trả lời, hoặc user chấp nhận mặc định.
-- [ ] **QV1 — Phạm vi ROADMAP:** Phase 5 hiện ghi "Web Audio API SFX" nhưng chưa có BGM, kênh giọng nói, foley từ file mẫu, màn kết quả Round, màn chọn Class mới và luật roll không trùng. Mặc định: thêm cả lô V vào Output Phase 5; architect sửa dòng Phase 5 của ROADMAP ở bước hợp đồng. Phương án khác: tách V2, V3, V6, V7, V8 sang 1 phase mới sau Phase 5.
-- [ ] **QV2 — Định nghĩa "roll không trùng" (đổi luật GDD 2.5):** Mặc định: sau mỗi lần mở sạp hoặc Roll, 5 ô có `itemCode` đôi một khác nhau, tính cả ô Reserve (món và Túi dùng chung 1 tập mã). Không so với lần Roll trước, không so với món người chơi đang có.
-- [ ] **QV3 — Thuật toán rút xác định và bucket cạn (đổi luật GDD 2.5):** Mặc định:
+- [x] **QV1 — Phạm vi ROADMAP:** Phase 5 hiện ghi "Web Audio API SFX" nhưng chưa có BGM, kênh giọng nói, foley từ file mẫu, màn kết quả Round, màn chọn Class mới và luật roll không trùng. Mặc định: thêm cả lô V vào Output Phase 5; architect sửa dòng Phase 5 của ROADMAP ở bước hợp đồng. Phương án khác: tách V2, V3, V6, V7, V8 sang 1 phase mới sau Phase 5. User chốt: chỉ V1, V4, V5, V6 vào Phase 5; V0, V2, V3, V7, V8, V9 để sau (credit có hạn).
+- [x] **QV2 — Định nghĩa "roll không trùng" (đổi luật GDD 2.5):** Mặc định: sau mỗi lần mở sạp hoặc Roll, 5 ô có `itemCode` đôi một khác nhau, tính cả ô Reserve (món và Túi dùng chung 1 tập mã). Không so với lần Roll trước, không so với món người chơi đang có. User chấp nhận mặc định (user chọn làm ngay V1, V4, V5, V6).
+- [x] **QV3 — Thuật toán rút xác định và bucket cạn (đổi luật GDD 2.5):** Mặc định: User chấp nhận mặc định (user chọn làm ngay V1, V4, V5, V6).
   - Giữ đúng 3 lần rút mỗi ô và seed `subSeed(1, round, k)`.
   - Tập loại trừ `E` gồm mã các ô Reserve và mã đã rút trong lần này.
   - Rút độ hiếm `draw mod W'`, với `W'` là trọng số các bucket còn món ngoài `E`. Rút món `draw mod m'` trên các món ngoài `E` theo thứ tự catalog.
   - Bucket hết món ngoài `E` bị bỏ, như luật "Bucket độ hiếm rỗng".
   - Mọi bucket đều cạn thì ô để trống như ô đã mua. Pool hiện có không chạm ca này; test chứng minh điều đó.
-- [ ] **QV4 — Nguồn và license âm thanh:** Mặc định:
+- [ ] **QV4 — Nguồn và license âm thanh:** Mặc định: Để sau cùng ticket của nó.
   - SFX và giọng nói chỉ dùng CC0 (Kenney, OpenGameArt lọc CC0). BGM ưu tiên CC0; CC-BY 4.0 chỉ dùng khi user duyệt từng bài, kèm dòng ghi công.
   - Agent tải bằng `curl` vào `raw-assets/audio/` (gitignored), rồi commit bản đã chuẩn hóa vào `frontend/public/assets/audio/`.
   - Tải không được thì liệt kê file cần tải và dùng âm tổng hợp tạm, đánh dấu `SYNTH_PLACEHOLDER` trong manifest.
-- [ ] **QV5 — Định dạng và cỡ tối đa:** Mặc định: chỉ dùng `.ogg` Vorbis (desktop-first, Safari chưa kiểm). SFX mono, mỗi file `≤ 64 KB` và `≤ 1.5s`. Mỗi loop BGM `≤ 1.5 MB`, mỗi stinger `≤ 200 KB`. Tổng `assets/audio/` `≤ 10 MB`, commit thẳng vào Git, không LFS.
-- [ ] **QV6 — Số file foley:** 9 chất liệu × 5 hành động × 3 biến thể là 135 file. Mặc định: mỗi chất liệu có 2 nhóm âm, mỗi nhóm 3 biến thể, tổng 54 file:
+- [ ] **QV5 — Định dạng và cỡ tối đa:** Mặc định: chỉ dùng `.ogg` Vorbis (desktop-first, Safari chưa kiểm). SFX mono, mỗi file `≤ 64 KB` và `≤ 1.5s`. Mỗi loop BGM `≤ 1.5 MB`, mỗi stinger `≤ 200 KB`. Tổng `assets/audio/` `≤ 10 MB`, commit thẳng vào Git, không LFS. Để sau cùng ticket của nó.
+- [ ] **QV6 — Số file foley:** 9 chất liệu × 5 hành động × 3 biến thể là 135 file. Mặc định: mỗi chất liệu có 2 nhóm âm, mỗi nhóm 3 biến thể, tổng 54 file: Để sau cùng ticket của nó.
   - `HANDLE` dùng cho nhấc, đặt, đặt sai, bán. 4 hành động này phân biệt bằng `playbackRate` và gain; đặt sai thêm 1 tiếng "bụp" chung, bán thêm tiếng xu chung.
   - `IMPACT` dùng cho đòn đánh trúng.
-- [ ] **QV7 — Túi có `material` không:** Mặc định: có. 9 Túi trong `bags.json` mang `CLOTH` hoặc `LEATHER`, vì Túi cũng được nhấc, đặt và bán.
-- [ ] **QV8 — Độ dài chờ "ĐÁNH!" và cách hủy:** Mặc định:
+- [ ] **QV7 — Túi có `material` không:** Mặc định: có. 9 Túi trong `bags.json` mang `CLOTH` hoặc `LEATHER`, vì Túi cũng được nhấc, đặt và bán. Để sau cùng ticket của nó.
+- [x] **QV8 — Độ dài chờ "ĐÁNH!" và cách hủy:** Mặc định: User chấp nhận mặc định (user chọn làm ngay V1, V4, V5, V6).
   - Shop đếm ngược `3s` rồi mới gửi `POST /battles`. Trận chạy đồng bộ ngay khi server nhận request, nên chỉ hủy được trước lúc gửi.
   - Trong lúc đếm, nút hiện "Hủy · 3". Bấm lại nút hoặc `Esc` thì dừng, không gửi request.
   - Thao tác Shop / Grid bị khóa trong lúc đếm. Reduced-motion vẫn đếm nhưng không có animation.
   - Ghi thành ngoại lệ của R2 trong GDD 7.1.1.
-- [ ] **QV9 — Tương tác "Bày lại":** Mặc định:
+- [x] **QV9 — Tương tác "Bày lại":** Mặc định: User chấp nhận mặc định (user chọn làm ngay V1, V4, V5, V6).
   - Bỏ "click là Roll". Chỉ khi kéo dây xuống `≥ 40px` rồi thả mới Roll; dây giãn tối đa `48px`.
   - Click thì dây giật nhẹ và thẻ gỗ hiện "Kéo xuống để bày lại".
   - Trên bàn phím, giữ `Enter` / `Space` `≥ 400ms`.
-- [ ] **QV10 — Tắt parallax:** Mặc định: xóa hẳn code parallax của T5, không thêm tùy chọn bật lại. 2 ảnh nền đứng yên ở `(−16, −8)`.
-- [ ] **QV11 — Hình đòn đánh:** Mặc định:
+- [x] **QV10 — Tắt parallax:** Mặc định: xóa hẳn code parallax của T5, không thêm tùy chọn bật lại. 2 ảnh nền đứng yên ở `(−16, −8)`. User chấp nhận mặc định (user chọn làm ngay V1, V4, V5, V6).
+- [x] **QV11 — Hình đòn đánh:** Mặc định: User chấp nhận mặc định (user chọn làm ngay V1, V4, V5, V6).
   - Món có `DAMAGE` hiện bóng sprite của chính nó lao tới thanh máu đối thủ. Bóng này là DOM FX tính bằng `computed()` từ scheduler, trong ngân sách `24` node.
   - Canvas vẽ thêm vết đập và hạt to hơn.
   - Buff hiện vòng sáng và icon status bay lên ở panel bên mình.
-- [ ] **QV12 — Màn kết quả Round có chặn luồng không (STATECHART 5):** Mặc định:
+- [x] **QV12 — Màn kết quả Round có chặn luồng không (STATECHART 5):** Mặc định: User chấp nhận mặc định (user chọn làm ngay V1, V4, V5, V6).
   - Thêm trạng thái client `RoundResult` giữa `Ended` và `CombatLog`, không thêm mutation.
   - `GET /api/runs/{runId}` gọi ngay lúc `Ended` để có `economy.lastIncome`.
   - Màn này thay việc tự mở Combat Log: "Tiếp tục" đi tiếp như đóng Combat Log hiện nay; "Nhật ký trận" mở Combat Log, đóng thì quay lại màn kết quả.
   - Hòa hiện băng "Hòa", cúp và tim không đổi.
-- [ ] **QV13 — "Bấm để hiện hết câu" với bong bóng `pointer-events: none` (R2):** Mặc định: `pointerdown` ở bất kỳ đâu trên màn Shop hiện hết câu đang gõ, và thao tác đó vẫn chạy bình thường (ví dụ nhấc món), nên bong bóng vẫn giữ R2.
-- [ ] **QV14 — Voice blip khi Mute:** Mặc định: blip thuộc kênh giọng nói. Tắt kênh giọng nói, hoặc bấm `sfx-toggle` (từ V2 là nút tắt tiếng tổng), thì có `0` blip; chữ vẫn gõ đúng nhịp.
-- [ ] **QV15 — Kênh giọng nói gồm gì ngoài blip:** Mặc định: tiếng "meo?" khi hover mèo trong lồng (thay tiếng tổng hợp của T6) và tiếng mèo Class ở màn kết quả Round. Không có câu nói thu âm.
-- [ ] **QV16 — Ô Balo vẽ bằng code hay Gemini:** Mặc định: vẽ bằng code trong `tools/build_ui_kit.py`, vì tile phải liền mạch, tất định và đúng `64px`.
+- [ ] **QV13 — "Bấm để hiện hết câu" với bong bóng `pointer-events: none` (R2):** Mặc định: `pointerdown` ở bất kỳ đâu trên màn Shop hiện hết câu đang gõ, và thao tác đó vẫn chạy bình thường (ví dụ nhấc món), nên bong bóng vẫn giữ R2. Để sau cùng ticket của nó.
+- [ ] **QV14 — Voice blip khi Mute:** Mặc định: blip thuộc kênh giọng nói. Tắt kênh giọng nói, hoặc bấm `sfx-toggle` (từ V2 là nút tắt tiếng tổng), thì có `0` blip; chữ vẫn gõ đúng nhịp. Để sau cùng ticket của nó.
+- [ ] **QV15 — Kênh giọng nói gồm gì ngoài blip:** Mặc định: tiếng "meo?" khi hover mèo trong lồng (thay tiếng tổng hợp của T6) và tiếng mèo Class ở màn kết quả Round. Không có câu nói thu âm. Để sau cùng ticket của nó.
+- [ ] **QV16 — Ô Balo vẽ bằng code hay Gemini:** Mặc định: vẽ bằng code trong `tools/build_ui_kit.py`, vì tile phải liền mạch, tất định và đúng `64px`. Để sau cùng ticket của nó.
   - Mỗi Túi là 1 mảnh vải: atlas `4×4` ô chọn theo mặt nạ 4 láng giềng cùng Túi, nên đường may chỉ chạy quanh chu vi Túi.
   - 5 atlas (`ALL` + 4 Class) thay 5 file `pocket-tile*.png`. Xóa 5 file cũ; user duyệt việc xóa trong câu này.
-- [ ] **QV17 — Giữ màu ô `#262b44` và viền món `#c0cbdc` (U2) không:** Ô vải sáng như ảnh Backpack Battles làm viền `#c0cbdc` mất tương phản. Mặc định: giữ cả hai, nên phép đo của U2 vẫn đúng; đường may và chỉ khâu dùng màu sáng hơn (`#3a4466`, `#8b9bb4`). Nếu chọn vải sáng thì architect chọn lại màu ô và màu viền bằng phép đo U2 trên 97 sprite, rồi sửa GDD 7.1.1 trong cùng diff.
-- [ ] **QV18 — Nền màn chọn Class:** Mặc định: dùng lại `market-bg-far` đã duyệt (phủ tối như Shop) và 4 ảnh `heroes/<CLASS>.png`. Không sinh ảnh Gemini mới.
-- [ ] **QV19 — Câu thoại "thua trận trước":** Dì Tư hiện chỉ an ủi khi `lossStreak ≥ 2`. Mặc định: thêm event `LOST_LAST` khi `lossStreak = 1`, mood `sad`, ưu tiên `6` như `STREAK_LOSS`.
+- [ ] **QV17 — Giữ màu ô `#262b44` và viền món `#c0cbdc` (U2) không:** Ô vải sáng như ảnh Backpack Battles làm viền `#c0cbdc` mất tương phản. Mặc định: giữ cả hai, nên phép đo của U2 vẫn đúng; đường may và chỉ khâu dùng màu sáng hơn (`#3a4466`, `#8b9bb4`). Nếu chọn vải sáng thì architect chọn lại màu ô và màu viền bằng phép đo U2 trên 97 sprite, rồi sửa GDD 7.1.1 trong cùng diff. Để sau cùng ticket của nó.
+- [ ] **QV18 — Nền màn chọn Class:** Mặc định: dùng lại `market-bg-far` đã duyệt (phủ tối như Shop) và 4 ảnh `heroes/<CLASS>.png`. Không sinh ảnh Gemini mới. Để sau cùng ticket của nó.
+- [ ] **QV19 — Câu thoại "thua trận trước":** Dì Tư hiện chỉ an ủi khi `lossStreak ≥ 2`. Mặc định: thêm event `LOST_LAST` khi `lossStreak = 1`, mood `sad`, ưu tiên `6` như `STREAK_LOSS`. Để sau cùng ticket của nó.
 
 ### Quy trình lô V
 - **Gom phiên:**
@@ -724,6 +733,7 @@ Mỗi câu có mặc định đề xuất. Ticket nào cần câu nào thì ch�
     - **P3** = V2 + V3 + V7 (âm thanh, foley, hội thoại)
     - **P4** = V5 + V6 (đòn đánh, màn kết quả)
     - **P5** = V8 (màn chọn Class)
+  - Theo QV1, Phase 5 chỉ chạy V1 (phiên P1), V4 (phiên P2) và V5 + V6 (phiên P4). P3, P5 và phần V0, V9 của P1, P2 để sau.
   - Mỗi ticket 1 commit riêng (V1, V3 mỗi ticket 2 commit).
   - V1 có thể chạy song song với P2 theo "Song song trên 1 nhánh" nếu bước re-pin fixture dời sang điểm đồng bộ. Mặc định chạy riêng.
 - **Test theo tầng:**
@@ -748,7 +758,7 @@ Mỗi câu có mặc định đề xuất. Ticket nào cần câu nào thì ch�
   - Ràng buộc chung của lô U (art direction, vai trò màu, không `Math.random`, `requestAnimationFrame` chỉ ở scheduler).
   - Âm thanh chỉ phát sau thao tác đầu tiên; mọi âm thanh đi qua `app/audio/`.
   - Biến thể âm chọn theo chỉ số, không rút ngẫu nhiên.
-## [ ] V0: Nguồn âm thanh CC0 và số đo "trước"
+## [ ] V0: Nguồn âm thanh CC0 và số đo "trước" (để sau, QV1)
 - **Subagent:** `architect` (dùng `web_fetch` đọc trang license, ghi tài liệu), rồi `qa-slop-hunter` (đo, chụp)
 - **Bị chặn bởi:** QV1, QV4, QV5, QV6, QV15
 - **Làm gì:**
@@ -798,7 +808,7 @@ Tiêu chí pass:
 - [ ] Vitest `ropePull`: `dy = 0` → không Roll; `dy = 39` → không; `dy = 40` → Roll; `dy = 80` → `stretchPx = 48`. Playwright: click dây → `0` request `/roll`; kéo `45px` rồi thả → đúng 1 request; nhấn `Enter` `100ms` → `0`; giữ `400ms` → 1.
 - [ ] Reduced-motion: vẫn đếm `3s`; sau `1s` không thao tác thì `document.getAnimations().length === 0`.
 - [ ] `assertFlatAncestors` xanh; test theo tầng của ticket xanh; `npm run e2e` xanh; có clip ở `raw-assets/review/V4/`.
-## [ ] V9: Ô Balo vải khâu, mỗi Túi 1 mảnh vải (QV16, QV17)
+## [ ] V9: Ô Balo vải khâu, mỗi Túi 1 mảnh vải (QV16, QV17) (để sau, QV1)
 - **Subagent:** `architect` (GDD 7.1.1 "Túi theo Bag Mode", "Visual Direction" nếu QV17 đổi màu, 7.2 danh sách UI kit), rồi `engine-dev` (`tools/`), rồi `ui-dev`
 - **Bị chặn bởi:** V4, QV16, QV17
 - **Làm gì:**
@@ -814,7 +824,7 @@ Tiêu chí pass:
 - [ ] Playwright: 2 Túi đặt sát nhau thì ở cạnh chung có đường may ở cả 2 phía; trong cùng 1 Túi, cạnh giữa 2 ô không có đường may (lấy mẫu pixel trên ảnh chụp).
 - [ ] Màu ô và viền món theo QV17: `test_ui_kit.py` kiểm viền món tương phản `≥ 3:1` với màu vải chủ đạo; tiêu chí viền của U2 vẫn xanh.
 - [ ] `grep -rn pocket-tile frontend/src` ra `0` dòng; `assertFlatAncestors` xanh; test theo tầng của ticket xanh; có ảnh trước/sau ở `raw-assets/review/V9/` gửi user duyệt.
-## [ ] V2: Audio manager 3 kênh và BGM (A1, A3)
+## [ ] V2: Audio manager 3 kênh và BGM (A1, A3) (để sau, QV1)
 - **Subagent:** `architect` (GDD 7.1.1 viết lại mục "Web Audio SFX" thành "Âm thanh": 3 kênh, manifest, BGM, crossfade, ducking; FEATURE_MAP thêm flow "Âm thanh"), rồi `engine-dev` (`tools/`, file âm thanh), rồi `ui-dev`
 - **Bị chặn bởi:** V0, QV4, QV5, QV14
 - **Làm gì:**
@@ -841,7 +851,7 @@ Tiêu chí pass:
 - [ ] Đổi đường dẫn 1 cue trong manifest (fixture e2e) thì client tải đúng URL mới.
 - [ ] Test lint-rule: `new Audio()` ngoài `app/audio/` bị báo lỗi; tiêu chí của T6 về `AudioContext` vẫn xanh.
 - [ ] Test theo tầng của ticket xanh; `e2e/ui-scan.spec.ts` xanh với bảng cài đặt đang mở.
-## [ ] V3: Foley theo chất liệu (A2, QV6, QV7)
+## [ ] V3: Foley theo chất liệu (A2, QV6, QV7) (để sau, QV1)
 - **Subagent:** `architect` (`catalog/schema/common.schema.json` thêm enum `Material` gồm `METAL, CLOTH, LEATHER, PAPER, WOOD, GLASS, CERAMIC, FOOD, CAT`; `item.schema.json` (và `bag.schema.json` theo QV7) có `material` bắt buộc; `docs/API_CONTRACT.yaml` `$ref`; GDD 7.1.1 bảng foley, Phụ lục D thêm cột `material`), rồi `engine-dev` (data, validator, parser engine, file âm thanh), rồi `ui-dev`
 - **Bị chặn bởi:** V2, QV6, QV7
 - **Làm gì:**
@@ -867,7 +877,7 @@ Tiêu chí pass:
 - [ ] Playwright: nhấc, thả hợp lệ, thả sai và bán mỗi thao tác cho đúng 1 `start()` trên kênh `sfx`, với buffer giải mã từ file của chất liệu món đó. Hover 1 ngăn lồng 5 lần trong `1s` cho `≤ 2` `start()` trên kênh `voice`.
 - [ ] Replay `4x` của 1 trận Round 18: `≤ 6` voice khởi phát mỗi frame, không `longtask > 50ms`. Tắt tổng → `0` `start()`.
 - [ ] `./scripts/verify.sh < /dev/null` exit 0; Playwright F-02, F-03, F-05, F-06 xanh, `0` console/page error.
-## [ ] V7: Hội thoại Dì Tư gõ chữ, voice blip, câu thoại JSON (S3, QV13, QV14, QV19)
+## [ ] V7: Hội thoại Dì Tư gõ chữ, voice blip, câu thoại JSON (S3, QV13, QV14, QV19) (để sau, QV1)
 - **Subagent:** `architect` (GDD 7.1.1 "Dì Tư Mèo": typewriter, blip, ducking, file JSON, event `LOST_LAST`), rồi `ui-dev`
 - **Bị chặn bởi:** V3, QV13, QV14, QV19
 - **Làm gì:**
@@ -888,7 +898,7 @@ Tiêu chí pass:
 - [ ] Test theo tầng của ticket xanh; có clip ở `raw-assets/review/V7/`.
 ## [ ] V5: Đòn đánh và buff nhìn thấy được (QV11)
 - **Subagent:** `architect` (GDD 7.1 "Game Feel Battle", "Canvas VFX theo hệ", "fx theo từng món": vết đập ở thanh máu, vòng sáng buff, số đo tối thiểu), rồi `ui-dev`
-- **Bị chặn bởi:** V0 (số đo "trước"), QV11
+- **Bị chặn bởi:** QV11. V0 để sau: số đo "trước" do orchestrator chụp ở `raw-assets/review/V0/`; đã đo tối đa `288–907` pixel đục mỗi frame trên localhost. Luật và số đo tối thiểu ở GDD 7.1 "Đòn nhìn thấy được".
 - **Làm gì:**
   - Tìm nguyên nhân gốc trước khi sửa: vì sao mỗi frame chỉ có `288–907` pixel đục (cỡ hạt, tỉ lệ `size`, thời lượng, điểm neo, độ đục). Ghi nguyên nhân kèm `file:dòng` vào `docs/tickets/bugs-phase-5.md` với ID kế tiếp.
   - Sửa theo QV11 ở `app/arena/vfx/` và `app/arena/fx/`. Mọi thứ vẫn là hàm thuần của `(tick, ms)`, tính bằng `computed()` / painter của scheduler (N3, R4).
@@ -906,7 +916,7 @@ Tiêu chí pass:
 - [ ] Test theo tầng của ticket xanh; Playwright F-06 xanh; có clip ở `raw-assets/review/V5/` gửi user duyệt.
 ## [ ] V6: Màn kết quả Round và màn kết thúc có cúp, tim (S1, QV12)
 - **Subagent:** `architect` (STATECHART 5 thêm `RoundResult`, dời `ReadRun`; GDD 7.1 "Màn kết quả Round", "Màn kết thúc"; FEATURE_MAP F-06, F-08, F-09, F-10 và flow "Kết quả Round"), rồi `engine-dev` (`tools/`), rồi `ui-dev`
-- **Bị chặn bởi:** V2 (stinger, kênh `voice`), V5, QV12
+- **Bị chặn bởi:** V5, QV12. Không chờ V2 (để sau): V6 không có stinger và tiếng mèo, chỉ hình và chữ (GDD 7.1 "Màn kết quả Round").
 - **Làm gì:**
   - `engine-dev`: `tools/build_ui_kit.py` vẽ:
     - `ui/round/heart-{full,crack-1,crack-2,broken}.png` (`48×48`) và `ui/round/trophy-{empty,full}.png` (`48×48`);
@@ -916,20 +926,21 @@ Tiêu chí pass:
     - `incomeGold = base + interest + streak` lấy từ `economy.lastIncome`, không có khi `phase ENDED`;
     - phần Survival: hàng cúp hiện tối đa 10, thêm `+{trophies − 10}`.
   - Hàng 10 cúp có nhãn "Cúp", hàng 5 tim có nhãn "Tim". Thua thì tim vỡ qua 4 khung `steps(4)` và số Tim giảm; thắng thì cúp bay vào bộ đếm. Hiện "+{incomeGold}g" với xu bay như Phase 4.5.
-  - `pointerdown` hoặc `keydown` nhảy tới trạng thái cuối. "Tiếp tục" (`data-testid="round-result-continue"`) và "Nhật ký trận" theo QV12. Stinger thắng / thua phát qua kênh `music`, tiếng mèo Class qua kênh `voice`; Hòa không có stinger.
+  - `pointerdown` hoặc `keydown` nhảy tới trạng thái cuối. "Tiếp tục" (`data-testid="round-result-continue"`) và "Nhật ký trận" (`data-testid="round-result-log"`) theo QV12. Không stinger, không tiếng mèo Class: màn kết quả không gọi `app/audio/` (chờ V2, để sau).
+  - `incomeGold` chỉ có khi `phase` sau trận là `SHOP` hoặc `SUBCLASS_SELECT`; `VICTORY_CHOICE` chưa cộng thu nhập nên cũng không có (GDD 1.1, 7.1).
   - Victory và Game Over diễn cùng hàng cúp và tim.
 - **File dự kiến:** `tools/build_ui_kit.py`, `tools/tests/test_ui_kit.py`, `ui/round/*`, `ui/LICENSES.md`, `app/round-result/*` (mới), `app/run-end/**`, `app/arena/arena-screen/*` (chuyển sang `RoundResult`), `app/i18n/strings.vi.ts`, `frontend/e2e/{full-run,round-result}.spec.ts`, `docs/{GDD,STATECHART,FEATURE_MAP}.md`.
 - **Commit:** `feat(frontend): add the round result screen with trophy and heart animations`
 Tiêu chí pass:
 - [ ] `test_ui_kit.py` xanh cho mọi file `ui/round/*`.
-- [ ] Vitest `roundResultView`: bảng ca `WIN` / `LOSS` / `DRAW` × `IN_PROGRESS` / `SURVIVAL` / `ENDED` ra đúng số Cúp, số Tim và `incomeGold`; không có `incomeGold` khi `phase ENDED`.
+- [ ] Vitest `roundResultView`: bảng ca `WIN` / `LOSS` / `DRAW` × `IN_PROGRESS` / `SURVIVAL` / `ENDED` ra đúng số Cúp, số Tim và `incomeGold`; không có `incomeGold` khi `phase ENDED` hoặc `VICTORY_CHOICE`.
 - [ ] Playwright: sau `Ended`, `round-result` hiện trong `≤ 500ms`, có 10 ô cúp và 5 ô tim. Thua thì `data-hearts` giảm `1`; thắng thì `data-trophies` tăng `1`. Dòng vàng bằng tổng `economy.lastIncome` của `GET /api/runs/{runId}`.
 - [ ] Click giữa hoạt ảnh → `document.getAnimations()` của màn rỗng trong frame kế và hiện trạng thái cuối. "Tiếp tục" đi đúng nhánh `RunCheck` (Shop, modal Subclass, Victory choice, Victory, Game Over).
 - [ ] Reload khi đang ở màn kết quả thì vào đúng màn theo `RunCheck`, không kẹt.
-- [ ] Stinger: thắng → 1 `start()` trên kênh `music` với buffer stinger thắng; Hòa → `0`.
+- Tiêu chí stinger (thắng → 1 `start()` trên kênh `music`, Hòa → `0`) chuyển sang V2, để sau.
 - [ ] Reduced-motion: hiện ngay trạng thái cuối, `0` animation sau `1s`.
-- [ ] Playwright F-06, F-08, F-09, F-10 xanh, `0` console/page error; có clip ở `raw-assets/review/V6/`.
-## [ ] V8: Màn chọn Class mới (S2, QV18)
+- [ ] Playwright F-06, F-08, F-09, F-10, F-12 xanh, `0` console/page error; có clip ở `raw-assets/review/V6/`.
+## [ ] V8: Màn chọn Class mới (S2, QV18) (để sau, QV1)
 - **Subagent:** `architect` (GDD 7.1.1 "Đầy đủ luồng Màn hình" mục (1); FEATURE_MAP F-01), rồi `engine-dev` (`tools/` nếu cần khung bảng chỉ số), rồi `ui-dev`
 - **Bị chặn bởi:** V6, QV18
 - **Làm gì:**
@@ -945,8 +956,8 @@ Tiêu chí pass:
 - [ ] Playwright F-01 xanh, `0` console/page error; có ảnh trước/sau ở `raw-assets/review/V8/` gửi user duyệt.
 ### Cổng lô V
 - [ ] `./scripts/verify.sh --full < /dev/null` exit 0; cả bộ e2e xanh 3 lượt liên tiếp.
-- [ ] Danh sách cue `SYNTH_PLACEHOLDER` còn lại (có thể rỗng) đã gửi user, kèm danh sách file cần tải.
-- [ ] User duyệt âm thanh ở `/dev/audio` và các clip / ảnh của V4–V9.
+- [ ] (Để sau cùng V0, V2) Danh sách cue `SYNTH_PLACEHOLDER` còn lại (có thể rỗng) đã gửi user, kèm danh sách file cần tải.
+- [ ] User duyệt các clip của V4, V5, V6. Âm thanh ở `/dev/audio`, danh sách `SYNTH_PLACEHOLDER` và ảnh của V8, V9 chờ các ticket để sau.
 ## Cổng hoàn tất Phase 5
 - [ ] `./scripts/verify.sh --full < /dev/null` exit 0 trên `feat/phase-5`.
 - [ ] `qa-slop-hunter` đi F-00 → F-11 trên `feat/phase-5`: `0` console/page error, `0` finding chưa xử lý từ `comment-sicko` và unslop, kết luận READY TO MERGE.

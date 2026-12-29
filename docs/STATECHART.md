@@ -185,6 +185,7 @@ stateDiagram-v2
 ```mermaid
 stateDiagram-v2
     state "Shop (phase SHOP)" as Shop
+    state "FightCountdown (3000ms, no request yet, Shop and Grid input locked)" as FightCountdown
     state "Fighting (POST /battles in flight)" as Fighting
     state "Halted (contract-breaking reply, section 2)" as Halted
     state "Playing (100ms per tick at 1x, 50ms at 2x, 25ms at 4x)" as Playing
@@ -192,10 +193,11 @@ stateDiagram-v2
     state "Finisher (last 3 ticks of a won battle, 200ms real time per tick)" as Finisher
     state "NewRunConfirm (in-page dialog, Shop input locked)" as NewRunConfirm
     state "Ended (state of BattleEnded leftFinal and rightFinal)" as Ended
+    state "ReadRun (GET /api/runs/runId, sent at Ended)" as ReadRun
+    state "RoundResult (trophies, hearts, income of the round)" as RoundResult
     state "CombatLog (Combat Log Breakdown from summary)" as CombatLog
     state CraftCheck <<choice>>
     state "CraftOverlay (crafted item names and placedIn)" as CraftOverlay
-    state "ReadRun (GET /api/runs/runId)" as ReadRun
     state RunCheck <<choice>>
     state "SubclassSelect modal (phase SUBCLASS_SELECT, 3 relic cards)" as SubclassModal
     state "VictoryChoice modal (phase VICTORY_CHOICE, Stop or Survival)" as VictoryChoiceModal
@@ -206,7 +208,9 @@ stateDiagram-v2
     Shop --> NewRunConfirm: New run button, no request
     NewRunConfirm --> Shop: Stay, Esc or click outside, run kept
     NewRunConfirm --> ClassSelect: Abandon run
-    Shop --> Fighting: FIGHT with Idempotency-Key
+    Shop --> FightCountdown: FIGHT, no request
+    FightCountdown --> Shop: FIGHT again (Cancel) or Esc, no request, run unchanged
+    FightCountdown --> Fighting: 3000ms elapsed, POST /battles with Idempotency-Key
     Fighting --> Shop: 409/422, other HTTP error, or network failure, rolled back to the last server RunState
     Fighting --> Halted: reply breaks docs/API_CONTRACT.yaml
     Fighting --> Playing: 201 BattleReplay parsed, clock at tick 0
@@ -220,13 +224,16 @@ stateDiagram-v2
     Playing --> Ended: clock passes totalTicks
     Playing --> Ended: Skip
     Hitstop --> Ended: Skip, remaining hitstop dropped
-    Ended --> CombatLog
-    CombatLog --> CraftCheck: close
-    CraftCheck --> CraftOverlay: crafted not empty
-    CraftCheck --> ReadRun: crafted empty
-    CraftOverlay --> ReadRun: close
-    ReadRun --> RunCheck: RunState parsed
+    Ended --> ReadRun
+    ReadRun --> RoundResult: RunState parsed
     ReadRun --> Halted: reply breaks docs/API_CONTRACT.yaml
+    RoundResult --> RoundResult: pointerdown or keydown, animations jump to the final state
+    RoundResult --> CombatLog: Battle log button
+    CombatLog --> RoundResult: close, final state
+    RoundResult --> CraftCheck: Continue
+    CraftCheck --> CraftOverlay: crafted not empty
+    CraftCheck --> RunCheck: crafted empty
+    CraftOverlay --> RunCheck: close
     RunCheck --> Shop: phase SHOP, next round
     RunCheck --> SubclassModal: phase SUBCLASS_SELECT
     RunCheck --> VictoryChoiceModal: phase VICTORY_CHOICE
@@ -248,8 +255,10 @@ stateDiagram-v2
 - Playback timing is GDD 7.1 "Nhịp phát": hitstop is `60ms` real time per `AttackResolved` with `isCrit: true` at every speed, and Skip jumps to the `BattleEnded` state without hitstop. Only `BattleReplayScheduler` drives the clock (N3).
 - `Finisher` is GDD 7.1 "Đòn kết liễu" (Q9, Phase 5 T6): when `BattleEnded.winner` is `LEFT` or `RIGHT`, ticks `max(1, totalTicks − 2) .. totalTicks` play at `200ms` real time each at every speed, crit hitstop still adds `60ms`. A `DRAW`, Skip or `prefers-reduced-motion: reduce` never enters it. It changes only the clock; events, hero state and `leftFinal` / `rightFinal` are unchanged.
 - `NewRunConfirm` is GDD 7.1 "Ván mới" (QU9): the HUD button sends no request; only "Bỏ Run" leaves for the class screen, where picking a class sends `POST /api/runs`. The end screens' new-run button goes to the class screen without this dialog, because the run is already `ENDED`.
+- `FightCountdown` is GDD 7.1 "Nút chính ĐÁNH!" (QV8, Phase 5 V4): FIGHT starts a `3000ms` Shop timer instead of sending the request; the button reads "Hủy · 3/2/1". Pressing it again or `Esc` returns to `Shop` with no request and the run unchanged. While counting, every Shop and Grid input of section 2 is refused (no piece lifts, no Roll, Reserve or Bag Mode) and the "Ván mới" and "Công thức" buttons are disabled. `prefers-reduced-motion: reduce` still counts the full `3000ms`. A reload during the countdown reopens the Shop with no battle. This is the only exception to R2 (GDD 7.1.1).
+- `RoundResult` here is the client screen of GDD 7.1 "Màn kết quả Round" (QV12, Phase 5 V6); it is not the server choice of the same name in section 1. It adds no mutation. `ReadRun` now runs right at `Ended` so the screen can show `economy.lastIncome`. "Continue" (`round-result-continue`) goes on the way closing the Combat Log did before V6; "Battle log" (`round-result-log`) opens the Combat Log, and closing it returns to `RoundResult` in its final state. The round income line is shown only when the parsed `RunState` has `phase` `SHOP` or `SUBCLASS_SELECT`: `ENDED` credits no income, and `VICTORY_CHOICE` credits it only on Survival (section 1), so its `lastIncome` is the previous Round's.
 - `CraftOverlay` is entered only when `BattleReplay.crafted` is not empty.
-- `POST /battles` advances the run on the server before it replies, so a reload anywhere from `Fighting` to `CraftOverlay` opens straight from the current `RunState`: the replay, Combat Log and overlay are not shown again. A reload on `Victory` or `GameOver` shows the same screen.
+- `POST /battles` advances the run on the server before it replies, so a reload anywhere from `Fighting` to `CraftOverlay`, `RoundResult` included, opens straight from the current `RunState`: the replay, round result, Combat Log and overlay are not shown again. A reload on `Victory` or `GameOver` shows the same screen.
 - `RunCheck` covers every `phase` of section 1. A reload on `SubclassModal` or `VictoryChoiceModal` opens the same modal from `RunState`, so both are reached either after a battle or straight from a reload.
 - The Victory modal and the Game Over summary both show Round, trophies, hearts and class from `RunState` (GDD 7.1).
 

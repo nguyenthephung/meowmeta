@@ -9,6 +9,11 @@ An agent may report UI work done only after walking every flow of the `[ACTIVE]`
 
 **Names in the flows (Phase 5 lô U):** "FIGHT" is the button `data-testid="fight-button"`, labelled "ĐÁNH!" since U1 (QU3); "Run mới" is `data-testid="new-run-button"`, labelled "Ván mới" since U4. Since U4 every on-screen label follows the table of GDD 7.1.1 "Chữ UI tiếng Việt" (Skip → "Bỏ qua", Open Log → "Nhật ký trận", ...); the flows keep the GDD concept names and every `data-testid` is unchanged.
 
+**Since Phase 5 lô V:**
+- **FIGHT (V4, QV8, GDD 7.1 "Nút chính ĐÁNH!", STATECHART section 5 `FightCountdown`):** "press FIGHT" means press `fight-button`, see it read "Hủy · 3" with `fight-countdown`, and wait about `3000ms` until `POST /api/runs/{runId}/battles` is sent. The countdown itself is checked in F-06 step 1.
+- **Roll (V4, QV9, GDD 7.1 "Dây giật bạt"):** "pull the dây giật bạt" means drag `roll-button` down at least `40px` and release (or hold `Enter` / `Space` `400ms` while it has focus). A plain click does not Roll.
+- **Combat Log (V6, QV12, GDD 7.1 "Màn kết quả Round"):** the Combat Log no longer opens by itself after a battle. "Continue" means press `round-result-continue` on the round result screen (F-12); the Combat Log opens from `round-result-log` there.
+
 **Setup unless stated otherwise:** `docker compose up -d`, `cd backend && ./gradlew :game-server:bootRun` (export the same `MEOWMETA_PG_PORT`/`MEOWMETA_REDIS_PORT` to both if the default ports are taken), `cd frontend && npm start`, viewport `1280×720`, open `http://localhost:4200`.
 
 | ID | Flow | Phase |
@@ -25,6 +30,7 @@ An agent may report UI work done only after walking every flow of the `[ACTIVE]`
 | F-09 | Round 5 Subclass pick | 5 |
 | F-10 | Victory choice and Survival | 5 |
 | F-11 | Open a replay link | 5 |
+| F-12 | Round result | 5 |
 
 **Fixture setup (F-09, F-10, `npm run e2e` since Phase 5 T3):** start the backend with the `e2e` profile, `cd backend && ./gradlew :game-server:bootRun --args='--spring.profiles.active=e2e'`. `POST /api/test-fixtures/runs` (`docs/API_CONTRACT.yaml` `createFixtureRun`) then creates a run in the Shop of a later Round; open the app on that run the way `frontend/e2e/` does. Without the profile the route answers `404`.
 
@@ -82,13 +88,13 @@ Since Phase 5 T4 (GDD 7.1 "Sạp Chợ Cóc"): the Sell zone is the thúng Thu m
 1. Hold an item over the thúng Thu mua; expect `sell-chalkboard` showing "Dì trả {refund}g". Drop it there; expect `floor(price × sellRefundPermille / 1000)` refunded, equal to the chalkboard number, using the item's catalog `price` (not the On Sale price paid) and its `sellRefundPermille` (default `500`, GDD 2.5). A `5g` item at the default refunds half rounded down, `2g`; `PIGGY_BANK` (`1000`) refunds its full `4g`.
    - Expect coins flying from `money-tin` to the HUD gold icon (none under `prefers-reduced-motion: reduce`).
    - Since Phase 5 T4b: expect `shopkeeper` `data-mood="shrug"` with a line containing "Đồ này dì mua cho vui thôi" when the refund is `≤ 2g` (the `5g` item), and `data-mood="happy"` when it is above `2g` (`PIGGY_BANK`, `4g`).
-2. Reserve a slot and click the dây giật bạt with `shop.freeRolls` `0`; expect `-2` gold, `roll-tarp` sweeping over `market-mat` and `market-cage`, the reserved slot unchanged and shown above the tarp while it sweeps.
+2. Reserve a slot and pull the dây giật bạt (drag it down `45px` and release) with `shop.freeRolls` `0`; expect exactly one roll `POST` in `browser_network_requests`, `-2` gold, `roll-tarp` sweeping over `market-mat` and `market-cage`, the reserved slot unchanged and shown above the tarp while it sweeps.
    - Since Phase 5 T4b: expect `data-mood="happy"` right after the Reserve, then `data-mood="sweep"` on the Roll.
-   - Drag the rope down `30px` and release; expect a Roll (the roll `POST` in `browser_network_requests`, `-2` gold). Drag it down `10px` and release; expect the rope springing back and no request.
+   - Since Phase 5 V4 (QV9): click the rope; expect no request, gold unchanged, and the rope tag reading "Kéo xuống để bày lại". Drag it down `30px` and release; expect the rope springing back and no request. With the rope focused, tap `Enter` (about `100ms`); expect no request. Hold `Enter` `400ms`; expect exactly one Roll.
    - With gold below `2` and `shop.freeRolls` `0`, pull the rope; expect no request, gold unchanged and (since Phase 5 T4b) `data-mood="angry"`.
    - Since Phase 5 T4b: spend gold until it is below `2` and below the price of every offer left, with `shop.freeRolls` `0`; expect `data-mood="sad"` and a bubble line containing "Hết tiền rồi hả con?" right after the last buy or Roll.
    - Since Phase 5 T4b: with no `CAT` offer on the stall (roll until none), expect `cage-empty` inside `market-cage` showing the fish bowl and "Mèo đi vắng"; with a `CAT` offer, buy it and expect its cage compartment showing "Đã có chủ".
-3. Free roll (GDD 1.2, 2.5): in a fresh `CHAOS` run (its class bag deals no damage), move every grid item to the Storage Box, then FIGHT, Skip and close the Combat Log until 3 battles in a row end in `LOSS` (start a new run if one is not a `LOSS`).
+3. Free roll (GDD 1.2, 2.5): in a fresh `CHAOS` run (its class bag deals no damage), move every grid item to the Storage Box, then FIGHT, Skip and Continue until 3 battles in a row end in `LOSS` (start a new run if one is not a `LOSS`).
    - Expect in the Round 4 Shop `roll-button` with `data-free-rolls="1"` and the rope tag "Miễn phí", and `income-breakdown` `data-streak="1"`.
    - Since Phase 5 T4b: on opening this Round 4 Shop expect `data-mood="sad"` (`STREAK_LOSS`, GDD 7.1.1).
    - Pull the dây giật bạt; expect gold unchanged, `data-free-rolls="0"` and `shop.freeRolls` `0` in the reply, and (since Phase 5 T4b) `data-mood="happy"` (`ROLL_FREE`). Pull it again; expect `-2` gold.
@@ -96,6 +102,8 @@ Since Phase 5 T4 (GDD 7.1 "Sạp Chợ Cóc"): the Sell zone is the thúng Thu m
 ## F-06 Fight and watch the replay (Phase 4)
 Rules: GDD 6.2 "State Hero trong Replay", GDD 7.1 Battle Phase, STATECHART section 5. "The reply" is the `201` body of `POST /api/runs/{runId}/battles`, read with `browser_network_requests`.
 1. In a fresh Round 1 run, press FIGHT.
+   - Since Phase 5 V4 (QV8, STATECHART section 5 `FightCountdown`), first cancel: about `1500ms` after the press, press `fight-button` again; expect no `POST /battles` in the next `5s`, the Shop usable again (an item lifts), and `GET /api/runs/{runId}` equal to before the press. Press FIGHT again and cancel with `Esc`; expect the same.
+   - Press FIGHT and let it count; expect `fight-button` reading "Hủy · 3", then "Hủy · 2", "Hủy · 1", `pointerdown` on a grid item lifting nothing, no `POST /battles` in `browser_network_requests` during the first `2900ms`, and the request sent `3000 ± 150ms` after the press.
    - Expect the Battle screen in the GDD 7.1 face-off layout: only the open cells of both backpacks, left and right on the arena background (`assets/ui/arena-bg.png`), with no empty dark grid frame; the control bar `battle-controls` with `Open Log`, Round / trophies / hearts and `1x/2x/4x/Skip` (since U5 entirely at `y < 120`, and both class heroes facing each other with their centres in `x 400–880`; before U5 a middle strip); two parchment Hero panels, each under a name ribbon, showing Health, Stamina and Block plus a Buffs row and a Debuffs row of status icons with stack counts.
    - Expect the opponent kind and class equal to the reply's `opponent`, and HP starting at `maxHp` of `BattleStarted`.
    - Expect at `1280×720` every element of the Battle screen inside the viewport (`getBoundingClientRect`) and `document.documentElement.scrollWidth <= document.documentElement.clientWidth`.
@@ -109,9 +117,10 @@ Rules: GDD 6.2 "State Hero trong Replay", GDD 7.1 Battle Phase, STATECHART secti
    - Expect the pressed button marked active and the cooldown rings filling twice, then four times, as fast as at `1x`.
 6. Press Skip.
    - Expect both heroes' HP and Block numbers equal to `hp` and `block` of `leftFinal` and `rightFinal` in the reply's `BattleEnded`.
-7. Read the Combat Log Breakdown shown after the replay.
+7. Since Phase 5 V6: expect the round result screen `round-result` (F-12) instead of the Combat Log. Press `round-result-log` and read the Combat Log Breakdown.
    - Expect one row per entry of `summary.left` and `summary.right`, in that order, with damage, Block and healing equal to `damageDealt`, `blockGained` and `hpHealed`.
-8. Close the Combat Log (no gold recipe line, so `crafted` is empty).
+   - Close the Combat Log; expect `round-result` again.
+8. Press Continue (`round-result-continue`; no gold recipe line, so `crafted` is empty).
    - Expect the Shop of the next Round with Round, gold, hearts and trophies equal to `GET /api/runs/{runId}`, and `income-breakdown` `data-base`, `data-interest`, `data-streak` equal to its `economy.lastIncome`.
 9. Press FIGHT again and reload the page while the replay plays.
    - Expect the Shop of the Round after that, from the server `RunState`, with no replay, Combat Log or craft overlay shown.
@@ -119,7 +128,7 @@ Rules: GDD 6.2 "State Hero trong Replay", GDD 7.1 Battle Phase, STATECHART secti
 ## F-07 Post-battle auto-craft overlay (Phase 4)
 1. In a fresh `CHAOS` run, buy `BIRD_EYE_CHILI` (Ớt Chỉ Thiên; roll until offered) and place it on a star cell of `POP_CAT`.
    - Expect a gold recipe line between `POP_CAT` and `BIRD_EYE_CHILI`.
-2. Press FIGHT, press Skip and close the Combat Log.
+2. Press FIGHT, press Skip and press Continue on the round result.
    - Expect the craft overlay naming "Pop Cat Phun Lửa" and showing Balo or Storage Box as given by `crafted[].placedIn` in the reply.
 3. Close the overlay.
    - Expect the `POP_CAT_FLAMETHROWER` sprite at the former `POP_CAT` anchor and rotation when `placedIn` is `GRID`, or in the Storage Box when it is `STORAGE`, and neither ingredient left.
@@ -132,11 +141,13 @@ Scripted check (Q1): with the Setup stack running, `cd frontend && npm run e2e` 
    - Expect the in-page dialog `new-run-confirm` with focus on `new-run-cancel`, and no request in `browser_network_requests`.
    - Press `new-run-cancel`; expect the dialog closed, the same Shop, and `GET /api/runs/{runId}` unchanged. Press `new-run-button` then `Esc`; expect the same.
    - Press `new-run-button` then `new-run-accept`; expect the class screen and still no `POST /api/runs` until a class is picked. Pick a class and continue with step 1 in that run.
-1. In a fresh run, each Round press FIGHT, press Skip, close the Combat Log and any craft overlay, until the run ends.
+1. In a fresh run, each Round press FIGHT, press Skip, press Continue on the round result and close any craft overlay, until the run ends.
+   - Since Phase 5 V6: expect `round-result` after every battle, with `data-trophies` and `data-hearts` equal to `trophies` and `hearts` of `GET /api/runs/{runId}`.
    - Since Phase 5 T3: on entering Round 5 expect the Subclass modal (F-09); pick the first card and go on.
    - At `10` trophies before Round 18 expect the Victory choice modal (F-10); press "Dừng ăn mừng" and expect the Victory modal. Expect the Victory modal directly at `10` trophies in Round 18, or the Game Over summary at `0` hearts or after Round `18`.
 2. Read the end screen.
    - Expect Round, trophies, hearts and class equal to `GET /api/runs/{runId}`, and no Survival button on the Victory modal.
+   - Since Phase 5 V6: expect the row of 10 trophy slots and the row of 5 heart slots (GDD 7.1 "Màn kết thúc") matching those numbers, with no animation running (`document.getAnimations()` empty after `1s`).
 3. Reload the page.
    - Expect the same end screen.
 4. Press "Run mới" (`new-run-button` on the end screen).
@@ -144,7 +155,8 @@ Scripted check (Q1): with the Setup stack running, `cd frontend && npm run e2e` 
 
 ## F-09 Round 5 Subclass pick (Phase 5)
 Rules: GDD 1.2 "Chọn Subclass", GDD 2.1 "Đặt Relic", STATECHART sections 1 and 5. Fixture setup above.
-1. Create a fixture run `{ classCode: "EMO", round: 4, trophies: 0, hearts: 5 }` and open it. Press FIGHT, Skip, close the Combat Log and any craft overlay.
+1. Create a fixture run `{ classCode: "EMO", round: 4, trophies: 0, hearts: 5 }` and open it. Press FIGHT, Skip, Continue on the round result, and close any craft overlay.
+   - Since Phase 5 V6: on the round result before that, expect `round-result-income` equal to `base + interest + streak` of `economy.lastIncome` (`phase` `SUBCLASS_SELECT` credits the Round 5 income).
    - Expect HUD Round `5`, the gold of `GET /api/runs/{runId}` (income credited, no `SHOP_START` yet), `phase` `SUBCLASS_SELECT` and a modal with exactly 3 cards in `subclassOffer` order: `ABYSSAL_CRY`, `NIGHT_OWL`, `FATIGUE_MONARCH`, each drawn with its relic sprite and showing the relic's full Rich Hover Tooltip on hover.
    - Expect the Shop behind the modal not reacting to drags or the dây giật bạt; with `page.request`, `POST /api/runs/{runId}/shop/roll` returns `422` with code `WRONG_PHASE` and `POST /api/runs/{runId}/subclass` with `PYRO_CAT` returns `422` with code `SUBCLASS_NOT_OFFERED`, both leaving `GET /api/runs/{runId}` unchanged.
 2. Reload; expect the same modal.
@@ -164,7 +176,7 @@ Rules: GDD 1.1 "Victory choice" and "Survival", N2, STATECHART sections 1 and 5.
 
 ## F-11 Open a replay link (Phase 5)
 Rules: GDD 7.1 "Chia sẻ replay", STATECHART section 5.1, `docs/API_CONTRACT.yaml` `getBattleReplay`.
-1. In any run, FIGHT, Skip, and press `share-replay` in the Combat Log.
+1. In any run, FIGHT, Skip, open the Combat Log with `round-result-log` (since Phase 5 V6), and press `share-replay` in it.
    - Expect "Đã chép link" and the clipboard holding `<origin>/replays/<battleId>`, with `battleId` from the reply of `POST /api/runs/{runId}/battles`.
 2. Open that link in a new browser context (no stored run).
    - Expect the Battle screen replaying the same battle to `BattleEnded` at `1x`, with `1x/2x/4x/Skip` working, and `leftFinal` / `rightFinal` matching the original reply after Skip.
@@ -172,3 +184,23 @@ Rules: GDD 7.1 "Chia sẻ replay", STATECHART section 5.1, `docs/API_CONTRACT.ya
    - Open and close the Combat Log; expect to stay on the replay, not a Shop. Press "Về MeowMeta"; expect `/`.
 3. Open `/replays/00000000-0000-4000-8000-000000000000` and `/replays/not-a-uuid`.
    - Expect "Không tìm thấy trận này" with "Về MeowMeta" and no halt for both. Expect one `GET` answered `404` for the UUID and no request for `not-a-uuid`. The only console error allowed in this step is the browser's own "Failed to load resource" line for that `404`; nothing logged by the app.
+
+## F-12 Round result (Phase 5)
+Rules: GDD 7.1 "Màn kết quả Round" and "Màn kết thúc", STATECHART section 5 `ReadRun` and `RoundResult` (QV12, Phase 5 V6). Fixture setup above for steps 5 and 6. V6 has no stinger and no class meow (V2 is deferred), so this flow checks pictures and text only.
+1. In a fresh Round 1 run, note `trophies` and `hearts`, press FIGHT and Skip.
+   - Expect one `GET /api/runs/{runId}` sent right at `Ended`, and `round-result` shown within `500ms` of `Ended` instead of the Combat Log.
+   - Expect `data-outcome` equal to the reply's `outcome` and the banner "Thắng!", "Thua!" or "Hòa"; a row of 10 trophy slots labelled "Cúp" and a row of 5 heart slots labelled "Tim".
+   - Expect `data-trophies` and `data-hearts` equal to `trophies` and `hearts` of that `GET`: on `WIN` `data-trophies` is the noted count `+ 1`, on `LOSS` `data-hearts` is the noted count `− 1`, on `DRAW` both are unchanged.
+   - Expect `round-result-income` reading "+{n}g" with `n = base + interest + streak` of `economy.lastIncome` in that `GET`.
+2. In the next Round, press FIGHT and Skip, then click an empty spot of the round result while it animates.
+   - Expect `document.getAnimations()` of the screen empty on the next frame and the final trophy and heart rows shown.
+3. Press `round-result-log`; expect the Combat Log. Close it; expect `round-result` again in its final state. Press `round-result-continue`; expect the craft overlay when the reply's `crafted` is not empty, else the Shop of the next Round.
+4. Press FIGHT, Skip, and reload while `round-result` is shown.
+   - Expect the screen `RunCheck` picks from `GET /api/runs/{runId}` (here the Shop of the next Round), with no round result, replay or Combat Log.
+5. Create a fixture run `{ classCode: "CHAOS", round: 10, trophies: 9, hearts: 5 }` and open it. Press FIGHT, Skip; repeat in a new fixture run until one battle is a `WIN`.
+   - Expect `data-trophies="10"`, ten full trophy slots and no `round-result-income`, because `phase` is `VICTORY_CHOICE` and no income is credited until Survival (GDD 1.1). Press Continue; expect the Victory choice modal.
+   - Press "Survival", then FIGHT and Skip in Round 11. Expect `round-result-income` present (`phase` `SHOP`), and on a `WIN` the ten full trophy slots followed by "+1".
+6. Emulate `prefers-reduced-motion: reduce`, press FIGHT and Skip.
+   - Expect the final state at once and `document.getAnimations().length === 0` after `1s`.
+7. Play on until the run ends (F-08) and press Continue on the last round result.
+   - Expect the Victory modal or Game Over summary showing the same trophy and heart rows in their final state, with no animation.
