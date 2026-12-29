@@ -793,11 +793,11 @@ Tiêu chí pass:
   1. `feat(game-server): roll shop offers without duplicate item codes`
   2. `test(frontend): re-pin shop fixtures for distinct offers`
 Tiêu chí pass:
-- [ ] Test có seed: `10 000` seed × 4 Class × Round {1, 2, 5, 8, 12, 18}. Ở lần mở sạp và 20 lần Roll liên tiếp (mặt nạ Reserve sinh từ seed), 5 ô luôn có `itemCode` đôi một khác nhau, tính cả ô Reserve.
-- [ ] Ô có `W' = W` và `m' = m` ra đúng như thuật toán cũ (`itemCode`, `onSale`, `price`), kiểm bằng oracle trong test. (Bản trước của tiêu chí này đòi giống hệt trên mọi seed không trùng; điều đó sai với công thức `W'`/`m'` của QV3.)
-- [ ] Mỗi ô rút đúng 3 lần (đếm qua `SeededRng` bọc trong test). Thứ tự rút của các ô sau không lệch.
-- [ ] Ca Pool tổng hợp: 1 bucket chỉ có 1 món đã nằm trong `E` thì trọng số của bucket đó bị bỏ. Mọi bucket cạn thì ô trống. Pool thật của mọi Class ở mọi Round không bao giờ cho ô trống (test trên catalog thật).
-- [ ] `git diff --stat` thư mục `golden/` rỗng; `BalanceKpiTest` xanh.
+- [x] Test có seed: `10 000` seed × 4 Class × Round {1, 2, 5, 8, 12, 18}. Ở lần mở sạp và 20 lần Roll liên tiếp (mặt nạ Reserve sinh từ seed), 5 ô luôn có `itemCode` đôi một khác nhau, tính cả ô Reserve.
+- [x] Ô có `W' = W` và `m' = m` ra đúng như thuật toán cũ (`itemCode`, `onSale`, `price`), kiểm bằng oracle trong test. (Bản trước của tiêu chí này đòi giống hệt trên mọi seed không trùng; điều đó sai với công thức `W'`/`m'` của QV3.)
+- [x] Mỗi ô rút đúng 3 lần (đếm qua `SeededRng` bọc trong test). Thứ tự rút của các ô sau không lệch.
+- [x] Ca Pool tổng hợp: 1 bucket chỉ có 1 món đã nằm trong `E` thì trọng số của bucket đó bị bỏ. Mọi bucket cạn thì ô trống. Pool thật của mọi Class ở mọi Round không bao giờ cho ô trống (test trên catalog thật).
+- [x] `git diff --stat` thư mục `golden/` rỗng; `BalanceKpiTest` xanh.
 - [ ] `./scripts/verify.sh < /dev/null` exit 0; Playwright F-02, F-05 và mọi spec dùng `pinnedSlot` xanh, `0` console/page error.
 ## [ ] V4: Chống bấm nhầm ĐÁNH! và Bày lại, bỏ parallax (QV8, QV9, QV10)
 - **Subagent:** `architect` (STATECHART 5 thêm `FightCountdown`; GDD 7.1 "Nút chính ĐÁNH!", "Dây giật bạt"; 7.1.1 xóa mục "Parallax Shop" và phần parallax của R5, thêm ngoại lệ R2; FEATURE_MAP các bước bấm ĐÁNH! và Roll), rồi `ui-dev`
@@ -810,11 +810,11 @@ Tiêu chí pass:
 - **File dự kiến:** `app/motion/parallax.ts` (xóa), `app/shop/shop-screen/*`, `app/shop/market/rope-pull.ts` + component `roll-rope`, `app/shop/fight-button/*` (hoặc chỗ nút hiện nằm), `app/i18n/strings.vi.ts`, `frontend/e2e/{depth,market}.spec.ts`, `frontend/e2e/support/*`, `docs/{GDD,STATECHART,FEATURE_MAP}.md`.
 - **Commit:** `feat(frontend): add a cancellable fight countdown, require a rope pull to reroll and drop shop parallax`
 Tiêu chí pass:
-- [ ] `grep -rn -i parallax frontend/src` ra `0` dòng. Đưa con trỏ tới 4 góc màn Shop thì computed `transform` của `market-bg-far` và `market-bg-mid` không đổi.
-- [ ] Bấm ĐÁNH!: không có `POST /battles` trong `2900ms` đầu; request gửi trong `3000 ± 150ms`. Ở `1500ms`, bấm lại nút hoặc nhấn `Esc` thì `0` request trong `5s` sau đó, Shop thao tác được, và `GET /api/runs/{runId}` giống hệt trước khi bấm.
-- [ ] Trong lúc đếm, `pointerdown` vào 1 món không nhấc được món. Đếm xong hoặc hủy thì nhấc được ngay.
-- [ ] Vitest `ropePull`: `dy = 0` → không Roll; `dy = 39` → không; `dy = 40` → Roll; `dy = 80` → `stretchPx = 48`. Playwright: click dây → `0` request `/roll`; kéo `45px` rồi thả → đúng 1 request; nhấn `Enter` `100ms` → `0`; giữ `400ms` → 1.
-- [ ] Reduced-motion: vẫn đếm `3s`; sau `1s` không thao tác thì `document.getAnimations().length === 0`.
+- [x] `grep -rn -i parallax frontend/src` ra `0` dòng. Đưa con trỏ tới 4 góc màn Shop thì computed `transform` của `market-bg-far` và `market-bg-mid` không đổi.
+- [x] Bấm ĐÁNH!: không có `POST /battles` trong `2900ms` đầu; request gửi trong `3000 ± 150ms`. Ở `1500ms`, bấm lại nút hoặc nhấn `Esc` thì `0` request trong `5s` sau đó, Shop thao tác được, và `GET /api/runs/{runId}` giống hệt trước khi bấm.
+- [x] Trong lúc đếm, `pointerdown` vào 1 món không nhấc được món. Đếm xong hoặc hủy thì nhấc được ngay.
+- [x] Vitest `ropePull`: `dy = 0` → không Roll; `dy = 39` → không; `dy = 40` → Roll; `dy = 80` → `stretchPx = 48`. Playwright: click dây → `0` request `/roll`; kéo `45px` rồi thả → đúng 1 request; nhấn `Enter` `100ms` → `0`; giữ `400ms` → 1.
+- [x] Reduced-motion: vẫn đếm `3s`; sau `1s` không thao tác thì `document.getAnimations().length === 0`.
 - [ ] `assertFlatAncestors` xanh; test theo tầng của ticket xanh; `npm run e2e` xanh; có clip ở `raw-assets/review/V4/`.
 ## [ ] V9: Ô Balo vải khâu, mỗi Túi 1 mảnh vải (QV16, QV17) (để sau, QV1)
 - **Subagent:** `architect` (GDD 7.1.1 "Túi theo Bag Mode", "Visual Direction" nếu QV17 đổi màu, 7.2 danh sách UI kit), rồi `engine-dev` (`tools/`), rồi `ui-dev`
@@ -921,14 +921,14 @@ Tiêu chí pass:
 - **File dự kiến:** `app/arena/vfx/*`, `app/arena/fx/battle-fx.ts`, `app/arena/arena-screen/*`, `frontend/e2e/vfx.spec.ts`, `docs/GDD.md`, `docs/tickets/bugs-phase-5.md`.
 - **Commit:** `fix(frontend): make item strikes and buffs readable on the battle screen`
 Tiêu chí pass:
-- [ ] `bugs-phase-5.md` có nguyên nhân gốc kèm `file:dòng`.
-- [ ] Playwright ở `1x`, không reduced-motion (đếm pixel đục của Canvas cộng lớp FX DOM trên ảnh chụp từng frame):
+- [x] `bugs-phase-5.md` có nguyên nhân gốc kèm `file:dòng`.
+- [x] Playwright ở `1x`, không reduced-motion (đếm pixel đục của Canvas cộng lớp FX DOM trên ảnh chụp từng frame):
   - Trong 3 tick sau `AttackResolved` của `Chổi Lông Gà`, vùng thanh máu đối thủ có `≥ 1500` pixel đục và cả màn có đỉnh `≥ 4000` pixel đục (mốc "trước" `288–907`).
   - Với `Dép Tổ Ong`, cùng 2 ngưỡng.
   - Buff `GAIN_STATUS` lên bản thân cho `≥ 1500` pixel đục trong panel của mình.
 - [ ] Không frame nào có quá `230 400` pixel đục (`25%` của `1280×720`), để hiệu ứng không che Balo.
-- [ ] Giữ ngân sách T6 / T6b: `≤ 256` hạt, `≤ 24` node FX, không `longtask > 50ms` ở `4x`. Skip → tổng alpha Canvas `0`. Reduced-motion → `0` hạt và `0` node FX bay.
-- [ ] Test theo tầng của ticket xanh; Playwright F-06 xanh; có clip ở `raw-assets/review/V5/` gửi user duyệt.
+- [x] Giữ ngân sách T6 / T6b: `≤ 256` hạt, `≤ 24` node FX, không `longtask > 50ms` ở `4x`. Skip → tổng alpha Canvas `0`. Reduced-motion → `0` hạt và `0` node FX bay.
+- [x] Test theo tầng của ticket xanh; Playwright F-06 xanh; có clip ở `raw-assets/review/V5/` gửi user duyệt.
 ## [ ] V6: Màn kết quả Round và màn kết thúc có cúp, tim (S1, QV12)
 - **Subagent:** `architect` (STATECHART 5 thêm `RoundResult`, dời `ReadRun`; GDD 7.1 "Màn kết quả Round", "Màn kết thúc"; FEATURE_MAP F-06, F-08, F-09, F-10 và flow "Kết quả Round"), rồi `engine-dev` (`tools/`), rồi `ui-dev`
 - **Bị chặn bởi:** V5, QV12. Không chờ V2 (để sau): V6 không có stinger và tiếng mèo, chỉ hình và chữ (GDD 7.1 "Màn kết quả Round").
@@ -947,14 +947,14 @@ Tiêu chí pass:
 - **File dự kiến:** `tools/build_ui_kit.py`, `tools/tests/test_ui_kit.py`, `ui/round/*`, `ui/LICENSES.md`, `app/round-result/*` (mới), `app/run-end/**`, `app/arena/arena-screen/*` (chuyển sang `RoundResult`), `app/i18n/strings.vi.ts`, `frontend/e2e/{full-run,round-result}.spec.ts`, `docs/{GDD,STATECHART,FEATURE_MAP}.md`.
 - **Commit:** `feat(frontend): add the round result screen with trophy and heart animations`
 Tiêu chí pass:
-- [ ] `test_ui_kit.py` xanh cho mọi file `ui/round/*`.
-- [ ] Vitest `roundResultView`: bảng ca `WIN` / `LOSS` / `DRAW` × `IN_PROGRESS` / `SURVIVAL` / `ENDED` ra đúng số Cúp, số Tim và `incomeGold`; không có `incomeGold` khi `phase ENDED` hoặc `VICTORY_CHOICE`.
-- [ ] Playwright: sau `Ended`, `round-result` hiện trong `≤ 500ms`, có 10 ô cúp và 5 ô tim. Thua thì `data-hearts` giảm `1`; thắng thì `data-trophies` tăng `1`. Dòng vàng bằng tổng `economy.lastIncome` của `GET /api/runs/{runId}`.
+- [x] `test_ui_kit.py` xanh cho mọi file `ui/round/*`.
+- [x] Vitest `roundResultView`: bảng ca `WIN` / `LOSS` / `DRAW` × `IN_PROGRESS` / `SURVIVAL` / `ENDED` ra đúng số Cúp, số Tim và `incomeGold`; không có `incomeGold` khi `phase ENDED` hoặc `VICTORY_CHOICE`.
+- [x] Playwright: sau `Ended`, `round-result` hiện trong `≤ 500ms`, có 10 ô cúp và 5 ô tim. Thua thì `data-hearts` giảm `1`; thắng thì `data-trophies` tăng `1`. Dòng vàng bằng tổng `economy.lastIncome` của `GET /api/runs/{runId}`.
 - [ ] Click giữa hoạt ảnh → `document.getAnimations()` của màn rỗng trong frame kế và hiện trạng thái cuối. "Tiếp tục" đi đúng nhánh `RunCheck` (Shop, modal Subclass, Victory choice, Victory, Game Over).
-- [ ] Reload khi đang ở màn kết quả thì vào đúng màn theo `RunCheck`, không kẹt.
+- [x] Reload khi đang ở màn kết quả thì vào đúng màn theo `RunCheck`, không kẹt.
 - Tiêu chí stinger (thắng → 1 `start()` trên kênh `music`, Hòa → `0`) nằm ở V2 (trong Phase 5 theo QV1 đã sửa); từ V2 màn kết quả gọi `app/audio/` để phát stinger.
-- [ ] Reduced-motion: hiện ngay trạng thái cuối, `0` animation sau `1s`.
-- [ ] Playwright F-06, F-08, F-09, F-10, F-12 xanh, `0` console/page error; có clip ở `raw-assets/review/V6/`.
+- [x] Reduced-motion: hiện ngay trạng thái cuối, `0` animation sau `1s`.
+- [x] Playwright F-06, F-08, F-09, F-10, F-12 xanh, `0` console/page error; có clip ở `raw-assets/review/V6/`.
 ## [ ] V8: Màn chọn Class mới (S2, QV18) (để sau, QV1)
 - **Subagent:** `architect` (GDD 7.1.1 "Đầy đủ luồng Màn hình" mục (1); FEATURE_MAP F-01), rồi `engine-dev` (`tools/` nếu cần khung bảng chỉ số), rồi `ui-dev`
 - **Bị chặn bởi:** V6, QV18
