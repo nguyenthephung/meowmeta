@@ -774,7 +774,7 @@ User chốt thêm cho V2 (không thuộc câu QV nào, đã ghi vào GDD 7.1.1 "
   - Ràng buộc chung của lô U (art direction, vai trò màu, không `Math.random`, `requestAnimationFrame` chỉ ở scheduler).
   - Âm thanh chỉ phát sau thao tác đầu tiên; mọi âm thanh đi qua `app/audio/`.
   - Biến thể âm chọn theo chỉ số, không rút ngẫu nhiên.
-## [ ] V0: Nguồn âm thanh CC0
+## [x] V0: Nguồn âm thanh CC0
 - **Subagent:** `architect` (dùng `web_fetch` đọc trang license, ghi tài liệu)
 - **Bị chặn bởi:** QV1, QV4, QV5, QV6, QV15 (phần "meo?")
 - **Đã bỏ khỏi V0:** số đo VFX "trước" và ảnh "trước" (2 mục cuối của "Làm gì" và 2 tiêu chí tương ứng). V5 và V6 đã xong, mốc `288–907` pixel đã ghi ở GDD 7.1 "Đòn nhìn thấy được". Blip "meo" (V7) và tiếng mèo Class (QV15: không làm) không còn trong danh sách cue.
@@ -786,10 +786,10 @@ User chốt thêm cho V2 (không thuộc câu QV nào, đã ghi vào GDD 7.1.1 "
   - (Đã bỏ) Ghi số đo VFX "trước" bằng 1 script Playwright và chụp ảnh "trước".
 - **Commit:** `docs(phase-5): settle audio contracts for V0, V2 and V3 and list CC0 sources` (chung với bước hợp đồng của V2, V3)
 Tiêu chí pass:
-- [ ] Mọi cue có ít nhất 1 nguồn với URL và câu trích license. Không dòng nào ghi license "không rõ". Cue thiếu nguồn ghi `SYNTH_PLACEHOLDER` kèm lý do.
-- [ ] Có danh sách cue tổng hợp chói. (Phần `fx.voice` đã có; bảng cue viết trong `app/audio/` do `ui-dev` bổ sung ở V2, xem `audio-sources-phase-5.md`.)
-- [ ] `engine-dev` xác nhận lại câu License trên trang từng gói bằng `curl` trước khi commit file (architect chỉ đọc được câu chung của kenney.nl và file `CREDITS.TXT` của OpenGameArt).
-## [ ] V1: Shop roll không trùng món (QV2, QV3)
+- [x] Mọi cue có ít nhất 1 nguồn với URL và câu trích license. Không dòng nào ghi license "không rõ". Cue thiếu nguồn ghi `SYNTH_PLACEHOLDER` kèm lý do.
+- [x] Có danh sách cue tổng hợp chói. (Phần `fx.voice` đã có; bảng cue viết trong `app/audio/` do `ui-dev` bổ sung ở V2, xem `audio-sources-phase-5.md`.)
+- [x] `engine-dev` xác nhận lại câu License trên trang từng gói bằng `curl` trước khi commit file (architect chỉ đọc được câu chung của kenney.nl và file `CREDITS.TXT` của OpenGameArt).
+## [x] V1: Shop roll không trùng món (QV2, QV3)
 - **Subagent:** `architect` (GDD 2.5 "Seed Shop", các ca test), rồi `engine-dev` (game-server), rồi `ui-dev` (re-pin fixture e2e)
 - **Bị chặn bởi:** QV2, QV3
 - **Làm gì:**
@@ -806,8 +806,8 @@ Tiêu chí pass:
 - [x] Mỗi ô rút đúng 3 lần (đếm qua `SeededRng` bọc trong test). Thứ tự rút của các ô sau không lệch.
 - [x] Ca Pool tổng hợp: 1 bucket chỉ có 1 món đã nằm trong `E` thì trọng số của bucket đó bị bỏ. Mọi bucket cạn thì ô trống. Pool thật của mọi Class ở mọi Round không bao giờ cho ô trống (test trên catalog thật).
 - [x] `git diff --stat` thư mục `golden/` rỗng; `BalanceKpiTest` xanh.
-- [ ] `./scripts/verify.sh < /dev/null` exit 0; Playwright F-02, F-05 và mọi spec dùng `pinnedSlot` xanh, `0` console/page error.
-## [ ] V4: Chống bấm nhầm ĐÁNH! và Bày lại, bỏ parallax (QV8, QV9, QV10)
+- [x] `./scripts/verify.sh < /dev/null` exit 0; Playwright F-02, F-05 và mọi spec dùng `pinnedSlot` xanh, `0` console/page error.
+## [x] V4: Chống bấm nhầm ĐÁNH! và Bày lại, bỏ parallax (QV8, QV9, QV10)
 - **Subagent:** `architect` (STATECHART 5 thêm `FightCountdown`; GDD 7.1 "Nút chính ĐÁNH!", "Dây giật bạt"; 7.1.1 xóa mục "Parallax Shop" và phần parallax của R5, thêm ngoại lệ R2; FEATURE_MAP các bước bấm ĐÁNH! và Roll), rồi `ui-dev`
 - **Bị chặn bởi:** V1, QV8, QV9, QV10
 - **Làm gì:**
@@ -823,7 +823,7 @@ Tiêu chí pass:
 - [x] Trong lúc đếm, `pointerdown` vào 1 món không nhấc được món. Đếm xong hoặc hủy thì nhấc được ngay.
 - [x] Vitest `ropePull`: `dy = 0` → không Roll; `dy = 39` → không; `dy = 40` → Roll; `dy = 80` → `stretchPx = 48`. Playwright: click dây → `0` request `/roll`; kéo `45px` rồi thả → đúng 1 request; nhấn `Enter` `100ms` → `0`; giữ `400ms` → 1.
 - [x] Reduced-motion: vẫn đếm `3s`; sau `1s` không thao tác thì `document.getAnimations().length === 0`.
-- [ ] `assertFlatAncestors` xanh; test theo tầng của ticket xanh; `npm run e2e` xanh; có clip ở `raw-assets/review/V4/`.
+- [x] `assertFlatAncestors` xanh; test theo tầng của ticket xanh; `npm run e2e` xanh; có clip ở `raw-assets/review/V4/`.
 ## [ ] V9: Ô Balo vải khâu, mỗi Túi 1 mảnh vải (QV16, QV17) (để sau, QV1)
 - **Subagent:** `architect` (GDD 7.1.1 "Túi theo Bag Mode", "Visual Direction" nếu QV17 đổi màu, 7.2 danh sách UI kit), rồi `engine-dev` (`tools/`), rồi `ui-dev`
 - **Bị chặn bởi:** V4, QV16, QV17
@@ -840,7 +840,7 @@ Tiêu chí pass:
 - [ ] Playwright: 2 Túi đặt sát nhau thì ở cạnh chung có đường may ở cả 2 phía; trong cùng 1 Túi, cạnh giữa 2 ô không có đường may (lấy mẫu pixel trên ảnh chụp).
 - [ ] Màu ô và viền món theo QV17: `test_ui_kit.py` kiểm viền món tương phản `≥ 3:1` với màu vải chủ đạo; tiêu chí viền của U2 vẫn xanh.
 - [ ] `grep -rn pocket-tile frontend/src` ra `0` dòng; `assertFlatAncestors` xanh; test theo tầng của ticket xanh; có ảnh trước/sau ở `raw-assets/review/V9/` gửi user duyệt.
-## [ ] V2: Audio manager 3 kênh và BGM (A1, A3)
+## [x] V2: Audio manager 3 kênh và BGM (A1, A3)
 - **Subagent:** `architect` (GDD 7.1.1 viết lại mục "Web Audio SFX" thành "Âm thanh": 3 kênh, manifest, BGM, crossfade, ducking; FEATURE_MAP thêm flow "Âm thanh"), rồi `engine-dev` (`tools/`, file âm thanh), rồi `ui-dev`
 - **Bị chặn bởi:** V0, V6 (màn kết quả Round phát stinger), QV4, QV5, QV14 (phần `sfx-toggle`), commit 1 của V3 (`material` trong `catalog/`, để `verify.sh` xanh)
 - **Hợp đồng đã chốt (bước architect):** GDD 7.1.1 "Âm thanh" là luật của ticket này (kênh, cài đặt, manifest, định dạng, BGM theo cảnh, crossfade, stinger, ducking, thứ tự tải file). Chỗ nào dưới đây khác GDD thì theo GDD.
@@ -862,18 +862,18 @@ Tiêu chí pass:
 - **File dự kiến:** `tools/audio_report.py`, `tools/tests/test_audio_manifest.py`, `tools/requirements.txt` (nếu cần), `frontend/public/assets/audio/**`, `ui/LICENSES.md`, `app/audio/*`, `app/round-result/*` và `app/run-end/**` (stinger), `app/shop/market/*` (ducking từ component `shopkeeper`), `app/shop/hud/*`, `app/arena/arena-screen/*` (nút Âm thanh trên thanh điều khiển), `app/dev/audio-preview/*` (mới), `app/i18n/strings.vi.ts`, `frontend/eslint-rules/rules/audio-only-in-audio.js` + tests, `frontend/e2e/sfx.spec.ts`, `frontend/e2e/audio.spec.ts` (mới), `docs/{GDD,FEATURE_MAP}.md`.
 - **Commit:** `feat(frontend): add a three-channel audio manager with persisted volumes and crossfaded music`
 Tiêu chí pass:
-- [ ] Pytest `test_audio_manifest.py`: manifest đúng dạng GDD 7.1.1 và đủ tập cue id cố định; mọi đường dẫn trong manifest tồn tại; định dạng và cỡ theo QV5 đã sửa (`.ogg`, hoặc `.mp3` chỉ ở kênh `music`; không kiểm mono); mọi cue `FILE` có 1 dòng `LICENSES.md` với URL và license. Danh sách cue `SYNTH_PLACEHOLDER` in ra và chép vào báo cáo.
-- [ ] `audio_report.py` chạy trên mọi file đã commit: peak sau `gainPermille` `≤ −1 dBFS` (exit `1` nếu vượt); file `sfx` / `voice` có spectral centroid `> 3000 Hz` được in thành danh sách "user nghe lại" và chép vào báo cáo (không làm exit `1`; user duyệt bằng tai ở `/dev/audio`).
-- [ ] Vitest parse `meowmeta.audio.v1`: JSON hỏng → mặc định; âm lượng `150` của 1 kênh → kênh đó về mặc định, kênh khác giữ; `meowmeta.sfx = "off"` → cờ tắt tổng bật và khóa cũ bị xóa.
-- [ ] Playwright: trước thao tác đầu tiên có `0` `AudioContext` và `0` `start()`. Sau click đầu tiên, BGM của cảnh hiện tại `start()` trong `≤ 1s`. Đổi thanh trượt rồi reload thì gain kênh giữ đúng giá trị. Tắt 1 kênh → `0` `start()` trên kênh đó; tắt tổng → `0` `start()` trên mọi kênh.
-- [ ] Crossfade Shop → Battle: spy thấy gain BGM cũ về `0` và gain BGM mới lên mức đặt, cả hai trong `800 ± 50ms`; không lúc nào có quá 2 nguồn BGM đang chạy.
-- [ ] Ducking: khi `shopkeeper-bubble` hiện 1 câu, spy thấy gain `musicDuck` nhắm `≤ 0.4` trong `150 ± 50ms`, và nhắm lại `1.0` ở `2400 ± 100ms` sau lúc câu hiện, xong trong `300 ± 50ms`; câu thứ 2 hiện ở `1000ms` dời mốc trả về tới `3400 ± 100ms`. Gain của kênh `music` (thanh trượt) không đổi trong lúc đó.
-- [ ] Stinger: sau `Ended`, `WIN` cho đúng 1 `start()` của buffer `music.win` trên kênh `music`, `LOSS` cho 1 `start()` của `music.lose`, `DRAW` cho `0`; mở rồi đóng Combat Log không thêm `start()`. Victory modal và Game Over summary hiện sau "Tiếp tục" cho 1 stinger rồi `music.menu`; reload ở màn kết thúc cho `0` stinger. Tắt tổng → `0` `start()`.
-- [ ] Manifest hỏng (fixture e2e thiếu 1 cue id): `0` `AudioContext`, `sfx-toggle` `disabled`, `0` console/page error, Shop vẫn thao tác được.
-- [ ] Đổi đường dẫn 1 cue trong manifest (fixture e2e) thì client tải đúng URL mới.
-- [ ] Test lint-rule: `new Audio()` ngoài `app/audio/` bị báo lỗi; tiêu chí của T6 về `AudioContext` vẫn xanh.
-- [ ] Test theo tầng của ticket xanh; `e2e/ui-scan.spec.ts` xanh với bảng cài đặt đang mở.
-## [ ] V3: Foley theo chất liệu (A2, QV6, QV7)
+- [x] Pytest `test_audio_manifest.py`: manifest đúng dạng GDD 7.1.1 và đủ tập cue id cố định; mọi đường dẫn trong manifest tồn tại; định dạng và cỡ theo QV5 đã sửa (`.ogg`, hoặc `.mp3` chỉ ở kênh `music`; không kiểm mono); mọi cue `FILE` có 1 dòng `LICENSES.md` với URL và license. Danh sách cue `SYNTH_PLACEHOLDER` in ra và chép vào báo cáo.
+- [x] `audio_report.py` chạy trên mọi file đã commit: peak sau `gainPermille` `≤ −1 dBFS` (exit `1` nếu vượt); file `sfx` / `voice` có spectral centroid `> 3000 Hz` được in thành danh sách "user nghe lại" và chép vào báo cáo (không làm exit `1`; user duyệt bằng tai ở `/dev/audio`).
+- [x] Vitest parse `meowmeta.audio.v1`: JSON hỏng → mặc định; âm lượng `150` của 1 kênh → kênh đó về mặc định, kênh khác giữ; `meowmeta.sfx = "off"` → cờ tắt tổng bật và khóa cũ bị xóa.
+- [x] Playwright: trước thao tác đầu tiên có `0` `AudioContext` và `0` `start()`. Sau click đầu tiên, BGM của cảnh hiện tại `start()` trong `≤ 1s`. Đổi thanh trượt rồi reload thì gain kênh giữ đúng giá trị. Tắt 1 kênh → `0` `start()` trên kênh đó; tắt tổng → `0` `start()` trên mọi kênh.
+- [x] Crossfade Shop → Battle: spy thấy gain BGM cũ về `0` và gain BGM mới lên mức đặt, cả hai trong `800 ± 50ms`; không lúc nào có quá 2 nguồn BGM đang chạy.
+- [x] Ducking: khi `shopkeeper-bubble` hiện 1 câu, spy thấy gain `musicDuck` nhắm `≤ 0.4` trong `150 ± 50ms`, và nhắm lại `1.0` ở `2400 ± 100ms` sau lúc câu hiện, xong trong `300 ± 50ms`; câu thứ 2 hiện ở `1000ms` dời mốc trả về tới `3400 ± 100ms`. Gain của kênh `music` (thanh trượt) không đổi trong lúc đó.
+- [x] Stinger: sau `Ended`, `WIN` cho đúng 1 `start()` của buffer `music.win` trên kênh `music`, `LOSS` cho 1 `start()` của `music.lose`, `DRAW` cho `0`; mở rồi đóng Combat Log không thêm `start()`. Victory modal và Game Over summary hiện sau "Tiếp tục" cho 1 stinger rồi `music.menu`; reload ở màn kết thúc cho `0` stinger. Tắt tổng → `0` `start()`.
+- [x] Manifest hỏng (fixture e2e thiếu 1 cue id): `0` `AudioContext`, `sfx-toggle` `disabled`, `0` console/page error, Shop vẫn thao tác được.
+- [x] Đổi đường dẫn 1 cue trong manifest (fixture e2e) thì client tải đúng URL mới.
+- [x] Test lint-rule: `new Audio()` ngoài `app/audio/` bị báo lỗi; tiêu chí của T6 về `AudioContext` vẫn xanh.
+- [x] Test theo tầng của ticket xanh; `e2e/ui-scan.spec.ts` xanh với bảng cài đặt đang mở.
+## [x] V3: Foley theo chất liệu (A2, QV6, QV7)
 - **Subagent:** `architect` (`catalog/schema/common.schema.json` thêm enum `Material` gồm `METAL, CLOTH, LEATHER, PAPER, WOOD, GLASS, CERAMIC, FOOD, CAT`; `item.schema.json` (và `bag.schema.json` theo QV7) có `material` bắt buộc; `docs/API_CONTRACT.yaml` `$ref`; GDD 7.1.1 bảng foley, Phụ lục D thêm cột `material`), rồi `engine-dev` (data, validator, parser engine, file âm thanh), rồi `ui-dev`
 - **Bị chặn bởi:** QV6, QV7; commit 2 cần V2. Commit 1 (data, validator, parser engine) chạy ngay sau bước hợp đồng, trước V2, vì schema đã bắt buộc `material`.
 - **Hợp đồng đã chốt (bước architect):** enum `Material` và `material` bắt buộc đã có trong `catalog/schema/` cùng fixture; giá trị 84 món và 9 Túi ở GDD Phụ lục D; bảng `foleyCue` (5 `action`, `playbackRate`, gain, cue kèm) ở GDD 7.1.1 "Foley theo chất liệu". `bag.schema.json` chỉ nhận `CLOTH` / `LEATHER`.
@@ -894,12 +894,12 @@ Tiêu chí pass:
   1. `feat(catalog): give every item a material for foley`
   2. `feat(frontend): play material foley on pick up, drop, sell and hit`
 Tiêu chí pass:
-- [ ] Validator và pytest: 84 món và 9 Túi có `material` đúng bảng GDD Phụ lục D (test so từng mã). Bỏ `material` của 1 món → đỏ; món `CAT` mang `METAL` → đỏ; món `FOOD` mang `CAT` → đỏ; Túi mang `METAL` → đỏ (schema).
-- [ ] `git diff --stat` thư mục `golden/` rỗng; 6 property `jqwik` xanh.
-- [ ] Vitest `foleyCue`: nhóm 3 biến thể, `index 0, 1, 2, 3` → biến thể `0, 1, 2, 0`; nhóm 2 biến thể → `0, 1, 0, 1`; 5 `action` ra đúng nhóm, `playbackRate` và gain của bảng GDD. Cùng replay chạy 2 lần cho cùng danh sách `(tick, file)`.
-- [ ] Playwright: nhấc, thả hợp lệ, thả sai và bán mỗi thao tác cho đúng 1 `start()` trên kênh `sfx` có buffer giải mã từ file foley của chất liệu món đó. (Sửa ở bước hợp đồng: bản trước đòi "đúng 1 `start()` trên kênh `sfx`", mâu thuẫn với QV6 và T6b.) Ngoài ra thả sai có thêm đúng 1 `start()` của `sfx.misplace`, bán có thêm đúng 1 của `sfx.coin`, và `fx.voice` của T6b ở Mua / thả hợp lệ vẫn phát, đi qua 1 `BiquadFilterNode` `lowpass` `2000 Hz`. Hover 1 ngăn lồng 5 lần trong `1s` cho `≤ 2` `start()` trên kênh `voice`.
-- [ ] Replay `4x` của 1 trận Round 18: `≤ 6` voice khởi phát mỗi frame, không `longtask > 50ms`. Tắt tổng → `0` `start()`.
-- [ ] `./scripts/verify.sh < /dev/null` exit 0; Playwright F-02, F-03, F-05, F-06 xanh, `0` console/page error.
+- [x] Validator và pytest: 84 món và 9 Túi có `material` đúng bảng GDD Phụ lục D (test so từng mã). Bỏ `material` của 1 món → đỏ; món `CAT` mang `METAL` → đỏ; món `FOOD` mang `CAT` → đỏ; Túi mang `METAL` → đỏ (schema).
+- [x] `git diff --stat` thư mục `golden/` rỗng; 6 property `jqwik` xanh.
+- [x] Vitest `foleyCue`: nhóm 3 biến thể, `index 0, 1, 2, 3` → biến thể `0, 1, 2, 0`; nhóm 2 biến thể → `0, 1, 0, 1`; 5 `action` ra đúng nhóm, `playbackRate` và gain của bảng GDD. Cùng replay chạy 2 lần cho cùng danh sách `(tick, file)`.
+- [x] Playwright: nhấc, thả hợp lệ, thả sai và bán mỗi thao tác cho đúng 1 `start()` trên kênh `sfx` có buffer giải mã từ file foley của chất liệu món đó. (Sửa ở bước hợp đồng: bản trước đòi "đúng 1 `start()` trên kênh `sfx`", mâu thuẫn với QV6 và T6b.) Ngoài ra thả sai có thêm đúng 1 `start()` của `sfx.misplace`, bán có thêm đúng 1 của `sfx.coin`, và `fx.voice` của T6b ở Mua / thả hợp lệ vẫn phát, đi qua 1 `BiquadFilterNode` `lowpass` `2000 Hz`. Hover 1 ngăn lồng 5 lần trong `1s` cho `≤ 2` `start()` trên kênh `voice`.
+- [x] Replay `4x` của 1 trận Round 18: `≤ 6` voice khởi phát mỗi frame, không `longtask > 50ms`. Tắt tổng → `0` `start()`.
+- [x] `./scripts/verify.sh < /dev/null` exit 0; Playwright F-02, F-03, F-05, F-06 xanh, `0` console/page error.
 ## [ ] V7: Hội thoại Dì Tư gõ chữ, voice blip, câu thoại JSON (S3, QV13, QV14, QV19) (để sau, QV1)
 - **Subagent:** `architect` (GDD 7.1.1 "Dì Tư Mèo": typewriter, blip, ducking, file JSON, event `LOST_LAST`), rồi `ui-dev`
 - **Bị chặn bởi:** V3, QV13, QV14, QV19
