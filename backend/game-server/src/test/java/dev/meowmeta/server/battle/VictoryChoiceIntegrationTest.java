@@ -77,7 +77,7 @@ class VictoryChoiceIntegrationTest extends BattleIntegrationTest {
         JsonNode income = after.get("economy").get("lastIncome");
         assertThat(List.of(income.get("base").asInt(), income.get("interest").asInt(), income.get("streak").asInt())).containsExactly(11, 3, 0);
         assertThat(after.get("gold").asInt()).isEqualTo(20 + 11 + 3);
-        List<ShopOffer> opening = roller.open(ClassCode.CHAOS, new Round(13), new RunSeed(seed), new Permille(0));
+        List<ShopOffer> opening = roller.open(ClassCode.CHAOS, new Round(13), new RunSeed(seed), new Permille(0)).stream().map(slot -> slot.offer().orElseThrow()).toList();
         for (int slot = 0; slot < ShopRoller.SLOT_COUNT; slot++) {
             assertThat(after.get("shop").get("slots").get(slot).get("offer").get("itemCode").asString())
                     .isEqualTo(opening.get(slot).itemCode().value());

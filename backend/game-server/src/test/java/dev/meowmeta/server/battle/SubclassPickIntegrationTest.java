@@ -106,7 +106,7 @@ class SubclassPickIntegrationTest extends BattleIntegrationTest {
         assertThat(after.get("gold").asInt()).isEqualTo(before.get("gold").asInt());
         assertThat(after.get("economy")).isEqualTo(before.get("economy"));
         assertRelicAt(after, "NIGHT_OWL", 7, 3);
-        List<ShopOffer> opening = roller.open(ClassCode.EMO, new Round(PICK_ROUND), new RunSeed(seed), new Permille(0));
+        List<ShopOffer> opening = roller.open(ClassCode.EMO, new Round(PICK_ROUND), new RunSeed(seed), new Permille(0)).stream().map(slot -> slot.offer().orElseThrow()).toList();
         JsonNode slots = after.get("shop").get("slots");
         for (int slot = 0; slot < ShopRoller.SLOT_COUNT; slot++) {
             assertThat(slots.get(slot).get("offer").get("itemCode").asString()).isEqualTo(opening.get(slot).itemCode().value());

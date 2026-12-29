@@ -73,7 +73,7 @@ class RoundAdvanceIntegrationTest extends BattleIntegrationTest {
         assertThat(reserved.get("reserved").asBoolean()).isTrue();
         assertThat(reserved.get("offer").get("itemCode").asString()).isEqualTo("EL_GATO");
         assertThat(reserved.get("offer").get("onSale").asBoolean()).isTrue();
-        List<ShopOffer> opening = roller.open(ClassCode.CHAOS, new Round(2), new RunSeed(seed), new Permille(0));
+        List<ShopOffer> opening = roller.open(ClassCode.CHAOS, new Round(2), new RunSeed(seed), new Permille(0)).stream().map(slot -> slot.offer().orElseThrow()).toList();
         int[] redrawnSlots = {0, 1, 3, 4};
         for (int draw = 0; draw < redrawnSlots.length; draw++) {
             JsonNode slot = slots.get(redrawnSlots[draw]);

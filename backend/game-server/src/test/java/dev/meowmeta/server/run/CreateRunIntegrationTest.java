@@ -106,8 +106,8 @@ class CreateRunIntegrationTest extends GameServerIntegrationTest {
         for (int run = 0; run < 20; run++) {
             String runId = createRun(classCode);
             long seed = jdbc.sql("SELECT run_seed FROM runs WHERE run_id = ?").param(UUID.fromString(runId)).query(Long.class).single();
-            List<ShopOffer> expected = roller.open(code, Round.FIRST, new RunSeed(seed), new Permille(onSaleBonus));
-            if (!expected.equals(roller.open(code, Round.FIRST, new RunSeed(seed), new Permille(0)))) {
+            List<ShopOffer> expected = roller.open(code, Round.FIRST, new RunSeed(seed), new Permille(onSaleBonus)).stream().map(slot -> slot.offer().orElseThrow()).toList();
+            if (!expected.equals(roller.open(code, Round.FIRST, new RunSeed(seed), new Permille(0)).stream().map(slot -> slot.offer().orElseThrow()).toList())) {
                 runsWhereTheBonusChangedASlot++;
             }
             JsonNode slots = json(get("/api/runs/" + runId)).get("shop").get("slots");

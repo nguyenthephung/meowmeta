@@ -786,7 +786,7 @@ Tiêu chí pass:
   2. `test(frontend): re-pin shop fixtures for distinct offers`
 Tiêu chí pass:
 - [ ] Test có seed: `10 000` seed × 4 Class × Round {1, 2, 5, 8, 12, 18}. Ở lần mở sạp và 20 lần Roll liên tiếp (mặt nạ Reserve sinh từ seed), 5 ô luôn có `itemCode` đôi một khác nhau, tính cả ô Reserve.
-- [ ] Trên mọi seed mà thuật toán cũ không cho món trùng, thuật toán mới ra đúng từng ô (`itemCode`, `onSale`, `price`).
+- [ ] Ô có `W' = W` và `m' = m` ra đúng như thuật toán cũ (`itemCode`, `onSale`, `price`), kiểm bằng oracle trong test. (Bản trước của tiêu chí này đòi giống hệt trên mọi seed không trùng; điều đó sai với công thức `W'`/`m'` của QV3.)
 - [ ] Mỗi ô rút đúng 3 lần (đếm qua `SeededRng` bọc trong test). Thứ tự rút của các ô sau không lệch.
 - [ ] Ca Pool tổng hợp: 1 bucket chỉ có 1 món đã nằm trong `E` thì trọng số của bucket đó bị bỏ. Mọi bucket cạn thì ô trống. Pool thật của mọi Class ở mọi Round không bao giờ cho ô trống (test trên catalog thật).
 - [ ] `git diff --stat` thư mục `golden/` rỗng; `BalanceKpiTest` xanh.

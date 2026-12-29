@@ -6,7 +6,6 @@ import dev.meowmeta.engine.catalog.SubclassCode;
 import dev.meowmeta.engine.shop.ShopGoldEffects;
 import dev.meowmeta.server.api.RunState;
 import dev.meowmeta.server.catalog.GameCatalog;
-import dev.meowmeta.server.shop.ShopOffer;
 import dev.meowmeta.server.shop.ShopRoller;
 import dev.meowmeta.server.shop.ShopSlot;
 import dev.meowmeta.server.web.ApiProblem;
@@ -16,7 +15,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
 import java.util.function.UnaryOperator;
-import java.util.stream.IntStream;
 import org.springframework.stereotype.Service;
 @Service
 public class RunService {
@@ -46,8 +44,7 @@ public class RunService {
                 .orElseGet(() -> new RunInventory(catalog, starterPieces));
         Loadout grid = inventory.loadout(fresh.classCode(), fresh.round());
         Run run = fresh.withGold(fresh.gold() + ShopGoldEffects.shopStart(grid));
-        List<ShopOffer> offers = shop.open(run.classCode(), run.round(), run.seed(), ShopGoldEffects.onSaleBonus(grid));
-        List<ShopSlot> slots = IntStream.range(0, offers.size()).mapToObj(index -> ShopSlot.offering(index, offers.get(index))).toList();
+        List<ShopSlot> slots = shop.open(run.classCode(), run.round(), run.seed(), ShopGoldEffects.onSaleBonus(grid));
         runs.insert(new RunSnapshot(run, inventory.pieces(), slots, Set.of()));
         return get(run.runId());
     }
