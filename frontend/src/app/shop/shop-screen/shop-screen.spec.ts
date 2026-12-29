@@ -644,11 +644,14 @@ describe('ShopScreen', () => {
       const root = await openRun(richRoundOne);
       const http = TestBed.inject(HttpTestingController);
       const label = () => text(root, 'fight-countdown');
+      const fuseRing = () => root.querySelector('[data-testid="fight-fuse-ring"]');
+      expect(fuseRing()).toBeNull();
       vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
       try {
         fightButton(root)?.click();
         TestBed.tick();
         expect(label()).toBe('Hủy · 3');
+        expect(fuseRing()).not.toBeNull();
         vi.advanceTimersByTime(1000);
         TestBed.tick();
         expect(label()).toBe('Hủy · 2');
@@ -689,6 +692,7 @@ describe('ShopScreen', () => {
       TestBed.inject(HttpTestingController).expectNone({ method: 'POST', url: BATTLES_URL });
       expect(fightButton(root)?.textContent?.trim()).toBe('ĐÁNH!');
       expect(root.querySelector('[data-testid="fight-countdown"]')).toBeNull();
+      expect(root.querySelector('[data-testid="fight-fuse-ring"]')).toBeNull();
     });
     it('lifts nothing and refuses the rope while counting, and lifts again once cancelled', async () => {
       const root = await openRun(richRoundOne);

@@ -108,7 +108,7 @@ async function expectItemTooltip(page: Page, item: ItemDef, recipeLines: readonl
   await expect(tooltip).toHaveAttribute('data-item-code', item.code);
   expect(
     await tooltip.evaluate((element) => getComputedStyle(element).borderImageSource),
-  ).toContain('/assets/ui/frame-parchment.png');
+  ).toContain('/assets/ui/frame-tooltip.png');
   const { columns, rows } = footprint(item.cells);
   await expect(tooltip.getByTestId('tooltip-name')).toHaveText(item.name.vi);
   await expect(tooltip.getByTestId('tooltip-rarity')).toHaveText(RARITY_NAMES[item.rarity]);

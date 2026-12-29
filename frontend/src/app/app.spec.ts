@@ -27,4 +27,29 @@ describe('App routes', () => {
     ].map((button) => button.getAttribute('data-class-code'));
     expect(codes).toEqual(['CHAOS', 'RICH', 'EMO', 'TECH']);
   });
+
+  it('links to the author portfolio and switches hero preview without API calls', async () => {
+    const harness = await RouterTestingHarness.create('/');
+    const link = harness.routeNativeElement?.querySelector<HTMLAnchorElement>(
+      '[data-testid="author-portfolio-link"]',
+    );
+    expect(link?.getAttribute('href')).toBe('https://www.thephung.io.vn/');
+    expect(link?.getAttribute('target')).toBe('_blank');
+    const hero = () =>
+      harness.routeNativeElement
+        ?.querySelector<HTMLImageElement>('[data-testid="title-hero"]')
+        ?.getAttribute('src');
+    expect(hero()).toBe('assets/sprites/heroes/CHAOS.png');
+    harness.routeNativeElement
+      ?.querySelector<HTMLButtonElement>('button[data-class-code="TECH"]')
+      ?.dispatchEvent(new Event('pointerenter'));
+    harness.detectChanges();
+    expect(hero()).toBe('assets/sprites/heroes/CHAOS.png');
+    harness.routeNativeElement
+      ?.querySelector<HTMLButtonElement>('[data-testid="switch-hero-button"]')
+      ?.click();
+    harness.detectChanges();
+    expect(hero()).toBe('assets/sprites/heroes/RICH.png');
+    TestBed.inject(HttpTestingController).verify();
+  });
 });

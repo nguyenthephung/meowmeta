@@ -441,7 +441,7 @@ async function injectChiliAndRecipeLine(page: Page): Promise<void> {
     return route.fulfill({ response, json: run });
   });
   await page.reload();
-  await expect(page.locator('[data-star="lit"]').first()).toBeVisible();
+  await expect(page.locator('line[data-link]').first()).toBeVisible();
 }
 
 async function craftAfterBattle(page: Page): Promise<string[]> {
@@ -765,6 +765,10 @@ test.describe('with motion', () => {
       page.getByTestId('market-mat').getByTestId(`shop-slot-${matOffer.slotIndex}`),
     ).toHaveCount(1);
     await expect(skin).not.toHaveAttribute('data-tilt', '3d');
+    await expect(page.locator('[data-star]')).toHaveCount(0);
+    const heldOrigin = await cellCentre(page, POP_CAT_ANCHOR);
+    await page.mouse.move(heldOrigin.x, heldOrigin.y);
+    await page.mouse.down();
     const star = await page
       .locator('[data-star="lit"]')
       .first()
@@ -776,6 +780,7 @@ test.describe('with motion', () => {
           timing: style.animationTimingFunction,
         };
       });
+    await page.mouse.up();
     expect(star).toEqual({
       name: 'star-pulse',
       duration: '0.6s',
@@ -974,11 +979,16 @@ test.describe('with prefers-reduced-motion: reduce', () => {
     expect(log.nodes).toEqual([]);
     expect(log.animations).toEqual([]);
     await injectChiliAndRecipeLine(page);
+    await expect(page.locator('[data-star]')).toHaveCount(0);
+    const heldOrigin = await cellCentre(page, POP_CAT_ANCHOR);
+    await page.mouse.move(heldOrigin.x, heldOrigin.y);
+    await page.mouse.down();
     const star = page.locator('[data-star="lit"]').first();
     await expect(star).toHaveClass(/fill-link-gold/);
     expect(await star.evaluate((element) => getComputedStyle(element).animationName)).toBe(
       'star-pulse',
     );
+    await page.mouse.up();
     expect(errors).toEqual([]);
   });
   test('Auto-Craft shows the crafted result at once with no evolution, only a still new-recipe banner', async ({

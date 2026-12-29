@@ -131,6 +131,27 @@
     0 -2px 0 var(--color-night);
   outline: 2px solid var(--color-ember);
 }
+@utility btn-fight-counting {
+  outline-color: transparent;
+}
+@utility fight-fuse-track {
+  stroke: var(--color-night);
+  stroke-width: 6;
+  stroke-linejoin: miter;
+}
+@utility fight-fuse-spent {
+  stroke: var(--color-bark);
+  stroke-width: 4;
+  stroke-linejoin: miter;
+}
+@utility fight-fuse-stroke {
+  stroke: var(--color-butter);
+  stroke-width: 4;
+  stroke-linejoin: miter;
+  stroke-dasharray: 100 100;
+  filter: drop-shadow(0 0 4px var(--color-ember));
+  animation: fight-fuse 3000ms linear forwards;
+}
 @utility btn-blue {
   --btn-idle: url('/assets/ui/btn-blue-idle.png');
   --btn-hover: url('/assets/ui/btn-blue-hover.png');
@@ -153,6 +174,13 @@
   border-image: url('/assets/ui/frame-parchment.png') 16 fill / 16px round;
   image-rendering: pixelated;
   color: var(--color-plum);
+}
+@utility panel-tooltip {
+  border: 12px solid transparent;
+  border-image: url('/assets/ui/frame-tooltip.png') 16 fill / 16px round;
+  image-rendering: pixelated;
+  color: var(--color-parchment);
+  text-shadow: var(--text-outline-night);
 }
 @utility ribbon-banner {
   display: flex;
@@ -189,6 +217,74 @@
 }
 @utility market-dim {
   background-color: rgb(24 20 37 / 0.35);
+}
+@utility title-bg {
+  background: url('/assets/ui/title-bg.png') no-repeat;
+  image-rendering: pixelated;
+}
+@utility title-dim {
+  background: linear-gradient(
+    to bottom,
+    rgb(24 20 37 / 0.52) 0%,
+    rgb(24 20 37 / 0.24) 38%,
+    rgb(24 20 37 / 0.18) 72%,
+    rgb(24 20 37 / 0.5) 100%
+  );
+}
+@utility title-logo {
+  font-size: 74px;
+  line-height: 0.92;
+  letter-spacing: 0.04em;
+  text-shadow:
+    3px 0 0 var(--color-night),
+    -3px 0 0 var(--color-night),
+    0 3px 0 var(--color-night),
+    0 -3px 0 var(--color-night),
+    3px 3px 0 var(--color-night),
+    -3px -3px 0 var(--color-night),
+    3px -3px 0 var(--color-night),
+    -3px 3px 0 var(--color-night),
+    0 6px 0 var(--color-crimson),
+    0 8px 0 var(--color-night);
+}
+@utility title-banner {
+  width: 132px;
+  height: 192px;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  cursor: pointer;
+  &:hover:not(:disabled),
+  &:focus-visible:not(:disabled) {
+    translate: 0 -6px;
+  }
+  &:active:not(:disabled) {
+    translate: 0 2px;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--color-butter);
+    outline-offset: 3px;
+  }
+}
+@utility title-banner-active {
+  translate: 0 -4px;
+  filter: drop-shadow(0 0 8px rgb(254 174 52 / 0.65));
+}
+@utility title-sign-arrow {
+  width: 144px;
+  height: 44px;
+  background: url('/assets/ui/title/sign-arrow.png') no-repeat;
+  image-rendering: pixelated;
+  cursor: pointer;
+  &:hover:not(:disabled) {
+    background-image: url('/assets/ui/title/sign-arrow-hover.png');
+  }
+  &:active:not(:disabled) {
+    translate: 0 2px;
+  }
+  &:focus-visible {
+    outline: 2px solid var(--color-butter);
+    outline-offset: 3px;
+  }
 }
 @utility string-lights {
   width: 1280px;
@@ -325,6 +421,14 @@
 @utility shopkeeper-breathe {
   animation: shopkeeper-breathe 1200ms steps(3, jump-none) infinite;
 }
+@utility ground-shadow {
+  background-image: radial-gradient(
+    ellipse closest-side,
+    rgb(24 20 37 / 0.62) 0 62%,
+    rgb(24 20 37 / 0.34) 62% 92%,
+    transparent 92%
+  );
+}
 @utility cat-bob {
   animation: cat-bob 800ms steps(2, jump-none) infinite;
 }
@@ -334,14 +438,14 @@
 @utility roll-rope {
   border: 0;
   background: none;
-  color: var(--color-wood);
+  color: var(--color-plum);
   cursor: pointer;
   &:hover:not([aria-disabled='true']) .roll-tag {
-    border-image-source: url('/assets/ui/btn-wood-hover.png');
+    --flag: url('/assets/ui/market/roll-flag-hover.png');
   }
   &[data-pressed] .roll-tag {
     translate: 0 2px;
-    border-image-source: url('/assets/ui/btn-wood-pressed.png');
+    --flag: url('/assets/ui/market/roll-flag-pressed.png');
   }
   &[data-released] .roll-tag {
     animation: tactile-bounce 120ms steps(3, end);
@@ -363,15 +467,19 @@
   image-rendering: pixelated;
 }
 @utility roll-tag {
-  border: 2px solid transparent;
-  padding-inline: var(--btn-padding-clear-of-rivets);
-  border-image: url('/assets/ui/btn-wood-idle.png') 16 fill / 16px round;
+  background: var(--flag, url('/assets/ui/market/roll-flag.png')) no-repeat;
   image-rendering: pixelated;
-  color: var(--color-parchment);
-  text-shadow: 1px 1px 0 var(--color-plum);
+  color: var(--color-plum);
+  text-shadow: 1px 1px 0 var(--color-parchment);
 }
 @utility pocket-tile {
   background-size: 100% 100%;
+  image-rendering: pixelated;
+}
+@utility bag-flap {
+  width: 128px;
+  height: 22px;
+  background: url('/assets/ui/bag-flap.png') no-repeat;
   image-rendering: pixelated;
 }
 @property --well-border {
@@ -489,9 +597,25 @@
 }
 @utility star-outline {
   stroke: var(--color-night);
-  stroke-width: 3px;
+  stroke-width: 3.2px;
   stroke-linejoin: round;
   paint-order: stroke;
+}
+@utility star-idle-halo {
+  fill: none;
+  stroke: #c0cbdc;
+  stroke-width: 5.5px;
+  stroke-linejoin: round;
+  opacity: 0.78;
+}
+@utility star-idle-dash {
+  stroke: var(--color-night);
+  stroke-width: 2.5px;
+  stroke-dasharray: 5 3;
+  stroke-linejoin: round;
+}
+@utility star-lit-glow {
+  filter: drop-shadow(0 0 5px var(--color-ember));
 }
 @utility item-outline {
   filter: drop-shadow(1px 0 0 #c0cbdc) drop-shadow(-1px 0 0 #c0cbdc) drop-shadow(0 1px 0 #c0cbdc)
@@ -745,6 +869,14 @@
     translate: 0 0;
   }
 }
+@keyframes fight-fuse {
+  from {
+    stroke-dashoffset: 0;
+  }
+  to {
+    stroke-dashoffset: -100;
+  }
+}
 @keyframes curtain-top {
   0%,
   100% {
@@ -773,9 +905,11 @@
   .ambient-mote,
   .string-lights-on,
   .shopkeeper-breathe,
+  .title-hero-breathe,
   .cat-bob,
   .cage-door-swing,
   .btn-pixel[data-released],
+  .fight-fuse-stroke,
   .roll-rope[data-released] .roll-tag,
   .evolution-banner {
     animation: none;

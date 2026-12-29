@@ -5,14 +5,18 @@ export type HeroSpriteSrc = `assets/sprites/heroes/${ClassCode}.png`;
 
 @Component({
   selector: 'mm-hero-sprite',
-  template: `<img
-    class="pixelated block origin-bottom"
-    [class.animate-hero-breathe]="breathing()"
-    [src]="src()"
-    [alt]="name()"
-    width="160"
-    height="240"
-  />`,
+  template: `<div
+      class="ground-shadow pointer-events-none absolute -bottom-2 left-[18px] h-5 w-[124px]"
+      aria-hidden="true"
+    ></div>
+    <img
+      class="pixelated relative block origin-bottom"
+      [class.animate-hero-breathe]="breathing()"
+      [src]="src()"
+      [alt]="name()"
+      width="160"
+      height="240"
+    />`,
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
     class: 'block h-60 w-40 shrink-0',

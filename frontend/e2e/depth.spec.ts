@@ -245,7 +245,7 @@ async function injectChiliAndRecipeLine(page: Page): Promise<void> {
     return route.fulfill({ response, json: run });
   });
   await page.reload();
-  await expect(page.locator('[data-star="lit"]').first()).toBeVisible();
+  await expect(page.locator('line[data-link]').first()).toBeVisible();
 }
 async function craftPopCatFlamethrower(page: Page): Promise<void> {
   await injectChiliAndRecipeLine(page);

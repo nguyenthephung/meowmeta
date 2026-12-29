@@ -1,6 +1,6 @@
 <button
   type="button"
-  class="roll-rope relative block h-[160px] w-24 touch-none font-display"
+  class="roll-rope relative block h-[92px] w-[124px] touch-none font-display"
   [class.roll-rope-broke]="!affordable()"
   [attr.aria-disabled]="!affordable() || locked()"
   [attr.aria-label]="text.rollLabel(free(), price())"
@@ -13,9 +13,12 @@
   (blur)="onBlur()"
 >
   <span #skin class="skin pointer-events-none absolute inset-0" aria-hidden="true">
-    <span class="roll-cord absolute top-0 left-10 w-4" [style.height.px]="cordPx()"></span>
+    <span
+      class="roll-cord absolute -top-[78px] left-[100px] w-4"
+      [style.height.px]="cordPx()"
+    ></span>
     <img
-      class="pixelated absolute left-8 max-w-none"
+      class="pixelated absolute left-[92px] max-w-none"
       src="assets/ui/market/roll-tassel.png"
       alt=""
       width="32"
@@ -23,17 +26,29 @@
       [style.top.px]="tasselTop()"
     />
     <span
-      class="roll-tag absolute -right-4 flex items-center text-ui leading-none"
-      [class]="hinting() ? 'w-28 py-1 text-center' : 'h-10 w-fit whitespace-nowrap'"
+      class="roll-tag absolute left-0 flex h-[56px] w-[120px] flex-col items-center justify-center pl-4 pr-6 text-center leading-none"
       [style.top.px]="tagTop()"
     >
       @if (hinting()) {
-        <span data-testid="roll-hint">{{ text.rollHint }}</span>
+        <span class="text-body leading-4" data-testid="roll-hint">{{ text.rollHint }}</span>
       } @else if (free()) {
-        <span data-testid="roll-free">{{ text.rollFree }}</span>
+        <span class="text-body leading-4">{{ text.roll }}</span>
+        <span class="text-body leading-4 text-crimson" data-testid="roll-free">{{
+          text.rollFree
+        }}</span>
         <span class="sr-only" data-testid="roll-cost">{{ price() }}g</span>
       } @else {
-        {{ text.roll }}&nbsp;<span data-testid="roll-cost">{{ price() }}g</span>
+        <span class="text-ui leading-5">{{ text.roll }}</span>
+        <span class="flex items-center gap-1 text-ui leading-5 text-night">
+          <span data-testid="roll-cost">{{ price() }}g</span>
+          <img
+            class="pixelated block max-w-none"
+            src="assets/ui/icon-gold.png"
+            alt=""
+            width="16"
+            height="16"
+          />
+        </span>
       }
     </span>
   </span>

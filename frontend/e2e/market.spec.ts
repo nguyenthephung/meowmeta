@@ -246,7 +246,8 @@ for (const viewport of VIEWPORTS) {
     const errors = collectErrorsWithImages(page);
     await page.setViewportSize(viewport);
     const run = await openRolledTechFixture(page);
-    for (const offer of Object.values(TECH_ROUND_1_FIRST_ROLL_BY_AREA)) await pinnedSlot(page, offer);
+    for (const offer of Object.values(TECH_ROUND_1_FIRST_ROLL_BY_AREA))
+      await pinnedSlot(page, offer);
     const catalog = await catalogOf(page);
     for (const testId of STALL_PARTS) {
       const box = await page.getByTestId(testId).boundingBox();
@@ -993,7 +994,7 @@ test.describe('Dì Tư Mèo (T4b)', () => {
     expect(errors).toEqual([]);
   });
 });
-test('the chalkboard and the money tin carry their labels and explain themselves on hover, not while holding', async ({
+test('the chalkboard explains itself on hover (not while holding) and the money tin stays quiet', async ({
   page,
 }) => {
   const errors = collectErrorsWithImages(page);
@@ -1006,18 +1007,14 @@ test('the chalkboard and the money tin carry their labels and explain themselves
   );
   await page.getByTestId('money-tin').hover();
   await expect(page.getByTestId('sell-chalkboard-tooltip')).toHaveCount(0);
-  await expect(page.getByTestId('money-tin-tooltip')).toHaveText(
-    'Tiền mua bán đi qua lon của Dì Tư',
-  );
+  await expect(page.getByTestId('money-tin-tooltip')).toHaveCount(0);
   const from = await cellCentre(page, POP_CAT_ANCHOR);
   await page.mouse.move(from.x, from.y);
   await page.mouse.down();
-  for (const testId of ['money-tin', 'sell-chalkboard']) {
-    const to = await centreOf(page.getByTestId(testId));
-    await page.mouse.move(to.x, to.y, { steps: 6 });
-    await expect(page.getByTestId('held-sprite')).toBeVisible();
-    await expect(page.getByTestId(`${testId}-tooltip`)).toHaveCount(0);
-  }
+  const to = await centreOf(page.getByTestId('sell-chalkboard'));
+  await page.mouse.move(to.x, to.y, { steps: 6 });
+  await expect(page.getByTestId('held-sprite')).toBeVisible();
+  await expect(page.getByTestId('sell-chalkboard-tooltip')).toHaveCount(0);
   await page.mouse.move(from.x, from.y, { steps: 6 });
   await page.mouse.up();
   expect(errors).toEqual([]);

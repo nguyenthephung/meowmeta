@@ -43,7 +43,7 @@ import {
 import { dragScene } from '../interaction/drag-scene';
 import { dropFeedback, type DropFeedback } from '../interaction/drop-feedback';
 import { FightCountdown } from '../fight-countdown';
-import { countdownSeconds, fightPhase } from '../fight-phase';
+import { FIGHT_COUNTDOWN_MS, countdownSeconds, fightPhase } from '../fight-phase';
 import { HELD_SCALE, tiltFromVelocity } from '../interaction/feel';
 import { DiscoveredRecipes, type RecipeCode } from '../discovered-recipes';
 import {
@@ -167,6 +167,7 @@ export class ShopScreen {
   protected readonly rolls = signal(0);
   protected readonly newRecipes = signal<readonly string[] | undefined>(undefined);
   protected readonly stall = { top: STALL_TOP, height: STALL_HEIGHT } as const;
+  protected readonly fightCountdownMs = FIGHT_COUNTDOWN_MS;
   protected readonly text = SHOP_TEXT;
 
   protected readonly holding = computed(() => isHolding(this.drag()));
@@ -180,12 +181,23 @@ export class ShopScreen {
         return {
           disabled: false,
           remainingMs: phase.remainingMs,
+          fuseOffset: -(1 - phase.remainingMs / FIGHT_COUNTDOWN_MS) * 100,
           label: SHOP_TEXT.fightCancel(countdownSeconds(phase.remainingMs)),
         };
       case 'IDLE':
-        return { disabled: !this.store.canFight(), remainingMs: undefined, label: SHOP_TEXT.fight };
+        return {
+          disabled: !this.store.canFight(),
+          remainingMs: undefined,
+          fuseOffset: 0,
+          label: SHOP_TEXT.fight,
+        };
       case 'FIGHTING':
-        return { disabled: true, remainingMs: undefined, label: SHOP_TEXT.fight };
+        return {
+          disabled: true,
+          remainingMs: undefined,
+          fuseOffset: 0,
+          label: SHOP_TEXT.fight,
+        };
     }
   });
   protected readonly arena = computed(() => {

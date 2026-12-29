@@ -22,8 +22,8 @@ interface Pull {
 }
 type Shake = typeof ROPE_JERK | typeof ROPE_NUDGE;
 const CORD_PX = 80;
-const TAG_TOP_PX = 56;
-const TASSEL_TOP_PX = 96;
+const TAG_TOP_PX = 0;
+const TASSEL_TOP_PX = 52;
 const HOLD_KEYS: ReadonlySet<string> = new Set(['Enter', ' ']);
 @Component({
   selector: 'mm-roll-rope',

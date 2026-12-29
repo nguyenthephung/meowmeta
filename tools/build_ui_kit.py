@@ -66,16 +66,61 @@ RIVET_COLOURS: Mapping[str, Hex] = {"H": BUTTER, "E": EMBER, "C": COPPER, "B": P
 class PocketTint:
     bevel: Hex
     stitch: Hex
+    seam: Hex
+    pad: Hex
+    weave: Hex
+    pad_shadow: Hex
+    pad_light: Hex
 
 
 POCKET_TINTS: Mapping[str, PocketTint] = {
-    "pocket-tile": PocketTint(bevel=IRON_LIGHT, stitch=IRON),
-    "pocket-tile-CHAOS": PocketTint(bevel=CRIMSON, stitch=PLUM),
-    "pocket-tile-RICH": PocketTint(bevel=COPPER, stitch=BARK),
-    "pocket-tile-EMO": PocketTint(bevel=MAGENTA, stitch=GRAPE),
-    "pocket-tile-TECH": PocketTint(bevel=NAVY, stitch=DEEP_TEAL),
+    "pocket-tile": PocketTint(
+        bevel=COPPER,
+        stitch=SAND,
+        seam=BARK,
+        pad=TAN,
+        weave=COPPER,
+        pad_shadow=BARK,
+        pad_light=PEACH,
+    ),
+    "pocket-tile-CHAOS": PocketTint(
+        bevel=CRIMSON,
+        stitch=ORANGE,
+        seam=PLUM,
+        pad=RUST,
+        weave=BARK,
+        pad_shadow=PLUM,
+        pad_light=COPPER,
+    ),
+    "pocket-tile-RICH": PocketTint(
+        bevel="3e8948",
+        stitch=EMBER,
+        seam=DEEP_TEAL,
+        pad="265c42",
+        weave=DEEP_TEAL,
+        pad_shadow=DEEP_TEAL,
+        pad_light="63c74d",
+    ),
+    "pocket-tile-EMO": PocketTint(
+        bevel=MAGENTA,
+        stitch=BLUSH,
+        seam=PLUM,
+        pad=GRAPE,
+        weave=PLUM,
+        pad_shadow=PLUM,
+        pad_light=MAGENTA,
+    ),
+    "pocket-tile-TECH": PocketTint(
+        bevel=NAVY,
+        stitch=CYAN,
+        seam=IRON_DARK,
+        pad=IRON,
+        weave=IRON_DARK,
+        pad_shadow=IRON_DARK,
+        pad_light=IRON_LIGHT,
+    ),
 }
-POCKET_FACE: Hex = IRON_DARK
+POCKET_FACE: Hex = TAN
 POCKET_PX = 64
 
 STATUS_ICONS: Mapping[str, str] = {
@@ -274,6 +319,62 @@ def well_middle(x: int, y: int) -> Hex:
     return PLUM
 
 
+def tooltip_rim(edge: Edge, depth: int, along: int) -> Hex | None:
+    lit = edge.lit
+    match depth:
+        case 0:
+            return OUTLINE
+        case 1:
+            return COPPER if lit else PLUM
+        case 2 | 3:
+            return BARK if noise(along % 16, depth, 65) > 140 else PLUM
+        case 4:
+            return PARCHMENT if (along % 4 != 0 or lit) else SAND
+        case 5:
+            return SAND if lit else COPPER
+        case 6:
+            return OUTLINE
+        case _:
+            return None
+
+
+def tooltip_corners() -> dict[tuple[int, int], Hex]:
+    studs: dict[tuple[int, int], Hex] = {}
+    for cx in range(4, 13):
+        for cy in range(4, 13):
+            if cx + cy == 13:
+                colour: Hex | None = PARCHMENT
+            elif cx + cy == 14:
+                colour = COPPER
+            elif (cx, cy) in ((5, 5), (6, 5), (5, 6)):
+                colour = SAND
+            elif (cx, cy) == (6, 6):
+                colour = COPPER
+            elif cx + cy < 13 and (cx == 4 or cy == 4):
+                colour = PLUM
+            else:
+                colour = None
+            if colour is None:
+                continue
+            for x in (cx, 47 - cx):
+                for y in (cy, 47 - cy):
+                    studs[(x, y)] = colour
+    return studs
+
+
+def tooltip_middle(x: int, y: int) -> Hex:
+    grain = noise(x % 16, y % 16, 67)
+    if grain < 30:
+        return OUTLINE
+    if grain > 185:
+        return BARK
+    return PLUM
+
+
+def frame_tooltip() -> Image.Image:
+    return nine_slice(16, tooltip_rim, tooltip_middle, tooltip_corners())
+
+
 def frame_wood() -> Image.Image:
     return nine_slice(16, wood_rim, wood_middle, rivets(48, 5))
 
@@ -366,19 +467,83 @@ def ribbon_banner() -> Image.Image:
 
 
 def pocket_tile(tint: PocketTint) -> Image.Image:
+    pad_min, pad_max = 7, POCKET_PX - 8
+    radius = 9
+    inner_min, inner_max = pad_min + radius, pad_max - radius
+
+    def pad_dist2(x: int, y: int) -> int:
+        dx = max(0, inner_min - x, x - inner_max)
+        dy = max(0, inner_min - y, y - inner_max)
+        return dx * dx + dy * dy
+
     def colour_at(x: int, y: int) -> Hex:
         _, depth, along = nearest_edge(x, y, POCKET_PX, POCKET_PX)
-        match depth:
-            case 0 | 1 | 4:
-                return OUTLINE
-            case 2 | 3:
-                return tint.bevel
-            case 6 | 7 if (along - 6) % 6 < 4:
-                return tint.stitch
-            case _:
-                return POCKET_FACE
+        if pad_min <= x <= pad_max and pad_min <= y <= pad_max and pad_dist2(x, y) <= radius * radius:
+            dist_tl = pad_dist2(x - 2, y - 2)
+            if x <= pad_min + 1 or y <= pad_min + 1 or dist_tl > radius * radius:
+                return tint.pad_shadow
+            dist_br = pad_dist2(x + 1, y + 1)
+            if x == pad_max or y == pad_max or dist_br > radius * radius:
+                return tint.pad_light if (x + y) % 3 != 0 else tint.pad
+            n = noise(x, y, 211)
+            if ((x % 4 == 0 and y % 2 == 0) or (y % 4 == 0 and x % 2 == 0)) and n > 145:
+                return tint.weave
+            if n < 20:
+                return tint.pad_light
+            if n > 236:
+                return tint.pad_shadow
+            return tint.pad
+        if depth == 2 and 8 <= along <= POCKET_PX - 9 and (along - 8) % 8 < 4:
+            return tint.stitch
+        if depth in (0, 1):
+            return tint.seam if (x + y) % 3 != 0 else tint.bevel
+        if depth == 3:
+            return tint.bevel if (x + y) % 2 == 0 else tint.seam
+        return tint.seam if noise(x, y, 212) > 45 else tint.bevel
 
     return paint((POCKET_PX, POCKET_PX), colour_at)
+
+
+BAG_FLAP_SIZE = (128, 22)
+
+
+def bag_flap_pixel(x: int, y: int) -> Hex | None:
+    if not (2 <= x <= 125 and 2 <= y <= 19):
+        return None
+    arch = 0 if 12 <= x <= 115 else round((12 - min(x, 127 - x)) * 0.45)
+    if y < 2 + arch or y > 19 - arch:
+        return None
+    for bx in (26, 94):
+        if bx <= x <= bx + 7 and 3 <= y <= 18:
+            if y in (12, 13, 14, 15) and bx + 1 <= x <= bx + 6:
+                if bx + 2 <= x <= bx + 5 and y in (13, 14):
+                    return BARK
+                return BUTTER if y == 12 else EMBER
+            if x in (bx, bx + 7):
+                return PLUM
+            return BARK if y % 4 == 0 else COPPER
+    if y == 2 + arch:
+        return PEACH
+    if y == 3 + arch:
+        return SAND
+    if y == 19 - arch:
+        return PLUM
+    if y == 18 - arch:
+        return BARK
+    if y == 16 - arch and (x - 4) % 7 < 4:
+        return PARCHMENT
+    if x in (2, 3, 124, 125):
+        return BARK
+    n = noise(x, y, 221)
+    if n < 30:
+        return SAND
+    if n > 215:
+        return BARK
+    return TAN if y < 11 else COPPER
+
+
+def bag_flap() -> Image.Image:
+    return outlined(BAG_FLAP_SIZE, bag_flap_pixel)
 
 
 def page_bg_tile() -> Image.Image:
@@ -1184,6 +1349,250 @@ def roll_tag() -> Image.Image:
     return outlined(ROLL_TAG.size, roll_tag_pixel)
 
 
+ROLL_FLAG_SIZE = (120, 56)
+
+
+@dataclass(frozen=True)
+class RollFlagLook:
+    frame: Hex
+    bevel: Hex
+    body: Hex
+    grain: Hex
+    shadow: Hex
+    sleeve_light: Hex
+    sleeve_mid: Hex
+    sleeve_dark: Hex
+
+
+ROLL_FLAG_LOOKS: Mapping[str, RollFlagLook] = {
+    "roll-flag": RollFlagLook(
+        frame=BARK,
+        bevel=PARCHMENT,
+        body=PEACH,
+        grain=SAND,
+        shadow=TAN,
+        sleeve_light=PARCHMENT,
+        sleeve_mid=PEACH,
+        sleeve_dark=COPPER,
+    ),
+    "roll-flag-hover": RollFlagLook(
+        frame=COPPER,
+        bevel=WHITE,
+        body=PARCHMENT,
+        grain=PEACH,
+        shadow=SAND,
+        sleeve_light=WHITE,
+        sleeve_mid=PARCHMENT,
+        sleeve_dark=SAND,
+    ),
+    "roll-flag-pressed": RollFlagLook(
+        frame=PLUM,
+        bevel=SAND,
+        body=SAND,
+        grain=TAN,
+        shadow=COPPER,
+        sleeve_light=SAND,
+        sleeve_mid=TAN,
+        sleeve_dark=BARK,
+    ),
+}
+
+
+def roll_flag_pixel(x: int, y: int, look: RollFlagLook) -> Hex | None:
+    if 99 <= x <= 117 and 2 <= y <= 53:
+        if x == 99 or y in (2, 53):
+            return look.frame
+        if y == 3:
+            return look.sleeve_light
+        if y == 52:
+            return look.sleeve_dark
+        if x in (100, 116, 117):
+            return look.sleeve_dark
+        if 105 <= x <= 110:
+            return look.sleeve_light if noise(x, y, 161) > 40 else look.sleeve_mid
+        if 102 <= x <= 113:
+            return look.sleeve_mid if noise(x, y, 162) > 55 else look.sleeve_light
+        return look.sleeve_dark if noise(x, y, 163) > 70 else look.sleeve_mid
+    if not (4 <= y <= 51 and x <= 98):
+        return None
+    notch = 2 + round((1 - abs(y - 27.5) / 23.5) * 13)
+    if x < notch:
+        return None
+    if x == 98:
+        return PLUM
+    if y in (4, 51) or x in (notch, notch + 1):
+        return look.frame
+    if y in (5, 6) or (x in (notch + 2, notch + 3) and y < 28):
+        return look.bevel
+    if y in (49, 50) or x >= 95 or (x in (notch + 2, notch + 3) and y >= 28):
+        return look.shadow
+    if (y + wave(x, 40, 3)) % 9 == 0 and noise(x, y, 164) > 85:
+        return look.grain
+    if noise(x, y, 165) < 28:
+        return look.bevel
+    return look.body
+
+
+def roll_flag(look: RollFlagLook) -> Image.Image:
+    return outlined(ROLL_FLAG_SIZE, lambda x, y: roll_flag_pixel(x, y, look))
+
+
+TITLE_BANNER_SIZE = (132, 192)
+
+
+@dataclass(frozen=True)
+class ClassBannerLook:
+    dark: Hex
+    mid: Hex
+    light: Hex
+    trim: Hex
+    trim_hi: Hex
+
+
+TITLE_BANNER_LOOKS: Mapping[str, ClassBannerLook] = {
+    "CHAOS": ClassBannerLook(dark=PLUM, mid=CRIMSON, light=RED, trim=EMBER, trim_hi=BUTTER),
+    "RICH": ClassBannerLook(dark=DEEP_TEAL, mid="265c42", light="3e8948", trim=EMBER, trim_hi=BUTTER),
+    "EMO": ClassBannerLook(dark=PLUM, mid=GRAPE, light=MAGENTA, trim=SILVER, trim_hi=WHITE),
+    "TECH": ClassBannerLook(dark=IRON_DARK, mid=NAVY, light=AZURE, trim=CYAN, trim_hi=WHITE),
+}
+
+
+def title_banner_pixel(x: int, y: int, look: ClassBannerLook) -> Hex | None:
+    if y in (2, 3, 4) and x in (20, 21, 110, 111):
+        return TAN if x % 2 == 0 else COPPER
+    if 5 <= y <= 12 and 2 <= x <= 129:
+        if x in (2, 3, 128, 129):
+            return EMBER if y in (6, 7, 8) else COPPER
+        if x in (4, 127):
+            return BARK
+        if y == 5:
+            return SAND
+        if y == 6:
+            return COPPER
+        if y in (11, 12):
+            return PLUM
+        return BARK if (x + y) % 5 == 0 else COPPER
+    if not (13 <= y <= 189 and 10 <= x <= 121):
+        return None
+    cx = 65.5
+    notch_y = 189 - round((1 - abs(x - cx) / 55.5) * 26)
+    if y > notch_y:
+        return None
+    if y in (13, 14):
+        return look.dark
+    is_trim = (
+        x in (14, 15, 116, 117)
+        or y in (17, 18)
+        or (notch_y - 5 <= y <= notch_y - 4 and 14 <= x <= 117)
+    )
+    if is_trim:
+        if (x in (14, 15, 116, 117) and y in (17, 18)) or (abs(x - cx) < 2 and y == notch_y - 4):
+            return look.trim_hi
+        return look.trim if (x + y) % 4 != 0 else look.trim_hi
+    if x in (10, 11, 120, 121) or y >= notch_y - 1:
+        return look.dark
+    dist = abs(x - cx)
+    bayer = ((x & 1) * 2 + (y & 1)) * 25
+    if dist >= 40 or (dist >= 34 and bayer >= 50):
+        return look.dark
+    if dist <= 16 or (dist <= 22 and bayer < 50):
+        return look.light if (x + y) % 4 != 0 else look.mid
+    if (x % 8 == 0 and y % 8 == 0) or (x % 8 == 4 and y % 8 == 4):
+        return look.dark
+    return look.mid
+
+
+def title_banner(look: ClassBannerLook) -> Image.Image:
+    return outlined(TITLE_BANNER_SIZE, lambda x, y: title_banner_pixel(x, y, look))
+
+
+SIGN_ARROW_SIZE = (144, 44)
+
+
+def sign_arrow_pixel(x: int, y: int, hover: bool) -> Hex | None:
+    if not (2 <= y <= 41 and 2 <= x <= 141):
+        return None
+    if x > 112:
+        half = round((141 - x) * 19.5 / 29.0)
+        if abs(y - 21.5) > half:
+            return None
+    elif not (7 <= y <= 36):
+        return None
+    frame = COPPER if hover else BARK
+    bevel = WHITE if hover else PARCHMENT
+    body = PARCHMENT if hover else PEACH
+    grain = PEACH if hover else SAND
+    shadow = SAND if hover else TAN
+    if x <= 112:
+        if y in (7, 36) or x in (2, 3):
+            return frame
+        if y in (8, 9):
+            return bevel
+        if y in (34, 35):
+            return shadow
+    else:
+        half = round((141 - x) * 19.5 / 29.0)
+        dist = abs(y - 21.5)
+        if dist >= half - 1.5:
+            return frame
+        if y < 21.5 and dist >= half - 3.5:
+            return bevel
+        if y >= 21.5 and dist >= half - 3.5:
+            return shadow
+    if x in (112, 113) and (y < 9 or y > 34):
+        return frame
+    if (y + wave(x, 32, 2)) % 7 == 0 and noise(x, y, 181) > 75:
+        return grain
+    return body
+
+
+def sign_arrow(hover: bool) -> Image.Image:
+    return outlined(SIGN_ARROW_SIZE, lambda x, y: sign_arrow_pixel(x, y, hover))
+
+
+LOGO_CROWN_SIZE = (160, 44)
+
+
+def logo_crown_pixel(x: int, y: int) -> Hex | None:
+    cx = 79.5
+    dx = abs(x - cx)
+    in_ear = 14 <= dx <= 38 and 5 <= y <= 35 and (y >= 5 + abs(dx - 26) * 2.1)
+    in_band = dx <= 46 and 26 <= y <= 39
+    in_peak = dx <= 12 and 12 <= y <= 28 and (y >= 12 + dx * 1.3)
+    in_wings = 44 <= dx <= 76 and 30 <= y <= 37 and (y >= 30 + (dx - 44) * 0.14) and (y <= 37 - (dx - 44) * 0.1)
+    if not (in_ear or in_band or in_peak or in_wings):
+        return None
+    if in_ear and 19 <= dx <= 32 and 14 <= y <= 26 and (y >= 14 + abs(dx - 26) * 2.0):
+        return BLUSH if y < 21 else CRIMSON
+    if dx <= 5 and 28 <= y <= 36:
+        if dx <= 2 and 30 <= y <= 33:
+            return WHITE if y == 30 else CYAN
+        return AZURE if y < 34 else NAVY
+    if in_wings:
+        if y <= 31:
+            return BUTTER
+        if y >= 36:
+            return COPPER
+        return EMBER if int(dx) % 6 > 1 else SAND
+    if y in (26, 27, 38, 39) and in_band:
+        return COPPER if y >= 38 else BUTTER
+    if in_peak and y <= 16:
+        return BUTTER
+    return EMBER if (x + y) % 5 != 0 else BUTTER
+
+
+def logo_crown() -> Image.Image:
+    return outlined(LOGO_CROWN_SIZE, logo_crown_pixel)
+
+
+TITLE_DRAWN: Mapping[str, Callable[[], Image.Image]] = {
+    **{f"banner-{code}": (lambda look=look: title_banner(look)) for code, look in TITLE_BANNER_LOOKS.items()},
+    "sign-arrow": lambda: sign_arrow(False),
+    "sign-arrow-hover": lambda: sign_arrow(True),
+    "logo-crown": logo_crown,
+}
+
+
 def torn_inside(x: int, y: int, box: tuple[int, int, int, int], seed: int) -> bool:
     left, top, right, bottom = box
     def bitten(u: int, v: int) -> int:
@@ -1943,6 +2352,7 @@ MARKET_DRAWN: Mapping[str, Callable[[], Image.Image]] = {
     "roll-rope": roll_rope,
     "roll-tassel": roll_tassel,
     "roll-tag": roll_tag,
+    **{name: (lambda look=look: roll_flag(look)) for name, look in ROLL_FLAG_LOOKS.items()},
     **{name: (lambda look=look: string_lights(look)) for name, look in BULB_LOOKS.items()},
     "bubble": bubble,
     "bubble-tail": bubble_tail,
@@ -2280,9 +2690,11 @@ DRAWN: Mapping[str, Callable[[], Image.Image]] = {
     "page-bg-tile": page_bg_tile,
     "frame-wood": frame_wood,
     "frame-parchment": frame_parchment,
+    "frame-tooltip": frame_tooltip,
     "frame-well": frame_well,
     "ribbon-banner": ribbon_banner,
     **{name: (lambda tint=tint: pocket_tile(tint)) for name, tint in POCKET_TINTS.items()},
+    "bag-flap": bag_flap,
     "cell-locked": cell_locked,
     **{
         f"btn-{name}-{state.value}": (lambda m=m, state=state: button(m, state))
@@ -2304,6 +2716,7 @@ DRAWN: Mapping[str, Callable[[], Image.Image]] = {
     "cursor-grab": lambda: pixel_art(CURSOR_PX, GRABBING_PAW, PAW_LEGEND, GRAB_ORIGIN),
     **{f"market/{name}": draw for name, draw in MARKET_DRAWN.items()},
     **{f"round/{name}": draw for name, draw in ROUND_DRAWN.items()},
+    **{f"title/{name}": draw for name, draw in TITLE_DRAWN.items()},
 }
 
 

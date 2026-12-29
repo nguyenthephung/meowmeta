@@ -5,9 +5,32 @@ import { COMMON_TEXT, FX_STYLE_NAMES, TOOLTIP_TEXT } from '../../i18n/strings.vi
 import type { RecipeCode } from '../discovered-recipes';
 import { footprint } from '../piece-style';
 
-export const TOOLTIP_WIDTH_PX = 256;
+export const TOOLTIP_WIDTH_PX = 280;
 const TOOLTIP_GAP_PX = 8;
 export const SECRET_RESULT = '???';
+
+export interface EffectSpan {
+  readonly kind: 'TRIGGER' | 'NUMBER' | 'TEXT';
+  readonly text: string;
+}
+
+const NUMBER_TOKEN = /([+-]?\d+(?:[.,]\d+)?(?:–\d+(?:[.,]\d+)?)?%?)/g;
+
+export function effectSpans(line: string): readonly EffectSpan[] {
+  const spans: EffectSpan[] = [];
+  const colon = line.indexOf(':');
+  const body = colon >= 0 ? line.slice(colon + 1) : line;
+  if (colon >= 0) spans.push({ kind: 'TRIGGER', text: line.slice(0, colon + 1) });
+  let cursor = 0;
+  for (const match of body.matchAll(NUMBER_TOKEN)) {
+    const start = match.index;
+    if (start > cursor) spans.push({ kind: 'TEXT', text: body.slice(cursor, start) });
+    spans.push({ kind: 'NUMBER', text: match[0] });
+    cursor = start + match[0].length;
+  }
+  if (cursor < body.length) spans.push({ kind: 'TEXT', text: body.slice(cursor) });
+  return spans;
+}
 
 export interface TooltipView {
   readonly code: ItemCode;

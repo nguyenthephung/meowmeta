@@ -1,5 +1,5 @@
 import { catalogBag, catalogItem, realCatalog } from '../../../testing/catalog-fixture';
-import { placeTooltip, tooltipView, TOOLTIP_WIDTH_PX } from './tooltip-view';
+import { effectSpans, placeTooltip, tooltipView, TOOLTIP_WIDTH_PX } from './tooltip-view';
 
 const ALL_KNOWN = new Set(realCatalog.recipes.map(({ code }) => code));
 describe('tooltipView', () => {
@@ -85,5 +85,21 @@ describe('placeTooltip', () => {
       top: undefined,
       bottom: 720 - 712,
     });
+  });
+});
+
+describe('effectSpans', () => {
+  it('highlights the trigger prefix and numeric tokens while keeping text intact', () => {
+    const line = 'Khi hồi chiêu xong: 3–5 sát thương và +10% tốc độ';
+    const spans = effectSpans(line);
+    expect(spans).toEqual([
+      { kind: 'TRIGGER', text: 'Khi hồi chiêu xong:' },
+      { kind: 'TEXT', text: ' ' },
+      { kind: 'NUMBER', text: '3–5' },
+      { kind: 'TEXT', text: ' sát thương và ' },
+      { kind: 'NUMBER', text: '+10%' },
+      { kind: 'TEXT', text: ' tốc độ' },
+    ]);
+    expect(spans.map((span) => span.text).join('')).toBe(line);
   });
 });

@@ -1,6 +1,6 @@
 <div
   role="tooltip"
-  class="panel-parchment pointer-events-none fixed z-40 flex flex-col gap-0.5 px-1 text-body leading-4"
+  class="panel-tooltip pointer-events-none fixed z-40 flex flex-col gap-2 px-2 py-1.5 text-body leading-5"
   [style.width.px]="width"
   [style.left.px]="placement().left"
   [style.top.px]="placement().top"
@@ -8,10 +8,91 @@
   data-testid="item-tooltip"
   [attr.data-item-code]="view().code"
 >
-  <strong class="font-display text-ui font-normal" data-testid="tooltip-name">{{
-    view().name
-  }}</strong>
-  <span class="flex flex-wrap gap-x-2">
+  <strong
+    class="text-center font-display text-title leading-7 font-normal text-parchment"
+    data-testid="tooltip-name"
+    >{{ view().name }}</strong
+  >
+
+  <div
+    class="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-0.5 bg-night/45 px-2 py-1 text-body leading-4 text-peach"
+  >
+    <span class="flex items-center gap-1 text-butter" data-testid="tooltip-price">
+      <img class="pixelated block" src="assets/ui/icon-gold.png" alt="" width="14" height="14" />{{
+        text.price(view().price)
+      }}
+    </span>
+    <span data-testid="tooltip-footprint">{{ text.footprint(view().footprint) }}</span>
+    @if (view().cooldown; as cooldown) {
+      <span data-testid="tooltip-cooldown">{{ text.cooldown(cooldown) }}</span>
+    }
+    @if (view().stamina; as stamina) {
+      <span data-testid="tooltip-stamina">{{ text.stamina(stamina) }}</span>
+    }
+  </div>
+
+  @if (highlightedEffects().length > 0) {
+    <ul class="flex flex-col gap-1 text-body leading-5">
+      @for (spans of highlightedEffects(); track $index) {
+        <li data-testid="tooltip-effect">
+          @for (part of spans; track $index) {
+            @switch (part.kind) {
+              @case ('TRIGGER') {
+                <span class="text-sand">{{ part.text }}</span>
+              }
+              @case ('NUMBER') {
+                <span class="text-butter">{{ part.text }}</span>
+              }
+              @case ('TEXT') {
+                <span class="text-parchment">{{ part.text }}</span>
+              }
+            }
+          }
+        </li>
+      }
+    </ul>
+  }
+
+  @if (view().starSlots || (stars() && stars()!.total > 0) || view().fx) {
+    <div
+      class="flex flex-col gap-0.5 border-t-2 border-dotted border-sand/45 pt-1.5 text-body leading-4"
+    >
+      @if (view().starSlots; as starSlots) {
+        <span class="text-butter" data-testid="tooltip-star-slots">{{ starSlots }}</span>
+      }
+      @if (stars(); as stars) {
+        @if (stars.total > 0) {
+          <span class="text-ember" data-testid="tooltip-stars">{{
+            text.stars(stars.active, stars.total)
+          }}</span>
+        }
+      }
+      @if (view().fx; as fx) {
+        <span class="flex items-center gap-1.5 text-peach" data-testid="tooltip-fx">
+          <span
+            class="inline-block size-3 shrink-0 border border-night"
+            [style.background-color]="fx.color"
+            data-testid="tooltip-fx-color"
+          ></span>
+          {{ fx.text }}
+        </span>
+      }
+    </div>
+  }
+
+  @if (view().recipes.length > 0) {
+    <ul
+      class="flex flex-col gap-0.5 border-t-2 border-dotted border-sand/45 pt-1.5 text-body leading-4 text-ember"
+    >
+      @for (line of view().recipes; track $index) {
+        <li data-testid="tooltip-recipe">{{ line }}</li>
+      }
+    </ul>
+  }
+
+  <footer
+    class="flex items-center justify-between gap-2 border-t-2 border-dotted border-sand/60 pt-1.5 text-ui leading-5"
+  >
     <span class="flex items-center gap-1">
       <img
         class="pixelated"
@@ -21,50 +102,11 @@
         height="16"
         data-testid="tooltip-rarity-symbol"
       />
-      <span class="font-bold" data-testid="tooltip-rarity">{{ symbol().label }}</span>
+      <span [class]="rarityTone()" data-testid="tooltip-rarity">{{ symbol().label }}</span>
     </span>
-    <span data-testid="tooltip-tags">{{ view().tags.join(' · ') }}</span>
-  </span>
-  <span class="flex flex-wrap gap-x-2">
-    <span data-testid="tooltip-price">{{ text.price(view().price) }}</span>
-    <span data-testid="tooltip-footprint">{{ text.footprint(view().footprint) }}</span>
-    @if (view().cooldown; as cooldown) {
-      <span data-testid="tooltip-cooldown">{{ text.cooldown(cooldown) }}</span>
-    }
-    @if (view().stamina; as stamina) {
-      <span data-testid="tooltip-stamina">{{ text.stamina(stamina) }}</span>
-    }
-  </span>
-  @if (view().fx; as fx) {
-    <span class="flex items-center gap-1" data-testid="tooltip-fx">
-      <span
-        class="inline-block size-3 shrink-0 border border-plum"
-        [style.background-color]="fx.color"
-        data-testid="tooltip-fx-color"
-      ></span>
-      {{ fx.text }}
-    </span>
-  }
-  @if (view().starSlots; as starSlots) {
-    <span data-testid="tooltip-star-slots">{{ starSlots }}</span>
-  }
-  @if (stars(); as stars) {
-    @if (stars.total > 0) {
-      <span data-testid="tooltip-stars">{{ text.stars(stars.active, stars.total) }}</span>
-    }
-  }
-  @if (view().effects.length > 0) {
-    <ul class="flex flex-col border-t border-plum/30 pt-0.5">
-      @for (line of view().effects; track $index) {
-        <li data-testid="tooltip-effect">{{ line }}</li>
-      }
-    </ul>
-  }
-  @if (view().recipes.length > 0) {
-    <ul class="flex flex-col border-t border-plum/30 pt-0.5 font-bold">
-      @for (line of view().recipes; track $index) {
-        <li data-testid="tooltip-recipe">{{ line }}</li>
-      }
-    </ul>
-  }
+    <span class="text-sand" aria-hidden="true">◇</span>
+    <span class="text-right text-body leading-4 text-parchment" data-testid="tooltip-tags">{{
+      view().tags.join(' · ')
+    }}</span>
+  </footer>
 </div>

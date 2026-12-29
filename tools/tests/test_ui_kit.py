@@ -85,10 +85,12 @@ T1_MANIFEST: tuple[Asset, ...] = (
     Asset("page-bg-tile.png", (64, 64), Fill.OPAQUE, Seamless(), Source.CODE),
     Asset("frame-wood.png", (48, 48), Fill.FRAMED, NineSlice(16), Source.CODE),
     Asset("frame-parchment.png", (48, 48), Fill.FRAMED, NineSlice(16), Source.CODE),
+    Asset("frame-tooltip.png", (48, 48), Fill.FRAMED, NineSlice(16), Source.CODE),
     Asset("frame-well.png", (24, 24), Fill.FRAMED, NineSlice(8), Source.CODE),
     Asset("ribbon-banner.png", (160, 40), Fill.TRANSPARENT, ThreeSlice(48, 64, 48, range(10, 31)), Source.CODE),
     Asset("pocket-tile.png", (64, 64), Fill.OPAQUE, None, Source.CODE),
     *(Asset(f"pocket-tile-{code}.png", (64, 64), Fill.OPAQUE, None, Source.CODE) for code in CLASS_POCKETS),
+    Asset("bag-flap.png", (128, 22), Fill.TRANSPARENT, None, Source.CODE),
     Asset("cell-locked.png", (64, 64), Fill.OPAQUE, Seamless(), Source.CODE),
 )
 
@@ -155,6 +157,9 @@ MARKET_T4_MANIFEST: tuple[Asset, ...] = (
     market("roll-rope", (16, 32), slicing=RepeatY()),
     market("roll-tassel", (32, 40)),
     market("roll-tag", (64, 24), slicing=ThreeSlice(12, 40, 12, range(4, 20))),
+    market("roll-flag", (120, 56)),
+    market("roll-flag-hover", (120, 56)),
+    market("roll-flag-pressed", (120, 56)),
     market("string-lights-off", (64, 24), slicing=RepeatX()),
     market("string-lights-on", (64, 24), slicing=RepeatX()),
     market("bubble", (24, 24), Fill.FRAMED, NineSlice(8)),
@@ -193,9 +198,26 @@ MARKET_OUTLINED = (
     "market/sell-basket-active.png",
     "market/money-tin.png",
     "market/roll-tassel.png",
+    "market/roll-flag.png",
+    "market/roll-flag-hover.png",
+    "market/roll-flag-pressed.png",
     "market/cage-door.png",
     "market/fish-bowl.png",
     *(f"market/crate-lid-{rarity}.png" for rarity in CRATE_RARITIES),
+)
+TITLE_MANIFEST: tuple[Asset, ...] = (
+    Asset("title-bg.png", (1280, 720), Fill.OPAQUE, None, Source.GEMINI),
+    *(Asset(f"title/banner-{code}.png", (132, 192), Fill.TRANSPARENT, None, Source.CODE) for code in CLASS_POCKETS),
+    Asset("title/sign-arrow.png", (144, 44), Fill.TRANSPARENT, None, Source.CODE),
+    Asset("title/sign-arrow-hover.png", (144, 44), Fill.TRANSPARENT, None, Source.CODE),
+    Asset("title/logo-crown.png", (160, 44), Fill.TRANSPARENT, None, Source.CODE),
+)
+TITLE_OUTLINED = (
+    *(f"title/banner-{code}.png" for code in CLASS_POCKETS),
+    "title/sign-arrow.png",
+    "title/sign-arrow-hover.png",
+    "title/logo-crown.png",
+    "bag-flap.png",
 )
 MANIFEST = (
     *T1_MANIFEST,
@@ -210,6 +232,7 @@ MANIFEST = (
     *MARKET_T5_MANIFEST,
     *MARKET_GEMINI_MANIFEST,
     *ROUND_MANIFEST,
+    *TITLE_MANIFEST,
 )
 CODE_DRAWN = tuple(asset for asset in MANIFEST if asset.source is Source.CODE)
 
@@ -668,7 +691,7 @@ def test_shopkeeper_chair_stays_within_2px_of_idle(asset: Asset) -> None:
     assert shift_x2 <= 2 * SHOPKEEPER_MAX_CHAIR_SHIFT_PX, f"chair centre moved {shift_x2 / 2}px from idle"
 
 
-@pytest.mark.parametrize("path", (*OUTLINED_ICONS, *FX_SPRITES, *CURSORS, *MARKET_OUTLINED, *ROUND_OUTLINED))
+@pytest.mark.parametrize("path", (*OUTLINED_ICONS, *FX_SPRITES, *CURSORS, *MARKET_OUTLINED, *ROUND_OUTLINED, *TITLE_OUTLINED))
 def test_icon_has_a_1px_dark_outline(path: str) -> None:
     image = load(named(path))
     width, height = image.size
@@ -701,35 +724,28 @@ def test_locked_cell_is_low_contrast_dark_wood() -> None:
     assert max(lumas) - min(lumas) <= ONE_DARK_RAMP_STEP_LUMA
 
 
-def stitch_band(image: Image.Image) -> list[Pixel]:
-    along, near, far = range(16, 48), (6, 7), (56, 57)
-    bands = [row(image, y, along) for y in (*near, *far)] + [column(image, x, along) for x in (*near, *far)]
-    return [pixel for band in bands for pixel in band]
+POCKET_PAD_BOX = (12, 12, 52, 52)
 
 
 @pytest.mark.parametrize("name", build_ui_kit.POCKET_TINTS)
-def test_pocket_stitching_stays_close_to_the_face(name: str) -> None:
+def test_pocket_pad_is_textured_leather_or_canvas_in_its_own_palette(name: str) -> None:
+    tint = build_ui_kit.POCKET_TINTS[name]
     image = load(named(f"{name}.png"))
-    face = luminance(face_colour(image, 16))
-    worst = max(abs(luminance(pixel[:3]) - face) for pixel in stitch_band(image))
-    assert worst <= STITCH_MAX_LUMA_DELTA, f"stitch band luma {worst} from face {face}"
+    pad_colours = {pixel[:3] for pixel in image.crop(POCKET_PAD_BOX).getdata()}
+    expected_pad = {
+        build_ui_kit.hex_rgb(tint.pad),
+        build_ui_kit.hex_rgb(tint.weave),
+        build_ui_kit.hex_rgb(tint.pad_shadow),
+        build_ui_kit.hex_rgb(tint.pad_light),
+    }
+    assert pad_colours <= expected_pad, f"{name}: unexpected pad colours {pad_colours - expected_pad}"
+    assert len(pad_colours) >= 2, f"{name}: pocket pad is flat-filled"
+    assert build_ui_kit.hex_rgb(tint.pad) in pad_colours
 
 
-QU1_POCKET_FACE: Rgb = rgb("262b44")
-POCKET_FACE_BOX = (9, 9, 55, 55)
-ITEM_OUTLINE: Rgb = rgb("c0cbdc")
-ITEM_OUTLINE_MIN_CONTRAST_ON_POCKET = 3.0
-
-
-@pytest.mark.parametrize("name", build_ui_kit.POCKET_TINTS)
-def test_pocket_face_is_flat_qu1_iron(name: str) -> None:
-    face = load(named(f"{name}.png")).crop(POCKET_FACE_BOX)
-    assert {pixel[:3] for pixel in face.getdata()} == {QU1_POCKET_FACE}
-
-
-def test_item_outline_stands_out_on_the_pocket_face() -> None:
-    ratio = contrast_ratio(ITEM_OUTLINE, QU1_POCKET_FACE)
-    assert ratio >= ITEM_OUTLINE_MIN_CONTRAST_ON_POCKET, f"#c0cbdc is {ratio:.2f}:1 on #262b44"
+def test_class_pocket_pads_are_distinct() -> None:
+    pads = [build_ui_kit.POCKET_TINTS[name].pad for name in build_ui_kit.POCKET_TINTS]
+    assert len(set(pads)) == len(pads)
 
 
 def test_cursor_hotspots() -> None:

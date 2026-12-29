@@ -109,13 +109,21 @@
           </p>
         </div>
         <mm-sell-zone
-          class="absolute top-[312px] left-[728px]"
+          class="absolute top-[400px] left-[728px]"
           [preview]="screen.scene.sell"
           [selling]="screen.scene.selling"
           [holding]="holding()"
         />
-        <mm-money-tin class="absolute top-[420px] left-[976px]" [holding]="holding()" />
-        <mm-shopkeeper class="absolute top-[318px] left-[1044px] z-30" [run]="screen.run" />
+        <mm-roll-rope
+          class="absolute top-[306px] left-[952px] z-30"
+          [shop]="screen.run.shop"
+          [gold]="screen.run.gold"
+          [locked]="locked()"
+          (roll)="roll()"
+          (refused)="refuseRoll()"
+        />
+        <mm-money-tin class="absolute top-[424px] left-[1024px]" />
+        <mm-shopkeeper class="absolute top-[318px] left-[1068px] z-20" [run]="screen.run" />
         <div
           class="absolute left-0 w-[1280px]"
           [style.top.px]="stall.top"
@@ -135,27 +143,50 @@
             (browse)="browse($event)"
             (reveal)="revealRare()"
           />
-          <mm-roll-rope
-            class="absolute top-0 left-[1008px]"
-            [shop]="screen.run.shop"
-            [gold]="screen.run.gold"
-            [locked]="locked()"
-            (roll)="roll()"
-            (refused)="refuseRoll()"
-          />
           <button
             type="button"
-            class="btn-pixel btn-fight absolute top-[46px] right-1.5 h-24 w-36 text-title tracking-wider"
+            class="btn-pixel btn-fight absolute top-[46px] right-1.5 h-24 w-36 flex-col gap-1 text-title tracking-wider"
+            [class.btn-fight-counting]="fightButton().remainingMs !== undefined"
             [disabled]="fightButton().disabled"
             data-testid="fight-button"
             (click)="fight()"
           >
             @if (fightButton().remainingMs; as remainingMs) {
-              <span data-testid="fight-countdown" [attr.data-remaining-ms]="remainingMs">{{
-                fightButton().label
+              <svg
+                class="pointer-events-none absolute -top-[4px] -left-[4px] h-[100px] w-[148px] overflow-visible"
+                viewBox="0 0 148 100"
+                aria-hidden="true"
+                data-testid="fight-fuse-ring"
+              >
+                <path class="fight-fuse-track" d="M 74 2 H 146 V 98 H 2 V 2 Z" fill="none" />
+                <path class="fight-fuse-spent" d="M 74 2 H 146 V 98 H 2 V 2 Z" fill="none" />
+                <path
+                  class="fight-fuse-stroke"
+                  d="M 74 2 H 146 V 98 H 2 V 2 Z"
+                  fill="none"
+                  pathLength="100"
+                  [style.stroke-dashoffset]="fightButton().fuseOffset"
+                  [style.animation-duration.ms]="fightCountdownMs"
+                />
+              </svg>
+              <span
+                class="text-title leading-none text-butter"
+                data-testid="fight-countdown"
+                [attr.data-remaining-ms]="remainingMs"
+                >{{ fightButton().label }}</span
+              >
+              <span class="text-body leading-none text-parchment/90">{{
+                text.fightCancelHint
               }}</span>
             } @else {
-              {{ fightButton().label }}
+              <img
+                class="pixelated block"
+                src="assets/ui/icon-crossed-swords.png"
+                alt=""
+                width="32"
+                height="32"
+              />
+              <span>{{ fightButton().label }}</span>
             }
           </button>
         </div>
