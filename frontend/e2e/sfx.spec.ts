@@ -171,16 +171,25 @@ async function catalogOf(page: Page): Promise<GameCatalog> {
   return parseCatalog(await response.json());
 }
 
-/** The decoded files started on the `sfx` channel, named by the length `sfxFileManifest` gave each. */
-function playedFiles(starts: readonly ProbeStart[]): PlayedFile[] {
+function cueIdOfFixtureFileLength(bufferMs: number | undefined): CueId {
+  const cueId = bufferMs === undefined ? undefined : SFX_FILES.cueIdOfMs.get(bufferMs);
+  if (cueId === undefined) {
+    throw new Error(`a decoded buffer of ${bufferMs}ms is no file of the fixture manifest`);
+  }
+  return cueId;
+}
+function decodedSfxStarts(starts: readonly ProbeStart[]): PlayedFile[] {
   return starts
     .filter(({ channel, decoded }) => channel === 'sfx' && decoded)
     .map(({ bufferMs, playbackRate, levelGain }) => {
-      const cueId = bufferMs === undefined ? undefined : SFX_FILES.cueIdOfMs.get(bufferMs);
-      if (cueId === undefined || playbackRate === undefined || levelGain === undefined) {
-        throw new Error(`a decoded buffer of ${bufferMs}ms is no file of the fixture manifest`);
+      if (playbackRate === undefined || levelGain === undefined) {
+        throw new Error(`a decoded buffer of ${bufferMs}ms started with no rate or no gain`);
       }
-      return { cueId, playbackRate: hundredths(playbackRate), gain: hundredths(levelGain) };
+      return {
+        cueId: cueIdOfFixtureFileLength(bufferMs),
+        playbackRate: hundredths(playbackRate),
+        gain: hundredths(levelGain),
+      };
     });
 }
 
@@ -229,7 +238,7 @@ test.describe('Material foley from files (GDD 7.1.1, F-13)', () => {
     const stall = await centreOf(await pinnedSlot(page, driedFish));
     await page.mouse.move(stall.x, stall.y);
     await page.mouse.down();
-    expect(playedFiles(await sinceLast())).toEqual([foleyOf(food, 'PICK_UP')]);
+    expect(decodedSfxStarts(await sinceLast())).toEqual([foleyOf(food, 'PICK_UP')]);
 
     const storage = await centreOf(page.getByTestId('storage-box'));
     const bought = mutation(page, '/shop/buy');
@@ -238,7 +247,7 @@ test.describe('Material foley from files (GDD 7.1.1, F-13)', () => {
     const afterBuy = await runOf(await bought);
     await expect(page.getByTestId('hud-gold')).toHaveAttribute('data-value', `${afterBuy.gold}`);
     const placed = await sinceLast();
-    expect(playedFiles(placed)).toEqual([foleyOf(food, 'PLACE'), companion('sfx.coin')]);
+    expect(decodedSfxStarts(placed)).toEqual([foleyOf(food, 'PLACE'), companion('sfx.coin')]);
     expect(
       placed.filter(({ channel, decoded }) => channel === 'sfx' && !decoded),
       'the fx.voice of the bought item goes through one 2000 Hz low-pass',
@@ -248,9 +257,9 @@ test.describe('Material foley from files (GDD 7.1.1, F-13)', () => {
     await page.mouse.move(onGrid.x, onGrid.y);
     await page.mouse.down();
     await page.mouse.move(nowhere.x, nowhere.y, { steps: 8 });
-    expect(playedFiles(await sinceLast())).toEqual([foleyOf(cat, 'PICK_UP')]);
+    expect(decodedSfxStarts(await sinceLast())).toEqual([foleyOf(cat, 'PICK_UP')]);
     await page.mouse.up();
-    expect(playedFiles(await sinceLast())).toEqual([
+    expect(decodedSfxStarts(await sinceLast())).toEqual([
       foleyOf(cat, 'MISPLACE'),
       companion('sfx.misplace'),
     ]);
@@ -259,12 +268,15 @@ test.describe('Material foley from files (GDD 7.1.1, F-13)', () => {
     await page.mouse.move(onGrid.x, onGrid.y);
     await page.mouse.down();
     await page.mouse.move(sellZone.x, sellZone.y, { steps: 8 });
-    expect(playedFiles(await sinceLast())).toEqual([foleyOf(cat, 'PICK_UP')]);
+    expect(decodedSfxStarts(await sinceLast())).toEqual([foleyOf(cat, 'PICK_UP')]);
     const sold = mutation(page, '/shop/sell');
     await page.mouse.up();
     const afterSell = await runOf(await sold);
     await expect(page.getByTestId('hud-gold')).toHaveAttribute('data-value', `${afterSell.gold}`);
-    expect(playedFiles(await sinceLast())).toEqual([foleyOf(cat, 'SELL'), companion('sfx.coin')]);
+    expect(decodedSfxStarts(await sinceLast())).toEqual([
+      foleyOf(cat, 'SELL'),
+      companion('sfx.coin'),
+    ]);
     expect(errors).toEqual([]);
   });
 
@@ -325,7 +337,7 @@ test.describe('Material foley from files (GDD 7.1.1, F-13)', () => {
     }
     expect(perFrame.size).toBeGreaterThan(0);
     expect(Math.max(...perFrame.values())).toBeLessThanOrEqual(MAX_VOICES_PER_FRAME);
-    const groups = playedFiles(voices).map(({ cueId }) => foleyCueOf(cueId)?.group);
+    const groups = decodedSfxStarts(voices).map(({ cueId }) => foleyCueOf(cueId)?.group);
     expect(groups.length).toBeGreaterThan(0);
     expect(groups.every((group) => group === 'IMPACT')).toBe(true);
     const longTasks = await page.evaluate(() => window.sfxLongTasks);

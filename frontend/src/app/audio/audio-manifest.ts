@@ -1,4 +1,5 @@
 import { FX_WAVES, MATERIALS, type Material } from '../api/contract';
+import { PERMILLE } from '../api/contract-limits';
 import { ContractViolation, JsonReader } from '../api/json-reader';
 import type { AudioChannel } from './audio-settings';
 import type { Synth } from './synth';
@@ -67,7 +68,26 @@ export type ManifestRead =
   | { readonly kind: 'OK'; readonly manifest: AudioManifest }
   | { readonly kind: 'BROKEN'; readonly reason: string };
 const MANIFEST_VERSION = 1;
-const PERMILLE = 1000;
+const MANIFEST_KEYS = ['$schema', 'version', 'cues'];
+const FILE_CUE_KEYS = [
+  'source',
+  'channel',
+  'path',
+  'gainPermille',
+  'license',
+  'sourceUrl',
+  'attribution',
+  'loopStartMs',
+  'loopEndMs',
+];
+const SYNTH_CUE_KEYS = ['source', 'channel', 'gainPermille', 'synth', 'reason'];
+const SYNTH_KEYS = ['wave', 'stepMs', 'notesHz'];
+const HTTPS_URL = /^https:\/\//;
+const FILE_FORMATS: Readonly<Record<AudioChannel, string>> = {
+  music: 'ogg|mp3',
+  sfx: 'ogg',
+  voice: 'ogg',
+};
 const MAX_LOOP_MS = 3_600_000;
 const SYNTH_STEP_MS = { min: 40, max: 2000 } as const;
 const SYNTH_NOTE_HZ = { min: 40, max: 2000 } as const;
@@ -115,6 +135,7 @@ export function channelOfCue(cueId: CueId): AudioChannel {
 }
 
 function synthOf(field: JsonReader): Synth {
+  field.onlyKeys(SYNTH_KEYS);
   const note = (hz: JsonReader): number => {
     const value = hz.int({ min: REST_HZ, max: SYNTH_NOTE_HZ.max });
     return value === REST_HZ ? value : hz.int(SYNTH_NOTE_HZ);
@@ -138,24 +159,24 @@ function loopOf(cueId: CueId, field: JsonReader): LoopPoints | undefined {
 }
 
 function pathOf(field: JsonReader, channel: AudioChannel): AudioPath {
-  const prefix = `${channel}/`;
-  const isUnderChannel = (path: string): path is AudioPath =>
-    path.startsWith(prefix) && path.length > prefix.length;
-  return field.branded(isUnderChannel, `a path under ${prefix}`);
+  const pattern = new RegExp(`^${channel}/[a-z0-9/-]+\\.(${FILE_FORMATS[channel]})$`);
+  const isChannelFile = (path: string): path is AudioPath => pattern.test(path);
+  return field.branded(isChannelFile, `a path matching ${pattern.source}`);
 }
 
 function fileCue(cueId: CueId, field: JsonReader, level: CueLevel): FileCue {
+  field.onlyKeys(FILE_CUE_KEYS);
   const license = field.field('license').oneOf(level.channel === 'music' ? LICENSES : ['CC0']);
   const attribution =
     license === 'CC-BY-4.0'
-      ? field.field('attribution').string()
-      : field.optional('attribution', (text) => text.string());
+      ? field.field('attribution').nonEmptyString()
+      : field.optional('attribution', (text) => text.nonEmptyString());
   return {
     ...level,
     source: 'FILE',
     path: pathOf(field.field('path'), level.channel),
     license,
-    sourceUrl: field.field('sourceUrl').string(),
+    sourceUrl: field.field('sourceUrl').matching(HTTPS_URL),
     attribution,
     loop: loopOf(cueId, field),
   };
@@ -171,12 +192,12 @@ function cueOf(cueId: CueId, field: JsonReader): Cue {
     case 'FILE':
       return fileCue(cueId, field, level);
     case 'SYNTH_PLACEHOLDER':
-      field.field('path').absent();
+      field.onlyKeys(SYNTH_CUE_KEYS);
       return {
         ...level,
         source,
         synth: synthOf(field.field('synth')),
-        reason: field.field('reason').string(),
+        reason: field.field('reason').nonEmptyString(),
       };
   }
 }
@@ -206,6 +227,8 @@ function surplusCueId(cues: ReadonlyMap<CueId, Cue>): CueId | undefined {
 
 export function parseAudioManifest(json: unknown): AudioManifest {
   const root = new JsonReader(json);
+  root.onlyKeys(MANIFEST_KEYS);
+  root.optional('$schema', (reference) => reference.string());
   root.field('version').oneOf([MANIFEST_VERSION]);
   const cues = new Map<CueId, Cue>(
     root.field('cues').entries((key, field) => {

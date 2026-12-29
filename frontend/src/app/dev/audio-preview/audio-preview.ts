@@ -77,10 +77,9 @@ export class AudioPreview {
   protected readonly groups = computed(() => {
     const manifest = this.audio.manifest();
     if (manifest.kind !== 'OK') return [];
-    const failed = this.audio.fallbacks();
     const rows = [...manifest.manifest.cues].map(([cueId, cue]) => ({
       channel: cue.channel,
-      row: this.row(cueId, cue, failed.has(cueId)),
+      row: this.row(cueId, cue),
     }));
     return AUDIO_CHANNELS.map((channel) => ({
       channel,
@@ -93,7 +92,7 @@ export class AudioPreview {
     void this.audio.preview(cueId);
   }
 
-  private row(cueId: CueId, cue: Cue, fileFailed: boolean): CueRow {
+  private row(cueId: CueId, cue: Cue): CueRow {
     switch (cue.source) {
       case 'FILE':
         return {
@@ -101,7 +100,7 @@ export class AudioPreview {
           source: cue.source,
           detail: cue.path,
           license: cue.license,
-          note: fileFailed ? AUDIO_PREVIEW_TEXT.fileFailed : undefined,
+          note: undefined,
         };
       case 'SYNTH_PLACEHOLDER': {
         const { wave, stepMs, notesHz } = cue.synth;

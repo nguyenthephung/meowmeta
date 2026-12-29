@@ -60,7 +60,13 @@ ts.run('meow/canvas-only-in-vfx', meow.rules['canvas-only-in-vfx'], {
   ],
 });
 ts.run('meow/audio-only-in-audio', meow.rules['audio-only-in-audio'], {
-  valid: ['sfx.shop("COIN");', 'const audio = new AudioManager();', 'const Audio = 1;'],
+  valid: [
+    'sfx.shop("COIN");',
+    'const audio = new AudioManager();',
+    'const Audio = 1;',
+    'const canvas = document.createElement("canvas");',
+    'const label = renderer.createText("audio");',
+  ],
   invalid: [
     {
       code: 'const audio = new Audio();',
@@ -69,6 +75,22 @@ ts.run('meow/audio-only-in-audio', meow.rules['audio-only-in-audio'], {
     {
       code: 'new window.Audio("assets/audio/sfx/coin.ogg").play();',
       errors: [{ messageId: 'audio', data: { name: 'new Audio()' } }],
+    },
+    {
+      code: 'const player = document.createElement("audio");',
+      errors: [{ messageId: 'audio', data: { name: "createElement('audio')" } }],
+    },
+    {
+      code: 'const player = document.createElement(`audio`);',
+      errors: [{ messageId: 'audio', data: { name: "createElement('audio')" } }],
+    },
+    {
+      code: 'this.document.createElement("AUDIO").play();',
+      errors: [{ messageId: 'audio', data: { name: "createElement('audio')" } }],
+    },
+    {
+      code: 'document.createElementNS("http://www.w3.org/1999/xhtml", "audio");',
+      errors: [{ messageId: 'audio', data: { name: "createElementNS('audio')" } }],
     },
     {
       code: 'const player: HTMLAudioElement = element;',

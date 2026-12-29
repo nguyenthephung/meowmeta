@@ -5,7 +5,7 @@ import { foleyCueOf, foleyVariants, parseAudioManifest, type FoleyGroup } from '
 import {
   FOLEY_TABLE,
   SHOP_FOLEY_ACTIONS,
-  ShopFoleyIndex,
+  ShopRoundFoleyCounter,
   foleyCue,
   type FoleyAction,
   type FoleyVariants,
@@ -83,7 +83,7 @@ describe('a replay run twice', () => {
       ...Object.fromEntries(
         foleyCueIds(3).map((cueId) => [
           cueId,
-          fileCueJson(cueId, `sfx/foley/${cueId.toLowerCase()}.ogg`),
+          fileCueJson(cueId, `sfx/foley/${cueId.toLowerCase().replaceAll('.', '-')}.ogg`),
         ]),
       ),
     },
@@ -114,17 +114,17 @@ describe('a replay run twice', () => {
   });
 });
 
-describe('ShopFoleyIndex', () => {
+describe('ShopRoundFoleyCounter', () => {
   const runId = '0b6d2c1e-8f3a-4e5b-9a7c-1d2e3f4a5b6c';
   const otherRunId = '7f9a3c52-1d4e-4b8a-9c3f-2e6d8b1a0c47';
   if (!isRunId(runId) || !isRunId(otherRunId)) throw new Error('fixture run ids must be UUIDs');
   it('counts the foley actions of a Round from 0', () => {
-    const index = new ShopFoleyIndex();
+    const index = new ShopRoundFoleyCounter();
     const round = { runId, round: 3 };
     expect([index.next(round), index.next(round), index.next(round)]).toEqual([0, 1, 2]);
   });
   it('starts again from 0 in the next Round and in another run', () => {
-    const index = new ShopFoleyIndex();
+    const index = new ShopRoundFoleyCounter();
     index.next({ runId, round: 3 });
     index.next({ runId, round: 3 });
     expect(index.next({ runId, round: 4 })).toBe(0);

@@ -83,7 +83,7 @@ export function sfxFileManifest(): SfxFiles {
   const cueIds: CueId[] = [...foleyCueIds(2), 'sfx.coin', 'sfx.misplace'];
   const files = cueIds.map((cueId, index) => ({
     cueId,
-    path: `sfx/${cueId}.wav`,
+    path: `sfx/${cueId.toLowerCase().replaceAll('.', '-')}.ogg`,
     ms: SFX_FILE_FIRST_MS + index * SFX_FILE_STEP_MS,
   }));
   const base = synthManifest();

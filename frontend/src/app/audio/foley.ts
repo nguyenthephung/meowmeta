@@ -30,7 +30,6 @@ export interface FoleyPlay {
 
 export type FoleyVariants = (material: Material, group: FoleyGroup) => number;
 
-/** Variant is `index mod n`, never random: the same actions, or the same replay, give the same files. */
 export function foleyCue(
   material: Material,
   action: FoleyAction,
@@ -51,16 +50,15 @@ export interface ShopRound {
   readonly round: number;
 }
 
-/** Counts the Shop foley actions of one Round in this page session, from 0. */
-export class ShopFoleyIndex {
+export class ShopRoundFoleyCounter {
   private round: ShopRound | undefined;
-  private played = 0;
+  private countedInRound = 0;
 
   next(round: ShopRound): number {
     const sameRound = this.round?.runId === round.runId && this.round.round === round.round;
-    const index = sameRound ? this.played : 0;
+    const index = sameRound ? this.countedInRound : 0;
     this.round = round;
-    this.played = index + 1;
+    this.countedInRound = index + 1;
     return index;
   }
 }

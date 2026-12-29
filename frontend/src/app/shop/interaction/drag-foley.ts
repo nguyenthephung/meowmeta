@@ -1,19 +1,12 @@
 import type { Material } from '../../api/contract';
 import type { ShopFoleyAction } from '../../audio/foley';
-import type { DragState, Transition } from './drag-machine';
+import { isHolding, type DragState, type Transition } from './drag-machine';
 
 export interface DragFoley {
   readonly material: Material;
   readonly action: ShopFoleyAction;
 }
 
-function isHolding(
-  state: DragState,
-): state is Extract<DragState, { readonly kind: 'HOLDING_ITEM' | 'HOLDING_BAG' }> {
-  return state.kind === 'HOLDING_ITEM' || state.kind === 'HOLDING_BAG';
-}
-
-/** The foley of one drag step: `before` is the state the step started from. */
 export function dragFoley(before: DragState, { state, effect }: Transition): DragFoley | undefined {
   if (!isHolding(before)) {
     return isHolding(state)

@@ -63,10 +63,12 @@ const TICKED_FAMILY: Readonly<Record<EventOf<'StatusTicked'>['statusType'], SfxF
   REGEN: 'HEAL',
 };
 
-function attackFamilies(event: EventOf<'AttackResolved'>, voicedHit: boolean): SfxFamily[] {
-  if (event.isMissed) return [];
+function attackFamilies(
+  event: EventOf<'AttackResolved'>,
+  ownVoiceReplacesHit: boolean,
+): SfxFamily[] {
   return [
-    ...(event.isCrit ? (['CRIT'] as const) : voicedHit ? [] : (['HIT'] as const)),
+    ...(event.isCrit ? (['CRIT'] as const) : ownVoiceReplacesHit ? [] : (['HIT'] as const)),
     ...(event.blockAbsorbed > 0 ? (['BLOCK'] as const) : []),
     ...(event.vampirismHealed > 0 ? (['VAMPIRISM'] as const) : []),
     ...(event.thornsReflected > 0 ? (['THORNS'] as const) : []),
@@ -74,14 +76,10 @@ function attackFamilies(event: EventOf<'AttackResolved'>, voicedHit: boolean): S
   ];
 }
 
-function familiesOf(
-  event: BattleEvent,
-  itemDefOf: (code: ItemCode) => ItemDef | undefined,
-  voiced: ReadonlySet<string>,
+function systemFamilies(
+  event: Exclude<BattleEvent, EventOf<'AttackResolved' | 'ItemTriggered'>>,
 ): readonly SfxFamily[] {
   switch (event.type) {
-    case 'AttackResolved':
-      return attackFamilies(event, voiced.has(instanceKey(event.side, event.itemInstanceId)));
     case 'StatusChanged': {
       const family = GAINED_FAMILY[event.statusType];
       return family !== undefined && event.delta > 0 ? [family] : [];
@@ -95,58 +93,78 @@ function familiesOf(
       return ['COLD'];
     case 'HeroRevived':
       return ['REVIVE'];
-    case 'ItemTriggered': {
-      const def = itemDefOf(event.itemCode);
-      const visual = def === undefined ? undefined : damageVisual(def);
-      return visual === undefined ? [] : [visual];
-    }
     default:
       return [];
   }
 }
 
-function instanceKey(side: Side, id: InstanceId): string {
+type InstanceKey = `${Side}:${InstanceId}`;
+
+function instanceKey(side: Side, id: InstanceId): InstanceKey {
   return `${side}:${id}`;
 }
-function fielded(started: EventOf<'BattleStarted'>): ReadonlyMap<string, ItemCode> {
+
+function fieldedCodes(started: EventOf<'BattleStarted'>): ReadonlyMap<InstanceKey, ItemCode> {
   const side = (name: Side, grid: EventOf<'BattleStarted'>['leftGrid']) =>
     grid.items.map(
       ({ itemInstanceId, itemCode }) => [instanceKey(name, itemInstanceId), itemCode] as const,
     );
   return new Map([...side('LEFT', started.leftGrid), ...side('RIGHT', started.rightGrid)]);
 }
-/**
- * An item with `fx` sounds its own `fx.voice` on ItemTriggered, which replaces the plain HIT of its attacks.
- * Every attack that lands also sounds the IMPACT foley of the attacking item's material.
- */
+
+function attackerItem(
+  attack: EventOf<'AttackResolved'>,
+  attacker: InstanceKey,
+  codes: ReadonlyMap<InstanceKey, ItemCode>,
+  itemDefOf: (code: ItemCode) => ItemDef | undefined,
+): ItemDef {
+  const code = codes.get(attacker);
+  if (code === undefined) {
+    throw new Error(
+      `AttackResolved at tick ${attack.tick}: attacker ${attacker} is not in the BattleStarted grids`,
+    );
+  }
+  const item = itemDefOf(code);
+  if (item === undefined) {
+    throw new Error(`AttackResolved at tick ${attack.tick}: ${code} is not in the catalog`);
+  }
+  return item;
+}
+
 export function sfxSources(
   events: readonly BattleEvent[],
   itemDefOf: (code: ItemCode) => ItemDef | undefined,
 ): readonly SfxSource[] {
-  const voiced = new Set<string>();
-  let codes: ReadonlyMap<string, ItemCode> = new Map();
+  const instancesWithOwnVoice = new Set<InstanceKey>();
+  let codes: ReadonlyMap<InstanceKey, ItemCode> = new Map();
   return events.flatMap((event, eventIndex): SfxSource[] => {
-    const own: SfxSource[] = [];
-    if (event.type === 'BattleStarted') codes = fielded(event);
-    if (event.type === 'AttackResolved' && !event.isMissed) {
-      const code = codes.get(instanceKey(event.side, event.itemInstanceId));
-      const material = code === undefined ? undefined : itemDefOf(code)?.material;
-      if (material !== undefined) {
-        own.push({ tick: event.tick, family: 'IMPACT', material, eventIndex });
+    const { tick } = event;
+    const ofFamily = (family: SfxFamily): SfxSource => ({ tick, family });
+    switch (event.type) {
+      case 'BattleStarted':
+        codes = fieldedCodes(event);
+        return [];
+      case 'AttackResolved': {
+        const attacker = instanceKey(event.side, event.itemInstanceId);
+        const { material } = attackerItem(event, attacker, codes, itemDefOf);
+        if (event.isMissed) return [];
+        return [
+          { tick, family: 'IMPACT', material, eventIndex },
+          ...attackFamilies(event, instancesWithOwnVoice.has(attacker)).map(ofFamily),
+        ];
       }
-    }
-    if (event.type === 'ItemTriggered') {
-      const fx = itemDefOf(event.itemCode)?.fx;
-      if (fx !== undefined) {
-        voiced.add(instanceKey(event.side, event.itemInstanceId));
-        own.push({ tick: event.tick, family: 'ITEM', itemCode: event.itemCode, voice: fx.voice });
+      case 'ItemTriggered': {
+        const { itemCode } = event;
+        const item = itemDefOf(itemCode);
+        const visual = item === undefined ? undefined : damageVisual(item);
+        const visualFamily = visual === undefined ? [] : [ofFamily(visual)];
+        if (item?.fx === undefined) return visualFamily;
+        instancesWithOwnVoice.add(instanceKey(event.side, event.itemInstanceId));
+        return [{ tick, family: 'ITEM', itemCode, voice: item.fx.voice }, ...visualFamily];
       }
+      default:
+        return systemFamilies(event).map(ofFamily);
     }
-    const systems = familiesOf(event, itemDefOf, voiced).map((family) => ({
-      tick: event.tick,
-      family,
-    }));
-    return [...own, ...systems];
   });
 }
 

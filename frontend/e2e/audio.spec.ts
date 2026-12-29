@@ -1,8 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { AUDIO_STORAGE_KEY, type AudioChannel } from '../src/app/audio/audio-settings';
 import type { CueId } from '../src/app/audio/audio-manifest';
-import { fallbackSynth } from '../src/app/audio/cue-fallbacks';
-import { synthDurationMs } from '../src/app/audio/synth';
 import {
   FIXTURE_DURATION_MS,
   FIXTURE_GAIN_PERMILLE,
@@ -46,6 +44,10 @@ const TALK_MS = 2400;
 const DUCK_LEVEL = 0.4;
 const DUCK_ATTACK_MS = 150;
 const DUCK_RELEASE_MS = 300;
+const NOT_FOUND =
+  'console: Failed to load resource: the server responded with a status of 404 (Not Found)';
+const cueFileError = (cueId: CueId, path: string) =>
+  expect.stringContaining(`audio cue ${cueId}: assets/audio/${path} did not load or decode`);
 const LAST_ROUND: FixtureRun = {
   classCode: 'CHAOS',
   round: 18,
@@ -534,27 +536,27 @@ test.describe('Audio manifest', () => {
   }) => {
     const errors = collectErrors(page);
     const files: Readonly<Record<string, number>> = {
-      'music/shop-new.wav': 1200,
-      'music/battle.wav': 1300,
-      'music/win.wav': 400,
-      'music/lose.wav': 500,
-      'sfx/coin-new.wav': 110,
-      'voice/meow.wav': 130,
+      'music/shop-new.ogg': 1200,
+      'music/battle.ogg': 1300,
+      'music/win.ogg': 400,
+      'music/lose.ogg': 500,
+      'sfx/coin-new.ogg': 110,
+      'voice/meow.ogg': 130,
     };
     const loop = { loopStartMs: 0, loopEndMs: 1000 };
     let manifest = synthManifest();
     manifest = withCue(manifest, 'music.shop', {
-      ...fileCueJson('music.shop', 'music/shop-new.wav'),
+      ...fileCueJson('music.shop', 'music/shop-new.ogg'),
       ...loop,
     });
     manifest = withCue(manifest, 'music.battle', {
-      ...fileCueJson('music.battle', 'music/battle.wav'),
+      ...fileCueJson('music.battle', 'music/battle.ogg'),
       ...loop,
     });
-    manifest = withCue(manifest, 'music.win', fileCueJson('music.win', 'music/win.wav'));
-    manifest = withCue(manifest, 'music.lose', fileCueJson('music.lose', 'music/lose.wav'));
-    manifest = withCue(manifest, 'sfx.coin', fileCueJson('sfx.coin', 'sfx/coin-new.wav'));
-    manifest = withCue(manifest, 'voice.cageMeow', fileCueJson('voice.cageMeow', 'voice/meow.wav'));
+    manifest = withCue(manifest, 'music.win', fileCueJson('music.win', 'music/win.ogg'));
+    manifest = withCue(manifest, 'music.lose', fileCueJson('music.lose', 'music/lose.ogg'));
+    manifest = withCue(manifest, 'sfx.coin', fileCueJson('sfx.coin', 'sfx/coin-new.ogg'));
+    manifest = withCue(manifest, 'voice.cageMeow', fileCueJson('voice.cageMeow', 'voice/meow.ogg'));
     await serveManifest(page, manifest);
     const requested = await serveAudioFiles(page, (path) => {
       const durationMs = files[path];
@@ -569,11 +571,11 @@ test.describe('Audio manifest', () => {
       .poll(() => startsWhere(page, (start) => start.loop && start.bufferMs === 1200))
       .toHaveLength(1);
     await expect.poll(() => requested).toHaveLength(3);
-    expect(requested[0]).toBe('music/shop-new.wav');
+    expect(requested[0]).toBe('music/shop-new.ogg');
     expect([...requested].sort()).toEqual([
-      'music/shop-new.wav',
-      'sfx/coin-new.wav',
-      'voice/meow.wav',
+      'music/shop-new.ogg',
+      'sfx/coin-new.ogg',
+      'voice/meow.ogg',
     ]);
     await fightToResultOf(page, 1300);
     await expect.poll(() => [...requested].sort()).toEqual(Object.keys(files).sort());
@@ -592,7 +594,7 @@ test.describe('Audio manifest', () => {
     expect(errors).toEqual([]);
   });
 
-  test('a file that does not decode plays the synthesized fallback with no console or page error', async ({
+  test('a file that does not decode raises an error and its cue is skipped, while other cues play', async ({
     page,
   }) => {
     const errors = collectErrors(page);
@@ -603,50 +605,71 @@ test.describe('Audio manifest', () => {
     );
     const requested = await serveAudioFiles(page, () => Buffer.from('this is not audio'));
     await page.goto('/dev/audio');
-    const row = page.locator(`[data-testid="audio-preview-cue"][data-cue-id="${cueId}"]`);
-    await expect(row.getByTestId('audio-preview-detail')).toHaveText('sfx/broken.ogg');
-    await row.click();
+    await page.locator('[data-cue-id="sfx.misplace"]').click();
+    await expect.poll(() => errors).toEqual([cueFileError(cueId, 'sfx/broken.ogg')]);
+    const broken = page.locator(`[data-cue-id="${cueId}"]`);
+    await expect(broken.getByTestId('audio-preview-detail')).toHaveText('sfx/broken.ogg');
+    await broken.click();
     await expect
-      .poll(() => startsWhere(page, on('sfx')))
-      .toEqual([
-        expect.objectContaining({ bufferMs: synthDurationMs(fallbackSynth(cueId)), loop: false }),
-      ]);
-    await expect(row.getByTestId('audio-preview-note')).toHaveText('file lỗi, đang phát âm tạm');
+      .poll(() => errors)
+      .toEqual([cueFileError(cueId, 'sfx/broken.ogg'), cueFileError(cueId, 'sfx/broken.ogg')]);
+    await page.locator('[data-cue-id="sfx.misplace"]').click();
+    await expect
+      .poll(async () => (await startsWhere(page, on('sfx'))).map(({ bufferMs }) => bufferMs))
+      .toEqual([FIXTURE_DURATION_MS['sfx.misplace'], FIXTURE_DURATION_MS['sfx.misplace']]);
+    expect(await audioStarts(page)).toHaveLength(2);
     expect(requested).toEqual(['sfx/broken.ogg']);
-    expect(errors).toEqual([]);
+    expect(errors).toEqual([
+      cueFileError(cueId, 'sfx/broken.ogg'),
+      cueFileError(cueId, 'sfx/broken.ogg'),
+    ]);
   });
-
-  test('a file the server does not have plays the synthesized fallback and throws nothing in the page', async ({
+  test('a file the server does not have raises an error and its cue is skipped', async ({
     page,
   }) => {
-    const pageErrors: string[] = [];
-    const consoleErrors: string[] = [];
-    page.on('pageerror', (error) => pageErrors.push(error.message));
-    page.on('console', (message) => {
-      if (message.type() === 'error') consoleErrors.push(message.text());
-    });
+    const errors = collectErrors(page);
     const cueId: CueId = 'music.win';
     await serveManifest(
       page,
       withCue(synthManifest(), cueId, fileCueJson(cueId, 'music/missing.ogg')),
     );
-    await serveAudioFiles(page, () => undefined);
+    const requested = await serveAudioFiles(page, () => undefined);
     await page.goto('/dev/audio');
-    await page.locator(`[data-testid="audio-preview-cue"][data-cue-id="${cueId}"]`).click();
+    await page.locator(`[data-cue-id="${cueId}"]`).click();
+    await expect.poll(() => errors).toEqual([NOT_FOUND, cueFileError(cueId, 'music/missing.ogg')]);
+    await page.locator('[data-cue-id="music.lose"]').click();
     await expect
-      .poll(() => startsWhere(page, on('music')))
-      .toEqual([
-        expect.objectContaining({ bufferMs: synthDurationMs(fallbackSynth(cueId)), loop: false }),
-      ]);
-    expect(pageErrors).toEqual([]);
-    expect(consoleErrors.filter((text) => !text.startsWith('Failed to load resource'))).toEqual([]);
+      .poll(async () => (await audioStarts(page)).map(({ bufferMs }) => bufferMs))
+      .toEqual([FIXTURE_DURATION_MS['music.lose']]);
+    expect(requested).toEqual(['music/missing.ogg']);
+    expect(errors).toEqual([NOT_FOUND, cueFileError(cueId, 'music/missing.ogg')]);
   });
-
+  test('a loop file the server does not have leaves the Shop without music, and the sfx files still load', async ({
+    page,
+  }) => {
+    const errors = collectErrors(page);
+    let manifest = withCue(synthManifest(), 'music.shop', {
+      ...fileCueJson('music.shop', 'music/missing.ogg'),
+      loopStartMs: 0,
+      loopEndMs: 1000,
+    });
+    manifest = withCue(manifest, 'sfx.coin', fileCueJson('sfx.coin', 'sfx/coin.ogg'));
+    await serveManifest(page, manifest);
+    const requested = await serveAudioFiles(page, (path) =>
+      path === 'sfx/coin.ogg' ? wavFile(110) : undefined,
+    );
+    await openShop(page);
+    await firstGesture(page);
+    await expect.poll(() => requested).toEqual(['music/missing.ogg', 'sfx/coin.ogg']);
+    await expect.poll(() => page.evaluate(() => window.audioProbe.decodesDone)).toBe(1);
+    expect(await startsWhere(page, on('music'))).toEqual([]);
+    expect(errors).toEqual([NOT_FOUND, cueFileError('music.shop', 'music/missing.ogg')]);
+  });
   test('/dev/audio lists every cue by channel with its source, and plays one of each channel', async ({
     page,
   }) => {
     const errors = collectErrors(page);
-    const manifest = withCue(synthManifest(), 'sfx.coin', fileCueJson('sfx.coin', 'sfx/coin.wav'));
+    const manifest = withCue(synthManifest(), 'sfx.coin', fileCueJson('sfx.coin', 'sfx/coin.ogg'));
     await serveManifest(page, manifest);
     await serveAudioFiles(page, () => wavFile(110));
     await page.goto('/dev/audio');
@@ -663,7 +686,7 @@ test.describe('Audio manifest', () => {
     }
     const coin = page.locator('[data-cue-id="sfx.coin"]');
     await expect(coin).toHaveAttribute('data-source', 'FILE');
-    await expect(coin.getByTestId('audio-preview-detail')).toHaveText('sfx/coin.wav');
+    await expect(coin.getByTestId('audio-preview-detail')).toHaveText('sfx/coin.ogg');
     await expect(coin.getByTestId('audio-preview-license')).toHaveText('CC0');
     await expect(coin.getByTestId('audio-preview-note')).toHaveCount(0);
     await expect(

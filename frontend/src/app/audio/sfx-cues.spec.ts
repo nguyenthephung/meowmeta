@@ -1,7 +1,8 @@
 import { realCatalog } from '../../testing/catalog-fixture';
 import { GOLDEN_EVENTS, goldenReplay, replayDocument } from '../../testing/replay-fixture';
 import { parseBattleReplay } from '../api/battle-replay';
-import { asTick } from '../api/contract';
+import { asTick, type ItemCode } from '../api/contract';
+import type { ItemDef } from '../catalog/catalog-parser';
 import {
   MAX_VOICES_PER_FRAME,
   chainPitchRatio,
@@ -13,7 +14,11 @@ import {
 } from './sfx-cues';
 
 const hits = (...ticks: number[]): SfxSource[] => ticks.map((tick) => ({ tick, family: 'HIT' }));
-const noVisual = () => undefined;
+const catalogItemOf = (code: ItemCode) => realCatalog.items.get(code);
+const withoutOwnVoice = (code: ItemCode): ItemDef | undefined => {
+  const def = realCatalog.items.get(code);
+  return def === undefined ? undefined : { ...def, fx: undefined };
+};
 
 describe('sfxCues', () => {
   it('climbs one step per hit 1 tick apart and drops back to 0 after a 4 tick gap', () => {
@@ -53,7 +58,7 @@ describe('sfxCues', () => {
   });
 
   it('is pure: the same input gives the same cues', () => {
-    const sources = sfxSources(goldenReplay('emo-vs-tech').events, noVisual);
+    const sources = sfxSources(goldenReplay('emo-vs-tech').events, catalogItemOf);
     expect(sfxCues(sources, 0, 226)).toEqual(sfxCues(sources, 0, 226));
   });
 });
@@ -71,13 +76,51 @@ describe('sfxSources', () => {
         { ...ended, tick: 3, totalTicks: 3 },
       ]),
     );
-    const families = sfxSources(replay.events, noVisual).filter(({ tick }) => tick > 0);
+    const families = sfxSources(replay.events, catalogItemOf).filter(({ tick }) => tick > 0);
     expect(families).toContainEqual({ tick: 1, family: 'CRIT' });
     expect(families).toContainEqual({ tick: 1, family: 'BLOCK' });
     expect(families.filter(({ tick }) => tick === 2)).toEqual([]);
   });
 });
 
+describe('sfxSources with an attacker the replay or the catalog does not know', () => {
+  const golden = GOLDEN_EVENTS['chaos-vs-rich'];
+  const hit = golden.find((event) => event.type === 'AttackResolved');
+  const attackBy = (itemInstanceId: string, isMissed: boolean) =>
+    parseBattleReplay(
+      replayDocument([
+        golden[0],
+        { ...hit, tick: 4, itemInstanceId, isMissed },
+        { ...golden.at(-1), tick: 5, totalTicks: 5 },
+      ]),
+    ).events;
+  const STRANGER = 'stranger0';
+
+  it.each([false, true])(
+    'throws for an attacker outside the BattleStarted grids (missed: %s)',
+    (isMissed) => {
+      expect(() => sfxSources(attackBy(STRANGER, isMissed), catalogItemOf)).toThrow(
+        /AttackResolved at tick 4: attacker (LEFT|RIGHT):stranger0 is not in the BattleStarted grids/,
+      );
+    },
+  );
+
+  it('throws for an attacker whose item code the catalog lacks', () => {
+    const replay = goldenReplay('chaos-vs-rich');
+    const attack = replay.events.find((event) => event.type === 'AttackResolved');
+    const attacker = replay.events.find(
+      (event) => event.type === 'ItemTriggered' && event.itemInstanceId === attack?.itemInstanceId,
+    );
+    if (attack === undefined || attacker?.type !== 'ItemTriggered') {
+      throw new Error('the golden has an attack by a triggered item');
+    }
+    const lacking = (code: ItemCode) =>
+      code === attacker.itemCode ? undefined : catalogItemOf(code);
+    expect(() => sfxSources(replay.events, lacking)).toThrow(
+      new RegExp(`AttackResolved at tick \\d+: ${attacker.itemCode} is not in the catalog`),
+    );
+  });
+});
 describe('sfxSources with item fx', () => {
   const replay = goldenReplay('emo-vs-tech');
   const sources = sfxSources(replay.events, (code) => realCatalog.items.get(code));
@@ -94,7 +137,9 @@ describe('sfxSources with item fx', () => {
       expect(voice.voice).toEqual(realCatalog.items.get(voice.itemCode)?.fx?.voice);
     }
     expect(sources.some(({ family }) => family === 'HIT')).toBe(false);
-    expect(sfxSources(replay.events, noVisual).some(({ family }) => family === 'HIT')).toBe(true);
+    expect(sfxSources(replay.events, withoutOwnVoice).some(({ family }) => family === 'HIT')).toBe(
+      true,
+    );
   });
   it('chains each item voice on its own and still caps a frame at 6 voices', () => {
     const cues = sfxCues(sources, 0, 226);
@@ -191,7 +236,7 @@ describe('frameCues', () => {
   });
 
   it('never starts more than 6 voices in a frame', () => {
-    const sources = sfxSources(goldenReplay('emo-vs-tech').events, noVisual);
+    const sources = sfxSources(goldenReplay('emo-vs-tech').events, catalogItemOf);
     let playedThrough = -1;
     for (let tick = 0; tick <= 226; tick += 7) {
       const next = frameCues(sources, playedThrough, frame(tick, 1));

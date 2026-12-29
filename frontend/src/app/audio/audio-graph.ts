@@ -4,11 +4,10 @@ import {
   type AudioChannel,
   type AudioSettings,
 } from './audio-settings';
-import { nextNoise, noiseSample } from './synth';
+import { NOISE_SEED, nextNoise, noiseSample } from './synth';
 
 const MASTER_GAIN = 0.6;
 const NOISE_SECONDS = 1;
-const NOISE_SEED = 0x9e3779b9;
 
 export interface AudioGraph {
   readonly context: AudioContext;

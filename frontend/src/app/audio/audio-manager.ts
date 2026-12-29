@@ -9,6 +9,7 @@ import {
   signal,
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { PERMILLE } from '../api/contract-limits';
 import { AUDIO_TEXT } from '../i18n/strings.vi';
 import { applySettings, monoBuffer, openGraph, type AudioGraph, type Sound } from './audio-graph';
 import {
@@ -41,7 +42,6 @@ import {
   type AudioSettings,
   type Volume,
 } from './audio-settings';
-import { fallbackSynth } from './cue-fallbacks';
 import type { FoleyVariants } from './foley';
 import { MusicDeck } from './music-deck';
 import { synthSamples, type Synth } from './synth';
@@ -53,7 +53,6 @@ export const AUDIO_CONTEXT_FACTORY = new InjectionToken<() => AudioContext>(
 
 const AUDIO_ROOT = 'assets/audio';
 export const MANIFEST_URL = `${AUDIO_ROOT}/audio-manifest.json`;
-const PERMILLE = 1000;
 export type ManifestState = { readonly kind: 'LOADING' } | ManifestRead;
 
 export interface ChannelOutput {
@@ -89,9 +88,9 @@ export class AudioManager {
   private readonly storage = windowOf(this.document).localStorage;
   private readonly stored = signal<AudioSettings>(loadAudioSettings(this.storage));
   private readonly manifestRead = signal<ManifestState>({ kind: 'LOADING' });
-  private readonly failedFiles = signal<ReadonlySet<CueId>>(new Set());
   private readonly sounds = new Map<CueId, Promise<Sound>>();
   private readonly decoded = new Map<CueId, Sound>();
+  private readonly gestures = new AbortController();
   private gestured = false;
   private output: Output | undefined;
   private screen: AudioScreen | undefined;
@@ -99,7 +98,6 @@ export class AudioManager {
   private previewing: AudioBufferSourceNode | undefined;
   readonly settings = this.stored.asReadonly();
   readonly manifest = this.manifestRead.asReadonly();
-  readonly fallbacks = this.failedFiles.asReadonly();
   readonly masterMuted = computed(() => this.stored().masterMuted);
 
   readonly brokenReason = computed(() => {
@@ -108,16 +106,14 @@ export class AudioManager {
   });
 
   constructor() {
-    const listening = new AbortController();
     const onGesture = () => {
-      listening.abort();
       this.gestured = true;
       this.open();
     };
-    const options = { capture: true, signal: listening.signal };
+    const options = { capture: true, signal: this.gestures.signal };
     this.document.addEventListener('pointerdown', onGesture, options);
     this.document.addEventListener('keydown', onGesture, options);
-    inject(DestroyRef).onDestroy(() => listening.abort());
+    inject(DestroyRef).onDestroy(() => this.gestures.abort());
     void this.readManifest();
   }
 
@@ -174,8 +170,7 @@ export class AudioManager {
       : (material, group) => foleyVariants(manifest, material, group);
   }
 
-  /** Starts a decoded cue on its channel now. A cue still loading, or a muted channel, plays nothing. */
-  playCue(cueId: CueId, shape: CueShape = PLAIN): void {
+  playIfDecoded(cueId: CueId, shape: CueShape = PLAIN): void {
     const sound = this.decoded.get(cueId);
     if (sound !== undefined) this.start(sound, channelOfCue(cueId), shape);
   }
@@ -226,23 +221,34 @@ export class AudioManager {
 
   private open(): void {
     const manifest = this.manifestRead();
-    if (!this.gestured || this.output !== undefined || manifest.kind !== 'OK') return;
-    const context = this.createContext();
-    const graph = openGraph(context, this.stored());
-    const output: Output = { graph, deck: new MusicDeck(graph), manifest: manifest.manifest };
+    if (!this.gestured || manifest.kind !== 'OK') return;
+    const output = this.output ?? this.createOutput(manifest.manifest);
+    void this.resumeUntilRunning(output.graph.context);
+  }
+
+  private createOutput(manifest: AudioManifest): Output {
+    const graph = openGraph(this.createContext(), this.stored());
+    const output: Output = { graph, deck: new MusicDeck(graph), manifest };
     this.output = output;
-    void context.resume();
     void this.preload(output);
+    return output;
+  }
+
+  private async resumeUntilRunning(context: AudioContext): Promise<void> {
+    await context.resume();
+    if (context.state === 'running') this.gestures.abort();
   }
 
   private async preload(output: Output): Promise<void> {
     const scene = this.screen === undefined ? undefined : SCENE_OF[this.screen];
     const loop = scene === undefined ? undefined : SCENE_LOOP[scene];
     if (scene !== undefined) this.warm(output, scene);
-    if (loop !== undefined) await this.sound(output, loop);
-    this.syncLoop(output);
-    for (const [cueId, cue] of output.manifest.cues) {
-      if (cue.channel !== 'music') void this.sound(output, cueId);
+    try {
+      if (loop !== undefined) await this.sound(output, loop);
+    } finally {
+      for (const [cueId, cue] of output.manifest.cues) {
+        if (cue.channel !== 'music') void this.sound(output, cueId);
+      }
     }
   }
 
@@ -261,12 +267,11 @@ export class AudioManager {
     const cueId = this.wantedLoop();
     if (cueId === output.deck.loopCue()) return;
     const sound = cueId === undefined ? undefined : this.decoded.get(cueId);
-    if (cueId === undefined || sound === undefined) {
-      output.deck.crossfadeTo(undefined);
-      if (cueId !== undefined) void this.sound(output, cueId).then(() => this.syncLoop(output));
-      return;
-    }
-    output.deck.crossfadeTo({ cueId, sound, notBefore: this.loopNotBefore });
+    output.deck.crossfadeTo(
+      cueId === undefined || sound === undefined
+        ? undefined
+        : { cueId, sound, notBefore: this.loopNotBefore },
+    );
   }
 
   private change(settings: AudioSettings): void {
@@ -294,35 +299,36 @@ export class AudioManager {
     return loading;
   }
 
-  private async load({ graph, manifest }: Output, cueId: CueId): Promise<Sound> {
+  private async load(output: Output, cueId: CueId): Promise<Sound> {
+    const { graph, manifest } = output;
     const cue = this.cue(manifest, cueId);
     const sound =
       cue.source === 'FILE'
         ? await this.fileSound(graph, cueId, cue)
         : this.synthSound(graph, cue.synth, cue.gainPermille);
     this.decoded.set(cueId, sound);
+    if (cueId === this.wantedLoop()) this.syncLoop(output);
     return sound;
   }
 
   private async fileSound(graph: AudioGraph, cueId: CueId, cue: FileCue): Promise<Sound> {
-    try {
-      const bytes = await firstValueFrom(
-        this.http.get(`${AUDIO_ROOT}/${cue.path}`, { responseType: 'arraybuffer' }),
-      );
-      const { loop } = cue;
-      return {
-        buffer: await graph.context.decodeAudioData(bytes),
-        gain: cue.gainPermille / PERMILLE,
-        loop:
-          loop === undefined
-            ? undefined
-            : { startSeconds: loop.startMs / 1000, endSeconds: loop.endMs / 1000 },
-      };
-    } catch (error) {
-      if (!(error instanceof HttpErrorResponse || error instanceof DOMException)) throw error;
-      this.failedFiles.update((failed) => new Set(failed).add(cueId));
-      return this.synthSound(graph, fallbackSynth(cueId), cue.gainPermille);
-    }
+    const url = `${AUDIO_ROOT}/${cue.path}`;
+    const { loop } = cue;
+    return {
+      buffer: await this.decodedFile(graph, url).catch((cause: unknown) => {
+        throw new Error(`audio cue ${cueId}: ${url} did not load or decode`, { cause });
+      }),
+      gain: cue.gainPermille / PERMILLE,
+      loop:
+        loop === undefined
+          ? undefined
+          : { startSeconds: loop.startMs / 1000, endSeconds: loop.endMs / 1000 },
+    };
+  }
+
+  private async decodedFile({ context }: AudioGraph, url: string): Promise<AudioBuffer> {
+    const bytes = await firstValueFrom(this.http.get(url, { responseType: 'arraybuffer' }));
+    return context.decodeAudioData(bytes);
   }
 
   private synthSound({ context }: AudioGraph, synth: Synth, gainPermille: number): Sound {

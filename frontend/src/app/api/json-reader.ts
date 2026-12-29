@@ -45,9 +45,30 @@ export class JsonReader {
   absent(): void {
     if (this.value !== undefined) this.fail('no value');
   }
+
+  onlyKeys(known: readonly string[]): void {
+    const record = this.record();
+    const unknown = Object.keys(record).find((key) => !known.includes(key));
+    if (unknown !== undefined) {
+      throw new ContractViolation(`${this.path}.${unknown}`, 'no such key', record[unknown]);
+    }
+  }
+
   string(): string {
     if (typeof this.value !== 'string') this.fail('a string');
     return this.value;
+  }
+
+  nonEmptyString(): string {
+    const value = this.string();
+    if (value === '') this.fail('a non-empty string');
+    return value;
+  }
+
+  matching(pattern: RegExp): string {
+    const value = this.string();
+    if (!pattern.test(value)) this.fail(`a string matching ${pattern.source}`);
+    return value;
   }
 
   isString(): boolean {

@@ -5,7 +5,7 @@ import type { FxVoice } from '../catalog/catalog-parser';
 import { AudioManager, type ChannelOutput } from './audio-manager';
 import { isMeowDue } from './cage-meow';
 import {
-  ShopFoleyIndex,
+  ShopRoundFoleyCounter,
   foleyCue,
   type FoleyAction,
   type ShopFoleyAction,
@@ -63,8 +63,8 @@ function softened({ context, destination }: ChannelOutput): BiquadFilterNode {
 @Injectable({ providedIn: 'root' })
 export class Sfx {
   private readonly audio = inject(AudioManager);
-  private readonly shopFoley = new ShopFoleyIndex();
-  private readonly meowedAt = new Map<ShopSlotIndex, number>();
+  private readonly shopFoley = new ShopRoundFoleyCounter();
+  private readonly lastMeowContextTimeOfCompartment = new Map<ShopSlotIndex, number>();
 
   shop(cue: ShopSfx): void {
     this.play(SHOP_VOICES[cue], 1, 'PLAIN');
@@ -75,7 +75,7 @@ export class Sfx {
   }
 
   coin(): void {
-    this.audio.playCue('sfx.coin');
+    this.audio.playIfDecoded('sfx.coin');
   }
 
   foley(material: Material, action: ShopFoleyAction, round: ShopRound): void {
@@ -83,10 +83,11 @@ export class Sfx {
   }
 
   cageMeow(slotIndex: ShopSlotIndex): void {
-    const now = this.audio.channelOutput('voice')?.context.currentTime;
-    if (now === undefined || !isMeowDue(this.meowedAt.get(slotIndex), now)) return;
-    this.meowedAt.set(slotIndex, now);
-    this.audio.playCue('voice.cageMeow');
+    const contextTime = this.audio.channelOutput('voice')?.context.currentTime;
+    const lastMeow = this.lastMeowContextTimeOfCompartment.get(slotIndex);
+    if (contextTime === undefined || !isMeowDue(lastMeow, contextTime)) return;
+    this.lastMeowContextTimeOfCompartment.set(slotIndex, contextTime);
+    this.audio.playIfDecoded('voice.cageMeow');
   }
 
   battle(cues: readonly SfxCue[]): void {
@@ -113,8 +114,8 @@ export class Sfx {
     const variants = this.audio.foleyVariants();
     if (variants === undefined) return;
     const { cueId, playbackRate, gain, companion } = foleyCue(material, action, index, variants);
-    this.audio.playCue(cueId, { playbackRate: playbackRate * pitchRatio, gain });
-    if (companion !== undefined) this.audio.playCue(companion);
+    this.audio.playIfDecoded(cueId, { playbackRate: playbackRate * pitchRatio, gain });
+    if (companion !== undefined) this.audio.playIfDecoded(companion);
   }
 
   private play(voice: SfxVoice, pitchRatio: number, tone: VoiceTone): void {

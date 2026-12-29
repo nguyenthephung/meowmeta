@@ -10,7 +10,7 @@ export interface Synth {
 
 const ATTACK_MS = 5;
 const RELEASE_SHARE = 0.25;
-const NOISE_SEED = 0x9e3779b9;
+export const NOISE_SEED = 0x9e3779b9;
 const NOISE_HOLDS_PER_CYCLE = 2;
 const PEAK = 0.5;
 

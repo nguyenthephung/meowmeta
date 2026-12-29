@@ -129,6 +129,11 @@ export interface Transition {
 }
 
 type Resting = Extract<DragState, { readonly kind: 'IDLE' | 'BAG_MODE' }>;
+type Holding = Exclude<DragState, Resting>;
+
+export function isHolding(state: DragState): state is Holding {
+  return state.kind === 'HOLDING_ITEM' || state.kind === 'HOLDING_BAG';
+}
 
 export const IDLE: Resting = { kind: 'IDLE' };
 export const BAG_MODE: Resting = { kind: 'BAG_MODE' };

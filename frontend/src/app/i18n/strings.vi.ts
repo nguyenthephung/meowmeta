@@ -98,7 +98,6 @@ export const AUDIO_PREVIEW_TEXT = {
   hint: 'Bấm 1 dòng để nghe cue đó.',
   loading: 'Đang tải manifest…',
   temporary: 'tạm',
-  fileFailed: 'file lỗi, đang phát âm tạm',
   synth: (wave: string, stepMs: number, notes: number) => `${wave} ${stepMs}ms × ${notes} nốt`,
 } as const;
 export const BUILD_STATS_TEXT = {

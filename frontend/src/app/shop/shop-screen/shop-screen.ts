@@ -32,6 +32,7 @@ import { Hud } from '../hud/hud';
 import {
   IDLE,
   afterServerChange,
+  isHolding,
   transition,
   type Board,
   type DragEffect,
@@ -106,10 +107,6 @@ function roundResultRead({ replay, read }: Extract<Battle, { kind: 'REPLAY' }>):
 }
 function parseRunId(routeParam: string): RunId | undefined {
   return isRunId(routeParam) ? routeParam : undefined;
-}
-
-function isHolding(state: DragState): boolean {
-  return state.kind === 'HOLDING_ITEM' || state.kind === 'HOLDING_BAG';
 }
 
 @Component({
