@@ -4,6 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { routes } from './app.routes';
+import { MANIFEST_URL } from './audio/audio-manager';
 
 describe('App routes', () => {
   beforeEach(() => {
@@ -12,12 +13,14 @@ describe('App routes', () => {
     });
   });
 
-  it('opens on the class screen with the MeowMeta title in the display font and no API call', async () => {
+  it('opens on the class screen with the MeowMeta title in the display font, reading only the audio manifest', async () => {
     const harness = await RouterTestingHarness.create('/');
     const heading = harness.routeNativeElement?.querySelector('h1');
     expect(heading?.textContent).toBe('MeowMeta');
     expect(heading?.classList).toContain('font-display');
-    TestBed.inject(HttpTestingController).verify();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne(MANIFEST_URL);
+    http.verify();
   });
 
   it('offers exactly the 4 classes of the contract', async () => {
@@ -28,7 +31,7 @@ describe('App routes', () => {
     expect(codes).toEqual(['CHAOS', 'RICH', 'EMO', 'TECH']);
   });
 
-  it('links to the author portfolio and switches hero preview without API calls', async () => {
+  it('links to the author portfolio and switches hero preview, reading only the audio manifest', async () => {
     const harness = await RouterTestingHarness.create('/');
     const link = harness.routeNativeElement?.querySelector<HTMLAnchorElement>(
       '[data-testid="author-portfolio-link"]',
@@ -50,6 +53,8 @@ describe('App routes', () => {
       ?.click();
     harness.detectChanges();
     expect(hero()).toBe('assets/sprites/heroes/RICH.png');
-    TestBed.inject(HttpTestingController).verify();
+    const http = TestBed.inject(HttpTestingController);
+    http.expectOne(MANIFEST_URL);
+    http.verify();
   });
 });

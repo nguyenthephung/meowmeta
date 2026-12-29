@@ -60,8 +60,20 @@ ts.run('meow/canvas-only-in-vfx', meow.rules['canvas-only-in-vfx'], {
   ],
 });
 ts.run('meow/audio-only-in-audio', meow.rules['audio-only-in-audio'], {
-  valid: ['sfx.shop("COIN");', 'const audio = new Audio();'],
+  valid: ['sfx.shop("COIN");', 'const audio = new AudioManager();', 'const Audio = 1;'],
   invalid: [
+    {
+      code: 'const audio = new Audio();',
+      errors: [{ messageId: 'audio', data: { name: 'new Audio()' } }],
+    },
+    {
+      code: 'new window.Audio("assets/audio/sfx/coin.ogg").play();',
+      errors: [{ messageId: 'audio', data: { name: 'new Audio()' } }],
+    },
+    {
+      code: 'const player: HTMLAudioElement = element;',
+      errors: [{ messageId: 'audio', data: { name: 'HTMLAudioElement' } }],
+    },
     {
       code: 'const context = new AudioContext();',
       errors: [{ messageId: 'audio', data: { name: 'AudioContext' } }],
@@ -173,6 +185,15 @@ ts.run('meow/no-native-drag (TypeScript)', meow.rules['no-native-drag'], {
   ],
 });
 
+html.run('meow/audio-only-in-audio (template)', meow.rules['audio-only-in-audio'], {
+  valid: ['<mm-sfx-toggle />', '<button type="button">Audio</button>'],
+  invalid: [
+    {
+      code: '<audio src="assets/audio/music/shop.ogg" autoplay></audio>',
+      errors: [{ messageId: 'audio', data: { name: '<audio>' } }],
+    },
+  ],
+});
 html.run('meow/no-native-drag (template)', meow.rules['no-native-drag'], {
   valid: ['<div (pointerdown)="grab($event)" (pointerup)="release()"></div>'],
   invalid: [

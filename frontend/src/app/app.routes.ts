@@ -11,6 +11,12 @@ const DEV_ROUTES: Routes =
           loadComponent: () => import('./dev/fx-preview/fx-preview').then((m) => m.FxPreview),
           title: 'MeowMeta · fx',
         },
+        {
+          path: 'dev/audio',
+          loadComponent: () =>
+            import('./dev/audio-preview/audio-preview').then((m) => m.AudioPreview),
+          title: 'MeowMeta · audio',
+        },
       ]
     : [];
 

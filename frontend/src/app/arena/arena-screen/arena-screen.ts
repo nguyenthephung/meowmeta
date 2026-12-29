@@ -13,6 +13,8 @@ import { RouterLink } from '@angular/router';
 import { battleSfxPainter } from '../../audio/battle-sfx';
 import { Sfx } from '../../audio/sfx';
 import { sfxSources } from '../../audio/sfx-cues';
+import { AudioScreenDirective } from '../../audio/audio-screen';
+import { AudioSettingsPanel } from '../../audio/audio-settings/audio-settings';
 import { SfxToggle } from '../../audio/sfx-toggle/sfx-toggle';
 import {
   replayOutcome,
@@ -71,7 +73,13 @@ import { REDUCED_MOTION } from '../../motion/reduced-motion';
 import { SpeedControls } from '../speed-controls/speed-controls';
 import { VfxCanvas } from '../vfx/vfx-canvas';
 import { pixelCentre, vfxEvents, vfxStage } from '../vfx/vfx-events';
-import { afterCombatLog, afterRoundResult, firstStep, type PostBattleStep } from './post-battle';
+import {
+  afterCombatLog,
+  afterRoundResult,
+  arenaAudioScreen,
+  firstStep,
+  type PostBattleStep,
+} from './post-battle';
 import { ARENA_TEXT, COMMON_TEXT } from '../../i18n/strings.vi';
 import { RoundResult } from '../../round-result/round-result';
 import type { RoundResultRead } from '../../round-result/round-result-view';
@@ -129,6 +137,8 @@ function settled(items: ReadonlyMap<InstanceId, ItemFx>): ReadonlyMap<InstanceId
     HeroSprite,
     RoundResult,
     SfxToggle,
+    AudioScreenDirective,
+    AudioSettingsPanel,
     SpeedControls,
     VfxCanvas,
   ],
@@ -176,6 +186,9 @@ export class ArenaScreen implements OnInit {
     if (result?.kind !== 'READY') return undefined;
     return step === 'ROUND_RESULT' || step === 'COMBAT_LOG' ? result.view : undefined;
   });
+  protected readonly audioScreen = computed(() =>
+    arenaAudioScreen(this.sessionKind(), this.postBattle(), this.roundResult() !== undefined),
+  );
   protected readonly logAvailable = computed(() => {
     const step = this.postBattle();
     return step === 'DONE' || (step === 'ROUND_RESULT' && this.runResult()?.kind === 'FAILED');

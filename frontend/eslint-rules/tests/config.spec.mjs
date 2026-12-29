@@ -69,6 +69,16 @@ describe('eslint.config.js scoping', () => {
     expect(await ruleIds(RAF, 'src/app/audio/sfx.ts')).toEqual(['meow/no-arena-timers']);
     expect(await ruleIds(RAF, 'src/app/arena/vfx/vfx-canvas.ts')).toEqual(['meow/no-arena-timers']);
   });
+  it('allows new Audio() and <audio> only in src/app/audio/', async () => {
+    const element = 'void new Audio("assets/audio/sfx/coin.ogg").play();\n';
+    const tag = '<audio src="assets/audio/music/shop.ogg"></audio>\n';
+    expect(await ruleIds(element, 'src/app/audio/audio-manager.ts')).toEqual([]);
+    expect(await ruleIds(element, 'src/app/shop/shop-screen/shop-screen.ts')).toEqual([
+      'meow/audio-only-in-audio',
+    ]);
+    expect(await ruleIds(tag, 'src/app/audio/audio-settings/audio-settings.html')).toEqual([]);
+    expect(await ruleIds(tag, 'src/app/shop/hud/hud.html')).toEqual(['meow/audio-only-in-audio']);
+  });
   it('rejects CDK drag-drop imports with an instructive message', async () => {
     const [result] = await eslint.lintText(
       "import { CdkDrag } from '@angular/cdk/drag-drop';\nexport { CdkDrag };\n",

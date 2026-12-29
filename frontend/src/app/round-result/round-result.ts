@@ -8,9 +8,12 @@ import {
   input,
   output,
   viewChild,
+  type OnInit,
 } from '@angular/core';
 import type { BattleOutcome } from '../api/battle-replay';
 import { TROPHY_GOAL } from '../api/contract-limits';
+import { AudioManager } from '../audio/audio-manager';
+import { roundStinger } from '../audio/audio-scene';
 import { ROUND_RESULT_TEXT } from '../i18n/strings.vi';
 import { REDUCED_MOTION } from '../motion/reduced-motion';
 import { COIN_SIZE_PX, coinFlights, rectCentre } from '../shop/fx/coin-flight/coin-flight';
@@ -52,19 +55,24 @@ const BANNER_POP: Keyframe[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { '(pointerdown)': 'settle()', '(document:keydown)': 'settle()' },
 })
-export class RoundResult {
+export class RoundResult implements OnInit {
   protected readonly text = ROUND_RESULT_TEXT;
   readonly view = input.required<RoundResultView>();
   readonly continued = output();
   readonly logOpened = output();
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly reducedMotion = inject(REDUCED_MOTION);
+  private readonly audio = inject(AudioManager);
   private readonly coinLayer = viewChild.required<ElementRef<HTMLElement>>('coinLayer');
   protected readonly bannerSource = computed(() => BANNER_SRC[this.view().outcome]);
   constructor() {
     afterNextRender(() => {
       if (!this.reducedMotion()) this.play(this.view());
     });
+  }
+  ngOnInit(): void {
+    const stinger = roundStinger(this.view().outcome);
+    if (stinger !== undefined) this.audio.playStinger(stinger);
   }
   protected settle(): void {
     for (const animation of this.host.nativeElement.getAnimations({ subtree: true })) {

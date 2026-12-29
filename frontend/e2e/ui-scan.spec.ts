@@ -6,6 +6,7 @@ import {
   RICH_GODFATHER_ROUND_6,
   pinnedSlot,
 } from './support/fixtures';
+import { serveManifest } from './support/audio-fixture';
 import { goldenBattle } from './support/golden-battle';
 import { collectErrorsWithImages } from './support/page-errors';
 import { openFixtureRun, startFight } from './support/run-flow';
@@ -69,6 +70,12 @@ const SCREENS = {
     await expect(sell).toHaveAttribute('data-sell', 'NOT_OWNED');
     await expect(page.getByTestId('held-sprite')).toBeVisible();
     await expect(page.getByTestId('fight-button')).toBeEnabled();
+  },
+  'shop with the audio settings open': async (page: Page) => {
+    await serveManifest(page);
+    await openFixtureRun(page, CHAOS_ROUND_1);
+    await page.getByTestId('audio-settings-open').click();
+    await expect(page.getByTestId('audio-settings')).toBeVisible();
   },
   'shop showing an item tooltip': async (page: Page) => {
     await openFixtureRun(page, CHAOS_ROUND_1);

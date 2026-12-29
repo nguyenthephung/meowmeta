@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { Router } from '@angular/router';
 import { CLASS_CODES, isItemCode, type ClassCode, type ItemCode } from '../api/contract';
 import { RunApi } from '../api/run-api';
+import { AudioScreenDirective } from '../audio/audio-screen';
 import { CLASS_SELECT_TEXT } from '../i18n/strings.vi';
 import { spriteSrc } from '../shop/piece-style';
 
@@ -99,6 +100,7 @@ type CreateRunState =
 
 @Component({
   selector: 'mm-class-select',
+  imports: [AudioScreenDirective],
   templateUrl: './class-select.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })

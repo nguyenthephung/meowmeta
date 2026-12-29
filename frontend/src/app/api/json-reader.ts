@@ -85,6 +85,9 @@ export class JsonReader {
     return [first, ...rest];
   }
 
+  entries<T>(read: (key: string, field: JsonReader) => T): T[] {
+    return Object.keys(this.record()).map((key) => read(key, this.field(key)));
+  }
   oneOf<const T extends string | number>(members: readonly T[]): T {
     const value = this.value;
     const member = members.find((candidate) => candidate === value);

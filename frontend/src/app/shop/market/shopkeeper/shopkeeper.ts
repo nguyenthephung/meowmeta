@@ -9,6 +9,7 @@ import {
   type OnInit,
 } from '@angular/core';
 import type { RunState } from '../../../api/run-state';
+import { AudioManager } from '../../../audio/audio-manager';
 import {
   greetingEvent,
   isBroke,
@@ -47,6 +48,7 @@ const IDLE_MS = 20_000;
 export class Shopkeeper implements OnInit {
   protected readonly text = MARKET_TEXT;
   readonly run = input.required<RunState>();
+  private readonly audio = inject(AudioManager);
   private readonly talk = signal<Talk | undefined>(undefined);
   private readonly asleep = signal(false);
   private actionCount = 0;
@@ -82,6 +84,7 @@ export class Shopkeeper implements OnInit {
     if (reaction === undefined) return;
     this.asleep.set(event.kind === 'IDLE');
     this.talk.set({ ...reaction, text: shopkeeperLine(event, { runId, round, actionCount }) });
+    this.audio.duckMusicFor(TALK_MS);
     clearTimeout(this.hideTimer);
     this.hideTimer = setTimeout(() => this.talk.set(undefined), TALK_MS);
   }

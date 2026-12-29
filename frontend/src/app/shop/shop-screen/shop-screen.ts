@@ -53,6 +53,7 @@ import {
   evolutionTotalMs,
 } from '../fx/craft-evolution/craft-evolution';
 import { ShopFx } from '../fx/shop-fx';
+import { AudioScreenDirective } from '../../audio/audio-screen';
 import { Sfx } from '../../audio/sfx';
 import {
   clientPoint,
@@ -129,6 +130,7 @@ function isHolding(state: DragState): boolean {
     SubclassSelect,
     RecipeBook,
     ShopAtmosphere,
+    AudioScreenDirective,
   ],
   templateUrl: './shop-screen.html',
   changeDetection: ChangeDetectionStrategy.OnPush,

@@ -10,6 +10,7 @@ const REPLAY_SCHEDULER = 'src/app/arena/replay/battle-replay-scheduler.ts';
 const APP_TS = 'src/**/*.ts';
 const VFX_TS = 'src/app/arena/vfx/**/*.ts';
 const AUDIO_TS = 'src/app/audio/**/*.ts';
+const AUDIO_HTML = 'src/app/audio/**/*.html';
 const GENERATED_API = 'src/app/api/generated/**/*.ts';
 const UI_TEXT_ALLOWED_WORDS = ['MeowMeta', 'Dì', 'Tư', 'Round', 'Survival', 'DPS', 'x', 'g'];
 
@@ -106,6 +107,13 @@ module.exports = defineConfig([
     rules: {
       'meow/no-native-drag': 'error',
       'meow/no-hardcoded-ui-text': ['error', { allowedWords: UI_TEXT_ALLOWED_WORDS }],
+    },
+  },
+  {
+    files: ['**/*.html'],
+    ignores: [AUDIO_HTML],
+    rules: {
+      'meow/audio-only-in-audio': 'error',
     },
   },
   {

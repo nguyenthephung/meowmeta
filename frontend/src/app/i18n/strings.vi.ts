@@ -81,8 +81,25 @@ export const HUD_TEXT = {
   stay: 'Ở lại',
   abandon: 'Bỏ Run',
 } as const;
-export const SFX_TEXT = {
+export const AUDIO_TEXT = {
   mute: 'Tắt tiếng',
+  volume: 'Âm lượng',
+  settings: 'Cài đặt âm thanh',
+  channel: { music: 'Nhạc', sfx: 'Hiệu ứng', voice: 'Giọng' },
+  channelVolume: (channel: string) => `Âm lượng ${channel}`,
+  channelMute: (channel: string) => `Tắt ${channel}`,
+  muteOff: 'Bật',
+  muteOn: 'Tắt',
+  manifestBroken: (reason: string) => `Manifest âm thanh lỗi: ${reason}`,
+  manifestUnreadable: 'không tải được file',
+} as const;
+export const AUDIO_PREVIEW_TEXT = {
+  title: 'Nghe thử âm thanh',
+  hint: 'Bấm 1 dòng để nghe cue đó.',
+  loading: 'Đang tải manifest…',
+  temporary: 'tạm',
+  fileFailed: 'file lỗi, đang phát âm tạm',
+  synth: (wave: string, stepMs: number, notes: number) => `${wave} ${stepMs}ms × ${notes} nốt`,
 } as const;
 export const BUILD_STATS_TEXT = {
   label: 'Chỉ số Balo',

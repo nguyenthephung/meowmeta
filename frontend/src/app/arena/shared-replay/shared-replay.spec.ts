@@ -4,6 +4,7 @@ import { ApplicationRef, ErrorHandler, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter, withComponentInputBinding } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
+import { MANIFEST_URL } from '../../audio/audio-manager';
 import { catalogDocument } from '../../../testing/catalog-fixture';
 import { GOLDEN_EVENTS, publicReplayDocument } from '../../../testing/replay-fixture';
 import { routes } from '../../app.routes';
@@ -93,6 +94,7 @@ describe('SharedReplay (STATECHART 5.1)', () => {
     await settle(harness);
     expect(page.querySelector('[data-testid="combat-log"]')).not.toBeNull();
     http().expectNone((request) => request.url.startsWith('/api/runs'));
+    http().expectOne(MANIFEST_URL);
     expect(reported).toEqual([]);
   });
 
