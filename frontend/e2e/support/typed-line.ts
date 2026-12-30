@@ -12,8 +12,10 @@ export interface TypedLine {
   readonly typedInMs: number;
   readonly typingMs: number;
 }
-/** Records the typed and untyped part of the shopkeeper bubble each time either changes. */
+const BUBBLE_CLEAR_MS = 8_000;
+/** Waits for the shopkeeper bubble to clear, then records its typed and untyped part each time either changes. */
 export async function watchTypedLine(page: Page): Promise<void> {
+  await expect(page.getByTestId('shopkeeper-bubble')).toHaveText('', { timeout: BUBBLE_CLEAR_MS });
   await page.evaluate(() => {
     const samples: { atMs: number; typed: string; untyped: string }[] = [];
     Object.assign(window, { typedSamples: samples });
@@ -30,7 +32,7 @@ export async function watchTypedLine(page: Page): Promise<void> {
 }
 const typedSamples = (page: Page): Promise<TypedSample[]> =>
   page.evaluate(() => Reflect.get(window, 'typedSamples'));
-/** Waits for the line showing to be typed out, then returns its samples since `watchTypedLine`. */
+/** Waits for the first line after `watchTypedLine` to be typed out, then returns its samples. */
 export async function typedLine(page: Page): Promise<TypedLine> {
   await expect(page.getByTestId('shopkeeper-typed')).not.toHaveText('');
   await expect(page.getByTestId('shopkeeper-untyped')).toHaveText('');

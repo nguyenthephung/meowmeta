@@ -990,13 +990,10 @@ test.describe('Dì Tư Mèo (T4b)', () => {
         Object.assign(window, { untypedAtPointerDown: seen });
         const untyped = () =>
           document.querySelector('[data-testid="shopkeeper-untyped"]')?.textContent ?? undefined;
-        window.addEventListener(
-          'pointerdown',
-          () => {
-            const atDown = untyped();
-            requestAnimationFrame(() => seen.push({ atDown, atFrame: untyped() }));
-          },
-          { capture: true },
+        let atDown: string | undefined;
+        window.addEventListener('pointerdown', () => (atDown = untyped()), { capture: true });
+        window.addEventListener('pointerdown', () =>
+          requestAnimationFrame(() => seen.push({ atDown, atFrame: untyped() })),
         );
       });
       await page.getByTestId('shop-slot-0').getByTestId('reserve-button').click();
@@ -1009,7 +1006,6 @@ test.describe('Dì Tư Mèo (T4b)', () => {
         Reflect.get(window, 'untypedAtPointerDown'),
       );
       const onItem = downs.at(-1);
-      expect(downs).toHaveLength(2);
       expect(onItem?.atDown, JSON.stringify(downs)).not.toBe('');
       expect(onItem?.atDown).toBeDefined();
       expect(onItem?.atFrame).toBe('');

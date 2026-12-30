@@ -364,25 +364,6 @@ test.describe('Audio manager (F-13, GDD 7.1.1 "Âm thanh")', () => {
       }
       expect(errors).toEqual([]);
     });
-    for (const muted of ['voice', 'master'] as const) {
-      test(`${muted} muted: a line still types at 30 graphemes a second and starts 0 blips (V7)`, async ({
-        page,
-      }) => {
-        const errors = collectErrors(page);
-        await seedAudioSettings(page, withMuted(DISTINCT_VOLUMES, muted));
-        await openShop(page);
-        await firstGesture(page);
-        await page.waitForTimeout(500);
-        await watchTypedLine(page);
-        const line = await typeReserveLine(page, 0);
-        expect(near(line.typedInMs, line.typingMs, 100), `${line.typedInMs}`).toBe(true);
-        expect(line.samples.some(({ typed, untyped }) => typed !== '' && untyped !== '')).toBe(
-          true,
-        );
-        expect((await audioStarts(page)).filter(on('voice'))).toEqual([]);
-        expect(errors).toEqual([]);
-      });
-    }
   });
   test('with prefers-reduced-motion: reduce a line shows whole at once, starts 1 blip and does not duck the music (V7)', async ({
     page,
@@ -481,6 +462,29 @@ test.describe('Muted channels start nothing', () => {
     await page.waitForTimeout(400);
   }
 
+  test.describe('with motion', () => {
+    test.use({ reducedMotion: 'no-preference' });
+    for (const muted of ['voice', 'master'] as const) {
+      test(`${muted} muted: a line still types at 30 graphemes a second and starts 0 blips (V7)`, async ({
+        page,
+      }) => {
+        const errors = collectErrors(page);
+        await seedAudioSettings(page, withMuted(DISTINCT_VOLUMES, muted));
+        await openShop(page);
+        await firstGesture(page);
+        await page.waitForTimeout(500);
+        await watchTypedLine(page);
+        await page.getByTestId('shop-slot-0').getByTestId('reserve-button').click();
+        const line = await typedLine(page);
+        expect(near(line.typedInMs, line.typingMs, 100), `${line.typedInMs}`).toBe(true);
+        expect(line.samples.some(({ typed, untyped }) => typed !== '' && untyped !== '')).toBe(
+          true,
+        );
+        expect((await audioStarts(page)).filter(on('voice'))).toEqual([]);
+        expect(errors).toEqual([]);
+      });
+    }
+  });
   test('music muted: 0 start() on music while sfx still plays', async ({ page }) => {
     const errors = collectErrors(page);
     await seedAudioSettings(page, withMuted(DISTINCT_VOLUMES, 'music'));
