@@ -194,7 +194,7 @@ export function backpackView(
         name: bag.def.name.vi,
         cells: withEdges(cells).map((cell) => ({
           ...cell,
-          patch: pocketPatchPosition(pocketPatchMask(cells, cell)),
+          patch: pocketPatchPosition(pocketPatchMask(cells, cell), cellPx),
         })),
         sprite: spriteBox({
           code: bag.def.code,

@@ -85,16 +85,13 @@ export function pocketPatchMask(bagCells: readonly GridPoint[], cell: GridPoint)
     sameBag(-1, 0, SAME_BAG_WEST)
   );
 }
-export function pocketPatchPosition(mask: number): string {
+export function pocketPatchPosition(mask: number, cellPx: number): string {
   const column = mask % POCKET_PATCH_COLUMNS;
   const row = Math.floor(mask / POCKET_PATCH_COLUMNS);
-  return `${-column * CELL_PX}px ${-row * CELL_PX}px`;
+  return `${-column * cellPx}px ${-row * cellPx}px`;
 }
-export type BattlePocketTileSrc = `assets/ui/pocket-tile-dark${'' | `-${ClassCode}`}.png`;
-export function battlePocketTileSrc(classPool: ClassPool): BattlePocketTileSrc {
-  return classPool === 'ALL'
-    ? 'assets/ui/pocket-tile-dark.png'
-    : `assets/ui/pocket-tile-dark-${classPool}.png`;
+export function pocketPatchAtlasPx(cellPx: number): number {
+  return POCKET_PATCH_COLUMNS * cellPx;
 }
 export interface Footprint {
   readonly columns: number;

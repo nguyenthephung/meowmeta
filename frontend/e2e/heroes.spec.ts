@@ -4,7 +4,6 @@ import { expect, test, type Locator } from '@playwright/test';
 import { startFight } from './support/run-flow';
 import { goldenBattle } from './support/golden-battle';
 import { collectErrorsWithImages } from './support/page-errors';
-import { screenPixels } from './support/screen-pixels';
 
 const VIEWPORTS = [
   { width: 1280, height: 720 },
@@ -20,7 +19,6 @@ const COOLDOWN_SHADE = 'rgba(24, 20, 37, 0.35)';
 const BREATH_DURATION = '1.2s';
 const SPEEDS = ['1x', '2x', '4x'] as const;
 const GOLDEN_STATUS_ICONS = 2;
-const MAX_EMPTY_POCKET_LUMINANCE = 0.08;
 const STACK_FONT_SIZE = '20px';
 const EVIDENCE_DIR = join(__dirname, '..', '..', '.verify', 'phase-4.5', 'T3');
 
@@ -44,16 +42,6 @@ function overlaps(a: Rect, b: Rect): boolean {
   return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 }
 
-function relativeLuminanceOfMean(colours: readonly string[]): number {
-  const linear = (channel: number) => {
-    const share = channel / 255;
-    return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
-  };
-  const mean = (shift: number) =>
-    colours.reduce((sum, colour) => sum + ((parseInt(colour.slice(1), 16) >> shift) & 0xff), 0) /
-    colours.length;
-  return 0.2126 * linear(mean(16)) + 0.7152 * linear(mean(8)) + 0.0722 * linear(mean(0));
-}
 async function breathOf(hero: Locator): Promise<readonly string[]> {
   return hero
     .getByRole('img')
@@ -288,7 +276,7 @@ test('every buff and debuff icon on the Hero panels explains itself on focus and
   }
   expect(errors).toEqual([]);
 });
-test('the Battle draws Bag cells with the dark pocket tiles and status stacks at 20px (W3)', async ({
+test('the Battle draws Bag cells from the stitched fabric atlas of the Shop and status stacks at 20px', async ({
   page,
 }) => {
   const errors = collectErrorsWithImages(page);
@@ -307,29 +295,50 @@ test('the Battle draws Bag cells with the dark pocket tiles and status stacks at
   for (const stacks of await page.getByTestId('status-stacks').all()) {
     await expect(stacks).toHaveCSS('font-size', STACK_FONT_SIZE);
   }
-  const pockets = await page.getByTestId('arena-pocket').all();
-  expect(pockets.length).toBeGreaterThan(0);
-  for (const pocket of pockets) {
-    await expect(pocket).toHaveCSS(
-      'background-image',
-      /\/assets\/ui\/pocket-tile-dark(-[A-Z]+)?\.png"\)$/,
+  const catalog: { bags: { code: string; classPool: string }[] } = await (
+    await page.request.get('/api/catalog')
+  ).json();
+  const poolOf = new Map(catalog.bags.map(({ code, classPool }) => [code, classPool]));
+  const backpacks = await page.getByTestId('arena-backpack').all();
+  expect(backpacks).toHaveLength(2);
+  for (const backpack of backpacks) {
+    const cellPx = Number(await backpack.getAttribute('data-cell-px'));
+    expect(BATTLE_CELL_PX).toContain(cellPx);
+    const pockets = await backpack.getByTestId('arena-pocket').evaluateAll((cells) =>
+      cells.map((cell) => {
+        const { left, top } = cell.getBoundingClientRect();
+        const style = getComputedStyle(cell);
+        return {
+          bagId: cell.getAttribute('data-bag-id'),
+          bagCode: cell.getAttribute('data-bag-code') ?? '',
+          left,
+          top,
+          image: style.backgroundImage,
+          position: style.backgroundPosition,
+          size: style.backgroundSize,
+          rendering: style.imageRendering,
+        };
+      }),
     );
+    expect(pockets.length).toBeGreaterThan(0);
+    for (const pocket of pockets) {
+      const sameBag = (dx: number, dy: number, bit: number) =>
+        pockets.some(
+          (other) =>
+            other.bagId === pocket.bagId &&
+            other.left === pocket.left + dx * cellPx &&
+            other.top === pocket.top + dy * cellPx,
+        )
+          ? bit
+          : 0;
+      const mask = sameBag(0, -1, 1) + sameBag(1, 0, 2) + sameBag(0, 1, 4) + sameBag(-1, 0, 8);
+      const pool = poolOf.get(pocket.bagCode)?.toLowerCase();
+      expect(pool).toBeDefined();
+      expect(pocket.image).toMatch(new RegExp(`/assets/ui/pocket-patch-${pool}\\.png"\\)$`));
+      expect(pocket.size).toBe(`${4 * cellPx}px ${4 * cellPx}px`);
+      expect(pocket.position).toBe(`${-(mask % 4) * cellPx}px ${-Math.floor(mask / 4) * cellPx}px`);
+      expect(pocket.rendering).toBe('pixelated');
+    }
   }
-  const items = await Promise.all(
-    (await page.getByTestId('arena-item-sprite').all()).map((sprite) => rectOf(sprite)),
-  );
-  const cells = await Promise.all(pockets.map((pocket) => rectOf(pocket)));
-  const empty = cells.filter((cell) => !items.some((item) => overlaps(cell, item)));
-  expect(empty.length).toBeGreaterThan(0);
-  const luminances: number[] = [];
-  for (const { left, top, width, height } of empty) {
-    const colours = await screenPixels(page, { x: left, y: top, width, height });
-    luminances.push(relativeLuminanceOfMean(colours));
-  }
-  test.info().annotations.push({
-    type: 'empty arena-pocket relative luminance',
-    description: `max ${Math.max(...luminances).toFixed(4)}, min ${Math.min(...luminances).toFixed(4)} over ${luminances.length} cells`,
-  });
-  expect(Math.max(...luminances)).toBeLessThanOrEqual(MAX_EMPTY_POCKET_LUMINANCE);
   expect(errors).toEqual([]);
 });

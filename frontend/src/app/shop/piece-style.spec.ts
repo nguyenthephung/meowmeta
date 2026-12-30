@@ -7,6 +7,7 @@ import {
   LONE_POCKET_PATCH,
   pieceThumbnail,
   pocketPatchMask,
+  pocketPatchAtlasPx,
   pocketPatchPosition,
   pocketPatchSrc,
   MARKET_SLOT_FRAME,
@@ -194,7 +195,7 @@ describe('pocketPatchMask', () => {
 });
 describe('pocketPatchPosition', () => {
   it('picks the 64px tile at column mask mod 4, row floor(mask / 4) of the 4×4 atlas', () => {
-    expect([0, 1, 3, 4, 6, 9, 12, 15].map(pocketPatchPosition)).toEqual([
+    expect([0, 1, 3, 4, 6, 9, 12, 15].map((mask) => pocketPatchPosition(mask, CELL_PX))).toEqual([
       '0px 0px',
       '-64px 0px',
       '-192px 0px',
@@ -204,6 +205,15 @@ describe('pocketPatchPosition', () => {
       '0px -192px',
       '-192px -192px',
     ]);
+  });
+  it('steps by the cell size, so a 32px Battle cell reads the atlas at half scale', () => {
+    expect([0, 1, 6, 15].map((mask) => pocketPatchPosition(mask, 32))).toEqual([
+      '0px 0px',
+      '-32px 0px',
+      '-64px -32px',
+      '-96px -96px',
+    ]);
+    expect([64, 32].map(pocketPatchAtlasPx)).toEqual([256, 128]);
   });
 });
 describe('pocketPatchSrc', () => {

@@ -10,8 +10,10 @@
   @for (bag of view().bags; track bag.id) {
     @for (cell of bag.cells; track $index) {
       <div
-        class="pocket-tile absolute border-night"
+        class="pocket-patch absolute border-night"
         [style.background-image]="'url(' + bag.pocket + ')'"
+        [style.background-position]="cell.patch"
+        [style.background-size]="view().pocketAtlasPx + 'px ' + view().pocketAtlasPx + 'px'"
         [style.left.px]="cell.x * cellPx()"
         [style.top.px]="cell.y * cellPx()"
         [style.width.px]="cellPx()"
@@ -25,6 +27,7 @@
         [class.rounded-bl-[8px]]="cell.edges.bottom && cell.edges.left"
         [class.rounded-br-[8px]]="cell.edges.bottom && cell.edges.right"
         [attr.data-bag-code]="bag.code"
+        [attr.data-bag-id]="bag.id"
         data-testid="arena-pocket"
       ></div>
     }

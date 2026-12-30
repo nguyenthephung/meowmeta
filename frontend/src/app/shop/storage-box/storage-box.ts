@@ -19,6 +19,7 @@ import { PRIMARY_BUTTON } from '../interaction/pointer-drag';
 import { pieceDef } from '../board';
 import type { RecipeCode } from '../discovered-recipes';
 import {
+  CELL_PX,
   LONE_POCKET_PATCH,
   pieceThumbnail,
   pocketPatchPosition,
@@ -65,7 +66,7 @@ export class StorageBox {
   protected readonly capacity = STORAGE_CAPACITY;
   protected readonly frame = STORAGE_SLOT_FRAME;
   protected readonly pocketPatch = `url(${pocketPatchSrc('ALL')})`;
-  protected readonly lonePatch = pocketPatchPosition(LONE_POCKET_PATCH);
+  protected readonly lonePatch = pocketPatchPosition(LONE_POCKET_PATCH, CELL_PX);
   protected readonly entries = computed(() =>
     this.storage().map((stored, index) => {
       const thumbnail = pieceThumbnail(this.catalog(), stored.itemCode, STORAGE_SLOT_FRAME);

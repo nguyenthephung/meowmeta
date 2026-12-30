@@ -11,6 +11,7 @@ import {
   spritePose,
 } from './arena-backpack-view';
 import { strikePose } from '../replay/fx-curves';
+import { backpackView } from '../../shop/backpack-grid/backpack-view';
 
 const box = (width: number, height: number) => ({ x: 0, y: 0, width, height });
 
@@ -50,13 +51,32 @@ describe('arenaBackpackView', () => {
     expect(Math.min(...cells.map((cell) => cell.y))).toBe(0);
   });
 
-  it('draws bag cells with the dark battle pocket tile of the bag class', () => {
-    const view = arenaBackpackView(leftGrid, realCatalog, 32);
-    expect(view.bags.map((bag) => bag.pocket)).toEqual([
-      'assets/ui/pocket-tile-dark.png',
-      'assets/ui/pocket-tile-dark-CHAOS.png',
-    ]);
-  });
+  it.each(BATTLE_CELL_PX)(
+    'draws bag cells from the stitched fabric atlas of the bag class pool at %ipx, as the Shop does',
+    (cellPx) => {
+      const view = arenaBackpackView(leftGrid, realCatalog, cellPx);
+      const shop = backpackView({ ...leftGrid, storage: [], recipeLinks: [] }, realCatalog);
+      expect(view.bags.map((bag) => bag.pocket)).toEqual([
+        'assets/ui/pocket-patch-all.png',
+        'assets/ui/pocket-patch-chaos.png',
+      ]);
+      expect(view.bags.map((bag) => bag.pocket)).toEqual(shop.bags.map((bag) => bag.pocket));
+      expect(view.pocketAtlasPx).toBe(4 * cellPx);
+      const shopPatches = shop.bags.flatMap((bag) => bag.cells.map((cell) => cell.patch));
+      const scale = CELL_PX / cellPx;
+      expect(
+        view.bags.flatMap((bag) =>
+          bag.cells.map((cell) =>
+            cell.patch
+              .split(' ')
+              .map((offset) => `${parseInt(offset, 10) * scale}px`)
+              .join(' '),
+          ),
+        ),
+      ).toEqual(shopPatches);
+      expect(new Set(shopPatches).size).toBeGreaterThan(1);
+    },
+  );
 
   it('sizes and places item sprites at the battle cell size', () => {
     const popCat = arenaBackpackView(leftGrid, realCatalog, 32).items.find(

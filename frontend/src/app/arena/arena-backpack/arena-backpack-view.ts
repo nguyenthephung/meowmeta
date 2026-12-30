@@ -10,7 +10,7 @@ import {
   type ItemView,
 } from '../../shop/backpack-grid/backpack-view';
 import { boardBags } from '../../shop/board';
-import { battlePocketTileSrc, type BattlePocketTileSrc, type Frame } from '../../shop/piece-style';
+import { pocketPatchAtlasPx, type Frame } from '../../shop/piece-style';
 import type { Rotation, Side } from '../../api/contract';
 import { unsignedZero } from '../../motion/unsigned-zero';
 import { REST_SHADOW_PX, type StrikePose } from '../replay/fx-curves';
@@ -39,11 +39,11 @@ export function battleCellPx(left: Box, right: Box, half: Frame): BattleCellPx {
   return cellPx;
 }
 
-export type ArenaBagView = Omit<BagView, 'pocket'> & { readonly pocket: BattlePocketTileSrc };
 export interface ArenaBackpackView {
   readonly width: number;
   readonly height: number;
-  readonly bags: readonly ArenaBagView[];
+  readonly pocketAtlasPx: number;
+  readonly bags: readonly BagView[];
   readonly items: readonly ItemView[];
 }
 
@@ -63,9 +63,9 @@ export function arenaBackpackView(
   return {
     width: box.width * cellPx,
     height: box.height * cellPx,
+    pocketAtlasPx: pocketPatchAtlasPx(cellPx),
     bags: view.bags.map((bag) => ({
       ...bag,
-      pocket: battlePocketTileSrc(bag.classPool),
       cells: bag.cells.map((cell) => shifted(cell, box)),
     })),
     items: view.items.map((item) => ({

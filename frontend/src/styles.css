@@ -492,10 +492,6 @@
   color: var(--color-plum);
   text-shadow: 1px 1px 0 var(--color-parchment);
 }
-@utility pocket-tile {
-  background-size: 100% 100%;
-  image-rendering: pixelated;
-}
 @utility pocket-patch {
   background-size: 256px 256px;
   background-origin: border-box;
