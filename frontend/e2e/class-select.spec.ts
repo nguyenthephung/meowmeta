@@ -223,7 +223,8 @@ test('the starter frame writes the Máu, Tim, Round 1 gold, interest cap and Bag
   await openClassSelect(page);
   for (const classCode of CLASS_CODES) {
     const heroClass = catalog.classes.find(({ code }) => code === classCode);
-    const bag = catalog.bags.find(({ code }) => code === heroClass?.starterBag);
+    if (heroClass === undefined) throw new Error(`the catalog has no class ${classCode}`);
+    const bag = catalog.bags.find(({ code }) => code === heroClass.starterBag);
     if (bag === undefined) throw new Error(`${classCode} has no starter Bag in the catalog`);
     const kit = page.getByTestId('starter-kit');
     await expect(kit).toHaveAttribute('data-class-code', classCode);

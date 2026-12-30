@@ -92,6 +92,7 @@ export interface StatusIconFlight {
   readonly status: ShownStatus;
   readonly source: StatusSource;
   readonly age: number;
+  readonly lapsedInFlight: boolean;
 }
 export interface StatusNumber {
   readonly key: number;
@@ -237,7 +238,7 @@ function activations(replay: PublicReplay, catalog: FxCatalog): ByTick<Activatio
   });
   return index;
 }
-type Gain = Omit<StatusIconFlight, 'age'>;
+type Gain = Omit<StatusIconFlight, 'age' | 'lapsedInFlight'>;
 type Ticked = Omit<StatusNumber, 'age'> & { readonly side: Side };
 interface Lapse {
   readonly side: Side;
@@ -419,7 +420,16 @@ export function battleFx(replay: PublicReplay, catalog: FxCatalog): BattleFx {
     },
     statusIconsAt: (tick) =>
       recent(gains, tick, STATUS_FLIGHT_TICKS)
-        .map(({ event, age }) => ({ ...event, age }))
+        .map(({ event, age }) => ({
+          ...event,
+          age,
+          lapsedInFlight: recent(lapses, tick, age + 1).some(
+            (lapse) =>
+              lapse.key > event.key &&
+              lapse.event.side === event.side &&
+              lapse.event.status === event.status,
+          ),
+        }))
         .sort((a, b) => a.key - b.key)
         .slice(0, MAX_FLYING_STATUS_ICONS),
     tierAt(tick) {

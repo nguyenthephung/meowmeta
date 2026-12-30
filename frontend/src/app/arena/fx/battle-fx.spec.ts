@@ -231,6 +231,7 @@ describe('battleFx', () => {
           status: 'BLIND',
           source: { kind: 'ITEM', side: 'RIGHT', itemInstanceId: 'chaositem2' },
           age: 0,
+          lapsedInFlight: false,
         },
       ]);
       expect(fx.statusIconsAt(asTick(20)).map(({ age }) => age)).toEqual([3]);
@@ -253,6 +254,23 @@ describe('battleFx', () => {
         parseBattleReplay(
           replayDocument(golden.map((event, index) => (index === gainIndex ? gain(event) : event))),
         );
+      const withLapse = (lapseBeforeGain: boolean) => {
+        const lapse = { ...golden[gainIndex], delta: -1, newTotal: 0 };
+        const at = lapseBeforeGain ? gainIndex : gainIndex + 1;
+        return parseBattleReplay(
+          replayDocument([...golden.slice(0, at), lapse, ...golden.slice(at)]),
+        );
+      };
+      it('marks a flight lapsed only when the status fell to 0 after the gain', () => {
+        const lapsed = (replay: BattleReplay, tick: number) =>
+          fxOf(replay)
+            .statusIconsAt(asTick(tick))
+            .map(({ lapsedInFlight }) => lapsedInFlight);
+        expect(lapsed(withLapse(false), 17)).toEqual([true]);
+        expect(lapsed(withLapse(false), 20)).toEqual([true]);
+        expect(lapsed(withLapse(true), 17)).toEqual([false]);
+        expect(lapsed(withLapse(true), 20)).toEqual([false]);
+      });
       const sourceAt17 = (replay: BattleReplay) =>
         fxOf(replay).statusIconsAt(asTick(17))[0]?.source;
       it('resolves the side of the source item from the BattleStarted grids, whichever Hero gained', () => {

@@ -1,5 +1,11 @@
 import { instanceId, realCatalog } from '../../../testing/catalog-fixture';
-import { goldenReplay, type GoldenName } from '../../../testing/replay-fixture';
+import {
+  GOLDEN_EVENTS,
+  goldenReplay,
+  replayDocument,
+  type GoldenName,
+} from '../../../testing/replay-fixture';
+import { parseBattleReplay, type BattleReplay } from '../../api/battle-replay';
 import { asTick, type ItemCode } from '../../api/contract';
 import { damageDelivery } from '../../catalog/catalog-parser';
 import { FX_NODE_LIMIT } from '../../shop/fx/shop-fx';
@@ -9,7 +15,12 @@ import {
   openCellBox,
 } from '../arena-backpack/arena-backpack-view';
 import { BACKPACK_ZONE, battleLayout, healthCutEdge } from '../battle-layout';
-import { NUMBER_BASE_SCALE, STATUS_ICON_PX, numberPopScale } from '../replay/fx-curves';
+import {
+  NUMBER_BASE_SCALE,
+  STATUS_EXPIRE_PX,
+  STATUS_ICON_PX,
+  numberPopScale,
+} from '../replay/fx-curves';
 import { replayFrames } from '../replay/replay-frames';
 import { RARITY_TIER } from '../vfx/signature';
 import { pixelCentre, vfxStage } from '../vfx/vfx-events';
@@ -37,7 +48,9 @@ const tierOf = (code: ItemCode) => {
     : { tier: RARITY_TIER[item.rarity], color: item.fx.color };
 };
 function sceneOf(name: GoldenName): FxScene {
-  const replay = goldenReplay(name);
+  return sceneOfReplay(goldenReplay(name));
+}
+function sceneOfReplay(replay: BattleReplay): FxScene {
   const { leftGrid, rightGrid } = replay.started;
   const LEFT = openCellBox(leftGrid, realCatalog);
   const RIGHT = openCellBox(rightGrid, realCatalog);
@@ -151,7 +164,23 @@ describe('fxNodePlan', () => {
       'replay names RIGHT item chaositem2 missing from its grid',
     );
   });
-  it('flies no icon to a row that lost the status again', () => {
+  it('flies no icon to a row that lost the status again after the gain', () => {
+    const golden = GOLDEN_EVENTS['tech-vs-chaos'];
+    const gainIndex = golden.findIndex(
+      (event) => event.type === 'StatusChanged' && event.statusType === 'BLIND',
+    );
+    const lapse = { ...golden[gainIndex], delta: -1, newTotal: 0 };
+    const lapsed = sceneOfReplay(
+      parseBattleReplay(
+        replayDocument([...golden.slice(0, gainIndex + 1), lapse, ...golden.slice(gainIndex + 1)]),
+      ),
+    );
+    const expired = BLIND_TICK + STATUS_EXPIRE_PX.length;
+    expect(lapsed.fx.statusIconsAt(asTick(expired))).toHaveLength(1);
+    expect(lapsed.frames.frame(asTick(expired)).LEFT.statuses.BLIND).toBe(0);
+    expect(fxNodePlan(lapsed, at(expired)).statusIcons).toEqual([]);
+  });
+  it('throws when the row does not show a flying status that never lapsed', () => {
     const lostAgain: FxScene = {
       ...scene,
       frames: {
@@ -166,7 +195,9 @@ describe('fxNodePlan', () => {
       },
     };
     expect(scene.fx.statusIconsAt(asTick(BLIND_TICK))).toHaveLength(1);
-    expect(fxNodePlan(lostAgain, at(BLIND_TICK)).statusIcons).toEqual([]);
+    expect(() => fxNodePlan(lostAgain, at(BLIND_TICK))).toThrow(
+      'its row does not show it and no lapse followed the gain',
+    );
   });
   it('shows no ghost, flying icon or status pop when still, and keeps the numbers', () => {
     const moving = fxNodePlan(scene, at(BLIND_TICK));

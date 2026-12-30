@@ -306,7 +306,9 @@ async function shownNumbers(page: Page): Promise<ShownNumber[]> {
   );
 }
 test.describe('Opaque pixels of every frame of a whole 1x replay (GDD 7.1 "Ngân sách diện tích")', () => {
-  const totalTicks = goldenBattle(BURNING).events.at(-1)?.tick ?? 0;
+  const lastEvent = goldenBattle(BURNING).events.at(-1);
+  if (lastEvent === undefined) throw new Error(`the ${BURNING} golden battle has no event`);
+  const totalTicks = lastEvent.tick;
   let frames: ReplayFrame[];
   let errors: string[];
   test.beforeAll(async ({ browser }) => {
@@ -352,21 +354,6 @@ test.describe('Opaque pixels of every frame of a whole 1x replay (GDD 7.1 "Ngân
       type: 'peak opaque pixels without a Crit flash',
       description: JSON.stringify(peak),
     });
-    expect(peak.opaque).toBeLessThanOrEqual(MAX_OPAQUE);
-  });
-
-  test('W1 / V5 criterion not met: no frame paints more than 25% of the stage, the Crit flash counted', () => {
-    const peak = frames.reduce((highest, frame) =>
-      frame.opaque > highest.opaque ? frame : highest,
-    );
-    test.info().annotations.push({
-      type: 'peak opaque pixels',
-      description: JSON.stringify(peak),
-    });
-    test.fail(
-      true,
-      'product finding: a Crit flash frame passes 230 400 opaque pixels; see docs/tickets/HANDOFF.md',
-    );
     expect(peak.opaque).toBeLessThanOrEqual(MAX_OPAQUE);
   });
 

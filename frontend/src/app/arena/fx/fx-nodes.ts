@@ -198,7 +198,7 @@ function statusIconViews(scene: FxScene, { tick, tickProgress }: FxMoment): Stat
   const { fx, layout } = scene;
   const frame = scene.frames.frame(tick);
   const half = STATUS_ICON_PX / 2;
-  return fx.statusIconsAt(tick).flatMap(({ key, side, status, source, age }) => {
+  return fx.statusIconsAt(tick).flatMap(({ key, side, status, source, age, lapsedInFlight }) => {
     const row = isBuff(status) ? layout.buffRow[side] : layout.debuffRow[side];
     const shown = rowStatuses(
       isBuff(status) ? BUFFS : DEBUFFS,
@@ -206,8 +206,12 @@ function statusIconViews(scene: FxScene, { tick, tickProgress }: FxMoment): Stat
       fx.statusAt(side, tick).expireAge,
     );
     const slot = shown.indexOf(status);
-    const lostAgainMidFlight = slot === -1;
-    if (lostAgainMidFlight) return [];
+    if (slot === -1) {
+      if (lapsedInFlight) return [];
+      throw new Error(
+        `${side} ${status} gained at event ${key} flies at tick ${tick}, its row does not show it and no lapse followed the gain`,
+      );
+    }
     const from = flightStart(scene, side, source);
     const to = {
       x: row.x + slot * (STATUS_ICON_PX + STATUS_ICON_GAP_PX) + half,
