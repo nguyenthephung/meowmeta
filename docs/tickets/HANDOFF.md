@@ -70,3 +70,7 @@
 - Round 15: TECH thắng cả 3 Class; KPI Round 15 chỉ kiểm DRAW (`docs/BALANCE_NOTES.md` §3).
 - Cổng `8080` và `5432` trên máy này bị service khác chiếm; `frontend/proxy.conf.json` mặc định trỏ `8080`.
 - Các spec e2e phụ thuộc nội dung Shop đã ghim vào fixture `e2e/support/fixtures.ts`. Seed của fixture lấy từ request, chỉ ở profile `e2e`.
+- QW9 + 4 MINOR (`6b5b451`): bỏ test `test.fail()` của Crit flash; icon status đang bay chỉ bị bỏ khi có lapse sau lúc nhận, còn lại thì throw. `e2e/vfx.spec.ts` 8/8 xanh.
+- V8 (`89e6f34`): màn chọn Class đọc catalog qua `classCardView`; dòng bị động của Túi lấy từ `effectLines`. `e2e/class-select.spec.ts` 11/11 xanh; `ui-scan.spec.ts` chưa chạy lại.
+- V7 (`e8fe686`, sửa test ở `ab122cc`): câu thoại ở `app/i18n/shopkeeper-lines.vi.json`, gõ chữ, blip, `LOST_LAST`, duck theo `typingMs`. `market.spec.ts`, `audio.spec.ts`, `sfx.spec.ts` xanh.
+- V9 phần client (`7f3d54c`): lưới Balo màn Shop và Storage Box vẽ từ atlas `pocket-patch-*` theo `pocketPatchMask`. `e2e/frames.spec.ts` 4/4 xanh.
