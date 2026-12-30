@@ -60,6 +60,9 @@ function shopCard(slotIndex: ShopSlotIndex): string {
 function gridItem({ x, y }: GridPoint): string {
   return `[data-testid="backpack-item"][data-anchor="${x},${y}"]`;
 }
+function gridItemCells(anchor: GridPoint): string {
+  return `${gridItem(anchor)} > [data-item-cell]`;
+}
 
 function originOf(origin: HeldOrigin): string {
   switch (origin.from) {
@@ -90,6 +93,13 @@ interface EvolutionLanding {
 
 function wholePixels({ x, y }: ScreenPoint): ScreenPoint {
   return { x: Math.round(x), y: Math.round(y) };
+}
+function boundsOf(rects: readonly ScreenRect[]): ScreenRect {
+  const left = Math.min(...rects.map((rect) => rect.left));
+  const top = Math.min(...rects.map((rect) => rect.top));
+  const right = Math.max(...rects.map((rect) => rect.left + rect.width));
+  const bottom = Math.max(...rects.map((rect) => rect.top + rect.height));
+  return { left, top, width: right - left, height: bottom - top };
 }
 
 export class ShopFx {
@@ -193,8 +203,7 @@ export class ShopFx {
       const layer = this.find(FX_LAYER);
       const signs = layer.querySelectorAll('[data-fx="item-sign"]').length;
       if (layer.childElementCount >= FX_NODE_LIMIT || signs >= ITEM_SIGN_LIMIT) return;
-      const target = this.find(at.kind === 'GRID' ? gridItem(at.anchor) : STORAGE_BOX);
-      const centre = wholePixels(rectCentre(target.getBoundingClientRect()));
+      const centre = rectCentre(this.signRect(at));
       const px = ITEM_SIGN_PX[fx.size];
       const sign = this.document.createElement('div');
       sign.dataset['fx'] = 'item-sign';
@@ -228,6 +237,14 @@ export class ShopFx {
     this.settling = tilter.animate(keyframes, timing);
   }
 
+  private signRect(at: SignTarget): ScreenRect {
+    if (at.kind === 'STORAGE') return this.find(STORAGE_BOX).getBoundingClientRect();
+    const cells = this.document.querySelectorAll(gridItemCells(at.anchor));
+    if (cells.length === 0) {
+      throw new Error(`Shop FX item ${at.anchor.x},${at.anchor.y} has no cells on screen`);
+    }
+    return boundsOf([...cells].map((cell) => cell.getBoundingClientRect()));
+  }
   private coins(from: Element, to: Element, amount: number): void {
     const layer = this.find(FX_LAYER);
     const start = rectCentre(from.getBoundingClientRect());

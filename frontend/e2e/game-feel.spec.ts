@@ -83,6 +83,7 @@ declare global {
     fxLog: FxLog;
     samples: Sample[];
     goldCount: GoldCount | undefined;
+    addedLeaves: AddedLeaf[];
   }
 }
 
@@ -411,6 +412,69 @@ async function expectGoldCountsTo(page: Page, before: number, gold: number): Pro
   }
 }
 
+interface AddedLeaf {
+  readonly what: string;
+  readonly box: readonly [number, number, number, number];
+}
+const UNDER_HUD_BAND = { widthPx: 400, belowHudPx: 96 };
+const LIFT_WATCH_MS = 500;
+async function watchAddedLeaves(page: Page): Promise<void> {
+  await page.evaluate((watchMs) => {
+    const added = new Set<Element>();
+    const seen = new Map<string, AddedLeaf>();
+    const observer = new MutationObserver((records) => {
+      for (const { addedNodes } of records) {
+        for (const node of addedNodes) {
+          if (!(node instanceof Element)) continue;
+          for (const element of [node, ...node.querySelectorAll('*')]) added.add(element);
+        }
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    const started = performance.now();
+    const sample = (): void => {
+      for (const element of added) {
+        if (!element.isConnected || element.childElementCount > 0) continue;
+        const { left, top, width, height } = element.getBoundingClientRect();
+        if (width === 0 || height === 0 || element.closest('header') !== null) continue;
+        const what =
+          element.closest<HTMLElement>('[data-fx]')?.dataset['fx'] ??
+          element.closest<HTMLElement>('[data-testid]')?.dataset['testid'] ??
+          element.tagName;
+        const box = [left, top, width, height].map(Math.round) as [number, number, number, number];
+        seen.set(`${what}@${box.join(',')}`, { what, box });
+      }
+      window.addedLeaves = [...seen.values()];
+      if (performance.now() - started < watchMs) requestAnimationFrame(sample);
+      else observer.disconnect();
+    };
+    window.addedLeaves = [];
+    requestAnimationFrame(sample);
+  }, LIFT_WATCH_MS);
+}
+async function addedLeaves(page: Page): Promise<AddedLeaf[]> {
+  await page.waitForTimeout(LIFT_WATCH_MS + 2 * FRAME_MS);
+  return page.evaluate(() => window.addedLeaves);
+}
+async function underHud(page: Page, leaves: readonly AddedLeaf[]): Promise<AddedLeaf[]> {
+  const hud = await page.locator('header').boundingBox();
+  if (hud === null) throw new Error('the HUD has no box');
+  const right = hud.x + UNDER_HUD_BAND.widthPx;
+  const bottom = hud.y + hud.height + UNDER_HUD_BAND.belowHudPx;
+  return leaves.filter(({ box: [left, top] }) => left < right && top < bottom);
+}
+async function footprintCentre(page: Page, anchor: Point): Promise<Point> {
+  return page
+    .locator(`[data-anchor="${anchor.x},${anchor.y}"] > [data-item-cell]`)
+    .evaluateAll((cells) => {
+      const rects = cells.map((cell) => cell.getBoundingClientRect());
+      const left = Math.min(...rects.map((rect) => rect.left));
+      const top = Math.min(...rects.map((rect) => rect.top));
+      const right = Math.max(...rects.map((rect) => rect.right));
+      const bottom = Math.max(...rects.map((rect) => rect.bottom));
+      return { x: Math.round((left + right) / 2), y: Math.round((top + bottom) / 2) };
+    });
+}
 async function snap(page: Page, name: string): Promise<void> {
   mkdirSync(EVIDENCE_DIR, { recursive: true });
   await page.screenshot({ path: join(EVIDENCE_DIR, `${name}.png`) });
@@ -702,6 +766,32 @@ test.describe('with motion', () => {
     expect(errors).toEqual([]);
   });
 
+  test('b. lifting a Balo item and putting it back paints nothing under the HUD: the item sign plays on the item cells', async ({
+    page,
+  }) => {
+    const errors = collectErrors(page);
+    await startFixtureRun(page);
+    const from = await cellCentre(page, POP_CAT_ANCHOR);
+    const centre = await footprintCentre(page, POP_CAT_ANCHOR);
+    await page.mouse.move(from.x, from.y);
+    await watchAddedLeaves(page);
+    await page.mouse.down();
+    const lifted = await addedLeaves(page);
+    expect(lifted.map(({ what }) => what)).toContain('held-sprite');
+    expect(await underHud(page, lifted)).toEqual([]);
+    await watchAddedLeaves(page);
+    await page.mouse.up();
+    const landed = await addedLeaves(page);
+    expect(await underHud(page, landed)).toEqual([]);
+    const signs = landed.filter(({ what }) => what === 'item-sign');
+    expect(signs.length).toBeGreaterThan(0);
+    for (const { box } of signs) {
+      const [left, top, width, height] = box;
+      expect(Math.abs(left + width / 2 - centre.x)).toBeLessThanOrEqual(1);
+      expect(Math.abs(top + height / 2 - centre.y)).toBeLessThanOrEqual(1);
+    }
+    expect(errors).toEqual([]);
+  });
   test('b. R and right click rotate the ghost and state at once, then tween 120ms with ≤ 6° overshoot', async ({
     page,
   }) => {
