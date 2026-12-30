@@ -14,6 +14,7 @@ export interface ProbeStart {
   readonly bufferMs: number | undefined;
   readonly loop: boolean;
   readonly delayMs: number;
+  readonly playedMs: number | undefined;
   readonly playbackRate: number | undefined;
   readonly levelGain: number | undefined;
   readonly decoded: boolean;
@@ -194,7 +195,11 @@ function installAudioProbe(): void {
     },
   });
 
-  const recordStart = (source: AudioScheduledSourceNode, when: number | undefined): void => {
+  const recordStart = (
+    source: AudioScheduledSourceNode,
+    when: number | undefined,
+    playedSeconds: number | undefined,
+  ): void => {
     const buffered = source instanceof AudioBufferSourceNode ? source : undefined;
     const channel = channelOf(source);
     const loop = buffered?.loop ?? false;
@@ -204,6 +209,7 @@ function installAudioProbe(): void {
       bufferMs: buffered?.buffer == null ? undefined : Math.round(buffered.buffer.duration * 1000),
       loop,
       delayMs: Math.round(Math.max(0, (when ?? 0) - source.context.currentTime) * 1000),
+      playedMs: playedSeconds === undefined ? undefined : Math.round(playedSeconds * 1000),
       playbackRate: buffered?.playbackRate.value,
       levelGain: edges.get(source)?.find((node): node is GainNode => node instanceof GainNode)?.gain
         .value,
@@ -223,7 +229,7 @@ function installAudioProbe(): void {
       this: AudioScheduledSourceNode,
       ...args: Parameters<AudioBufferSourceNode['start']>
     ) {
-      recordStart(this, args[0]);
+      recordStart(this, args[0], args[2]);
       return start.apply(this, args);
     };
   }

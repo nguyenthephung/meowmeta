@@ -11,6 +11,11 @@ import {
 } from '../src/app/audio/testing/manifest-fixture';
 import type { BattleOutcome } from '../src/app/api/battle-replay';
 import {
+  BLIP_HEAD_SECONDS,
+  MAX_BLIPS_PER_SECOND,
+  graphemesOf,
+} from '../src/app/shop/market/typewriter';
+import {
   DISTINCT_VOLUMES,
   seedAudioSettings,
   serveAudioFiles,
@@ -28,6 +33,7 @@ import {
   type ProbeStart,
 } from './support/audio-probe';
 import { CHAOS_ROUND_1, CHAOS_VICTORY_CHOICE_ROUND_10, LAST_ROUND } from './support/fixtures';
+import { typedLine, watchTypedLine, type TypedLine } from './support/typed-line';
 import {
   collectErrors,
   continueFromRoundResult,
@@ -40,7 +46,6 @@ const BATTLES_PATH = /\/api\/runs\/[0-9a-f-]{36}\/battles$/;
 const CROSSFADE_MS = 800;
 const FADE_SLACK_MS = 50;
 const LEVEL = FIXTURE_GAIN_PERMILLE / 1000;
-const TALK_MS = 2400;
 const DUCK_LEVEL = 0.4;
 const DUCK_ATTACK_MS = 150;
 const DUCK_RELEASE_MS = 300;
@@ -61,6 +66,9 @@ const isStingerOf = (cueId: 'music.win' | 'music.lose') => (start: ProbeStart) =
 const isStinger = (start: ProbeStart) =>
   isStingerOf('music.win')(start) || isStingerOf('music.lose')(start);
 const on = (channel: AudioChannel) => (start: ProbeStart) => start.channel === channel;
+const BLIP_RATES = [0.9, 0.95, 1, 1.05, 1.1];
+const isBlip = (start: ProbeStart) =>
+  start.channel === 'voice' && start.playedMs === BLIP_HEAD_SECONDS * 1000;
 const near = (value: number | undefined, target: number, slack: number) =>
   value !== undefined && Math.abs(value - target) <= slack;
 
@@ -99,24 +107,6 @@ async function fightToResult(page: Page): Promise<void> {
   await page.getByTestId('skip-button').click();
   await expect(page.getByTestId('round-result')).toBeVisible();
 }
-
-async function watchBubble(page: Page): Promise<void> {
-  await page.evaluate(() => {
-    const shown: number[] = [];
-    Object.assign(window, { bubbleShownAtMs: shown });
-    const bubble = document.querySelector('[data-testid="shopkeeper-bubble"]');
-    if (bubble === null) throw new Error('the Shop has no shopkeeper-bubble');
-    let showing = bubble.textContent?.trim() ?? '';
-    new MutationObserver(() => {
-      const text = bubble.textContent?.trim() ?? '';
-      if (text !== '' && text !== showing) shown.push(performance.now());
-      showing = text;
-    }).observe(bubble, { subtree: true, childList: true, characterData: true });
-  });
-}
-
-const bubbleShownAtMs = (page: Page): Promise<number[]> =>
-  page.evaluate(() => Reflect.get(window, 'bubbleShownAtMs'));
 
 function duckRamps(params: readonly ProbeParam[]): ProbeParam[] {
   return params.filter(
@@ -303,49 +293,115 @@ test.describe('Audio manager (F-13, GDD 7.1.1 "Âm thanh")', () => {
     expect(errors).toEqual([]);
   });
 
-  test('each shopkeeper line ducks the music to 0.4 in 150ms and lets it back 2400ms after the newest line', async ({
+  test.describe('with motion', () => {
+    test.use({ reducedMotion: 'no-preference' });
+    async function typeReserveLine(page: Page, slotIndex: number): Promise<TypedLine> {
+      await page.getByTestId(`shop-slot-${slotIndex}`).getByTestId('reserve-button').click();
+      return typedLine(page);
+    }
+    test('a typed line ducks the music to 0.4 in 150ms, lets it back in 300ms once typed, and a pointerdown mid-line releases it at once (V7)', async ({
+      page,
+    }) => {
+      const errors = collectErrors(page);
+      await openShop(page);
+      await firstGesture(page);
+      await expect.poll(() => startsWhere(page, isLoopOf('music.shop'))).toHaveLength(1);
+      await watchTypedLine(page);
+      const gainsBefore = await channelGains(page);
+      const before = (await audioParams(page)).length;
+      const first = await typeReserveLine(page, 0);
+      const releaseStartMs = (up: ProbeParam | undefined) =>
+        (up?.atMs ?? 0) + (up?.delayMs ?? 0) - DUCK_RELEASE_MS;
+      const typedRamps = duckRamps((await audioParams(page)).slice(before));
+      expect(typedRamps, JSON.stringify(typedRamps)).toHaveLength(2);
+      const [down, up] = typedRamps;
+      expect(down?.last).toBeLessThanOrEqual(DUCK_LEVEL);
+      expect(near(down?.delayMs, DUCK_ATTACK_MS, 50), JSON.stringify(typedRamps)).toBe(true);
+      expect(up?.last).toBe(1);
+      const releaseAfterMs = releaseStartMs(up) - first.shownAtMs;
+      expect(near(releaseAfterMs, first.typingMs, 100), `${releaseAfterMs}`).toBe(true);
+      expect(near(first.typedInMs, first.typingMs, 100), `${first.typedInMs}`).toBe(true);
+      await page.waitForTimeout(DUCK_RELEASE_MS + 100);
+      const beforeSecond = (await audioParams(page)).length;
+      await page.getByTestId('shop-slot-1').getByTestId('reserve-button').click();
+      await expect(page.getByTestId('shopkeeper-untyped')).not.toHaveText('');
+      const clickedAtMs = await page.evaluate(() => performance.now());
+      await page.mouse.click(4, 4);
+      await expect(page.getByTestId('shopkeeper-untyped')).toHaveText('');
+      const second = duckRamps((await audioParams(page)).slice(beforeSecond));
+      expect(second, JSON.stringify(second)).toHaveLength(3);
+      const release = second[2];
+      expect(second[0]?.last).toBeLessThanOrEqual(DUCK_LEVEL);
+      expect(release?.last).toBe(1);
+      expect(near(release?.delayMs, DUCK_RELEASE_MS, 50), JSON.stringify(second)).toBe(true);
+      expect(near(release?.atMs, clickedAtMs, 150), JSON.stringify(second)).toBe(true);
+      await page.waitForTimeout(DUCK_RELEASE_MS + 100);
+      expect(await channelGains(page)).toEqual(gainsBefore);
+      expect(errors).toEqual([]);
+    });
+    test('a typed line starts at most 10 blips a second on voice, each the first 80ms of voice.cageMeow (V7)', async ({
+      page,
+    }) => {
+      const errors = collectErrors(page);
+      await openShop(page);
+      await firstGesture(page);
+      await expect.poll(() => startsWhere(page, isLoopOf('music.shop'))).toHaveLength(1);
+      await watchTypedLine(page);
+      const heard = (await audioStarts(page)).length;
+      const line = await typeReserveLine(page, 0);
+      const blips = (await audioStarts(page)).slice(heard).filter(isBlip);
+      const voiced = graphemesOf(line.line).filter((grapheme) => grapheme.trim() !== '').length;
+      expect(blips.length).toBeGreaterThanOrEqual(1);
+      expect(blips.length).toBeLessThanOrEqual(Math.floor(voiced / 3));
+      for (const { atMs } of blips) {
+        const inOneSecond = blips.filter((blip) => blip.atMs >= atMs && blip.atMs < atMs + 1000);
+        expect(inOneSecond.length, JSON.stringify(blips)).toBeLessThanOrEqual(MAX_BLIPS_PER_SECOND);
+      }
+      expect(blips[0]?.playbackRate).toBeCloseTo(0.9, 5);
+      for (const { playbackRate, bufferMs } of blips) {
+        expect(BLIP_RATES.some((rate) => near(playbackRate, rate, 1e-6))).toBe(true);
+        expect(bufferMs).toBe(FIXTURE_DURATION_MS['voice.cageMeow']);
+      }
+      expect(errors).toEqual([]);
+    });
+    for (const muted of ['voice', 'master'] as const) {
+      test(`${muted} muted: a line still types at 30 graphemes a second and starts 0 blips (V7)`, async ({
+        page,
+      }) => {
+        const errors = collectErrors(page);
+        await seedAudioSettings(page, withMuted(DISTINCT_VOLUMES, muted));
+        await openShop(page);
+        await firstGesture(page);
+        await page.waitForTimeout(500);
+        await watchTypedLine(page);
+        const line = await typeReserveLine(page, 0);
+        expect(near(line.typedInMs, line.typingMs, 100), `${line.typedInMs}`).toBe(true);
+        expect(line.samples.some(({ typed, untyped }) => typed !== '' && untyped !== '')).toBe(
+          true,
+        );
+        expect((await audioStarts(page)).filter(on('voice'))).toEqual([]);
+        expect(errors).toEqual([]);
+      });
+    }
+  });
+  test('with prefers-reduced-motion: reduce a line shows whole at once, starts 1 blip and does not duck the music (V7)', async ({
     page,
   }) => {
     const errors = collectErrors(page);
     await openShop(page);
     await firstGesture(page);
     await expect.poll(() => startsWhere(page, isLoopOf('music.shop'))).toHaveLength(1);
-    await watchBubble(page);
-    const gainsBefore = await channelGains(page);
+    await watchTypedLine(page);
+    const heard = (await audioStarts(page)).length;
     const before = (await audioParams(page)).length;
     await page.getByTestId('shop-slot-0').getByTestId('reserve-button').click();
-    await expect.poll(() => bubbleShownAtMs(page)).toHaveLength(1);
-    await page.waitForTimeout(900);
-    await page.getByTestId('shop-slot-1').getByTestId('reserve-button').click();
-    await expect.poll(() => bubbleShownAtMs(page)).toHaveLength(2);
-    const [first, second] = await bubbleShownAtMs(page);
-    if (first === undefined || second === undefined) throw new Error('2 lines must have shown');
-    const params = (await audioParams(page)).slice(before);
-    const ramps = duckRamps(params);
-    expect(ramps, JSON.stringify(ramps)).toHaveLength(4);
-    const releaseStartMs = (up: ProbeParam | undefined) =>
-      (up?.atMs ?? 0) + (up?.delayMs ?? 0) - DUCK_RELEASE_MS;
-    [first, second].forEach((shownAt, line) => {
-      const down = ramps[line * 2];
-      const up = ramps[line * 2 + 1];
-      expect(down?.last, JSON.stringify(ramps)).toBeLessThanOrEqual(DUCK_LEVEL);
-      expect(near(down?.delayMs, DUCK_ATTACK_MS, 50), JSON.stringify(ramps)).toBe(true);
-      expect(up?.last).toBe(1);
-      const releaseAfterMs = releaseStartMs(up) - shownAt;
-      expect(near(releaseAfterMs, TALK_MS, 100), `${releaseAfterMs}`).toBe(true);
-    });
-    const gapMs = second - first;
-    expect(near(gapMs, 1000, 150), `${gapMs}`).toBe(true);
-    const releaseFromFirstMs = releaseStartMs(ramps[3]) - first;
-    expect(near(releaseFromFirstMs, TALK_MS + gapMs, 100), `${releaseFromFirstMs}`).toBe(true);
-    const cancels = params.filter(
-      ({ method, channel }) => method === 'cancelScheduledValues' && channel === 'music',
-    );
-    expect(cancels).toHaveLength(2);
-    expect(await channelGains(page)).toEqual(gainsBefore);
+    const line = await typedLine(page);
+    expect(line.samples.every(({ untyped }) => untyped === '')).toBe(true);
+    await page.waitForTimeout(300);
+    expect((await audioStarts(page)).slice(heard).filter(isBlip)).toHaveLength(1);
+    expect(duckRamps((await audioParams(page)).slice(before))).toEqual([]);
     expect(errors).toEqual([]);
   });
-
   test('a LOSS plays music.lose on the round result, the Game Over summary plays it once more and then music.menu; a reload plays only music.menu', async ({
     page,
   }) => {

@@ -7,7 +7,10 @@ import {
   chaosRun,
   type RunDocumentPatch,
 } from '../../../testing/run-fixture';
+import { ContractViolation } from '../../api/json-reader';
+import linesVi from '../../i18n/shopkeeper-lines.vi.json';
 import {
+  LINE_KEYS,
   commandEvent,
   greetingEvent,
   isBroke,
@@ -16,7 +19,7 @@ import {
   type ShopkeeperEvent,
   type ShopkeeperMood,
 } from './shopkeeper';
-import { SHOPKEEPER_LINES, shopkeeperLine } from './shopkeeper-lines';
+import { SHOPKEEPER_LINES, parseShopkeeperLines, shopkeeperLine } from './shopkeeper-lines';
 
 const NOTHING_SHOWING = { showing: undefined };
 
@@ -93,6 +96,7 @@ describe('shopkeeperReaction', () => {
       RESERVE: 4,
       RECIPE_HINT: 5,
       STREAK_LOSS: 6,
+      LOST_LAST: 6,
       RARE_REVEAL: 7,
       STREAK_WIN: 8,
       INTEREST: 8,
@@ -121,11 +125,13 @@ describe('greetingEvent', () => {
     chaosRun({ economy: { winStreak, lossStreak, lastIncome: { base: 7, interest, streak: 0 } } })
       .economy;
 
-  it('picks STREAK_LOSS, then STREAK_WIN, then INTEREST, then SHOP_OPEN', () => {
+  it('picks STREAK_LOSS, then LOST_LAST, then STREAK_WIN, then INTEREST, then SHOP_OPEN', () => {
     expect(greetingEvent(economy(0, 2, 1))).toEqual(cue('STREAK_LOSS'));
+    expect(greetingEvent(economy(0, 1, 1))).toEqual(cue('LOST_LAST'));
     expect(greetingEvent(economy(3, 0, 1))).toEqual(cue('STREAK_WIN'));
     expect(greetingEvent(economy(1, 0, 1))).toEqual(cue('INTEREST'));
-    expect(greetingEvent(economy(1, 1, 0))).toEqual(cue('SHOP_OPEN'));
+    expect(greetingEvent(economy(1, 0, 0))).toEqual(cue('SHOP_OPEN'));
+    expect(greetingEvent(economy(0, 0, 0))).toEqual(cue('SHOP_OPEN'));
   });
 });
 
@@ -199,7 +205,34 @@ describe('commandEvent', () => {
 
 describe('shopkeeperLine', () => {
   const seed = (actionCount: number, runId: RunId = RUN_ID) => ({ runId, round: 3, actionCount });
-  const keys = Object.keys(SHOPKEEPER_LINES) as LineKey[];
+  const keys = LINE_KEYS;
+  it('holds exactly the keys of ShopkeeperEvent in shopkeeper-lines.vi.json', () => {
+    expect(Object.keys(linesVi).sort()).toEqual([...LINE_KEYS].sort());
+    expect(parseShopkeeperLines(linesVi)).toEqual(SHOPKEEPER_LINES);
+  });
+  it('rejects a lines file with a key missing, a key too many, or fewer than 2 lines for a key', () => {
+    const { LOST_LAST, ...missing } = linesVi;
+    expect(() => parseShopkeeperLines(missing)).toThrowError(ContractViolation);
+    expect(() => parseShopkeeperLines({ ...linesVi, BATTLE_WON: LOST_LAST })).toThrowError(
+      new ContractViolation('$.BATTLE_WON', 'no such key', LOST_LAST),
+    );
+    expect(() =>
+      parseShopkeeperLines({ ...linesVi, LOST_LAST: LOST_LAST.slice(0, 1) }),
+    ).toThrowError(new ContractViolation('$.LOST_LAST', 'at least 2 lines', 1));
+  });
+  it('rejects a recipe hint without its placeholders', () => {
+    const [hint] = linesVi.RECIPE_HINT;
+    const broken = (patch: object) => ({
+      ...linesVi,
+      RECIPE_HINT: [{ ...hint, ...patch }, ...linesVi.RECIPE_HINT.slice(1)],
+    });
+    expect(() => parseShopkeeperLines(broken({ named: 'Ghép với {ingredient} đi' }))).toThrowError(
+      ContractViolation,
+    );
+    expect(() => parseShopkeeperLines(broken({ unnamed: 'Ghép ra {result} đi' }))).toThrowError(
+      ContractViolation,
+    );
+  });
 
   it('gives the same line for the same run, round and action count', () => {
     for (const kind of keys) {
@@ -223,6 +256,7 @@ describe('shopkeeperLine', () => {
     ['SELL_CHEAP', 'Đồ này dì mua cho vui thôi'],
     ['SHOP_OPEN', 'Hàng mới về nè!'],
     ['STREAK_LOSS', 'Hàng mới về nè!'],
+    ['LOST_LAST', 'Hàng mới về nè!'],
     ['STREAK_WIN', 'Hàng mới về nè!'],
     ['INTEREST', 'Hàng mới về nè!'],
     ['RECIPE_HINT', 'Pop Cat'],

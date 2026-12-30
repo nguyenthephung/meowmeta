@@ -307,7 +307,7 @@ test.describe('Material foley from files (GDD 7.1.1, F-13)', () => {
     expect(Date.now() - began).toBeLessThanOrEqual(1000);
     const meows = (await audioStarts(page))
       .slice(heard)
-      .filter(({ channel }) => channel === 'voice');
+      .filter(({ channel, playedMs }) => channel === 'voice' && playedMs === undefined);
     expect(meows.length).toBeGreaterThanOrEqual(1);
     expect(meows.length).toBeLessThanOrEqual(2);
     expect(errors).toEqual([]);

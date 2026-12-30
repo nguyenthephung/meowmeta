@@ -4,7 +4,10 @@
   data-testid="shopkeeper-bubble"
 >
   @if (line(); as line) {
-    <span class="shopkeeper-bubble block px-2 py-1">{{ line }}</span>
+    <span class="shopkeeper-bubble block px-2 py-1"
+      ><span data-testid="shopkeeper-typed">{{ line.typed }}</span
+      ><span class="invisible" data-testid="shopkeeper-untyped">{{ line.untyped }}</span></span
+    >
     <img
       class="pixelated absolute top-full right-16 -mt-0.5 max-w-none"
       src="assets/ui/market/bubble-tail.png"

@@ -64,6 +64,7 @@ export interface ChannelOutput {
 export interface CueShape {
   readonly playbackRate: number;
   readonly gain: number;
+  readonly headSeconds?: number;
 }
 
 const PLAIN: CueShape = { playbackRate: 1, gain: 1 };
@@ -156,6 +157,9 @@ export class AudioManager {
   duckMusicFor(holdMs: number): void {
     this.output?.deck.duckFor(holdMs);
   }
+  releaseMusicDuck(): void {
+    this.output?.deck.releaseDuck();
+  }
 
   channelOutput(channel: AudioChannel): ChannelOutput | undefined {
     const graph = this.output?.graph;
@@ -187,7 +191,7 @@ export class AudioManager {
   private start(
     sound: Sound,
     channel: AudioChannel,
-    { playbackRate, gain }: CueShape,
+    { playbackRate, gain, headSeconds }: CueShape,
   ): AudioBufferSourceNode | undefined {
     const out = this.channelOutput(channel);
     if (out === undefined) return undefined;
@@ -199,7 +203,8 @@ export class AudioManager {
     source.connect(level);
     level.connect(out.destination);
     source.onended = () => level.disconnect();
-    source.start();
+    if (headSeconds === undefined) source.start();
+    else source.start(0, 0, headSeconds);
     return source;
   }
 

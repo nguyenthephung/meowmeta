@@ -17,25 +17,27 @@ export const SHOPKEEPER_MOODS = [
 ] as const;
 export type ShopkeeperMood = (typeof SHOPKEEPER_MOODS)[number];
 
-export type LineKey =
-  | 'NOT_ENOUGH_GOLD'
-  | 'ROLL_REFUSED'
-  | 'BROKE'
-  | 'BUY_RARE'
-  | 'BUY'
-  | 'ROLL'
-  | 'ROLL_FREE'
-  | 'SELL'
-  | 'SELL_CHEAP'
-  | 'RESERVE'
-  | 'RARE_REVEAL'
-  | 'RECIPE_HINT'
-  | 'STREAK_LOSS'
-  | 'STREAK_WIN'
-  | 'INTEREST'
-  | 'SHOP_OPEN'
-  | 'IDLE';
-
+export const LINE_KEYS = [
+  'NOT_ENOUGH_GOLD',
+  'ROLL_REFUSED',
+  'BROKE',
+  'BUY_RARE',
+  'BUY',
+  'ROLL',
+  'ROLL_FREE',
+  'SELL',
+  'SELL_CHEAP',
+  'RESERVE',
+  'RARE_REVEAL',
+  'RECIPE_HINT',
+  'STREAK_LOSS',
+  'LOST_LAST',
+  'STREAK_WIN',
+  'INTEREST',
+  'SHOP_OPEN',
+  'IDLE',
+] as const;
+export type LineKey = (typeof LINE_KEYS)[number];
 export type ShopkeeperEvent =
   | { readonly kind: Exclude<LineKey, 'RECIPE_HINT'> }
   | {
@@ -70,6 +72,7 @@ const REACTIONS: Readonly<
   RESERVE: { mood: 'happy', priority: 4 },
   RECIPE_HINT: { mood: 'whisper', priority: 5 },
   STREAK_LOSS: { mood: 'sad', priority: 6 },
+  LOST_LAST: { mood: 'sad', priority: 6 },
   RARE_REVEAL: { mood: 'wow', priority: 7 },
   STREAK_WIN: { mood: 'happy', priority: 8 },
   INTEREST: { mood: 'happy', priority: 8 },
@@ -92,6 +95,7 @@ export function shopkeeperReaction(
 
 export function greetingEvent({ winStreak, lossStreak, lastIncome }: RunEconomy): ShopkeeperEvent {
   if (lossStreak >= STREAK_TO_MENTION) return { kind: 'STREAK_LOSS' };
+  if (lossStreak === 1) return { kind: 'LOST_LAST' };
   if (winStreak >= STREAK_TO_MENTION) return { kind: 'STREAK_WIN' };
   if (lastIncome.interest > 0) return { kind: 'INTEREST' };
   return { kind: 'SHOP_OPEN' };

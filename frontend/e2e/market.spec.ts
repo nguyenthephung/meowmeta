@@ -6,6 +6,7 @@ import {
   type Request,
   type Response,
 } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import type { ClassCode, GridPoint } from '../src/app/api/contract';
 import type { RunState } from '../src/app/api/run-state';
 import {
@@ -17,6 +18,7 @@ import {
 import { FIGHT_COUNTDOWN_MS } from '../src/app/shop/fight-phase';
 import { ROPE_HOLD_MS, ROPE_STRETCH_MAX_PX } from '../src/app/shop/market/rope-pull';
 import { isBroke, type ShopkeeperMood } from '../src/app/shop/market/shopkeeper';
+import { graphemesOf } from '../src/app/shop/market/typewriter';
 import { assertFlatAncestors } from './support/flat-plane';
 import {
   CHAOS_ROUND_1,
@@ -28,6 +30,7 @@ import {
   type PinnedOffer,
 } from './support/fixtures';
 import { openFixtureRun, readRun, ROPE_ROLL_PX, runOf } from './support/run-flow';
+import { shownInWholeGraphemes, typedLine, watchTypedLine } from './support/typed-line';
 import { collectErrorsWithImages } from './support/page-errors';
 const VIEWPORTS = [
   { width: 1280, height: 720 },
@@ -55,6 +58,8 @@ const STALL_PARTS = [
   'fight-button',
 ] as const;
 const TALK_MS = 2400;
+const SHOPKEEPER_LINES_PATH = 'src/app/i18n/shopkeeper-lines.vi.json';
+const near = (value: number, target: number, slack: number) => Math.abs(value - target) <= slack;
 const REFUND_RATE_AT_REST = 'Trả 50% giá gốc';
 const PRICE_FONT_SIZE = '20px';
 const PRICE_TAG_SYMBOL_PX = 24;
@@ -936,6 +941,83 @@ test.describe('Dì Tư Mèo (T4b)', () => {
     );
     await expect(cage.getByTestId('cage-empty')).toHaveCount(0);
     expect(errors).toEqual([]);
+  });
+  test('a run that lost its last battle opens the stall on a sad LOST_LAST line (V7)', async ({
+    page,
+  }) => {
+    const errors = collectErrorsWithImages(page);
+    await startRun(page);
+    await rewriteRun(page, (run) => {
+      const economy = run['economy'] as { winStreak: number; lossStreak: number };
+      economy.winStreak = 0;
+      economy.lossStreak = 1;
+    });
+    await expectMood(page, 'sad');
+    const lines: unknown = JSON.parse(readFileSync(SHOPKEEPER_LINES_PATH, 'utf8'));
+    const lostLast: unknown = Reflect.get(Object(lines), 'LOST_LAST');
+    if (!Array.isArray(lostLast)) throw new Error(`${SHOPKEEPER_LINES_PATH} has no LOST_LAST`);
+    expect(lostLast).toContain((await bubbleOf(page).textContent())?.trim());
+    expect(errors).toEqual([]);
+  });
+  test.describe('typing her lines (V7)', () => {
+    test.use({ reducedMotion: 'no-preference' });
+    test('a line of n graphemes types in n / 30 s ± 100ms, whole graphemes only, and the bubble holds 2400ms after the last one', async ({
+      page,
+    }) => {
+      const errors = collectErrorsWithImages(page);
+      await startRun(page);
+      await watchTypedLine(page);
+      await page.getByTestId('shop-slot-0').getByTestId('reserve-button').click();
+      const line = await typedLine(page);
+      expect(near(line.typedInMs, line.typingMs, 100), JSON.stringify(line)).toBe(true);
+      expect(line.samples.length).toBeGreaterThan(graphemesOf(line.line).length / 2);
+      expect(shownInWholeGraphemes(line)).toBe(true);
+      await page.waitForTimeout(TALK_MS - 600);
+      await expectMood(page, 'happy');
+      await expect(bubbleOf(page)).toHaveText(line.line);
+      await expectMood(page, 'idle', 1_600);
+      await expect(bubbleOf(page)).toHaveText('');
+      expect(errors).toEqual([]);
+    });
+    test('a pointerdown on an item while she types shows the whole line in that frame, and the item is lifted', async ({
+      page,
+    }) => {
+      const errors = collectErrorsWithImages(page);
+      await startRun(page);
+      const popCat = await cellCentre(page, POP_CAT_ANCHOR);
+      await page.evaluate(() => {
+        const seen: { atDown: string | undefined; atFrame: string | undefined }[] = [];
+        Object.assign(window, { untypedAtPointerDown: seen });
+        const untyped = () =>
+          document.querySelector('[data-testid="shopkeeper-untyped"]')?.textContent ?? undefined;
+        window.addEventListener(
+          'pointerdown',
+          () => {
+            const atDown = untyped();
+            requestAnimationFrame(() => seen.push({ atDown, atFrame: untyped() }));
+          },
+          { capture: true },
+        );
+      });
+      await page.getByTestId('shop-slot-0').getByTestId('reserve-button').click();
+      await expectMood(page, 'happy');
+      await page.mouse.move(...xy(popCat));
+      await page.mouse.down();
+      await page.mouse.move(popCat.x + 8, popCat.y + 8, { steps: 2 });
+      await expect(page.getByTestId('held-piece')).toHaveCount(1);
+      const downs: { atDown?: string; atFrame?: string }[] = await page.evaluate(() =>
+        Reflect.get(window, 'untypedAtPointerDown'),
+      );
+      const onItem = downs.at(-1);
+      expect(downs).toHaveLength(2);
+      expect(onItem?.atDown, JSON.stringify(downs)).not.toBe('');
+      expect(onItem?.atDown).toBeDefined();
+      expect(onItem?.atFrame).toBe('');
+      await page.mouse.move(...xy(popCat), { steps: 2 });
+      await page.mouse.up();
+      await expect(page.getByTestId('held-piece')).toHaveCount(0);
+      expect(errors).toEqual([]);
+    });
   });
   test.describe('with motion', () => {
     test.use({ reducedMotion: 'no-preference' });
