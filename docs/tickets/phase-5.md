@@ -975,7 +975,7 @@ Tiêu chí pass:
 - **Làm gì:**
   - Màn user dựng ở commit `abba7ec` (nền tiêu đề, 4 băng rôn, "Đổi Mèo", "VÀO CHỢ NGAY!", khung đồ khởi đầu, thẻ tác giả) là màn mới và giữ nguyên thiết kế (QV18, user chốt 30/12); W5 đã chỉnh lại màn đó. V8 không đổi bố cục, ảnh hay câu chữ nào của màn.
   - Hàm thuần `classCardView(catalog, classCode)` cấp mọi thứ màn này hiện về 1 Class: tên Class, Túi Class kèm dòng hiệu ứng, từng món `starterItems` kèm sprite và tên `vi`, và mọi con số. Tên Class, tên Túi, tên món khởi đầu và con số không được viết cứng dưới `app/class-select/` hay trong `strings.vi.ts`.
-  - Phím `←` / `→` và nút "Đổi Mèo" (`switch-hero-button`) đổi Class đang xem theo thứ tự 4 băng rôn và quay vòng (`←` lùi, `→` và "Đổi Mèo" tiến); đổi Class gửi `0` request. "VÀO CHỢ NGAY!" (`play-now-button`) gửi đúng 1 `POST /api/runs` với Class đang xem. Bấm 1 băng rôn vẫn tạo Run ngay (QW5 giữ "không làm"). Giữ mọi `data-testid` hiện có; BGM `menu` của V2 không đổi.
+  - Phím `←` / `→` và nút "Đổi Mèo" (`switch-hero-button`) đổi Class đang xem theo thứ tự 4 băng rôn và quay vòng (`←` lùi, `→` và "Đổi Mèo" tiến); đổi Class gửi `0` request. "VÀO CHỢ NGAY!" (`play-now-button`) gửi đúng 1 `POST /api/runs` với Class đang xem. Bấm 1 băng rôn chỉ đổi Class đang xem, `0` request (QW5, user chốt 30/12, commit `73f40c5`; bản trước ghi "vẫn tạo Run"). Giữ mọi `data-testid` hiện có; BGM `menu` của V2 không đổi.
 - **File dự kiến:** `app/class-select/*`, `app/i18n/strings.vi.ts`, `tools/build_ui_kit.py` + `tools/tests/test_ui_kit.py` (nếu có asset mới), `frontend/e2e/*.spec.ts` (F-01), `docs/{GDD,FEATURE_MAP}.md`.
 - **Commit:** `feat(frontend): read class select data from the catalog and switch class with arrow keys`
 Tiêu chí pass:
@@ -1026,7 +1026,7 @@ Chỗ GDD chốt khác audit (dev làm theo GDD, không theo audit):
 - [ ] **QW2 — Bố cục Battle giữ ô `64px` (audit D2, W-03):** vùng Balo `576px`, dời nhân vật, vẽ lại `arena-bg`. Chạm Q5 (a), tọa độ U5 và `arena-bg` do user vẽ. Mặc định: không làm, Balo rộng hơn 7 cột vẫn lùi về `32px`.
 - [ ] **QW3 — Ký hiệu Rarity hoặc viền nhấp màu trên món trong lưới (audit D3):** chạm luật "món trong lưới không có khung Rarity" và viền `#c0cbdc` user chọn ở U2. Mặc định: không làm; W2 chỉ dùng vệt lóe và đốm.
 - [ ] **QW4 — Chữ thân và Tooltip lên `20px` (audit D4, phần còn lại của W-25):** chạm vai trò 3 cỡ chữ user chốt ở U4. Mặc định: không làm, giữ `16px`.
-- [ ] **QW5 — Bấm băng rôn chỉ xem trước, CTA mới tạo Run (audit D5, W-16):** đổi luồng chọn Class của FEATURE_MAP F-01 và các spec e2e đang bấm băng rôn để vào ván. Mặc định: không làm, bấm băng rôn vẫn tạo Run.
+- [x] **QW5 — Bấm băng rôn chỉ xem trước, CTA mới tạo Run (audit D5, W-16):** đổi luồng chọn Class của FEATURE_MAP F-01 và các spec e2e đang bấm băng rôn để vào ván. User chốt 30/12: làm (user báo "bấm vào class nó nhảy thẳng vào trận"). Commit `73f40c5`.
 - [ ] **QW6 — Thẻ tác giả thành 1 dòng link (W-18):** user chủ động thêm thẻ này ở commit `abba7ec`. Mặc định: không làm, giữ thẻ.
 - [ ] **QW7 — WebGL cho hiệu ứng 3D thật:** đổi ranh giới kỹ thuật của ROADMAP Phase 5 ("không WebGL") và thêm 1 đường render khó kiểm bằng Playwright. Mặc định: không.
 - [ ] **QW8 — Xóa `ui/fx-projectile.png` và `ui/fx-impact.png`:** sau W1 không code nào vẽ 2 file này. Xóa asset cần user duyệt. Mặc định: không xóa.
@@ -1107,7 +1107,7 @@ Tiêu chí pass:
 Tiêu chí pass:
 - [x] `test_ui_kit.py` xanh cho 5 file mới: cùng kích thước với `pocket-tile.png`, chỉ màu Endesga 32, alpha `0` / `255`, dựng lại giống từng byte, mỗi file 1 dòng `LICENSES.md`.
 - [x] Vitest `battleLayout`: hộp nhân vật trái `x 464–624`, phải `x 656–816`, khe `32px`, không giao vùng Balo `x 16–464` và `x 816–1264`.
-- [x] Playwright ở Battle: màu trung bình của 1 `arena-pocket` trống có độ sáng tương đối `≤ 0.08`; ở Shop ô Túi vẫn dùng `pocket-tile*.png`.
+- [x] Playwright ở Battle: ô Túi lấy từ atlas `pocket-patch` của `classPool` Túi với đúng mặt nạ (user chốt 30/12, commit `30ab7cc`: Battle dùng cùng Balo với Shop; tiêu chí cũ "độ sáng `≤ 0.08`" của W-05 bị bỏ).
 - [x] Playwright: số stack status có computed `font-size` `20px`; `e2e/ui-scan.spec.ts` xanh ở Battle.
 - [x] Các tiêu chí vị trí của W1 (bóng món ở thanh Máu, số damage ở mép cắt) vẫn xanh sau khi dời nhân vật.
 - [x] Test theo tầng của ticket xanh; Playwright F-06 xanh, `0` console/page error; ảnh trước / sau ở `raw-assets/review/W3/`.
