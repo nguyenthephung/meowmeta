@@ -227,6 +227,10 @@ W4_MANIFEST: tuple[Asset, ...] = (
 )
 SELECT_ARROW = "select-arrow.png"
 W5_MANIFEST: tuple[Asset, ...] = (Asset(SELECT_ARROW, (16, 16), Fill.TRANSPARENT, None, Source.CODE),)
+POCKET_PATCHES = tuple(build_ui_kit.POCKET_PATCH_TINTS)
+V9_MANIFEST: tuple[Asset, ...] = tuple(
+    Asset(f"{name}.png", (256, 256), Fill.OPAQUE, None, Source.CODE) for name in POCKET_PATCHES
+)
 
 MANIFEST = (
     *T1_MANIFEST,
@@ -245,6 +249,7 @@ MANIFEST = (
     *W3_MANIFEST,
     *W4_MANIFEST,
     *W5_MANIFEST,
+    *V9_MANIFEST,
 )
 CODE_DRAWN = tuple(asset for asset in MANIFEST if asset.source is Source.CODE)
 
@@ -995,3 +1000,74 @@ def test_gdd711_w5_select_arrow_is_mostly_the_feae34_of_the_selected_banner_bord
     opaque = (pixel[:3] for pixel in load(named(SELECT_ARROW)).getdata() if pixel[3] == 255)
     fill = Counter(colour for colour in opaque if colour != OUTLINE)
     assert fill.most_common(1)[0][0] == rgb("feae34")
+
+
+SameBag = build_ui_kit.SameBag
+POCKET_TILE_SPAN = range(build_ui_kit.POCKET_PX)
+POCKET_LAST = build_ui_kit.POCKET_PX - 1
+
+
+def pocket_patch_tiles(name: str) -> list[Image.Image]:
+    atlas = load(named(f"{name}.png"))
+    origins = (build_ui_kit.pocket_patch_origin(mask) for mask in build_ui_kit.POCKET_PATCH_MASKS)
+    return [atlas.crop((x, y, x + build_ui_kit.POCKET_PX, y + build_ui_kit.POCKET_PX)) for x, y in origins]
+
+
+def masks_with(side: build_ui_kit.SameBag) -> list[int]:
+    return [mask for mask in build_ui_kit.POCKET_PATCH_MASKS if side in SameBag(mask)]
+
+
+def seam_band(tile: Image.Image, side: build_ui_kit.SameBag) -> set[Rgb]:
+    depths = range(build_ui_kit.POCKET_SEAM_PX)
+    between_corners = range(build_ui_kit.POCKET_SEAM_PX, build_ui_kit.POCKET_PX - build_ui_kit.POCKET_SEAM_PX)
+    at: dict[build_ui_kit.SameBag, Callable[[int, int], tuple[int, int]]] = {
+        SameBag.N: lambda depth, along: (along, depth),
+        SameBag.S: lambda depth, along: (along, POCKET_LAST - depth),
+        SameBag.W: lambda depth, along: (depth, along),
+        SameBag.E: lambda depth, along: (POCKET_LAST - depth, along),
+    }
+    return {tile.getpixel(at[side](depth, along))[:3] for depth in depths for along in between_corners}
+
+
+def test_v9_pocket_patch_names_cover_all_classes() -> None:
+    assert set(POCKET_PATCHES) == {"pocket-patch-all", *(f"pocket-patch-{code.lower()}" for code in CLASS_POCKETS)}
+
+
+@pytest.mark.parametrize("name", POCKET_PATCHES)
+def test_v9_tile_with_east_neighbour_meets_every_tile_with_west_neighbour_on_one_pixel_column(name: str) -> None:
+    tiles = pocket_patch_tiles(name)
+    for left in masks_with(SameBag.E):
+        for right in masks_with(SameBag.W):
+            assert column(tiles[left], POCKET_LAST, POCKET_TILE_SPAN) == column(tiles[right], 0, POCKET_TILE_SPAN), (
+                f"{name}: mask {left} | mask {right}"
+            )
+
+
+@pytest.mark.parametrize("name", POCKET_PATCHES)
+def test_v9_tile_with_south_neighbour_meets_every_tile_with_north_neighbour_on_one_pixel_row(name: str) -> None:
+    tiles = pocket_patch_tiles(name)
+    for upper in masks_with(SameBag.S):
+        for lower in masks_with(SameBag.N):
+            assert row(tiles[upper], POCKET_LAST, POCKET_TILE_SPAN) == row(tiles[lower], 0, POCKET_TILE_SPAN), (
+                f"{name}: mask {upper} over mask {lower}"
+            )
+
+
+@pytest.mark.parametrize("name", POCKET_PATCHES)
+def test_v9_thread_runs_along_exactly_the_edges_without_a_same_bag_neighbour(name: str) -> None:
+    thread = rgb(build_ui_kit.POCKET_PATCH_TINTS[name].stitch)
+    for mask, tile in zip(build_ui_kit.POCKET_PATCH_MASKS, pocket_patch_tiles(name), strict=True):
+        for side in SameBag:
+            assert (thread in seam_band(tile, side)) == (side not in SameBag(mask)), f"{name}: mask {mask}, side {side.name}"
+
+
+@pytest.mark.parametrize("name", POCKET_PATCHES)
+def test_v9_tile_with_all_neighbours_is_only_the_weave_of_its_pocket_tile(name: str) -> None:
+    tint = build_ui_kit.POCKET_PATCH_TINTS[name]
+    woven = {rgb(code) for code in (tint.pad, tint.weave, tint.pad_shadow, tint.pad_light)}
+    assert {pixel[:3] for pixel in pocket_patch_tiles(name)[15].getdata()} <= woven
+
+
+@pytest.mark.parametrize(("patch", "pocket"), zip(build_ui_kit.POCKET_PATCH_TINTS, build_ui_kit.POCKET_TINTS, strict=True))
+def test_v9_tile_without_neighbours_is_the_single_pocket_tile(patch: str, pocket: str) -> None:
+    assert list(pocket_patch_tiles(patch)[0].getdata()) == list(load(named(f"{pocket}.png")).getdata())

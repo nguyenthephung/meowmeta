@@ -472,34 +472,81 @@ def ribbon_banner() -> Image.Image:
     return paint(NAME_RIBBON.size, ribbon_pixel(NAME_RIBBON, RED_RIBBON))
 
 
-def pocket_tile(tint: PocketTint) -> Image.Image:
-    pad_min, pad_max = 7, POCKET_PX - 8
-    radius = 9
-    inner_min, inner_max = pad_min + radius, pad_max - radius
+class SameBag(enum.IntFlag):
+    """Pocket-patch mask bits: a set bit means the neighbour cell on that side belongs to the same bag.
+
+    mask = N·1 + E·2 + S·4 + W·8, and the tile of a mask sits at
+    (x, y) = ((mask % 4) · 64, (mask // 4) · 64) in every `pocket-patch-*.png` atlas.
+    """
+
+    N = 1
+    E = 2
+    S = 4
+    W = 8
+
+
+POCKET_PATCH_COLUMNS = 4
+POCKET_PATCH_MASKS = range(16)
+POCKET_SEAM_PX = 7
+POCKET_CORNER_RADIUS = 9
+SAME_BAG_SIDE: Mapping[Edge, SameBag] = {
+    Edge.TOP: SameBag.N,
+    Edge.BOTTOM: SameBag.S,
+    Edge.LEFT: SameBag.W,
+    Edge.RIGHT: SameBag.E,
+}
+POCKET_PATCH_TINTS: Mapping[str, PocketTint] = {
+    "pocket-patch-" + (name.removeprefix("pocket-tile").removeprefix("-").lower() or "all"): tint
+    for name, tint in POCKET_TINTS.items()
+}
+
+
+def pocket_patch_origin(mask: int) -> tuple[int, int]:
+    return (mask % POCKET_PATCH_COLUMNS) * POCKET_PX, (mask // POCKET_PATCH_COLUMNS) * POCKET_PX
+
+
+def pocket_patch_tile(tint: PocketTint, same_bag: SameBag) -> Image.Image:
+    last = POCKET_PX - 1
+    radius2 = POCKET_CORNER_RADIUS * POCKET_CORNER_RADIUS
+    stitched = tuple(edge for edge, side in SAME_BAG_SIDE.items() if side not in same_bag)
+    left = POCKET_SEAM_PX if Edge.LEFT in stitched else -POCKET_PX
+    top = POCKET_SEAM_PX if Edge.TOP in stitched else -POCKET_PX
+    right = last - POCKET_SEAM_PX if Edge.RIGHT in stitched else 2 * POCKET_PX
+    bottom = last - POCKET_SEAM_PX if Edge.BOTTOM in stitched else 2 * POCKET_PX
 
     def pad_dist2(x: int, y: int) -> int:
-        dx = max(0, inner_min - x, x - inner_max)
-        dy = max(0, inner_min - y, y - inner_max)
+        dx = max(0, left + POCKET_CORNER_RADIUS - x, x - (right - POCKET_CORNER_RADIUS))
+        dy = max(0, top + POCKET_CORNER_RADIUS - y, y - (bottom - POCKET_CORNER_RADIUS))
         return dx * dx + dy * dy
 
+    def fabric(x: int, y: int) -> Hex:
+        n = noise(x, y, 211)
+        if ((x % 4 == 0 and y % 2 == 0) or (y % 4 == 0 and x % 2 == 0)) and n > 145:
+            return tint.weave
+        if n < 20:
+            return tint.pad_light
+        if n > 236:
+            return tint.pad_shadow
+        return tint.pad
+
+    def stitch_span(edge: Edge) -> range:
+        before, after = (Edge.LEFT, Edge.RIGHT) if edge in (Edge.TOP, Edge.BOTTOM) else (Edge.TOP, Edge.BOTTOM)
+        return range(8 if before in stitched else 0, POCKET_PX - 8 if after in stitched else POCKET_PX)
+
     def colour_at(x: int, y: int) -> Hex:
-        _, depth, along = nearest_edge(x, y, POCKET_PX, POCKET_PX)
-        if pad_min <= x <= pad_max and pad_min <= y <= pad_max and pad_dist2(x, y) <= radius * radius:
-            dist_tl = pad_dist2(x - 2, y - 2)
-            if x <= pad_min + 1 or y <= pad_min + 1 or dist_tl > radius * radius:
+        distances = {Edge.TOP: y, Edge.BOTTOM: last - y, Edge.LEFT: x, Edge.RIGHT: last - x}
+        if any(distances[edge] == 0 for edge in distances if edge not in stitched):
+            return fabric(x % last, y % last)
+        if left <= x <= right and top <= y <= bottom and pad_dist2(x, y) <= radius2:
+            if x <= left + 1 or y <= top + 1 or pad_dist2(x - 2, y - 2) > radius2:
                 return tint.pad_shadow
-            dist_br = pad_dist2(x + 1, y + 1)
-            if x == pad_max or y == pad_max or dist_br > radius * radius:
+            if x == right or y == bottom or pad_dist2(x + 1, y + 1) > radius2:
                 return tint.pad_light if (x + y) % 3 != 0 else tint.pad
-            n = noise(x, y, 211)
-            if ((x % 4 == 0 and y % 2 == 0) or (y % 4 == 0 and x % 2 == 0)) and n > 145:
-                return tint.weave
-            if n < 20:
-                return tint.pad_light
-            if n > 236:
-                return tint.pad_shadow
-            return tint.pad
-        if depth == 2 and 8 <= along <= POCKET_PX - 9 and (along - 8) % 8 < 4:
+            return fabric(x, y)
+        edge = min(stitched, key=distances.__getitem__)
+        depth = distances[edge]
+        along = x if edge in (Edge.TOP, Edge.BOTTOM) else y
+        if depth == 2 and along in stitch_span(edge) and along % 8 < 4:
             return tint.stitch
         if depth in (0, 1):
             return tint.seam if (x + y) % 3 != 0 else tint.bevel
@@ -508,6 +555,18 @@ def pocket_tile(tint: PocketTint) -> Image.Image:
         return tint.seam if noise(x, y, 212) > 45 else tint.bevel
 
     return paint((POCKET_PX, POCKET_PX), colour_at)
+
+
+def pocket_tile(tint: PocketTint) -> Image.Image:
+    return pocket_patch_tile(tint, SameBag(0))
+
+
+def pocket_patch_atlas(tint: PocketTint) -> Image.Image:
+    side = POCKET_PATCH_COLUMNS * POCKET_PX
+    atlas = Image.new("RGBA", (side, side), pixelize.TRANSPARENT)
+    for mask in POCKET_PATCH_MASKS:
+        atlas.paste(pocket_patch_tile(tint, SameBag(mask)), pocket_patch_origin(mask))
+    return atlas
 
 
 BAG_FLAP_SIZE = (128, 22)
@@ -2724,6 +2783,7 @@ DRAWN: Mapping[str, Callable[[], Image.Image]] = {
     "frame-well": frame_well,
     "ribbon-banner": ribbon_banner,
     **{name: (lambda tint=tint: pocket_tile(tint)) for name, tint in {**POCKET_TINTS, **DARK_POCKET_TINTS}.items()},
+    **{name: (lambda tint=tint: pocket_patch_atlas(tint)) for name, tint in POCKET_PATCH_TINTS.items()},
     "bag-flap": bag_flap,
     "cell-locked": cell_locked,
     **{
