@@ -162,7 +162,7 @@ test('every stall slot is 128×160 on its rarity cloth and the HUD counters use 
           .locator('.price-tag')
           .evaluate((element) => getComputedStyle(element).borderImageSource),
       ),
-    ).toBe('price-tag.png');
+    ).toBe('price-tag-24.png');
   }
   await expectHudIcon(page.getByTestId('hud-gold'), 'icon-gold.png', /^Vàng \d+$/);
   await expectHudIcon(page.getByTestId('hud-hearts'), 'icon-heart.png', /^Tim \d+\/\d+$/);

@@ -5,7 +5,7 @@
     >{{ text.boardTitle }}</span
   >
   <p
-    class="chalkboard flex h-16 w-28 items-center justify-center font-display text-ui leading-none text-parchment"
+    class="chalkboard flex h-16 w-28 items-center justify-center text-center font-display text-ui leading-none text-parchment"
     aria-live="polite"
     aria-describedby="sell-chalkboard-hint"
     data-testid="sell-chalkboard"
@@ -16,6 +16,10 @@
     @let refundGold = refund();
     @if (refundGold !== undefined) {
       {{ text.refund(refundGold) }}
+    } @else if (!holding()) {
+      <span class="text-body leading-4" data-testid="sell-refund-rate">{{
+        text.refundRate(refundPercent)
+      }}</span>
     }
   </p>
   @if (hint()) {

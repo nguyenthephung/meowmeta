@@ -1,9 +1,11 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { startFight } from './support/run-flow';
 import { isItemCode, type ItemCode } from '../src/app/api/contract';
+import { parseRunState } from '../src/app/api/run-state';
 import { parseCatalog, type GameCatalog, type ItemDef } from '../src/app/catalog/catalog-parser';
 import { RARITY_NAMES } from '../src/app/i18n/strings.vi';
 import { footprint } from '../src/app/shop/piece-style';
+import { recipeBookRows } from '../src/app/shop/recipe-book/recipe-book-rows';
 
 const VIEWPORTS = [
   { width: 1280, height: 720 },
@@ -197,15 +199,20 @@ test('the Công thức button lists every catalog recipe without touching the ru
     await expect(book).toBeVisible();
     const entries = book.getByTestId('recipe-book-entry');
     await expect(entries).toHaveCount(catalog.recipes.length);
-    for (const [index, recipe] of catalog.recipes.entries()) {
+    const { backpack } = parseRunState(before);
+    const owned = new Set([...backpack.items, ...backpack.storage].map(({ itemCode }) => itemCode));
+    const everyRecipe = new Set(catalog.recipes.map(({ code }) => code));
+    for (const [index, row] of recipeBookRows(catalog.recipes, owned, everyRecipe).entries()) {
       const entry = entries.nth(index);
-      await expect(entry).toHaveAttribute('data-recipe-code', recipe.code);
-      await expect(entry.locator('[data-item-code]')).toHaveText([
-        recipe.primary.name.vi,
-        recipe.secondary.name.vi,
-        recipe.result.name.vi,
-      ]);
+      await expect(entry).toHaveAttribute('data-recipe-code', row.code);
+      await expect(entry.getByTestId('recipe-book-ingredient-name')).toHaveText(
+        row.ingredients.map(({ name }) => name),
+      );
+      await expect(entry.getByTestId('recipe-book-result')).toHaveText(row.result.name);
     }
+    await expect(book.getByTestId('recipe-book-progress')).toHaveText(
+      `Đã khám phá ${catalog.recipes.length}/${catalog.recipes.length}`,
+    );
     const widths = await book
       .locator('img')
       .evaluateAll((images: HTMLImageElement[]) =>

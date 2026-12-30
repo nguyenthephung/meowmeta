@@ -68,6 +68,7 @@ export interface TooltipPlacement {
 export interface TooltipAnchor {
   readonly rect: ClientRectLike;
   readonly viewport: ViewportSize;
+  readonly opensAbove?: ClientRectLike;
 }
 
 function starSlotText(item: ItemDef): string | undefined {
@@ -149,10 +150,31 @@ export function placeTooltip(anchor: ClientRectLike, viewport: ViewportSize): To
     : { left, top: undefined, bottom: viewport.height - anchor.bottom };
 }
 
-export function anchorOf(element: Element): TooltipAnchor {
+export function placeTooltipAbove(
+  anchor: ClientRectLike,
+  area: ClientRectLike,
+  viewport: ViewportSize,
+): TooltipPlacement {
+  const centred = (anchor.left + anchor.right - TOOLTIP_WIDTH_PX) / 2;
+  const rightmost = Math.max(area.left, area.right - TOOLTIP_WIDTH_PX);
+  return {
+    left: Math.round(Math.min(Math.max(centred, area.left), rightmost)),
+    top: undefined,
+    bottom: viewport.height - area.top + TOOLTIP_GAP_PX,
+  };
+}
+
+export function placeAt({ rect, viewport, opensAbove }: TooltipAnchor): TooltipPlacement {
+  return opensAbove === undefined
+    ? placeTooltip(rect, viewport)
+    : placeTooltipAbove(rect, opensAbove, viewport);
+}
+
+export function anchorOf(element: Element, opensAbove?: Element): TooltipAnchor {
   const root = element.ownerDocument.documentElement;
   return {
     rect: element.getBoundingClientRect(),
     viewport: { width: root.clientWidth, height: root.clientHeight },
+    ...(opensAbove === undefined ? {} : { opensAbove: opensAbove.getBoundingClientRect() }),
   };
 }

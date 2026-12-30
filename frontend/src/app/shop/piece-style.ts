@@ -36,6 +36,22 @@ const RARITY_SYMBOLS: Readonly<Record<Rarity, RaritySymbol>> = {
 export function raritySymbol(rarity: Rarity): RaritySymbol {
   return RARITY_SYMBOLS[rarity];
 }
+export type PriceTagSymbolSrc = `assets/ui/rarity-${Lowercase<Rarity>}-24.png`;
+export interface PriceTagSymbol {
+  readonly src: PriceTagSymbolSrc;
+  readonly label: string;
+}
+const PRICE_TAG_SYMBOLS: Readonly<Record<Rarity, PriceTagSymbol>> = {
+  COMMON: { src: 'assets/ui/rarity-common-24.png', label: RARITY_NAMES.COMMON },
+  RARE: { src: 'assets/ui/rarity-rare-24.png', label: RARITY_NAMES.RARE },
+  EPIC: { src: 'assets/ui/rarity-epic-24.png', label: RARITY_NAMES.EPIC },
+  LEGENDARY: { src: 'assets/ui/rarity-legendary-24.png', label: RARITY_NAMES.LEGENDARY },
+  GODLY: { src: 'assets/ui/rarity-godly-24.png', label: RARITY_NAMES.GODLY },
+  UNIQUE: { src: 'assets/ui/rarity-unique-24.png', label: RARITY_NAMES.UNIQUE },
+};
+export function priceTagSymbol(rarity: Rarity): PriceTagSymbol {
+  return PRICE_TAG_SYMBOLS[rarity];
+}
 export const CELL_PX = 64;
 const THUMBNAIL_CELL_PX = [CELL_PX, CELL_PX / 2, CELL_PX / 4] as const;
 export type SpriteSrc = `assets/sprites/${string}.png`;

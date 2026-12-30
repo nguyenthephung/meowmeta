@@ -30,11 +30,11 @@ import { PRIMARY_BUTTON } from '../../interaction/pointer-drag';
 import {
   RARITY_CLOTH,
   footprintMap,
-  raritySymbol,
+  priceTagSymbol,
   spriteBox,
   type FootprintMap,
   type RarityClothSrc,
-  type RaritySymbol,
+  type PriceTagSymbol,
   type SpriteBox,
 } from '../../piece-style';
 import { ItemTooltip } from '../../tooltip/item-tooltip';
@@ -100,7 +100,7 @@ interface OfferView {
   readonly name: string;
   readonly rarity: Rarity;
   readonly cloth: RarityClothSrc;
-  readonly symbol: RaritySymbol;
+  readonly symbol: PriceTagSymbol;
   readonly footprint: FootprintMap;
   readonly sprite: SpriteBox;
   readonly rest: RestLook | undefined;
@@ -241,10 +241,10 @@ export class MarketFloor {
       this.grab.emit({ slotIndex: slot.slotIndex, event });
     }
   }
-  protected onHover(slot: SlotView, card: Element, event: PointerEvent): void {
+  protected onHover(slot: SlotView, card: Element, dock: Element, event: PointerEvent): void {
     this.hover.set({
       slotIndex: slot.slotIndex,
-      anchor: anchorOf(card),
+      anchor: anchorOf(card, dock),
       ...hoverOver(card, event),
     });
     if (slot.offer === undefined || this.holding()) return;
@@ -340,7 +340,7 @@ export class MarketFloor {
       name: piece.name.vi,
       rarity: offer.rarity,
       cloth: RARITY_CLOTH[offer.rarity],
-      symbol: raritySymbol(offer.rarity),
+      symbol: priceTagSymbol(offer.rarity),
       footprint: footprintMap(piece.cells),
       sprite,
       rest: this.reduced() ? undefined : restLook(offer.rarity, fxColor, slotIndex, sprite),

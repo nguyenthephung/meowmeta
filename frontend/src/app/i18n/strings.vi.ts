@@ -152,7 +152,8 @@ export const MARKET_TEXT = {
     free ? 'Giật dây bày lại sạp, miễn phí' : `Giật dây bày lại sạp, ${price}g`,
 } as const;
 export const SELL_TEXT = {
-  boardTitle: 'Thu mua',
+  boardTitle: 'Giá thu',
+  refundRate: (percent: number) => `Trả ${percent}% giá gốc`,
   basket: 'Bán đồ',
   basketTitle: 'THU MUA',
   refund: (gold: number) => `Dì trả ${gold}g`,
@@ -179,6 +180,8 @@ export const TOOLTIP_TEXT = {
 export const RECIPE_TEXT = {
   close: 'Đóng bảng Công thức',
   title: 'Công thức',
+  discovered: (known: number, total: number) => `Đã khám phá ${known}/${total}`,
+  owned: 'đang có',
   lock: (locked: boolean, recipeCode: string) =>
     `${locked ? 'Mở khóa tia' : 'Khóa tia'} ${recipeCode}`,
   unfused: 'Không ghép: đã khóa hoặc nguyên liệu đã dùng',

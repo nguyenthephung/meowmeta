@@ -1,4 +1,5 @@
 <section
+  #dock
   class="absolute top-0 select-none"
   [attr.aria-label]="text.stall"
   data-testid="shop-dock"
@@ -46,7 +47,7 @@
     [attr.data-reserved]="slot.reserved"
     [attr.data-held]="slot.held || null"
     (pointerdown)="onPointerDown(slot, $event)"
-    (pointerenter)="onHover(slot, card, $event)"
+    (pointerenter)="onHover(slot, card, dock, $event)"
     (pointermove)="onTilt(slot.slotIndex, card, $event)"
     (pointerleave)="onLeave()"
   >
@@ -158,14 +159,14 @@
       }
     </div>
     @if (slot.offer; as offer) {
-      <span class="absolute top-[136px] left-0 flex h-6 w-[128px] items-center justify-between">
-        <span class="price-tag flex h-5 items-center gap-1 px-1 text-body leading-none text-plum">
+      <span class="absolute top-[128px] left-0 flex h-8 w-[128px] items-end justify-between">
+        <span class="price-tag flex h-6 items-center gap-0.5 text-ui leading-none text-plum">
           <img
-            class="pixelated"
+            class="pixelated -ml-1.5 max-w-none shrink-0"
             [src]="offer.symbol.src"
             [alt]="offer.symbol.label"
-            width="16"
-            height="16"
+            width="24"
+            height="24"
             data-testid="slot-rarity"
             [attr.data-rarity]="offer.rarity"
           />
@@ -176,7 +177,7 @@
         </span>
         <button
           type="button"
-          class="btn-pixel h-6 w-8 shrink-0 px-0"
+          class="btn-pixel size-8 shrink-0 px-0"
           [class.btn-blue]="slot.reserved"
           [attr.aria-pressed]="slot.reserved"
           [attr.aria-label]="text.reserveLabel(slot.reserved, slot.slotIndex)"

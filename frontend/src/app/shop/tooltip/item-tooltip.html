@@ -102,7 +102,13 @@
         height="16"
         data-testid="tooltip-rarity-symbol"
       />
-      <span [class]="rarityTone()" data-testid="tooltip-rarity">{{ symbol().label }}</span>
+      <span
+        class="border-b-2 text-parchment"
+        [class]="rarityUnderline()"
+        data-testid="tooltip-rarity"
+        [attr.data-rarity]="view().rarity"
+        >{{ symbol().label }}</span
+      >
     </span>
     <span class="text-sand" aria-hidden="true">◇</span>
     <span class="text-right text-body leading-4 text-parchment" data-testid="tooltip-tags">{{

@@ -2,10 +2,11 @@ import { TestBed } from '@angular/core/testing';
 import type { SellPreview } from '../interaction/drag-scene';
 import { SellZone } from './sell-zone';
 
-function textOf(preview: SellPreview, testId: string, selling?: number): string {
+function textOf(preview: SellPreview, testId: string, selling?: number, holding = false): string {
   const fixture = TestBed.createComponent(SellZone);
   fixture.componentRef.setInput('preview', preview);
   fixture.componentRef.setInput('selling', selling);
+  fixture.componentRef.setInput('holding', holding);
   fixture.detectChanges();
   const element: HTMLElement | null = fixture.nativeElement.querySelector(
     `[data-testid="${testId}"]`,
@@ -28,9 +29,13 @@ describe('SellZone', () => {
     expect(textOf({ kind: 'REFUND', gold: 4 }, 'sell-chalkboard')).toBe('Dì trả 4g');
     expect(textOf({ kind: 'REFUND', gold: 0 }, 'sell-chalkboard')).toBe('Dì trả 0g');
   });
-  it('leaves the board blank while nothing sellable is over the basket', () => {
-    expect(textOf({ kind: 'IDLE' }, 'sell-chalkboard')).toBe('');
-    expect(textOf({ kind: 'NOT_OWNED' }, 'sell-chalkboard')).toBe('');
+  it('labels the board "Giá thu" and chalks the default refund rate while nothing is held', () => {
+    expect(textOf({ kind: 'IDLE' }, 'sell-chalkboard-label')).toBe('Giá thu');
+    expect(textOf({ kind: 'IDLE' }, 'sell-chalkboard')).toBe('Trả 50% giá gốc');
+  });
+  it('leaves the board blank while a held piece that cannot be sold is over the basket', () => {
+    expect(textOf({ kind: 'IDLE' }, 'sell-chalkboard', undefined, true)).toBe('');
+    expect(textOf({ kind: 'NOT_OWNED' }, 'sell-chalkboard', undefined, true)).toBe('');
   });
   it('reads "Bán +Xg" in place of the refund label while an owned piece is over the basket', () => {
     expect(textOf({ kind: 'REFUND', gold: 4 }, 'sell-preview', 4)).toBe('Bán +4g');

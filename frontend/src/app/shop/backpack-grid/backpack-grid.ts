@@ -45,6 +45,7 @@ export interface GridGrab {
   imports: [RecipeLines, ItemTooltip, SpriteLeaf],
   templateUrl: './backpack-grid.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'relative' },
 })
 export class BackpackGrid {
   protected readonly text = SHOP_TEXT;

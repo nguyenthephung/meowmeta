@@ -232,6 +232,7 @@
           <mm-recipe-book
             [recipes]="screen.catalog.recipes"
             [discovered]="screen.discovered"
+            [ownedCodes]="ownedCodes()"
             (closed)="recipeBookOpen.set(false)"
           />
         }

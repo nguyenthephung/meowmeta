@@ -1,12 +1,9 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import type { ItemDef, RecipeDef } from '../../catalog/catalog-parser';
+import type { ItemCode } from '../../api/contract';
+import type { RecipeDef } from '../../catalog/catalog-parser';
 import type { RecipeCode } from '../discovered-recipes';
-import { spriteSrc } from '../piece-style';
-import { SECRET_RESULT } from '../tooltip/tooltip-view';
 import { COMMON_TEXT, RECIPE_TEXT } from '../../i18n/strings.vi';
-function part(item: ItemDef) {
-  return { code: item.code, name: item.name.vi, src: spriteSrc(item.code) };
-}
+import { recipeBookRows } from './recipe-book-rows';
 @Component({
   selector: 'mm-recipe-book',
   templateUrl: './recipe-book.html',
@@ -18,16 +15,15 @@ export class RecipeBook {
   protected readonly common = COMMON_TEXT;
   readonly recipes = input.required<readonly RecipeDef[]>();
   readonly discovered = input.required<ReadonlySet<RecipeCode>>();
+  readonly ownedCodes = input.required<ReadonlySet<ItemCode>>();
   readonly closed = output();
   protected readonly entries = computed(() =>
-    this.recipes().map((recipe) => {
-      const discovered = this.discovered().has(recipe.code);
-      const result = part(recipe.result);
-      return {
-        code: recipe.code,
-        ingredients: [part(recipe.primary), part(recipe.secondary)],
-        result: { ...result, discovered, name: discovered ? result.name : SECRET_RESULT },
-      };
-    }),
+    recipeBookRows(this.recipes(), this.ownedCodes(), this.discovered()),
+  );
+  protected readonly progress = computed(() =>
+    RECIPE_TEXT.discovered(
+      this.entries().filter(({ result }) => result.discovered).length,
+      this.recipes().length,
+    ),
   );
 }

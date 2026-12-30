@@ -55,6 +55,10 @@ const STALL_PARTS = [
   'fight-button',
 ] as const;
 const TALK_MS = 2400;
+const REFUND_RATE_AT_REST = 'Trả 50% giá gốc';
+const PRICE_FONT_SIZE = '20px';
+const PRICE_TAG_SYMBOL_PX = 24;
+const RESERVE_HIT_PX = 32;
 const IDLE_MS = 20_000;
 const CENTRE_OF_STARTER_BACKPACK: GridPoint = { x: 3, y: 3 };
 const CHEAP_REFUND_GOLD = 2;
@@ -588,7 +592,7 @@ test('the chalkboard and the Bán +Xg label show the F-05 refund only while an o
   if (placed === undefined) throw new Error('CHAOS starts with no item at (6,2)');
   const refund = sellRefund(pieceOf(catalog, placed.itemCode));
   const board = page.getByTestId('sell-chalkboard');
-  await expect(board).toHaveText('');
+  await expect(board).toHaveText(REFUND_RATE_AT_REST);
   const from = await cellCentre(page, POP_CAT_ANCHOR);
   const basket = await centreOf(page.getByTestId('sell-zone'));
   const sellPreview = page.getByTestId('sell-preview');
@@ -605,13 +609,14 @@ test('the chalkboard and the Bán +Xg label show the F-05 refund only while an o
   await page.mouse.up();
   const after = await runOf(await sold);
   expect(after.gold).toBe(run.gold + refund);
-  await expect(board).toHaveText('');
+  await expect(board).toHaveText(REFUND_RATE_AT_REST);
   await expect(sellPreview).toHaveCount(0);
   const offer = await centreOf(await pinnedSlot(page, CHAOS_ROUND_1_SHOP.rareArmorOnSale));
   await page.mouse.move(offer.x, offer.y);
   await page.mouse.down();
   await page.mouse.move(basket.x, basket.y, { steps: 8 });
   await expect(page.getByTestId('sell-zone')).toHaveAttribute('data-sell', 'NOT_OWNED');
+  await expect(board).toHaveText('');
   await expect(sellPreview).toHaveCount(0);
   await page.mouse.move(offer.x, offer.y, { steps: 8 });
   await page.mouse.up();
@@ -999,7 +1004,10 @@ test('the chalkboard explains itself on hover (not while holding) and the money 
 }) => {
   const errors = collectErrorsWithImages(page);
   await startRun(page);
-  await expect(page.getByTestId('sell-chalkboard-label')).toHaveText('Thu mua');
+  await expect(page.getByTestId('sell-chalkboard-label')).toHaveText('Giá thu');
+  await expect(page.getByTestId('sell-chalkboard')).toHaveText(REFUND_RATE_AT_REST);
+  const shopText = await page.getByTestId('shop-screen').innerText();
+  expect(shopText.match(/thu mua/gi)).toHaveLength(1);
   await expect(page.getByTestId('money-tin-label')).toHaveText('Lon tiền');
   await page.getByTestId('sell-chalkboard').hover();
   await expect(page.getByTestId('sell-chalkboard-tooltip')).toHaveText(
@@ -1035,7 +1043,7 @@ test('Bày lại is a pennant flag attached to the lantern rope above the money 
   await expect.poll(flag).toMatch(/\/assets\/ui\/market\/roll-flag-hover\.png"\)$/);
   expect(errors).toEqual([]);
 });
-test('every stall offer shows its own rarity symbol and the footprint of its cells', async ({
+test('every stall offer shows its 24px rarity symbol, a 20px price, a 32px Giữ hàng button and the footprint of its cells, all inside the stall', async ({
   page,
 }) => {
   const errors = collectErrorsWithImages(page);
@@ -1044,10 +1052,25 @@ test('every stall offer shows its own rarity symbol and the footprint of its cel
   for (const { slotIndex, offer } of run.shop.slots) {
     if (offer === undefined) continue;
     const slot = page.getByTestId(`shop-slot-${slotIndex}`);
-    await expect(slot.getByTestId('slot-rarity')).toHaveAttribute(
+    const symbol = slot.getByTestId('slot-rarity');
+    await expect(symbol).toHaveAttribute(
       'src',
-      `assets/ui/rarity-${offer.rarity.toLowerCase()}.png`,
+      `assets/ui/rarity-${offer.rarity.toLowerCase()}-24.png`,
     );
+    expect(await symbol.evaluate((image: HTMLImageElement) => image.decode())).toBeUndefined();
+    expect(
+      await symbol.evaluate((image: HTMLImageElement) => {
+        const { width, height } = image.getBoundingClientRect();
+        return [width, height, image.naturalWidth, image.naturalHeight];
+      }),
+    ).toEqual(Array(4).fill(PRICE_TAG_SYMBOL_PX));
+    await expect(slot.getByTestId('slot-price')).toHaveCSS('font-size', PRICE_FONT_SIZE);
+    const reserve = await slot.getByTestId('reserve-button').boundingBox();
+    expect(reserve?.width).toBeGreaterThanOrEqual(RESERVE_HIT_PX);
+    expect(reserve?.height).toBeGreaterThanOrEqual(RESERVE_HIT_PX);
+    for (const part of await slot.locator('*').all()) {
+      if (await part.isVisible()) await expectInside(part, page.getByTestId('shop-dock'));
+    }
     const cells = pieceOf(catalog, offer.itemCode).cells;
     const map = slot.getByTestId('slot-footprint');
     await expect(map).toHaveAttribute(

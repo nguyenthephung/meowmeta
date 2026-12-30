@@ -13,7 +13,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { isRunId, type RunId, type SubclassCode } from '../../api/contract';
+import { isRunId, type ItemCode, type RunId, type SubclassCode } from '../../api/contract';
 import type { VictoryPath } from '../../api/run-api';
 import { ArenaScreen } from '../../arena/arena-screen/arena-screen';
 import { REDUCED_MOTION } from '../../motion/reduced-motion';
@@ -247,6 +247,12 @@ export class ShopScreen {
     };
   });
 
+  protected readonly ownedCodes = computed((): ReadonlySet<ItemCode> => {
+    const backpack = this.store.state()?.backpack;
+    return new Set(
+      [...(backpack?.items ?? []), ...(backpack?.storage ?? [])].map(({ itemCode }) => itemCode),
+    );
+  });
   private readonly check = computed(() => {
     const screen = this.screen();
     return screen === undefined ? undefined : runCheck(screen.run);

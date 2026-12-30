@@ -218,6 +218,9 @@
 @utility market-dim {
   background-color: rgb(24 20 37 / 0.35);
 }
+@utility grid-dim {
+  background-color: rgb(24 20 37 / 0.5);
+}
 @utility title-bg {
   background: url('/assets/ui/title-bg.png') no-repeat;
   image-rendering: pixelated;
@@ -383,7 +386,7 @@
   border-style: solid;
   border-color: transparent;
   border-width: 0 12px;
-  border-image: url('/assets/ui/market/price-tag.png') 0 12 fill / 0 12px round;
+  border-image: url('/assets/ui/market/price-tag-24.png') 0 12 fill / 0 12px round;
   image-rendering: pixelated;
 }
 @utility sale-sign {

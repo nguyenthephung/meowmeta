@@ -1,5 +1,12 @@
 import { catalogBag, catalogItem, realCatalog } from '../../../testing/catalog-fixture';
-import { effectSpans, placeTooltip, tooltipView, TOOLTIP_WIDTH_PX } from './tooltip-view';
+import {
+  effectSpans,
+  placeAt,
+  placeTooltip,
+  placeTooltipAbove,
+  tooltipView,
+  TOOLTIP_WIDTH_PX,
+} from './tooltip-view';
 
 const ALL_KNOWN = new Set(realCatalog.recipes.map(({ code }) => code));
 describe('tooltipView', () => {
@@ -85,6 +92,33 @@ describe('placeTooltip', () => {
       top: undefined,
       bottom: 720 - 712,
     });
+  });
+});
+
+describe('placeTooltipAbove', () => {
+  const viewport = { width: 1280, height: 720 };
+  const stall = { left: 8, top: 514, right: 796, bottom: 714 };
+
+  it('opens over the stall, centred on the slot, with its bottom 8px above the stall', () => {
+    const slot = { left: 300, top: 538, right: 428, bottom: 698 };
+    expect(placeTooltipAbove(slot, stall, viewport)).toEqual({
+      left: 364 - TOOLTIP_WIDTH_PX / 2,
+      top: undefined,
+      bottom: 720 - 514 + 8,
+    });
+  });
+  it('stays within the width of the stall at its first and last slot', () => {
+    const first = { left: 28, top: 538, right: 156, bottom: 698 };
+    const last = { left: 660, top: 538, right: 788, bottom: 698 };
+    expect(placeTooltipAbove(first, stall, viewport).left).toBe(stall.left);
+    expect(placeTooltipAbove(last, stall, viewport).left).toBe(stall.right - TOOLTIP_WIDTH_PX);
+  });
+  it('is used for an anchor that names the area to open above, and only for that', () => {
+    const rect = { left: 300, top: 538, right: 428, bottom: 698 };
+    expect(placeAt({ rect, viewport, opensAbove: stall })).toEqual(
+      placeTooltipAbove(rect, stall, viewport),
+    );
+    expect(placeAt({ rect, viewport })).toEqual(placeTooltip(rect, viewport));
   });
 });
 
