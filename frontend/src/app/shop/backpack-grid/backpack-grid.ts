@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
+import { REDUCED_MOTION } from '../../motion/reduced-motion';
+import { SpriteLeaf } from '../sprite-leaf/sprite-leaf';
 import { GRID_COLUMNS, GRID_ROWS } from '../../api/contract-limits';
 import type { Backpack } from '../../api/run-state';
 import type { GameCatalog } from '../../catalog/catalog-parser';
@@ -13,9 +23,11 @@ import {
 import { CELL_PX } from '../piece-style';
 import { pieceDef } from '../board';
 import { RecipeLines } from '../recipe-lines/recipe-lines';
+import type { RecipeCode } from '../discovered-recipes';
 import { ItemTooltip } from '../tooltip/item-tooltip';
 import { tooltipView, type TooltipAnchor } from '../tooltip/tooltip-view';
 import { backpackView, type Box, type LinkView, type StarPreview } from './backpack-view';
+import { SHOP_TEXT } from '../../i18n/strings.vi';
 
 interface GridHover {
   readonly cell: GridPoint;
@@ -30,13 +42,17 @@ export interface GridGrab {
 
 @Component({
   selector: 'mm-backpack-grid',
-  imports: [RecipeLines, ItemTooltip],
+  imports: [RecipeLines, ItemTooltip, SpriteLeaf],
   templateUrl: './backpack-grid.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'relative' },
 })
 export class BackpackGrid {
+  protected readonly text = SHOP_TEXT;
+  protected readonly still = inject(REDUCED_MOTION);
   readonly backpack = input.required<Backpack>();
   readonly catalog = input.required<GameCatalog>();
+  readonly discovered = input.required<ReadonlySet<RecipeCode>>();
   readonly preview = input<StarPreview>();
   readonly ghost = input<Ghost>();
   readonly holding = input(false);
@@ -70,7 +86,11 @@ export class BackpackGrid {
       viewport,
     };
     return {
-      view: tooltipView(pieceDef(this.catalog(), item.code), this.catalog().recipes),
+      view: tooltipView(
+        pieceDef(this.catalog(), item.code),
+        this.catalog().recipes,
+        this.discovered(),
+      ),
       anchor,
       stars: item.stars,
     };

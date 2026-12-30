@@ -18,5 +18,10 @@ dependencies {
     testImplementation(libs.spring.boot.testcontainers)
     testImplementation(libs.testcontainers.junit.jupiter)
     testImplementation(libs.testcontainers.postgresql)
+    testImplementation(libs.jqwik)
     testRuntimeOnly(libs.junit.platform.launcher)
+}
+tasks.test {
+    inputs.dir(rootDir.resolveSibling("catalog")).withPropertyName("catalog").withPathSensitivity(PathSensitivity.RELATIVE)
+    inputs.file(rootDir.resolveSibling("docs/API_CONTRACT.yaml")).withPropertyName("apiContract").withPathSensitivity(PathSensitivity.RELATIVE)
 }

@@ -1,6 +1,8 @@
 package dev.meowmeta.server.run;
 
+import dev.meowmeta.engine.battle.Loadout;
 import dev.meowmeta.engine.catalog.Bag;
+import dev.meowmeta.engine.catalog.ClassCode;
 import dev.meowmeta.engine.catalog.Item;
 import dev.meowmeta.engine.catalog.ItemCode;
 import dev.meowmeta.engine.craft.StorageBox;
@@ -38,6 +40,10 @@ public final class RunInventory {
     public RunInventory(GameCatalog catalog, List<OwnedPiece> pieces) {
         this.catalog = catalog;
         this.pieces = List.copyOf(pieces);
+    }
+    /** The grid as a battle-engine loadout of a hero at the round's Max HP; the Storage Box is not part of it. */
+    public Loadout loadout(ClassCode classCode, Round round) {
+        return Loadout.of(classCode, round.heroMaxHp(catalog.catalog().rules().heroHp()), gridBags(), gridItems());
     }
 
     public List<OwnedPiece> pieces() {
@@ -110,6 +116,19 @@ public final class RunInventory {
         };
     }
 
+    /**
+     * GDD 2.1 "Đặt Relic": a new relic at 0° on the first free anchor of the class bag, then of {@code STARTER_BACKPACK}, else in
+     * the Storage Box below its capacity, else no relic at all; nothing the run owns moves.
+     */
+    public RunInventory withRelic(ItemCode relic, ItemCode classBag, InstanceId id) {
+        List<PlacedBag> scanOrder = List.of(gridBag(classBag), gridBag(StarterLayout.STARTER_BACKPACK));
+        OwnedPiece piece = new OwnedPiece(id, OwnedPiece.Kind.ITEM, relic, STORAGE);
+        Optional<Cell> anchor = StarterLayout.firstFreeAnchor(layout(), scanOrder, item(relic));
+        if (anchor.isPresent()) {
+            return moved(piece, new OwnedPiece.Location.Grid(anchor.get(), Rotation.R0));
+        }
+        return storedCount() < StorageBox.CAPACITY ? moved(piece, STORAGE) : this;
+    }
     /** Puts a new piece or a grid item into the Storage Box (GDD 2.1). */
     public RunInventory store(OwnedPiece piece) {
         boolean gridBag = piece.kind() == OwnedPiece.Kind.BAG && piece.location() instanceof OwnedPiece.Location.Grid;
@@ -169,7 +188,7 @@ public final class RunInventory {
 
     /** GDD 2.1: only a change that would leave 13 or more Storage Box entries is rejected. */
     private RunInventory requireStorageWithinCapacity() {
-        long stored = pieces.stream().filter(piece -> piece.location() instanceof OwnedPiece.Location.Storage).count();
+        long stored = storedCount();
         if (stored > StorageBox.CAPACITY) {
             throw new ApiProblem(ErrorCode.STORAGE_FULL,
                     "the Storage Box would hold " + stored + " entries; it holds at most " + StorageBox.CAPACITY);
@@ -177,6 +196,15 @@ public final class RunInventory {
         return this;
     }
 
+    private long storedCount() {
+        return pieces.stream().filter(piece -> piece.location() instanceof OwnedPiece.Location.Storage).count();
+    }
+    private PlacedBag gridBag(ItemCode code) {
+        return gridBags().stream()
+                .filter(bag -> bag.bag().code().equals(code))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("starting bag " + code + " is not in the grid; it is neither sellable nor storable"));
+    }
     private static ApiProblem rejection(PlacementViolation violation, OwnedPiece piece, Cell anchor) {
         ErrorCode code = switch (violation) {
             case OUT_OF_BOUNDS -> ErrorCode.PLACEMENT_OUT_OF_BOUNDS;

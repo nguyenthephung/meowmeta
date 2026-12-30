@@ -1,4 +1,5 @@
-import type { InstanceId, ItemCode, Rarity } from '../../api/contract';
+import { restLook, type RestLook } from '../rarity-rest';
+import type { ClassPool, InstanceId, ItemCode, Rarity } from '../../api/contract';
 import { GRID_COLUMNS, GRID_ROWS } from '../../api/contract-limits';
 import type { Backpack, RecipeLink } from '../../api/run-state';
 import type { GameCatalog } from '../../catalog/catalog-parser';
@@ -8,9 +9,11 @@ import { solveStars } from '../../grid-geometry/star-solver';
 import { boardBags, boardItems } from '../board';
 import {
   CELL_PX,
-  pocketTileSrc,
+  pocketPatchMask,
+  pocketPatchPosition,
+  pocketPatchSrc,
   spriteBox,
-  type PocketTileSrc,
+  type PocketPatchSrc,
   type SpriteBox,
 } from '../piece-style';
 
@@ -36,13 +39,17 @@ export interface GridCellView extends GridPoint {
   readonly open: boolean;
 }
 
+export interface PocketCell extends PieceCell {
+  readonly patch: string;
+}
 export interface BagView {
   readonly id: InstanceId;
   readonly code: ItemCode;
   readonly name: string;
-  readonly cells: readonly PieceCell[];
+  readonly cells: readonly PocketCell[];
   readonly sprite: SpriteBox;
-  readonly pocket: PocketTileSrc;
+  readonly classPool: ClassPool;
+  readonly pocket: PocketPatchSrc;
 }
 
 export interface StarCount {
@@ -60,6 +67,7 @@ export interface ItemView {
   readonly cells: readonly PieceCell[];
   readonly box: Box;
   readonly sprite: SpriteBox;
+  readonly rest: RestLook | undefined;
   readonly stars: StarCount;
 }
 
@@ -141,9 +149,16 @@ export function backpackView(
     activeLinks.set(source, (activeLinks.get(source) ?? 0) + 1);
   }
 
-  const items = placed.map((item): ItemView => {
+  const items = placed.map((item, index): ItemView => {
     const cells = placeShape(item);
     const box = boundingBox(cells);
+    const sprite = spriteBox({
+      code: item.def.code,
+      cells: item.cells,
+      rotation: item.rotation,
+      origin: box,
+      cellPx,
+    });
     return {
       id: item.id,
       code: item.def.code,
@@ -153,13 +168,8 @@ export function backpackView(
       anchor: item.anchor,
       cells: withEdges(cells),
       box,
-      sprite: spriteBox({
-        code: item.def.code,
-        cells: item.cells,
-        rotation: item.rotation,
-        origin: box,
-        cellPx,
-      }),
+      sprite,
+      rest: restLook(item.def.rarity, item.def.fx?.color, index, sprite),
       stars: { active: activeLinks.get(item.id) ?? 0, total: item.starSlots.length },
     };
   });
@@ -182,7 +192,10 @@ export function backpackView(
         id: bag.id,
         code: bag.def.code,
         name: bag.def.name.vi,
-        cells: withEdges(cells),
+        cells: withEdges(cells).map((cell) => ({
+          ...cell,
+          patch: pocketPatchPosition(pocketPatchMask(cells, cell), cellPx),
+        })),
         sprite: spriteBox({
           code: bag.def.code,
           cells: bag.cells,
@@ -190,7 +203,8 @@ export function backpackView(
           origin: boundingBox(cells),
           cellPx,
         }),
-        pocket: pocketTileSrc(bag.def.classPool),
+        classPool: bag.def.classPool,
+        pocket: pocketPatchSrc(bag.def.classPool),
       };
     }),
     items,

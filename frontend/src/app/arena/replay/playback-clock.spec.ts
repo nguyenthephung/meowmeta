@@ -2,6 +2,7 @@ import { GOLDEN_EVENTS, goldenReplay, replayDocument } from '../../../testing/re
 import { parseBattleReplay } from '../../api/battle-replay';
 import { asTick, type Tick } from '../../api/contract';
 import {
+  FINISHER_MS_PER_TICK,
   HITSTOP_MS_PER_CRIT,
   SPEEDS,
   hasEnded,
@@ -16,6 +17,12 @@ import {
 } from './playback-clock';
 
 const PLAIN: PlaybackTimeline = { lastTick: asTick(90), hitstopMs: new Map() };
+const FINISHER_FROM_88: PlaybackTimeline = {
+  lastTick: asTick(90),
+  hitstopMs: new Map<Tick, number>([[asTick(89), HITSTOP_MS_PER_CRIT]]),
+  finisherFromTick: asTick(88),
+};
+const FULL_MOTION = { reducedMotion: false };
 const CRITS_AT_3: PlaybackTimeline = {
   lastTick: asTick(90),
   hitstopMs: new Map<Tick, number>([[asTick(3), 2 * HITSTOP_MS_PER_CRIT]]),
@@ -129,8 +136,8 @@ describe('playback clock', () => {
 
   describe('playbackTimeline', () => {
     it('has no hitstop for a replay without crits', () => {
-      const timeline = playbackTimeline(goldenReplay('chaos-vs-rich'));
-      expect(timeline.lastTick).toBe(90);
+      const timeline = playbackTimeline(goldenReplay('emo-vs-tech'), FULL_MOTION);
+      expect(timeline.lastTick).toBe(226);
       expect(timeline.hitstopMs.size).toBe(0);
     });
 
@@ -148,10 +155,42 @@ describe('playback clock', () => {
           { ...ended, tick: 10, totalTicks: 10 },
         ]),
       );
-      expect([...playbackTimeline(replay).hitstopMs]).toEqual([
+      expect([...playbackTimeline(replay, FULL_MOTION).hitstopMs]).toEqual([
         [4, 120],
         [7, 60],
       ]);
+    });
+    it('starts the Finisher 2 ticks before the end of a won battle unless motion is reduced', () => {
+      expect(playbackTimeline(goldenReplay('emo-vs-tech'), FULL_MOTION).finisherFromTick).toBe(224);
+      expect(
+        playbackTimeline(goldenReplay('emo-vs-tech'), { reducedMotion: true }).finisherFromTick,
+      ).toBeUndefined();
+    });
+    it('has no Finisher for a draw', () => {
+      const golden = GOLDEN_EVENTS['chaos-vs-rich'];
+      const ended = golden.at(-1);
+      const replay = parseBattleReplay(
+        replayDocument([golden[0], { ...ended, tick: 10, totalTicks: 10, winner: 'DRAW' }]),
+      );
+      expect(playbackTimeline(replay, FULL_MOTION).finisherFromTick).toBeUndefined();
+    });
+  });
+  describe('Finisher', () => {
+    it('plays each of the last 3 ticks for 200ms real time at every speed, crits still hold 60ms', () => {
+      for (const speed of SPEEDS) {
+        const clock = withSpeed(startClock(FINISHER_FROM_88, 0), speed, 0);
+        const finisherStartMs = (88 * 100) / speed;
+        expect(tickAt(clock, finisherStartMs - 1)).toBe(87);
+        expect(tickAt(clock, finisherStartMs)).toBe(88);
+        expect(tickProgress(clock, finisherStartMs + FINISHER_MS_PER_TICK / 2)).toBe(0.5);
+        const totalMs = 3 * FINISHER_MS_PER_TICK + HITSTOP_MS_PER_CRIT;
+        expect(hasEnded(clock, finisherStartMs + totalMs - 1)).toBe(false);
+        expect(hasEnded(clock, finisherStartMs + totalMs)).toBe(true);
+      }
+    });
+    it('is dropped by Skip', () => {
+      const clock = skip(startClock(FINISHER_FROM_88, 0));
+      expect(readClock(clock, 0)).toEqual({ phase: 'ENDED', tick: 90 });
     });
   });
 });

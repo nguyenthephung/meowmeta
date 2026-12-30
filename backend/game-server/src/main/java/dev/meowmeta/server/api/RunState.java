@@ -4,26 +4,32 @@ import dev.meowmeta.engine.grid.Cell;
 import java.util.List;
 import java.util.Objects;
 /**
- * {@code RunState} in {@code docs/API_CONTRACT.yaml}, nested schemas included. {@code subclassCode} and
- * {@code subclassOffer} are optional and stay absent until Phase 5 adds subclasses.
+ * {@code RunState} in {@code docs/API_CONTRACT.yaml}, nested schemas included. {@code subclassCode} is absent until the
+ * GDD 1.2 pick and {@code subclassOffer} is present exactly in phase {@code SUBCLASS_SELECT}.
  */
+@JsonInclude(JsonInclude.Include.NON_NULL)
 public record RunState(
         String runId,
         String classCode,
+        String subclassCode,
         int round,
         int hearts,
         int trophies,
         int gold,
+        Economy economy,
         String status,
         String phase,
+        List<String> subclassOffer,
         Backpack backpack,
         ShopState shop,
         BuildStats buildStats) {
     public RunState {
         Objects.requireNonNull(runId, "runId");
+        Objects.requireNonNull(economy, "economy");
         Objects.requireNonNull(backpack, "backpack");
         Objects.requireNonNull(shop, "shop");
         Objects.requireNonNull(buildStats, "buildStats");
+        subclassOffer = subclassOffer == null ? null : List.copyOf(subclassOffer);
     }
     /** {@code GridPoint}: x is the column 0-8, y is the row 0-6. */
     public record GridPoint(int x, int y) {
@@ -53,7 +59,15 @@ public record RunState(
     }
     public record RecipeLink(String recipeCode, String primaryInstanceId, String secondaryInstanceId, String color, boolean locked) {
     }
-    public record ShopState(List<ShopSlot> slots, int rollCost) {
+    /** {@code RunEconomy}. */
+    public record Economy(int winStreak, int lossStreak, RoundIncome lastIncome) {
+        public Economy {
+            Objects.requireNonNull(lastIncome, "lastIncome");
+        }
+    }
+    public record RoundIncome(int base, int interest, int streak) {
+    }
+    public record ShopState(List<ShopSlot> slots, int rollCost, int freeRolls) {
         public ShopState {
             slots = List.copyOf(slots);
         }

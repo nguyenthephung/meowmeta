@@ -1,0 +1,740 @@
+import { expect, test, type Locator, type Page, type Response } from '@playwright/test';
+import type { GridPoint } from '../src/app/api/contract';
+import type { RunState } from '../src/app/api/run-state';
+import { parseCatalog, type GameCatalog } from '../src/app/catalog/catalog-parser';
+import { DEPTH_PERMILLE, depthShakePx } from '../src/app/arena/replay/fx-curves';
+import { isBroke, type ShopkeeperMood } from '../src/app/shop/market/shopkeeper';
+import { assertFlatAncestors } from './support/flat-plane';
+import { goldenBattle, goldenReplayTimeoutMs } from './support/golden-battle';
+import {
+  CHAOS_ROUND_1,
+  CHAOS_ROUND_1_FIRST_ROLL,
+  CHAOS_ROUND_1_SHOP,
+  pinnedSlot,
+} from './support/fixtures';
+import {
+  continueFromRoundResult,
+  openFixtureRun,
+  pullRope,
+  runOf,
+  startFight,
+} from './support/run-flow';
+const RUN_PATH = /^\/api\/runs\/[0-9a-f-]{36}$/;
+const isRunUrl = (url: URL): boolean => RUN_PATH.test(url.pathname);
+const ROLL_PATH = /\/shop\/roll$/;
+const BUY_PATH = /\/shop\/buy$/;
+const PLACE_PATH = /\/grid\/place$/;
+const BATTLES_PATH = /\/api\/runs\/[0-9a-f-]{36}\/battles$/;
+const DISCOVERED_KEY = 'meowmeta.discoveredRecipes.v1';
+const LID_GONE_MS = 400;
+const FIRST_CRAFT_MS = 1200;
+const KNOWN_CRAFT_MS = 800;
+const INJECTED_CHILI = 'e2edepthchili';
+const CRAFTED_FLAME = 'e2edepthflame';
+const SECOND_POP_CAT = 'e2edepthpopcat';
+interface Point {
+  readonly x: number;
+  readonly y: number;
+}
+interface LidProbe {
+  opened: number | undefined;
+  removed: number | undefined;
+}
+interface EvolutionProbe {
+  results: number;
+  banners: number;
+  firstAdded: number | undefined;
+  lastRemoved: number | undefined;
+}
+interface DepthSample {
+  readonly background: string;
+  readonly plane: string;
+  readonly panels: readonly string[];
+}
+declare global {
+  interface Window {
+    lidProbe: LidProbe;
+    evolutionProbe: EvolutionProbe;
+    depthSamples: DepthSample[];
+  }
+}
+function collectErrors(page: Page): string[] {
+  const errors: string[] = [];
+  page.on('console', (message) => {
+    if (message.type() === 'error') errors.push(`console: ${message.text()}`);
+  });
+  page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
+  page.on('response', (response) => {
+    if (response.request().resourceType() === 'image' && response.status() >= 400) {
+      errors.push(`image ${response.status()}: ${response.url()}`);
+    }
+  });
+  return errors;
+}
+function posted(page: Page, path: RegExp): Promise<Response> {
+  return page.waitForResponse(
+    (response) =>
+      response.request().method() === 'POST' && path.test(new URL(response.url()).pathname),
+  );
+}
+function rollMood(before: RunState, after: RunState): ShopkeeperMood {
+  if (isBroke(after)) return 'sad';
+  return before.shop.freeRolls > 0 ? 'happy' : 'sweep';
+}
+async function startRun(page: Page): Promise<RunState> {
+  await page.goto('/');
+  const created = posted(page, /^\/api\/runs$/);
+  await page.locator('button[data-class-code="CHAOS"]').click();
+  await page.getByTestId('play-now-button').click();
+  const run = await runOf(await created, 201);
+  await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
+  return run;
+}
+async function startFixtureRun(page: Page): Promise<RunState> {
+  const run = await openFixtureRun(page, CHAOS_ROUND_1);
+  await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
+  return run;
+}
+async function catalogOf(page: Page): Promise<GameCatalog> {
+  const response = await page.request.get('/api/catalog');
+  expect(response.status()).toBe(200);
+  return parseCatalog(await response.json());
+}
+async function centreOf(locator: Locator): Promise<Point> {
+  const box = await locator.boundingBox();
+  if (box === null) throw new Error(`${locator} has no box`);
+  return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
+}
+async function cellCentre(page: Page, cell: GridPoint): Promise<Point> {
+  return page.getByTestId('backpack-grid').evaluate((grid, { x, y }) => {
+    const rect = grid.getBoundingClientRect();
+    return {
+      x: rect.left + grid.clientLeft + x * 64 + 32,
+      y: rect.top + grid.clientTop + y * 64 + 32,
+    };
+  }, cell);
+}
+async function drag(page: Page, from: Point, to: Point): Promise<void> {
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 8 });
+  await page.mouse.up();
+}
+async function gridBox(page: Page): Promise<string> {
+  return page
+    .getByTestId('backpack-grid')
+    .evaluate((grid) => JSON.stringify(grid.getBoundingClientRect()));
+}
+const BACKGROUND_LAYERS = ['market-bg-far', 'market-bg-mid'] as const;
+const BACKGROUND_OFFSET: Point = { x: -16, y: -8 };
+async function backgroundLayers(page: Page): Promise<{ transform: string; offset: Point }[]> {
+  return Promise.all(
+    BACKGROUND_LAYERS.map((layer) =>
+      page.locator(`[data-layer="${layer}"]`).evaluate((element) => {
+        const screen = element.closest('[data-testid="shop-screen"]')?.getBoundingClientRect();
+        const box = element.getBoundingClientRect();
+        return {
+          transform: getComputedStyle(element).transform,
+          offset: { x: box.left - (screen?.left ?? 0), y: box.top - (screen?.top ?? 0) },
+        };
+      }),
+    ),
+  );
+}
+async function expectStillBackground(page: Page): Promise<void> {
+  for (const layer of await backgroundLayers(page)) {
+    expect(layer).toEqual({ transform: 'none', offset: BACKGROUND_OFFSET });
+  }
+}
+async function shopCorners(page: Page): Promise<Point[]> {
+  const box = await page.getByTestId('shop-screen').boundingBox();
+  if (box === null) throw new Error('the Shop screen has no box');
+  const [left, top] = [Math.ceil(box.x) + 1, Math.ceil(box.y) + 1];
+  const [right, bottom] = [Math.floor(box.x + box.width) - 2, Math.floor(box.y + box.height) - 2];
+  return [
+    { x: left, y: top },
+    { x: right, y: top },
+    { x: left, y: bottom },
+    { x: right, y: bottom },
+  ];
+}
+async function rollRareOnMat(page: Page): Promise<{ after: RunState; slot: Locator }> {
+  const rare = CHAOS_ROUND_1_FIRST_ROLL.driedFish;
+  await page.route(ROLL_PATH, async (route) => {
+    const response = await route.fetch();
+    const run = await response.json();
+    const offer = run.shop.slots[rare.slotIndex].offer;
+    if (offer?.itemCode === rare.itemCode) offer.rarity = 'EPIC';
+    return route.fulfill({ response, json: run });
+  });
+  const rolled = posted(page, ROLL_PATH);
+  await pullRope(page);
+  const after = await runOf(await rolled);
+  expect(after.shop.slots[rare.slotIndex].offer).toMatchObject({
+    itemCode: rare.itemCode,
+    rarity: 'EPIC',
+  });
+  const slot = await pinnedSlot(page, rare);
+  await expect(
+    page.getByTestId('market-mat').getByTestId(`shop-slot-${rare.slotIndex}`),
+  ).toHaveCount(1);
+  return { after, slot };
+}
+function installLidProbe(): void {
+  const probe: LidProbe = { opened: undefined, removed: undefined };
+  window.lidProbe = probe;
+  document.addEventListener(
+    'animationstart',
+    (event) => {
+      if (event.animationName === 'crate-lid-open' && probe.opened === undefined) {
+        probe.opened = performance.now();
+      }
+    },
+    true,
+  );
+  new MutationObserver((records) => {
+    for (const record of records) {
+      record.removedNodes.forEach((node) => {
+        if (node instanceof HTMLElement && node.dataset['testid'] === 'crate-lid') {
+          probe.removed = performance.now();
+        }
+      });
+    }
+  }).observe(document, { childList: true, subtree: true });
+}
+async function freeStarterCells(page: Page, run: RunState): Promise<GridPoint[]> {
+  const catalog = await catalogOf(page);
+  const bag = run.backpack.bags.find(({ bagCode }) => bagCode === 'STARTER_BACKPACK');
+  if (bag === undefined) throw new Error('the run has no STARTER_BACKPACK');
+  const bagDef = catalog.bags.get(bag.bagCode);
+  if (bagDef === undefined) throw new Error('GET /api/catalog lists no STARTER_BACKPACK');
+  const taken = new Set(
+    run.backpack.items.flatMap(({ itemCode, anchor }) =>
+      (catalog.items.get(itemCode)?.cells ?? []).map(
+        ({ dx, dy }) => `${anchor.x + dx},${anchor.y + dy}`,
+      ),
+    ),
+  );
+  return bagDef.cells
+    .map(({ dx, dy }) => ({ x: bag.anchor.x + dx, y: bag.anchor.y + dy }))
+    .filter(({ x, y }) => !taken.has(`${x},${y}`))
+    .sort((a, b) => a.y - b.y || a.x - b.x);
+}
+async function injectChiliAndRecipeLine(page: Page): Promise<void> {
+  await page.route(isRunUrl, async (route) => {
+    if (route.request().method() !== 'GET') return route.fallback();
+    const response = await route.fetch();
+    const run = await response.json();
+    const popCat = run.backpack.items.find(
+      ({ itemCode }: { itemCode: string }) => itemCode === 'POP_CAT',
+    );
+    run.backpack.items.push({
+      itemInstanceId: INJECTED_CHILI,
+      itemCode: 'BIRD_EYE_CHILI',
+      anchor: { x: 5, y: 2 },
+      rotation: 0,
+    });
+    run.backpack.recipeLinks = [
+      {
+        recipeCode: 'POP_CAT_FLAMETHROWER',
+        primaryInstanceId: popCat.itemInstanceId,
+        secondaryInstanceId: INJECTED_CHILI,
+        color: 'GOLD',
+        locked: false,
+      },
+    ];
+    return route.fulfill({ response, json: run });
+  });
+  await page.reload();
+  await expect(page.locator('line[data-link]').first()).toBeVisible();
+}
+async function craftPopCatFlamethrower(page: Page): Promise<void> {
+  await injectChiliAndRecipeLine(page);
+  let battled = false;
+  await page.route(BATTLES_PATH, async (route) => {
+    const response = await route.fetch();
+    const replay = await response.json();
+    battled = true;
+    return route.fulfill({
+      response,
+      json: {
+        ...replay,
+        crafted: [
+          {
+            recipeCode: 'POP_CAT_FLAMETHROWER',
+            resultInstanceId: CRAFTED_FLAME,
+            resultItemCode: 'POP_CAT_FLAMETHROWER',
+            placedIn: 'GRID',
+          },
+        ],
+      },
+    });
+  });
+  await page.route(isRunUrl, async (route) => {
+    if (!battled || route.request().method() !== 'GET') return route.fallback();
+    const response = await route.fetch();
+    const run = await response.json();
+    run.backpack.items = run.backpack.items.map(
+      (item: { itemCode: string; itemInstanceId: string }) =>
+        item.itemCode === 'POP_CAT'
+          ? { ...item, itemCode: 'POP_CAT_FLAMETHROWER', itemInstanceId: CRAFTED_FLAME }
+          : item,
+    );
+    run.backpack.recipeLinks = [];
+    return route.fulfill({ response, json: run });
+  });
+  const read = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'GET' && RUN_PATH.test(new URL(response.url()).pathname),
+  );
+  await startFight(page);
+  await page.getByTestId('skip-button').click();
+  await read;
+  await continueFromRoundResult(page);
+  await expect(page.getByTestId('craft-line')).toHaveAttribute(
+    'data-item-code',
+    'POP_CAT_FLAMETHROWER',
+  );
+}
+async function closeCraftOverlay(page: Page): Promise<void> {
+  await page.getByTestId('craft-overlay-close').click();
+  await expect(page.locator('[data-testid="fight-button"]:enabled')).toBeVisible();
+}
+function installEvolutionProbe(): void {
+  const probe: EvolutionProbe = {
+    results: 0,
+    banners: 0,
+    firstAdded: undefined,
+    lastRemoved: undefined,
+  };
+  window.evolutionProbe = probe;
+  const kindOf = (node: Node) => {
+    if (!(node instanceof HTMLElement)) return undefined;
+    if (node.dataset['testid'] === 'evolution-banner') return 'banner';
+    return node.dataset['fx']?.startsWith('evolution-') ? node.dataset['fx'] : undefined;
+  };
+  new MutationObserver((records) => {
+    const now = performance.now();
+    for (const record of records) {
+      record.addedNodes.forEach((node) => {
+        const kind = kindOf(node);
+        if (kind === undefined) return;
+        probe.firstAdded ??= now;
+        if (kind === 'banner') probe.banners += 1;
+        if (kind === 'evolution-result') probe.results += 1;
+      });
+      record.removedNodes.forEach((node) => {
+        if (kindOf(node) !== undefined) probe.lastRemoved = now;
+      });
+    }
+  }).observe(document, { childList: true, subtree: true });
+}
+async function resetEvolutionProbe(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    Object.assign(window.evolutionProbe, {
+      results: 0,
+      banners: 0,
+      firstAdded: undefined,
+      lastRemoved: undefined,
+    });
+  });
+}
+async function settledEvolution(page: Page): Promise<EvolutionProbe> {
+  await expect(page.locator('[data-fx^="evolution-"]')).toHaveCount(0, { timeout: 3_000 });
+  await expect(page.getByTestId('evolution-banner')).toHaveCount(0, { timeout: 3_000 });
+  return page.evaluate(() => window.evolutionProbe);
+}
+function spanOf({ firstAdded, lastRemoved }: EvolutionProbe): number {
+  if (firstAdded === undefined || lastRemoved === undefined) {
+    throw new Error('no evolution node came and went');
+  }
+  return lastRemoved - firstAdded;
+}
+async function recipeBookResults(page: Page): Promise<Record<string, string>> {
+  await page.getByTestId('recipe-book-button').click();
+  await expect(page.getByTestId('recipe-book')).toBeVisible();
+  const results = await page
+    .getByTestId('recipe-book-entry')
+    .evaluateAll((entries) =>
+      Object.fromEntries(
+        entries.map((entry) => [
+          entry.getAttribute('data-recipe-code') ?? '?',
+          entry.querySelector('[data-testid="recipe-book-result"]')?.textContent?.trim() ?? '',
+        ]),
+      ),
+    );
+  await page.getByTestId('recipe-book-close').click();
+  await expect(page.getByTestId('recipe-book')).toHaveCount(0);
+  return results;
+}
+async function storedDiscoveries(page: Page): Promise<string | null> {
+  return page.evaluate((key) => localStorage.getItem(key), DISCOVERED_KEY);
+}
+function sampleDepth(): void {
+  window.depthSamples = [];
+  const read = () => {
+    const arena = document.querySelector('[data-testid="arena-screen"]');
+    if (arena === null) return;
+    if (arena.getAttribute('data-shaking') === 'true') {
+      const style = (selector: string) =>
+        getComputedStyle(document.querySelector(selector) ?? document.body).translate;
+      window.depthSamples.push({
+        background: style('[data-testid="arena-bg"]'),
+        plane: style('[data-testid="arena-backpacks"]'),
+        panels: [...document.querySelectorAll('mm-hero-panel')].map(
+          (panel) => getComputedStyle(panel).translate,
+        ),
+      });
+    }
+    if (arena.getAttribute('data-state') !== 'ENDED') requestAnimationFrame(read);
+  };
+  requestAnimationFrame(read);
+}
+function pair(translate: string): Point {
+  if (translate === 'none') return { x: 0, y: 0 };
+  const [x, y = '0px'] = translate.split(' ');
+  return { x: Number.parseFloat(x), y: Number.parseFloat(y) };
+}
+test.describe('with motion', () => {
+  test.use({ reducedMotion: 'no-preference' });
+  test('market-bg-far / mid stay still at (−16, −8) and the grid stays on its pixel at all 4 corners', async ({
+    page,
+  }) => {
+    const errors = collectErrors(page);
+    await startRun(page);
+    const restingGrid = await gridBox(page);
+    await expectStillBackground(page);
+    for (const corner of await shopCorners(page)) {
+      await page.mouse.move(corner.x, corner.y, { steps: 4 });
+      await expectStillBackground(page);
+      expect(await gridBox(page)).toBe(restingGrid);
+    }
+    for (const testId of ['backpack-grid', 'storage-box', 'sell-zone', 'roll-button']) {
+      await assertFlatAncestors(page.getByTestId(testId));
+    }
+    await assertFlatAncestors(page.locator('[data-testid^="shop-slot-"]'));
+    expect(errors).toEqual([]);
+  });
+  test('one 1×1 item lands on each of the 12 STARTER_BACKPACK cells', async ({ page }) => {
+    test.setTimeout(180_000);
+    const errors = collectErrors(page);
+    const run = await startFixtureRun(page);
+    const fish = CHAOS_ROUND_1_SHOP.driedFish;
+    const offered = await pinnedSlot(page, fish);
+    const offer = run.shop.slots[fish.slotIndex].offer;
+    if (offer === undefined) throw new Error(`slot ${fish.slotIndex} is empty`);
+    expect((await catalogOf(page)).items.get(offer.itemCode)?.cells).toHaveLength(1);
+    expect(offer.price).toBeLessThanOrEqual(run.gold);
+    const cells = await freeStarterCells(page, run);
+    expect(cells).toHaveLength(12);
+    let landed = 0;
+    let from = await centreOf(offered);
+    let path = BUY_PATH;
+    for (const cell of cells) {
+      const sent = posted(page, path);
+      await drag(page, from, await cellCentre(page, cell));
+      const response = await sent;
+      const body = response.request().postDataJSON();
+      expect(path === BUY_PATH ? body.destination : body).toMatchObject({
+        anchor: cell,
+        rotation: 0,
+      });
+      const after = await runOf(response);
+      const placed = after.backpack.items.find(
+        ({ anchor }) => anchor.x === cell.x && anchor.y === cell.y,
+      );
+      expect(placed, `cell ${cell.x},${cell.y}`).toBeDefined();
+      landed++;
+      from = await cellCentre(page, cell);
+      path = PLACE_PATH;
+    }
+    expect(landed).toBe(12);
+    expect(errors).toEqual([]);
+  });
+  test('a rolled EPIC offer opens under a crate lid that leaves the DOM within 400ms; Dì Tư keeps the Roll mood', async ({
+    page,
+  }) => {
+    const errors = collectErrors(page);
+    await page.addInitScript(installLidProbe);
+    const before = await startFixtureRun(page);
+    await page.evaluate(() => {
+      window.lidProbe.opened = undefined;
+      window.lidProbe.removed = undefined;
+    });
+    const { after, slot } = await rollRareOnMat(page);
+    const lid = slot.getByTestId('crate-lid');
+    await expect(lid).toHaveAttribute('data-rarity', 'EPIC');
+    expect(await lid.evaluate((element) => getComputedStyle(element).pointerEvents)).toBe('none');
+    await expect(lid).toHaveCount(0, { timeout: 2_000 });
+    const probe = await page.evaluate(() => window.lidProbe);
+    expect(probe.opened).toBeDefined();
+    expect(probe.removed).toBeDefined();
+    expect((probe.removed ?? 0) - (probe.opened ?? 0)).toBeLessThanOrEqual(LID_GONE_MS);
+    await expect(page.getByTestId('shopkeeper')).toHaveAttribute(
+      'data-mood',
+      rollMood(before, after),
+    );
+    await assertFlatAncestors(page.locator('[data-testid^="shop-slot-"]'));
+    expect(errors).toEqual([]);
+  });
+  test('a pointerdown 50ms after the Roll lifts the lidded item in the next frame', async ({
+    page,
+  }) => {
+    const errors = collectErrors(page);
+    await startFixtureRun(page);
+    const { slot } = await rollRareOnMat(page);
+    const { slotIndex } = CHAOS_ROUND_1_FIRST_ROLL.driedFish;
+    await expect(slot.getByTestId('crate-lid')).toHaveCount(1);
+    const centre = await centreOf(slot);
+    await page.waitForTimeout(50);
+    await page.mouse.move(centre.x, centre.y);
+    await page.mouse.down();
+    const next = await page.evaluate(
+      (index) =>
+        new Promise<{ held: boolean; lid: boolean }>((resolve) =>
+          requestAnimationFrame(() =>
+            resolve({
+              held: document.querySelector('[data-testid="held-piece"]') !== null,
+              lid:
+                document.querySelector(
+                  `[data-testid="shop-slot-${index}"] [data-testid="crate-lid"]`,
+                ) !== null,
+            }),
+          ),
+        ),
+      slotIndex,
+    );
+    expect(next).toEqual({ held: true, lid: false });
+    await page.mouse.move(centre.x, centre.y - 200, { steps: 4 });
+    await assertFlatAncestors(page.getByTestId('held-piece'));
+    await page.mouse.move(centre.x, centre.y, { steps: 4 });
+    await page.mouse.up();
+    expect(errors).toEqual([]);
+  });
+  test('hovering a rare offer tilts its .skin within ±6° in 3D and leaving drops it to none in the same frame', async ({
+    page,
+  }) => {
+    const errors = collectErrors(page);
+    await startFixtureRun(page);
+    const { slot } = await rollRareOnMat(page);
+    const { slotIndex } = CHAOS_ROUND_1_FIRST_ROLL.driedFish;
+    await expect(slot.getByTestId('crate-lid')).toHaveCount(0, { timeout: 2_000 });
+    const box = await slot.boundingBox();
+    if (box === null) throw new Error(`slot ${slotIndex} has no box`);
+    await page.mouse.move(box.x + box.width - 1, box.y + 1);
+    const skin = slot.locator('.skin');
+    await expect(skin).toHaveAttribute('data-tilt', '3d');
+    await expect
+      .poll(() => skin.evaluate((element) => element.style.transform))
+      .toMatch(/^perspective\(600px\) translateY\(-4px\) rotateX\((5|6)deg\) rotateY\((5|6)deg\)$/);
+    expect(await skin.evaluate((element) => getComputedStyle(element).transform)).toMatch(
+      /^matrix3d\(/,
+    );
+    await page.mouse.move(box.x + box.width + 300, box.y - 200);
+    const left = await page.evaluate(
+      (index) =>
+        new Promise<string>((resolve) =>
+          requestAnimationFrame(() => {
+            const skin = document.querySelector(`[data-testid="shop-slot-${index}"] .skin`);
+            resolve(skin === null ? 'missing' : getComputedStyle(skin).transform);
+          }),
+        ),
+      slotIndex,
+    );
+    expect(left).toBe('none');
+    expect(errors).toEqual([]);
+  });
+  test('btn-pixel and the rope show the pressed state from pointerdown or Enter and spring back on release', async ({
+    page,
+  }) => {
+    const errors = collectErrors(page);
+    await startRun(page);
+    const fight = page.getByTestId('fight-button');
+    const centre = await centreOf(fight);
+    await page.mouse.move(centre.x, centre.y);
+    await page.mouse.down();
+    await expect(fight).toHaveAttribute('data-pressed', '');
+    await page.mouse.move(centre.x, centre.y - 300);
+    await expect(fight).not.toHaveAttribute('data-pressed', '');
+    await page.mouse.up();
+    const book = page.getByTestId('recipe-book-button');
+    await book.focus();
+    await page.keyboard.down('Enter');
+    await expect(book).toHaveAttribute('data-pressed', '');
+    await page.keyboard.up('Enter');
+    await expect(book).not.toHaveAttribute('data-pressed', '');
+    await expect(page.getByTestId('recipe-book')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.getByTestId('recipe-book')).toHaveCount(0);
+    const rope = page.getByTestId('roll-button');
+    const ropeCentre = await centreOf(rope);
+    await page.mouse.move(ropeCentre.x, ropeCentre.y - 40);
+    await page.mouse.down();
+    await expect(rope).toHaveAttribute('data-pressed', '');
+    await page.mouse.move(ropeCentre.x + 300, ropeCentre.y - 300);
+    await expect(rope).not.toHaveAttribute('data-pressed', '');
+    await page.mouse.up();
+    expect(errors).toEqual([]);
+  });
+  test('F-07 in a fresh profile: ??? until crafted, evolution with banner ≤ 1200ms, then named; a repeat craft ≤ 800ms', async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    const errors = collectErrors(page);
+    await page.addInitScript(installEvolutionProbe);
+    await startRun(page);
+    expect(await storedDiscoveries(page)).toBeNull();
+    const fresh = await recipeBookResults(page);
+    expect(Object.values(fresh).length).toBeGreaterThan(0);
+    expect(Object.values(fresh).every((name) => name === '???')).toBe(true);
+    await page
+      .locator('[data-testid="backpack-item"][data-item-code="POP_CAT"] > div')
+      .first()
+      .hover();
+    await expect(page.getByTestId('tooltip-recipe').first()).toHaveText(/→ \?\?\?$/);
+    await craftPopCatFlamethrower(page);
+    expect(await storedDiscoveries(page)).toBe('["POP_CAT_FLAMETHROWER"]');
+    await resetEvolutionProbe(page);
+    await closeCraftOverlay(page);
+    await expect(page.getByTestId('evolution-banner')).toContainText('Pop Cat Phun Lửa');
+    expect(
+      await page
+        .locator('[data-testid="backpack-item"][data-item-code="POP_CAT_FLAMETHROWER"]')
+        .count(),
+    ).toBe(1);
+    const first = await settledEvolution(page);
+    expect(first.results).toBe(1);
+    expect(first.banners).toBe(1);
+    expect(spanOf(first)).toBeLessThanOrEqual(FIRST_CRAFT_MS);
+    const named = await recipeBookResults(page);
+    expect(named['POP_CAT_FLAMETHROWER']).toBe('Pop Cat Phun Lửa');
+    await page.unrouteAll({ behavior: 'wait' });
+    await page.route(isRunUrl, async (route) => {
+      if (route.request().method() !== 'GET') return route.fallback();
+      const response = await route.fetch();
+      const run = await response.json();
+      run.backpack.items.push({
+        itemInstanceId: SECOND_POP_CAT,
+        itemCode: 'POP_CAT',
+        anchor: { x: 2, y: 2 },
+        rotation: 0,
+      });
+      run.shop.slots[0].offer = {
+        itemCode: 'BIRD_EYE_CHILI',
+        rarity: 'COMMON',
+        price: 4,
+        onSale: false,
+      };
+      run.shop.slots[0].reserved = false;
+      return route.fulfill({ response, json: run });
+    });
+    await page.reload();
+    await page.getByTestId('shop-slot-0').hover();
+    await expect(page.getByTestId('shopkeeper')).toHaveAttribute('data-mood', 'whisper');
+    await expect(page.getByTestId('shopkeeper-bubble')).toContainText('Pop Cat Phun Lửa');
+    await page.unrouteAll({ behavior: 'wait' });
+    await startRun(page);
+    await craftPopCatFlamethrower(page);
+    await resetEvolutionProbe(page);
+    await closeCraftOverlay(page);
+    const repeat = await settledEvolution(page);
+    expect(repeat.results).toBe(1);
+    expect(repeat.banners).toBe(0);
+    expect(spanOf(repeat)).toBeLessThanOrEqual(KNOWN_CRAFT_MS);
+    await page.unrouteAll({ behavior: 'wait' });
+    await page.evaluate((key) => localStorage.setItem(key, 'not json'), DISCOVERED_KEY);
+    await page.reload();
+    await expect(page.getByTestId('hud-round')).toBeVisible();
+    const reset = await recipeBookResults(page);
+    expect(Object.values(reset).every((name) => name === '???')).toBe(true);
+    expect(await storedDiscoveries(page)).toBe('[]');
+    expect(errors).toEqual([]);
+  });
+  test('battle depth shake: arena-bg moves sign(s) × floor((|s| × 500 + 500) / 1000) of the backpack offset', async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    const errors = collectErrors(page);
+    const golden = goldenBattle();
+    await page.route(BATTLES_PATH, async (route) => {
+      const response = await route.fetch();
+      const real = await response.json();
+      return route.fulfill({ response, json: { ...real, ...golden, crafted: [] } });
+    });
+    await startRun(page);
+    await startFight(page);
+    await expect(page.getByTestId('arena-screen')).toBeVisible();
+    await page.evaluate(sampleDepth);
+    await expect(page.getByTestId('battle-ended')).toBeVisible({
+      timeout: goldenReplayTimeoutMs(),
+    });
+    const samples = (await page.evaluate(() => window.depthSamples)).filter(
+      ({ plane }) => plane !== 'none',
+    );
+    expect(samples.length).toBeGreaterThanOrEqual(3);
+    for (const { background, plane, panels } of samples) {
+      const s = pair(plane);
+      expect(Number.isInteger(s.x) && Number.isInteger(s.y)).toBe(true);
+      expect(pair(background)).toEqual({
+        x: depthShakePx(s.x, DEPTH_PERMILLE.BACKGROUND),
+        y: depthShakePx(s.y, DEPTH_PERMILLE.BACKGROUND),
+      });
+      for (const panel of panels) expect(pair(panel)).toEqual(s);
+    }
+    expect(errors).toEqual([]);
+  });
+});
+test.describe('with prefers-reduced-motion: reduce', () => {
+  test.use({ reducedMotion: 'reduce' });
+  test('no lid, no tilt, a still background, the Roll mood kept, and nothing animates after 1s idle', async ({
+    page,
+  }) => {
+    const errors = collectErrors(page);
+    const before = await startFixtureRun(page);
+    const restingGrid = await gridBox(page);
+    for (const corner of await shopCorners(page)) {
+      await page.mouse.move(corner.x, corner.y);
+      await expectStillBackground(page);
+      expect(await gridBox(page)).toBe(restingGrid);
+    }
+    const { after, slot } = await rollRareOnMat(page);
+    const { slotIndex } = CHAOS_ROUND_1_FIRST_ROLL.driedFish;
+    await expect(slot.getByTestId('slot-cloth')).toHaveAttribute('data-rarity', 'EPIC');
+    await expect(slot.getByTestId('crate-lid')).toHaveCount(0);
+    await expect(page.getByTestId('shopkeeper')).toHaveAttribute(
+      'data-mood',
+      rollMood(before, after),
+    );
+    const box = await slot.boundingBox();
+    if (box === null) throw new Error(`slot ${slotIndex} has no box`);
+    await page.mouse.move(box.x + box.width - 1, box.y + 1);
+    expect(
+      await slot.locator('.skin').evaluate((element) => getComputedStyle(element).transform),
+    ).toBe('none');
+    await page.mouse.move(0, 0);
+    await page.waitForTimeout(1_000);
+    expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
+    expect(errors).toEqual([]);
+  });
+  test('F-07 under reduced motion ends in the same state, with no evolution and a still banner', async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    const errors = collectErrors(page);
+    await startRun(page);
+    await craftPopCatFlamethrower(page);
+    await closeCraftOverlay(page);
+    await expect(page.locator('[data-fx^="evolution-"]')).toHaveCount(0);
+    const banner = page.getByTestId('evolution-banner');
+    await expect(banner).toContainText('Pop Cat Phun Lửa');
+    expect(await banner.evaluate((element) => element.getAnimations().length)).toBe(0);
+    await expect(banner).toHaveCount(0, { timeout: 2_000 });
+    expect(
+      await page
+        .locator('[data-testid="backpack-item"][data-item-code="POP_CAT_FLAMETHROWER"]')
+        .count(),
+    ).toBe(1);
+    expect(await storedDiscoveries(page)).toBe('["POP_CAT_FLAMETHROWER"]');
+    expect(errors).toEqual([]);
+  });
+});

@@ -1,3 +1,5 @@
+import { unsignedZero } from '../../motion/unsigned-zero';
+
 interface Stop<Value> {
   readonly at: number;
   readonly value: Value;
@@ -34,10 +36,6 @@ export const CARD_LIFT_PX = 4;
 
 function clamp(value: number, limit: number): number {
   return Math.max(-limit, Math.min(limit, value));
-}
-
-function unsignedZero(value: number): number {
-  return value + 0;
 }
 
 function lerp(a: number, b: number, t: number): number {
@@ -120,6 +118,31 @@ export function cardTilt(pointerX: number, card: { left: number; width: number }
   return unsignedZero(Math.round(fromCentre * CARD_TILT_LIMIT_DEG));
 }
 
+export interface CardTilt3d {
+  readonly x: number;
+  readonly y: number;
+}
+const RARE_TILT_LIMIT_DEG = 6;
+const RARE_TILT_PERSPECTIVE_PX = 600;
+export function rareCardTilt(
+  pointer: { readonly x: number; readonly y: number },
+  card: {
+    readonly left: number;
+    readonly top: number;
+    readonly width: number;
+    readonly height: number;
+  },
+): CardTilt3d {
+  const across = clamp(((pointer.x - card.left) / card.width) * 2 - 1, 1);
+  const down = clamp(((pointer.y - card.top) / card.height) * 2 - 1, 1);
+  return {
+    x: unsignedZero(-Math.round(down * RARE_TILT_LIMIT_DEG)),
+    y: unsignedZero(Math.round(across * RARE_TILT_LIMIT_DEG)),
+  };
+}
+export function rareCardTransform({ x, y }: CardTilt3d): string {
+  return `perspective(${RARE_TILT_PERSPECTIVE_PX}px) translateY(-${CARD_LIFT_PX}px) rotateX(${x}deg) rotateY(${y}deg)`;
+}
 export function cardHoverTransform(tilt: number): string {
   return `translateY(-${CARD_LIFT_PX}px) rotate(${tilt}deg)`;
 }

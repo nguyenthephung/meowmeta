@@ -1,23 +1,24 @@
 <section
-  class="ml-2 flex items-center gap-3 border-l-2 border-plum pl-3 font-display text-base text-tan"
-  aria-label="Live Build Stats"
+  class="pixel-well flex w-28 flex-col gap-1 px-1.5 py-1 font-display text-peach"
+  [attr.aria-label]="text.label"
   data-testid="build-stats"
 >
-  <span data-testid="stat-dps"
-    >DPS ước tính <strong class="text-lg font-normal text-ember">{{ dps() }}</strong></span
-  >
-  <span data-testid="stat-stamina-use"
-    >Stamina dùng/s
-    <strong class="text-lg font-normal text-parchment">{{ staminaUse() }}</strong></span
-  >
-  <span data-testid="stat-stamina-regen"
-    >Stamina hồi/s
-    <strong class="text-lg font-normal text-parchment">{{ staminaRegen() }}</strong></span
-  >
+  <p class="flex flex-col" data-testid="stat-dps">
+    <span>{{ text.dps }}</span>
+    <strong class="text-ui font-normal text-ember">{{ dps() }}</strong>
+  </p>
+  <p class="flex flex-col" data-testid="stat-stamina-use">
+    <span>{{ text.staminaUse }}</span>
+    <strong class="text-ui font-normal text-parchment">{{ staminaUse() }}</strong>
+  </p>
+  <p class="flex flex-col" data-testid="stat-stamina-regen">
+    <span>{{ text.staminaRegen }}</span>
+    <strong class="text-ui font-normal text-parchment">{{ staminaRegen() }}</strong>
+  </p>
   <div
-    class="pixel-well h-4 w-28 overflow-hidden"
+    class="pixel-well h-4 w-full overflow-hidden"
     role="meter"
-    aria-label="Stamina dùng so với hồi"
+    [attr.aria-label]="text.meter"
     aria-valuemin="0"
     aria-valuemax="100"
     [attr.aria-valuenow]="usePercent()"

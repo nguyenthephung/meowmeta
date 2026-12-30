@@ -8,11 +8,13 @@ import {
   isInstanceId,
   isItemCode,
   isRunId,
+  isSubclassCode,
   type GridPoint,
   type InstanceId,
   type Branded,
   type ItemCode,
   type Schemas,
+  type SubclassCode,
 } from './contract';
 import {
   GRID_COLUMNS,
@@ -20,14 +22,26 @@ import {
   MAX_GOLD,
   MAX_HEARTS,
   MAX_ROUND,
+  MAX_FREE_ROLLS,
   MAX_TROPHIES,
   SHOP_SLOTS,
   STORAGE_CAPACITY,
   SUBCLASS_OFFER_SIZE,
 } from './contract-limits';
-import { JsonReader } from './json-reader';
+import { ContractViolation, JsonReader } from './json-reader';
 
-export type RunState = Branded<Schemas['RunState']>;
+type RunPhase = Schemas['RunPhase'];
+type RunStateFields = Omit<Branded<Schemas['RunState']>, 'phase' | 'subclassOffer'>;
+export type SubclassOffer = readonly [SubclassCode, SubclassCode, SubclassCode];
+export type RunState =
+  | (RunStateFields & {
+      readonly phase: 'SUBCLASS_SELECT';
+      readonly subclassOffer: SubclassOffer;
+    })
+  | (RunStateFields & {
+      readonly phase: Exclude<RunPhase, 'SUBCLASS_SELECT'>;
+      readonly subclassOffer?: never;
+    });
 export type Backpack = RunState['backpack'];
 export type BagPlacement = Backpack['bags'][number];
 export type ItemPlacement = Backpack['items'][number];
@@ -37,6 +51,8 @@ export type ShopState = RunState['shop'];
 export type ShopSlot = ShopState['slots'][number];
 export type ShopOffer = NonNullable<ShopSlot['offer']>;
 export type BuildStats = RunState['buildStats'];
+export type RunEconomy = RunState['economy'];
+export type RoundIncome = RunEconomy['lastIncome'];
 
 const NON_NEGATIVE = { min: 0 };
 const GOLD = { min: 0, max: MAX_GOLD };
@@ -116,6 +132,30 @@ function shopSlot(json: JsonReader): ShopSlot {
   return offer === undefined ? { slotIndex, reserved } : { slotIndex, reserved, offer };
 }
 
+function roundIncome(json: JsonReader): RoundIncome {
+  return {
+    base: json.field('base').int(GOLD),
+    interest: json.field('interest').int(GOLD),
+    streak: json.field('streak').int(GOLD),
+  };
+}
+function economy(json: JsonReader): RunEconomy {
+  return {
+    winStreak: json.field('winStreak').int({ min: 0, max: MAX_ROUND }),
+    lossStreak: json.field('lossStreak').int({ min: 0, max: MAX_ROUND }),
+    lastIncome: roundIncome(json.field('lastIncome')),
+  };
+}
+function shopState(json: JsonReader): ShopState {
+  return {
+    slots: json.field('slots').array(shopSlot, { min: SHOP_SLOTS, max: SHOP_SLOTS }),
+    rollCost: json.field('rollCost').int(GOLD),
+    freeRolls: json.field('freeRolls').int({ min: 0, max: MAX_FREE_ROLLS }),
+  };
+}
+export function rollPrice(shop: ShopState): number {
+  return shop.freeRolls > 0 ? 0 : shop.rollCost;
+}
 function buildStats(json: JsonReader): BuildStats {
   return {
     dpsMilli: json.field('dpsMilli').int(NON_NEGATIVE),
@@ -124,31 +164,40 @@ function buildStats(json: JsonReader): BuildStats {
   };
 }
 
+export function subclassCode(json: JsonReader): SubclassCode {
+  return json.branded(isSubclassCode, 'an UPPER_SNAKE_CASE SubclassCode');
+}
+function subclassOffer(json: JsonReader): SubclassOffer {
+  const [first, second, third] = json.array(subclassCode, {
+    min: SUBCLASS_OFFER_SIZE,
+    max: SUBCLASS_OFFER_SIZE,
+  });
+  if (first === undefined || second === undefined || third === undefined) {
+    throw new ContractViolation(json.path, `${SUBCLASS_OFFER_SIZE} SubclassCodes`, undefined);
+  }
+  return [first, second, third];
+}
 export function parseRunState(value: unknown): RunState {
   const json = new JsonReader(value);
-  const subclassCode = json.optional('subclassCode', (field) => field.string());
-  const subclassOffer = json.optional('subclassOffer', (field) =>
-    field.array((code) => code.string(), { min: SUBCLASS_OFFER_SIZE, max: SUBCLASS_OFFER_SIZE }),
-  );
-  return {
+  const picked = json.optional('subclassCode', subclassCode);
+  const fields: RunStateFields = {
     runId: json.field('runId').branded(isRunId, 'a UUID RunId'),
     classCode: json.field('classCode').oneOf(CLASS_CODES),
-    ...(subclassCode === undefined ? {} : { subclassCode }),
+    ...(picked === undefined ? {} : { subclassCode: picked }),
     round: json.field('round').int({ min: 1, max: MAX_ROUND }),
     hearts: json.field('hearts').int({ min: 0, max: MAX_HEARTS }),
     trophies: json.field('trophies').int({ min: 0, max: MAX_TROPHIES }),
     gold: json.field('gold').int(GOLD),
+    economy: economy(json.field('economy')),
     status: json.field('status').oneOf(RUN_STATUSES),
-    phase: json.field('phase').oneOf(RUN_PHASES),
-    ...(subclassOffer === undefined ? {} : { subclassOffer }),
     backpack: backpack(json.field('backpack')),
-    shop: {
-      slots: json
-        .field('shop')
-        .field('slots')
-        .array(shopSlot, { min: SHOP_SLOTS, max: SHOP_SLOTS }),
-      rollCost: json.field('shop').field('rollCost').int(GOLD),
-    },
+    shop: shopState(json.field('shop')),
     buildStats: buildStats(json.field('buildStats')),
   };
+  const phase = json.field('phase').oneOf(RUN_PHASES);
+  if (phase === 'SUBCLASS_SELECT') {
+    return { ...fields, phase, subclassOffer: subclassOffer(json.field('subclassOffer')) };
+  }
+  json.field('subclassOffer').absent();
+  return { ...fields, phase };
 }

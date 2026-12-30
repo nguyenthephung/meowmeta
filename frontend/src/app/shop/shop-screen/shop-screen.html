@@ -1,111 +1,240 @@
 @if (arena(); as arena) {
   <mm-arena-screen
     [replay]="arena.battle.replay"
-    [run]="arena.battle.before"
+    [session]="arena.session"
     [catalog]="arena.catalog"
-    [returning]="arena.battle.returning"
     [notice]="arena.notice"
     (leave)="leaveBattle()"
+    (roundEnded)="readRoundResult()"
+    (readRunAgain)="readRoundResult()"
   />
-} @else if (ending(); as ending) {
-  @switch (ending.kind) {
+} @else if (fullScreen(); as end) {
+  @switch (end.kind) {
+    @case ('VICTORY_CHOICE') {
+      <mm-victory-choice
+        [run]="end.run"
+        [heroClass]="end.heroClass"
+        [busy]="choosing()"
+        [message]="message()"
+        (chosen)="chooseVictoryPath($event)"
+      />
+    }
     @case ('VICTORY') {
-      <mm-victory-modal [run]="ending.run" [heroClass]="ending.heroClass" />
+      <mm-victory-modal [run]="end.run" [heroClass]="end.heroClass" />
     }
     @case ('GAME_OVER') {
-      <mm-game-over-summary [run]="ending.run" [heroClass]="ending.heroClass" />
+      <mm-game-over-summary [run]="end.run" [heroClass]="end.heroClass" />
     }
   }
 } @else {
   <div class="flex min-h-screen items-center justify-center">
     <main
-      class="relative isolate flex h-[720px] w-[1280px] shrink-0 flex-col justify-center gap-1.5 bg-[url('/assets/ui/shop-bg.png')] bg-top-left bg-no-repeat p-1.5"
+      class="relative isolate h-[720px] w-[1280px] shrink-0"
       [class.cursor-pixel-grab]="holding()"
       data-testid="shop-screen"
     >
+      <div class="pointer-events-none absolute inset-0 -z-20 overflow-hidden" aria-hidden="true">
+        <div class="market-bg-far absolute" data-layer="market-bg-far"></div>
+        <div class="market-bg-mid absolute" data-layer="market-bg-mid"></div>
+        <div class="market-dim absolute inset-0" data-layer="market-dim"></div>
+      </div>
       @if (!reducedMotion()) {
         <mm-shop-atmosphere />
+        <div
+          class="string-lights pointer-events-none absolute top-11 left-0 z-[-5]"
+          aria-hidden="true"
+          data-ambient="string-lights"
+        >
+          <div class="string-lights-on absolute inset-0"></div>
+        </div>
       }
       @if (screen(); as screen) {
-        <mm-hud
-          [run]="screen.run"
-          [heroClass]="screen.heroClass"
-          (openRecipeBook)="recipeBookOpen.set(true)"
-        >
-          <mm-build-stats-bar [stats]="screen.run.buildStats" />
-        </mm-hud>
-        <div class="flex items-stretch gap-1.5">
-          <section class="pixel-panel-hollow flex flex-col gap-1 p-0.5" aria-label="Balo">
-            <div class="flex h-6 items-center gap-3">
-              <button
-                type="button"
-                class="btn-pixel h-8 px-3 text-lg"
-                [class.btn-blue]="screen.scene.bagMode"
-                [attr.aria-pressed]="screen.scene.bagMode"
-                data-testid="bag-mode-toggle"
-                (click)="toggleBagMode()"
-              >
-                Bag Mode {{ screen.scene.bagMode ? 'BẬT' : 'TẮT' }}
-              </button>
-              <p
-                class="line-clamp-2 min-w-0 flex-1 font-body text-xs leading-[14px] text-peach"
-                role="status"
-                data-testid="shop-message"
-              >
-                {{ message() }}
-              </p>
-            </div>
-            <mm-backpack-grid
-              [backpack]="screen.scene.backpack"
-              [catalog]="screen.catalog"
-              [preview]="screen.scene.preview"
-              [ghost]="screen.scene.ghost"
-              [holding]="holding()"
-              [bagMode]="screen.scene.bagMode"
-              [lattice]="screen.scene.bagMode || holdingBag()"
-              (grab)="grabFromGrid($event)"
-              (toggleLock)="toggleLock($event)"
-            />
-          </section>
-          <mm-storage-box
-            class="flex flex-1"
-            [storage]="screen.scene.backpack.storage"
-            [catalog]="screen.catalog"
-            [holding]="holding()"
-            (grab)="grabFromStorage($event)"
+        <ng-container mmAudioScreen="SHOP" />
+        <div class="absolute top-0 left-1.5 w-[1268px]">
+          <mm-hud
+            class="block"
+            [run]="screen.run"
+            [heroClass]="screen.heroClass"
+            [subclassName]="subclassName()"
+            [locked]="locked()"
+            (openRecipeBook)="recipeBookOpen.set(true)"
           />
         </div>
-        <div class="pixel-panel flex items-stretch gap-3 px-1 pt-2.5 pb-1" data-testid="dock-row">
-          <mm-shop-dock
+        <section
+          class="pixel-panel-hollow absolute top-[46px] left-1.5 flex items-start gap-1 px-0.5"
+          [attr.aria-label]="text.backpack"
+        >
+          <mm-backpack-grid
+            class="block"
+            [backpack]="screen.scene.backpack"
+            [catalog]="screen.catalog"
+            [discovered]="screen.discovered"
+            [preview]="screen.scene.preview"
+            [ghost]="screen.scene.ghost"
+            [holding]="holding()"
+            [bagMode]="screen.scene.bagMode"
+            [lattice]="screen.scene.bagMode || holdingBag()"
+            (grab)="grabFromGrid($event)"
+            (toggleLock)="toggleLock($event)"
+          />
+          <div class="flex w-28 flex-col gap-1">
+            <button
+              type="button"
+              class="btn-pixel w-28 flex-col px-1 py-1 leading-5"
+              [class.btn-blue]="screen.scene.bagMode"
+              [attr.aria-pressed]="screen.scene.bagMode"
+              [attr.aria-label]="text.bagModeLabel(screen.scene.bagMode)"
+              data-testid="bag-mode-toggle"
+              (click)="toggleBagMode()"
+            >
+              <span>{{ text.bagMode }}</span>
+              <span class="text-ui" data-testid="bag-mode-state">{{
+                text.bagModeState(screen.scene.bagMode)
+              }}</span>
+            </button>
+            <mm-build-stats-bar [stats]="screen.run.buildStats" />
+          </div>
+        </section>
+        <mm-storage-box
+          class="absolute top-12 left-[728px]"
+          [storage]="screen.scene.backpack.storage"
+          [catalog]="screen.catalog"
+          [discovered]="screen.discovered"
+          [holding]="holding()"
+          [ghost]="screen.scene.storageGhost"
+          (grab)="grabFromStorage($event)"
+        />
+        <div class="absolute top-12 left-[1032px] flex w-[242px] flex-col gap-2">
+          <p class="line-clamp-6 text-body text-peach" role="status" data-testid="shop-message">
+            {{ message() }}
+          </p>
+        </div>
+        <mm-sell-zone
+          class="absolute top-[400px] left-[728px]"
+          [preview]="screen.scene.sell"
+          [selling]="screen.scene.selling"
+          [holding]="holding()"
+        />
+        <mm-roll-rope
+          class="absolute top-[306px] left-[952px] z-30"
+          [shop]="screen.run.shop"
+          [gold]="screen.run.gold"
+          [locked]="locked()"
+          (roll)="roll()"
+          (refused)="refuseRoll()"
+        />
+        <mm-money-tin class="absolute top-[424px] left-[1024px]" />
+        <mm-shopkeeper class="absolute top-[318px] left-[1068px] z-20" [run]="screen.run" />
+        <div
+          class="absolute left-0 w-[1280px]"
+          [style.top.px]="stall.top"
+          [style.height.px]="stall.height"
+          data-testid="dock-row"
+        >
+          <mm-market-floor
             [shop]="screen.run.shop"
             [catalog]="screen.catalog"
-            [gold]="screen.run.gold"
+            [discovered]="screen.discovered"
+            [round]="screen.run.round"
+            [sweeps]="rolls()"
             [heldSlot]="screen.scene.heldSlot"
             [holding]="holding()"
             (grab)="grabFromShop($event)"
             (reserve)="reserve($event)"
-            (roll)="roll()"
+            (browse)="browse($event)"
+            (reveal)="revealRare()"
           />
-          <mm-sell-zone class="flex" [preview]="screen.scene.sell" />
           <button
             type="button"
-            class="btn-pixel btn-fight ml-auto w-36 text-5xl tracking-wider"
-            [disabled]="!canFight()"
+            class="btn-pixel btn-fight absolute top-[46px] right-1.5 h-24 w-36 flex-col gap-1 text-title tracking-wider"
+            [class.btn-fight-counting]="fightButton().remainingMs !== undefined"
+            [disabled]="fightButton().disabled"
             data-testid="fight-button"
             (click)="fight()"
           >
-            FIGHT!
+            @if (fightButton().remainingMs; as remainingMs) {
+              <svg
+                class="pointer-events-none absolute -top-[4px] -left-[4px] h-[100px] w-[148px] overflow-visible"
+                viewBox="0 0 148 100"
+                aria-hidden="true"
+                data-testid="fight-fuse-ring"
+              >
+                <path class="fight-fuse-track" d="M 74 2 H 146 V 98 H 2 V 2 Z" fill="none" />
+                <path class="fight-fuse-spent" d="M 74 2 H 146 V 98 H 2 V 2 Z" fill="none" />
+                <path
+                  class="fight-fuse-stroke"
+                  d="M 74 2 H 146 V 98 H 2 V 2 Z"
+                  fill="none"
+                  pathLength="100"
+                  [style.stroke-dashoffset]="fightButton().fuseOffset"
+                  [style.animation-duration.ms]="fightCountdownMs"
+                />
+              </svg>
+              <span
+                class="text-title leading-none text-butter"
+                data-testid="fight-countdown"
+                [attr.data-remaining-ms]="remainingMs"
+                >{{ fightButton().label }}</span
+              >
+              <span class="text-body leading-none text-parchment/90">{{
+                text.fightCancelHint
+              }}</span>
+            } @else {
+              <img
+                class="pixelated block"
+                src="assets/ui/icon-crossed-swords.png"
+                alt=""
+                width="32"
+                height="32"
+              />
+              <span>{{ fightButton().label }}</span>
+            }
           </button>
         </div>
-
         <div
           class="pointer-events-none fixed inset-0 z-[60] overflow-hidden"
           aria-hidden="true"
           data-layer="FX"
           data-testid="fx-layer"
         ></div>
+        @if (newRecipes(); as names) {
+          <div
+            class="evolution-banner pointer-events-none absolute top-[220px] left-[40px] z-[61] flex w-[496px] flex-col items-center gap-1 font-display"
+            role="status"
+            data-testid="evolution-banner"
+            [style.animation-delay.ms]="bannerPhase.startMs"
+            [style.animation-duration.ms]="bannerPhase.durationMs"
+            (animationend)="hideBanner()"
+          >
+            <p class="ribbon-banner w-72 text-title tracking-wider">{{ text.newRecipes }}</p>
+            @for (name of names; track $index) {
+              <p
+                class="pixel-well px-2 text-ui leading-6 text-butter"
+                data-testid="evolution-banner-name"
+              >
+                {{ name }}
+              </p>
+            }
+          </div>
+        }
+        @if (subclassPick(); as pick) {
+          <mm-subclass-select
+            [offer]="pick.offer"
+            [catalog]="screen.catalog"
+            [discovered]="screen.discovered"
+            [hasRoom]="pick.hasRoom"
+            [busy]="choosing()"
+            [message]="message()"
+            (chosen)="chooseSubclass($event)"
+          />
+        }
         @if (recipeBookOpen()) {
-          <mm-recipe-book [recipes]="screen.catalog.recipes" (closed)="recipeBookOpen.set(false)" />
+          <mm-recipe-book
+            [recipes]="screen.catalog.recipes"
+            [discovered]="screen.discovered"
+            [ownedCodes]="ownedCodes()"
+            (closed)="recipeBookOpen.set(false)"
+          />
         }
         @if (floating(); as floating) {
           <div
@@ -145,17 +274,6 @@
                     [style.transform]="floating.sprite.transform"
                     data-testid="held-sprite"
                   />
-                  @for (cell of floating.cells; track $index) {
-                    <div
-                      class="absolute border-2"
-                      [class]="floating.border"
-                      [class.border-dashed]="floating.piece.kind === 'BAG'"
-                      [style.left.px]="cell.dx * cellPx"
-                      [style.top.px]="cell.dy * cellPx"
-                      [style.width.px]="cellPx"
-                      [style.height.px]="cellPx"
-                    ></div>
-                  }
                 </div>
               </div>
             </div>
@@ -163,16 +281,16 @@
         }
       } @else if (failure(); as failure) {
         <section
-          class="m-auto flex flex-col items-center gap-3 font-display text-parchment"
+          class="absolute inset-0 m-auto flex h-fit w-fit flex-col items-center gap-3 font-display text-parchment"
           role="alert"
         >
-          <p class="text-lg">{{ failure }}</p>
-          <a class="btn-pixel btn-ember h-9 px-4 text-lg" routerLink="/"
-            >Chọn Class để bắt đầu Run mới</a
-          >
+          <p class="text-ui">{{ failure }}</p>
+          <a class="btn-pixel btn-ember h-9 text-ui" routerLink="/">{{ text.pickClass }}</a>
         </section>
       } @else {
-        <p class="m-auto font-display text-parchment/70">Đang tải Run…</p>
+        <p class="absolute inset-0 m-auto h-fit w-fit font-display text-parchment">
+          {{ text.loading }}
+        </p>
       }
     </main>
   </div>

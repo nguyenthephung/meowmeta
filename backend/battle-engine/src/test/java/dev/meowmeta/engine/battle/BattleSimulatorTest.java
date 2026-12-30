@@ -6,6 +6,7 @@ import static dev.meowmeta.engine.battle.BattleFixtures.RIGHT_FIRST_SEED;
 import static dev.meowmeta.engine.battle.BattleFixtures.atTick;
 import static dev.meowmeta.engine.battle.BattleFixtures.empty;
 import static dev.meowmeta.engine.battle.BattleFixtures.eventsOf;
+import static dev.meowmeta.engine.battle.BattleFixtures.fatigueFrom;
 import static dev.meowmeta.engine.battle.BattleFixtures.loadout;
 import static dev.meowmeta.engine.battle.BattleFixtures.simulate;
 import static dev.meowmeta.engine.layout.LayoutFixtures.placed;
@@ -200,7 +201,7 @@ class BattleSimulatorTest {
 
     @Test
     void d1_bothHeroesDroppingToZeroFromFatigueInTheSameTickIsDrawAndOverkillIsNotCounted() {
-        List<BattleEvent> events = simulate(LEFT_FIRST_SEED, empty(2), empty(2));
+        List<BattleEvent> events = simulate(fatigueFrom(180), LEFT_FIRST_SEED, empty(2), empty(2));
 
         assertThat(eventsOf(FatigueTicked.class, events)).containsExactly(
                 new FatigueTicked(new Tick(180), 1, 1),
@@ -212,7 +213,7 @@ class BattleSimulatorTest {
 
     @Test
     void d1_exactlyOneHeroAtZeroAtStepSixMakesTheOtherSideTheWinner() {
-        List<BattleEvent> events = simulate(RIGHT_FIRST_SEED, empty(1), empty(2));
+        List<BattleEvent> events = simulate(fatigueFrom(180), RIGHT_FIRST_SEED, empty(1), empty(2));
 
         BattleEnded ended = (BattleEnded) events.getLast();
         assertThat(ended.tick()).isEqualTo(new Tick(180));
@@ -232,10 +233,17 @@ class BattleSimulatorTest {
 
     @Test
     void gdd61_fatigueStartsAtTick180AndGrowsByOneEveryTenTicks() {
-        List<BattleEvent> events = simulate(LEFT_FIRST_SEED, empty(HUGE_HP), empty(HUGE_HP));
-
+        List<BattleEvent> events = simulate(fatigueFrom(180), LEFT_FIRST_SEED, empty(HUGE_HP), empty(HUGE_HP));
         List<FatigueTicked> expected = IntStream.rangeClosed(1, 43)
                 .mapToObj(step -> new FatigueTicked(new Tick(170 + 10 * step), step, step))
+                .toList();
+        assertThat(eventsOf(FatigueTicked.class, events)).containsExactlyElementsOf(expected);
+    }
+    @Test
+    void gdd61_step5_fatigueStartsAtTheCatalogStartTickAndDealsTMinusStartOverTenPlusOne() {
+        List<BattleEvent> events = simulate(fatigueFrom(255), LEFT_FIRST_SEED, empty(HUGE_HP), empty(HUGE_HP));
+        List<FatigueTicked> expected = IntStream.rangeClosed(1, 35)
+                .mapToObj(step -> new FatigueTicked(new Tick(245 + 10 * step), step, step))
                 .toList();
         assertThat(eventsOf(FatigueTicked.class, events)).containsExactlyElementsOf(expected);
     }
@@ -303,12 +311,23 @@ class BattleSimulatorTest {
     }
 
     @Test
-    void gdd62_selfOnlyEffectsTargetTheOwnSideAndGainedBlockIsCreditedToTheItem() {
+    void gdd62_selfOnlyEffectsTargetTheOwnSide() {
+        PlacedItem fish = placed("fish0001", "DRIED_FISH", 0, 0);
+        List<BattleEvent> events = simulate(LEFT_FIRST_SEED, loadout(HUGE_HP, fish), empty(HUGE_HP));
+
+        assertThat(eventsOf(ItemTriggered.class, events)).isNotEmpty()
+                .allSatisfy(triggered -> assertThat(triggered.targetSide()).isEqualTo(Side.LEFT));
+    }
+
+    @Test
+    void gdd62_anItemThatHitsAndBuffsItselfTargetsTheEnemyAndItsGainedBlockIsCreditedToTheItem() {
         PlacedItem beluga = placed("beluga01", "BELUGA", 0, 0);
         List<BattleEvent> events = simulate(LEFT_FIRST_SEED, loadout(HUGE_HP, beluga), empty(HUGE_HP));
 
-        assertThat(atTick(35, events)).containsExactly(
-                new ItemTriggered(new Tick(35), Side.LEFT, beluga.id(), beluga.code(), Side.LEFT, 0, new MilliStamina(5_000)),
+        assertThat(atTick(35, events)).extracting(event -> event.getClass().getSimpleName())
+                .containsExactly("ItemTriggered", "AttackResolved", "StatusChanged", "StatusChanged");
+        assertThat(atTick(35, events)).contains(
+                new ItemTriggered(new Tick(35), Side.LEFT, beluga.id(), beluga.code(), Side.RIGHT, 0, new MilliStamina(5_000)),
                 new StatusChanged(new Tick(35), Side.LEFT, StatusType.LUCK, 2, 2, Optional.of(beluga.id())),
                 new StatusChanged(new Tick(35), Side.LEFT, StatusType.BLOCK, 3, 3, Optional.of(beluga.id())));
         ItemCombatStats stats = ((BattleEnded) events.getLast()).combatStatsSummary().left().getFirst();

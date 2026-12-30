@@ -1,8 +1,10 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { startFight } from './support/run-flow';
 import { isItemCode, type ItemCode } from '../src/app/api/contract';
+import { parseRunState } from '../src/app/api/run-state';
 import { parseCatalog, type GameCatalog, type ItemDef } from '../src/app/catalog/catalog-parser';
+import { RARITY_NAMES } from '../src/app/i18n/strings.vi';
 import { footprint } from '../src/app/shop/piece-style';
-
 const VIEWPORTS = [
   { width: 1280, height: 720 },
   { width: 1440, height: 900 },
@@ -44,13 +46,25 @@ function itemOf(catalog: GameCatalog, value: string): ItemDef {
   return item;
 }
 
-function nameOf(catalog: GameCatalog, value: string): string {
-  return itemOf(catalog, value).name.vi;
+function discoveredRecipeLines(catalog: GameCatalog, item: ItemDef): string[] {
+  return catalog.recipes.flatMap(({ primary, secondary, result }) => {
+    if (result.code === item.code) return [`Ghép từ ${primary.name.vi} + ${secondary.name.vi}`];
+    if (primary.code === item.code) return [`Ghép với ${secondary.name.vi} → ${result.name.vi}`];
+    if (secondary.code === item.code) return [`Ghép với ${primary.name.vi} → ${result.name.vi}`];
+    return [];
+  });
 }
-
+async function discoverEveryRecipe(page: Page): Promise<void> {
+  const codes = (await loadCatalog(page)).recipes.map((recipe) => recipe.code);
+  await page.addInitScript(
+    (known) => localStorage.setItem('meowmeta.discoveredRecipes.v1', JSON.stringify(known)),
+    codes,
+  );
+}
 async function startRun(page: Page): Promise<string> {
   await page.goto('/');
   await page.locator('button[data-class-code="CHAOS"]').click();
+  await page.getByTestId('play-now-button').click();
   await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
   const runId = /\/runs\/([0-9a-f-]{36})$/.exec(page.url())?.[1];
   if (runId === undefined) throw new Error(`no run id in ${page.url()}`);
@@ -95,10 +109,10 @@ async function expectItemTooltip(page: Page, item: ItemDef, recipeLines: readonl
   await expect(tooltip).toHaveAttribute('data-item-code', item.code);
   expect(
     await tooltip.evaluate((element) => getComputedStyle(element).borderImageSource),
-  ).toContain('/assets/ui/frame-parchment.png');
+  ).toContain('/assets/ui/frame-tooltip.png');
   const { columns, rows } = footprint(item.cells);
   await expect(tooltip.getByTestId('tooltip-name')).toHaveText(item.name.vi);
-  await expect(tooltip.getByTestId('tooltip-rarity')).toHaveText(item.rarity);
+  await expect(tooltip.getByTestId('tooltip-rarity')).toHaveText(RARITY_NAMES[item.rarity]);
   await expect(tooltip.getByTestId('tooltip-tags')).toHaveText(item.tags.join(' · '));
   await expect(tooltip.getByTestId('tooltip-price')).toHaveText(`Giá ${item.price}g`);
   await expect(tooltip.getByTestId('tooltip-footprint')).toHaveText(`Ô ${columns}×${rows}`);
@@ -107,7 +121,7 @@ async function expectItemTooltip(page: Page, item: ItemDef, recipeLines: readonl
   else await expect(cooldown).toHaveText(`Hồi chiêu ${seconds(item.cooldownMs)} giây`);
   const stamina = tooltip.getByTestId('tooltip-stamina');
   if (item.staminaCostMilli === undefined) await expect(stamina).toHaveCount(0);
-  else await expect(stamina).toHaveText(`Tốn ${seconds(item.staminaCostMilli)} Stamina`);
+  else await expect(stamina).toHaveText(`Tốn ${seconds(item.staminaCostMilli)} Thể lực`);
   const starSlots = tooltip.getByTestId('tooltip-star-slots');
   if (item.starSlots.length === 0) {
     await expect(starSlots).toHaveCount(0);
@@ -125,31 +139,33 @@ test('hovering an item in the grid, the Storage Box and the Shop shows its full 
   page,
 }) => {
   const errors = collectErrors(page);
+  await discoverEveryRecipe(page);
   await startRun(page);
   const catalog = await loadCatalog(page);
   await injectStorage(page);
   const popCat = itemOf(catalog, 'POP_CAT');
   const chili = itemOf(catalog, 'BIRD_EYE_CHILI');
   const flamethrower = itemOf(catalog, 'POP_CAT_FLAMETHROWER');
-  const result = nameOf(catalog, 'POP_CAT_FLAMETHROWER');
   for (const viewport of VIEWPORTS) {
     await page.setViewportSize(viewport);
     await page
       .locator('[data-testid="backpack-item"][data-item-code="POP_CAT"] > div')
       .first()
       .hover();
-    const gridTooltip = await expectItemTooltip(page, popCat, [
-      `Ghép với ${chili.name.vi} → ${result}`,
-    ]);
+    const gridTooltip = await expectItemTooltip(
+      page,
+      popCat,
+      discoveredRecipeLines(catalog, popCat),
+    );
     await expect(gridTooltip.getByTestId('tooltip-stars')).toHaveText(
-      new RegExp(`^\\d+/${popCat.starSlots.length} ★ active$`),
+      new RegExp(`^\\d+/${popCat.starSlots.length} ★ đang khớp$`),
     );
     await page.locator('[data-testid="stored-entry"][data-item-code="BIRD_EYE_CHILI"]').hover();
-    await expectItemTooltip(page, chili, [`Ghép với ${popCat.name.vi} → ${result}`]);
+    await expectItemTooltip(page, chili, discoveredRecipeLines(catalog, chili));
     await page
       .locator('[data-testid="stored-entry"][data-item-code="POP_CAT_FLAMETHROWER"]')
       .hover();
-    await expectItemTooltip(page, flamethrower, [`Ghép từ ${popCat.name.vi} + ${chili.name.vi}`]);
+    await expectItemTooltip(page, flamethrower, discoveredRecipeLines(catalog, flamethrower));
     const card = page.locator('[data-testid="shop-dock"] article[data-item-code]').first();
     const offered = await card.getAttribute('data-item-code');
     if (offered === null) throw new Error('the first shop card has no item');
@@ -170,6 +186,7 @@ test('the Công thức button lists every catalog recipe without touching the ru
   page,
 }) => {
   const errors = collectErrors(page);
+  await discoverEveryRecipe(page);
   const runId = await startRun(page);
   const catalog = await loadCatalog(page);
   const before = await readRun(page, runId);
@@ -181,15 +198,30 @@ test('the Công thức button lists every catalog recipe without touching the ru
     await expect(book).toBeVisible();
     const entries = book.getByTestId('recipe-book-entry');
     await expect(entries).toHaveCount(catalog.recipes.length);
-    for (const [index, recipe] of catalog.recipes.entries()) {
+    const { backpack } = parseRunState(before);
+    const owned = new Set([...backpack.items, ...backpack.storage].map(({ itemCode }) => itemCode));
+    const usesOwnedItem = ({ primary, secondary }: (typeof catalog.recipes)[number]) =>
+      owned.has(primary.code) || owned.has(secondary.code);
+    const ownedFirst = [
+      ...catalog.recipes.filter(usesOwnedItem),
+      ...catalog.recipes.filter((recipe) => !usesOwnedItem(recipe)),
+    ];
+    expect(ownedFirst.map(({ code }) => code)).not.toEqual(catalog.recipes.map(({ code }) => code));
+    await expect(entries).toHaveCount(ownedFirst.length);
+    expect(
+      await entries.evaluateAll((rows) => rows.map((row) => row.getAttribute('data-recipe-code'))),
+    ).toEqual(ownedFirst.map(({ code }) => code));
+    for (const [index, { primary, secondary, result }] of ownedFirst.entries()) {
       const entry = entries.nth(index);
-      await expect(entry).toHaveAttribute('data-recipe-code', recipe.code);
-      await expect(entry.locator('[data-item-code]')).toHaveText([
-        recipe.primary.name.vi,
-        recipe.secondary.name.vi,
-        recipe.result.name.vi,
+      await expect(entry.getByTestId('recipe-book-ingredient-name')).toHaveText([
+        primary.name.vi,
+        secondary.name.vi,
       ]);
+      await expect(entry.getByTestId('recipe-book-result')).toHaveText(result.name.vi);
     }
+    await expect(book.getByTestId('recipe-book-progress')).toHaveText(
+      `Đã khám phá ${catalog.recipes.length}/${catalog.recipes.length}`,
+    );
     const widths = await book
       .locator('img')
       .evaluateAll((images: HTMLImageElement[]) =>
@@ -209,7 +241,7 @@ test('the Công thức button lists every catalog recipe without touching the ru
     await expect(book).toHaveCount(0);
   }
   expect(await readRun(page, runId)).toEqual(before);
-  await page.getByTestId('fight-button').click();
+  await startFight(page);
   await expect(page.getByTestId('arena-screen')).toBeVisible();
   await expect(button).toHaveCount(0);
   await expect(book).toHaveCount(0);

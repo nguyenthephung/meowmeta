@@ -11,6 +11,7 @@ import dev.meowmeta.server.shop.ShopRoller;
 import dev.meowmeta.server.shop.ShopSlot;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
@@ -29,7 +30,8 @@ class RunStateMapperTest {
         assertThat(state.buildStats()).isEqualTo(new RunState.BuildStats(2_200, 440, 1_000));
     }
     private static RunSnapshot popCatNextToChili() {
-        Run run = new Run(RunId.random(), new RunSeed(1L), ClassCode.CHAOS, Round.FIRST, 5, 0, 11, RunStatus.IN_PROGRESS, RunPhase.SHOP, 0);
+        Run run = new Run(RunId.random(), new RunSeed(1L), ClassCode.CHAOS, Round.FIRST, 5, 0, 7, RunStatus.IN_PROGRESS, RunPhase.SHOP,
+                RunEconomy.START, 0, 0, Optional.empty(), Optional.empty());
         List<OwnedPiece> inventory = List.of(
                 grid("backpak1", OwnedPiece.Kind.BAG, "STARTER_BACKPACK", 2, 2),
                 grid("popcat01", OwnedPiece.Kind.ITEM, "POP_CAT", 2, 2),

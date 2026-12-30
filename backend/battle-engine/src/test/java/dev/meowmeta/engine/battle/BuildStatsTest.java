@@ -75,7 +75,7 @@ class BuildStatsTest {
         assertThatThrownBy(() -> new BuildStats(-1, 0, 1_000)).isInstanceOf(IllegalArgumentException.class);
     }
     private static BuildStats stats(Loadout loadout) {
-        return BuildStats.of(LayoutFixtures.MVP.rules(), loadout);
+        return BuildStats.of(BattleFixtures.RULES, loadout);
     }
     private static PlacedItem at(String id, String code, int x, int y) {
         return new PlacedItem(new InstanceId(id), LayoutFixtures.item(code), Rotation.R0, new Cell(x, y));

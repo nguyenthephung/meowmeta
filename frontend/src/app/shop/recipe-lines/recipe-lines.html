@@ -27,7 +27,7 @@
 @for (link of links(); track link.key) {
   <button
     type="button"
-    class="btn-pixel absolute text-[10px]"
+    class="btn-pixel absolute px-0 text-body"
     [class.pointer-events-auto]="interactive()"
     [class.btn-ember]="link.color === 'GOLD'"
     [class.btn-blue]="link.color === 'BLUE'"
@@ -35,14 +35,32 @@
     [style.top.px]="midpoint(link, 'y')"
     [style.width.px]="buttonPx"
     [style.height.px]="buttonPx"
-    [attr.aria-label]="(link.locked ? 'Mở khóa tia ' : 'Khóa tia ') + link.recipeCode"
+    [attr.aria-label]="text.lock(link.locked, link.recipeCode)"
     [attr.aria-pressed]="link.locked"
     [attr.data-link-color]="link.color"
     [attr.data-link]="link.key"
     data-testid="recipe-lock"
+    (pointerenter)="hovered.set(link.key)"
+    (pointerleave)="leave(link)"
+    (focus)="hovered.set(link.key)"
+    (blur)="leave(link)"
     (pointerdown)="$event.stopPropagation()"
     (click)="toggleLock.emit(link)"
   >
     {{ link.locked ? '🔒' : '🔓' }}
   </button>
+}
+@if (tooltip(); as tooltip) {
+  <p
+    role="tooltip"
+    class="panel-parchment pointer-events-none absolute z-40 px-1 text-body leading-5"
+    [style.width.px]="tooltipWidthPx"
+    [style.left.px]="tooltip.left"
+    [style.bottom.px]="tooltip.bottom"
+    data-testid="recipe-line-tooltip"
+    [attr.data-link]="tooltip.key"
+    [attr.data-link-color]="tooltip.color"
+  >
+    {{ tooltip.text }}
+  </p>
 }

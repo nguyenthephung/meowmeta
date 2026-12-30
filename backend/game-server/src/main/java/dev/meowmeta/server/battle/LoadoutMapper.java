@@ -15,13 +15,12 @@ class LoadoutMapper {
         this.catalog = catalog;
     }
     Loadout player(RunSnapshot snapshot) {
-        return loadout(snapshot.run().classCode(), snapshot.run().round(), snapshot.inventory());
+        return loadout(snapshot.run().classCode(), snapshot.run().round(), snapshot.inventory()).withGoldHeld(snapshot.run().gold());
     }
     Loadout ghost(GhostSnapshot ghost) {
-        return loadout(ghost.classCode(), ghost.round(), ghost.pieces());
+        return loadout(ghost.classCode(), ghost.round(), ghost.pieces()).withGoldHeld(ghost.gold());
     }
     private Loadout loadout(ClassCode classCode, Round round, List<OwnedPiece> pieces) {
-        RunInventory inventory = new RunInventory(catalog, pieces);
-        return Loadout.of(classCode, round.heroMaxHp(), inventory.gridBags(), inventory.gridItems());
+        return new RunInventory(catalog, pieces).loadout(classCode, round);
     }
 }

@@ -28,10 +28,30 @@ public sealed interface Trigger {
 
     record OnFatigueStart() implements Trigger {
     }
+    record AfterBattleStart() implements Trigger {
+    }
+    record AtMs(Millis at) implements Trigger {
+    }
+    record OnCrit() implements Trigger {
+    }
+    record OnOwnItemTriggered(OwnItemScope scope) implements Trigger {
+    }
+    record OnBlockGained(int per) implements Trigger {
+        public OnBlockGained {
+            if (per < 1) {
+                throw new IllegalArgumentException("ON_BLOCK_GAINED per must be positive: " + per);
+            }
+        }
+    }
+    record OnEnemyStatusAtLeast(StatusType status, int atLeast) implements Trigger {
+    }
 
     record ShopStart() implements Trigger {
     }
 
     record ShopEnd() implements Trigger {
+    }
+
+    record ShopRoll() implements Trigger {
     }
 }

@@ -1,7 +1,7 @@
 import { GOLDEN_EVENTS, goldenReplay, replayDocument } from '../../../testing/replay-fixture';
 import { parseBattleReplay } from '../../api/battle-replay';
 import { asTick } from '../../api/contract';
-import { replayFrames } from './replay-frames';
+import { hpAfterEachEvent, hpDrops, replayFrames } from './replay-frames';
 
 const NAMES = Object.keys(GOLDEN_EVENTS) as (keyof typeof GOLDEN_EVENTS)[];
 
@@ -104,8 +104,8 @@ describe('replayFrames', () => {
 
     it('ends on the BattleEnded stamina of each side', () => {
       const frames = staminaReplay([]);
-      expect(frames.frame(asTick(10)).LEFT.milliStamina).toBe(3810);
-      expect(frames.frame(asTick(5)).LEFT.milliStamina).toBe(5000 - 595);
+      expect(frames.frame(asTick(10)).LEFT.milliStamina).toBe(4014);
+      expect(frames.frame(asTick(5)).LEFT.milliStamina).toBe(5000 - 493);
       expect(frames.frame(asTick(10)).RIGHT.milliStamina).toBe(5000);
     });
   });
@@ -113,5 +113,45 @@ describe('replayFrames', () => {
   it('refuses a tick past the end of the replay', () => {
     const frames = replayFrames(goldenReplay('tech-vs-chaos'));
     expect(() => frames.frame(asTick(frames.lastTick + 1))).toThrow(RangeError);
+  });
+});
+
+describe('hpDrops (GDD 7.1 "Mất Máu")', () => {
+  it.each(NAMES)('%s: lists every loss with the Máu left right after its event', (name) => {
+    const replay = goldenReplay(name);
+    const after = hpAfterEachEvent(replay);
+    const frames = replayFrames(replay);
+    expect(after).toHaveLength(replay.events.length);
+    expect(after.at(-1)).toEqual({
+      LEFT: frames.frame(frames.lastTick).LEFT.hp,
+      RIGHT: frames.frame(frames.lastTick).RIGHT.hp,
+    });
+    const drops = hpDrops(replay);
+    expect(drops.length).toBeGreaterThan(0);
+    for (const drop of drops) {
+      expect(drop.lost).toBeGreaterThan(0);
+      expect(drop.tick).toBe(replay.events[drop.index].tick);
+      expect(drop.hpAfter).toBe(after[drop.index][drop.side]);
+    }
+    expect(drops.map(({ index }) => index)).toEqual(
+      [...drops].map(({ index }) => index).sort((a, b) => a - b),
+    );
+  });
+
+  it('grades only the defender loss of an attack; Fatigue, status and Thorns losses carry no grade', () => {
+    const drops = hpDrops(goldenReplay('chaos-vs-rich'));
+    expect(drops.find(({ tick }) => tick === 18)).toMatchObject({
+      side: 'RIGHT',
+      lost: 5,
+      hpAfter: 85,
+      hitGrade: 'MEDIUM',
+    });
+    expect(drops.filter(({ tick }) => tick === 17)).toEqual([]);
+    const fatigue = drops.filter(({ tick }) => tick === 180);
+    expect(fatigue.map(({ side, lost }) => [side, lost])).toEqual([
+      ['LEFT', 1],
+      ['RIGHT', 1],
+    ]);
+    for (const drop of fatigue) expect(drop).not.toHaveProperty('hitGrade');
   });
 });

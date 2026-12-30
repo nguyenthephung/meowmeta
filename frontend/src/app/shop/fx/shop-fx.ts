@@ -1,5 +1,6 @@
 import { DOCUMENT, Injector, afterNextRender, inject } from '@angular/core';
 import type { ShopSlotIndex } from '../../api/run-command';
+import type { Fx } from '../../catalog/catalog-parser';
 import type { GridPoint } from '../../grid-geometry/polyomino';
 import { REDUCED_MOTION } from '../../motion/reduced-motion';
 import type { HeldOrigin } from '../interaction/drag-machine';
@@ -15,25 +16,42 @@ import {
   type ScreenPoint,
 } from './coin-flight/coin-flight';
 import {
-  CRAFT_FLASH,
-  CRAFT_IMPACT,
-  CRAFT_POP,
-  CRAFT_SLIDE,
+  EVOLUTION_WHITE,
+  SILHOUETTE,
+  evolutionColourKeyframes,
+  evolutionFlashKeyframes,
+  evolutionSlideKeyframes,
+  evolutionSpinKeyframes,
   gridPixelOnScreen,
-  type CraftBurst,
-} from './craft-burst/craft-burst';
-import { ROLL_IN, ROLL_OUT, rollDelays } from './roll-stagger/roll-stagger';
+  type Evolution,
+  type EvolutionTimeline,
+} from './craft-evolution/craft-evolution';
+import { ROLL_IN, rollDelays } from './roll-stagger/roll-stagger';
 
 export const FX_NODE_LIMIT = 24;
+export const ITEM_SIGN_LIMIT = 6;
+export const ITEM_SIGN_PX: Readonly<Record<Fx['size'], number>> = {
+  SMALL: 16,
+  MEDIUM: 24,
+  LARGE: 32,
+};
+const ITEM_SIGN = {
+  durationMs: 360,
+  keyframes: [
+    { transform: 'scale(0.5)', opacity: 1 },
+    { transform: 'scale(2)', opacity: 0 },
+  ],
+} as const;
+export type SignTarget =
+  { readonly kind: 'GRID'; readonly anchor: GridPoint } | { readonly kind: 'STORAGE' };
 const COIN_SRC = 'assets/ui/icon-gold.png';
-const IMPACT_SRC = 'assets/ui/fx-impact.png';
-const IMPACT_SIZE_PX = 32;
 const BACKPACK_GRID = '[data-testid="backpack-grid"]';
 const FX_LAYER = '[data-testid="fx-layer"]';
 const GOLD_ICON = '[data-testid="hud-gold-icon"]';
 const GOLD_COUNT = '[data-testid="hud-gold-count"]';
-const SELL_ZONE = '[data-testid="sell-zone"]';
+const MONEY_TIN = '[data-testid="money-tin"]';
 const SHOP_DOCK = '[data-testid="shop-dock"]';
+const STORAGE_BOX = '[data-testid="storage-box"]';
 
 function shopCard(slotIndex: ShopSlotIndex): string {
   return `${SHOP_DOCK} article[data-slot="${slotIndex}"]`;
@@ -41,6 +59,9 @@ function shopCard(slotIndex: ShopSlotIndex): string {
 
 function gridItem({ x, y }: GridPoint): string {
   return `[data-testid="backpack-item"][data-anchor="${x},${y}"]`;
+}
+function gridItemCells(anchor: GridPoint): string {
+  return `${gridItem(anchor)} > [data-item-cell]`;
 }
 
 function originOf(origin: HeldOrigin): string {
@@ -54,18 +75,31 @@ function originOf(origin: HeldOrigin): string {
   }
 }
 
+interface ScreenRect {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+}
+interface EvolutionSprite extends ScreenRect {
+  readonly src: string;
+  readonly transform: string;
+}
+interface EvolutionLanding {
+  readonly centre: ScreenPoint;
+  readonly cell: ScreenRect;
+  readonly result: EvolutionSprite;
+}
+
 function wholePixels({ x, y }: ScreenPoint): ScreenPoint {
   return { x: Math.round(x), y: Math.round(y) };
 }
-
-function stripIdentity(root: Element): void {
-  for (const element of [root, ...root.querySelectorAll('*')]) {
-    for (const { name } of [...element.attributes]) {
-      if (name === 'id' || name.startsWith('data-') || name.startsWith('aria-')) {
-        element.removeAttribute(name);
-      }
-    }
-  }
+function boundsOf(rects: readonly ScreenRect[]): ScreenRect {
+  const left = Math.min(...rects.map((rect) => rect.left));
+  const top = Math.min(...rects.map((rect) => rect.top));
+  const right = Math.max(...rects.map((rect) => rect.left + rect.width));
+  const bottom = Math.max(...rects.map((rect) => rect.top + rect.height));
+  return { left, top, width: right - left, height: bottom - top };
 }
 
 export class ShopFx {
@@ -73,16 +107,17 @@ export class ShopFx {
   private readonly reduced = inject(REDUCED_MOTION);
   private readonly injector = inject(Injector);
   private settling: Animation | undefined;
+  private evolving: Animation[] = [];
 
-  bought(slotIndex: ShopSlotIndex, price: number): void {
+  bought(price: number): void {
     if (this.reduced()) return;
-    this.coins(this.find(GOLD_ICON), this.find(shopCard(slotIndex)), price);
+    this.coins(this.find(GOLD_ICON), this.find(MONEY_TIN), price);
     this.bumpGold();
   }
 
   sold(refund: number): void {
     if (this.reduced()) return;
-    this.coins(this.find(SELL_ZONE), this.find(GOLD_ICON), refund);
+    this.coins(this.find(MONEY_TIN), this.find(GOLD_ICON), refund);
     this.bumpGold();
   }
 
@@ -98,80 +133,52 @@ export class ShopFx {
     });
   }
 
-  crafted(bursts: readonly CraftBurst[]): void {
-    if (this.reduced() || bursts.length === 0) return;
+  evolved(evolutions: readonly Evolution[], timeline: EvolutionTimeline): void {
+    if (this.reduced() || evolutions.length === 0) return;
     this.afterRender(() => {
       const grid = this.find(BACKPACK_GRID);
       const rect = grid.getBoundingClientRect();
       const origin = { x: rect.left + grid.clientLeft, y: rect.top + grid.clientTop };
-      for (const { ghosts, target } of bursts) {
-        const result = this.find(
-          target.kind === 'GRID'
-            ? gridItem(target.anchor)
-            : `[data-testid="stored-entry"][data-instance-id="${target.instanceId}"]`,
-        );
-        const end =
-          target.kind === 'GRID'
-            ? wholePixels(gridPixelOnScreen(origin, target.centre))
-            : rectCentre(result.getBoundingClientRect());
+      for (const { ghosts, target } of evolutions) {
+        const landing = this.landing(origin, target);
         for (const { sprite, centre } of ghosts) {
           const start = gridPixelOnScreen(origin, centre);
-          this.craftGhost(origin, sprite, wholePixels({ x: end.x - start.x, y: end.y - start.y }));
+          this.evolutionGhost(
+            timeline,
+            origin,
+            sprite,
+            wholePixels({ x: landing.centre.x - start.x, y: landing.centre.y - start.y }),
+          );
         }
-        this.craftImpact(end);
-        result.animate([...CRAFT_POP.keyframes], {
-          delay: CRAFT_POP.delayMs,
-          duration: CRAFT_POP.durationMs,
-          easing: 'ease-out',
-          fill: 'backwards',
-        });
+        this.evolutionFlash(timeline, landing.cell);
+        this.evolutionResult(timeline, landing.result);
       }
     });
   }
+
+  skipEvolution(): void {
+    const playing = this.evolving;
+    this.evolving = [];
+    for (const animation of playing) animation.cancel();
+  }
+
   rolled(slots: readonly ShopSlotIndex[]): void {
     if (this.reduced()) return;
-    const delays = rollDelays(slots.length);
-    const layer = this.find(FX_LAYER);
-    slots.forEach((slotIndex, order) => {
-      if (layer.childElementCount >= FX_NODE_LIMIT) return;
-      const card = this.find(shopCard(slotIndex));
-      const { left, top, width, height } = card.getBoundingClientRect();
-      const ghost = card.cloneNode(true);
-      if (!(ghost instanceof HTMLElement)) throw new Error('a Shop card clones to an HTMLElement');
-      stripIdentity(ghost);
-      ghost.inert = true;
-      ghost.setAttribute('aria-hidden', 'true');
-      ghost.dataset['fx'] = 'roll-out';
-      Object.assign(ghost.style, {
-        position: 'absolute',
-        left: `${Math.round(left)}px`,
-        top: `${Math.round(top)}px`,
-        width: `${width}px`,
-        height: `${height}px`,
-        margin: '0',
-        transform: 'none',
-        pointerEvents: 'none',
-      });
-      layer.append(ghost);
-      this.playOnce(ghost, [...ROLL_OUT.keyframes], {
-        duration: ROLL_OUT.durationMs,
-        delay: delays[order],
-        easing: ROLL_OUT.easing,
-        fill: 'backwards',
-      });
-    });
-    this.afterRender(() =>
-      slots.forEach((slotIndex, order) =>
-        this.find(shopCard(slotIndex)).animate([...ROLL_IN.keyframes], {
+    this.afterRender(() => {
+      const skins = slots
+        .map((slotIndex) => this.find(`${shopCard(slotIndex)} > .skin`))
+        .sort((a, b) => a.getBoundingClientRect().left - b.getBoundingClientRect().left);
+      const delays = rollDelays(skins.length);
+      skins.forEach((skin, order) =>
+        skin.animate([...ROLL_IN.keyframes], {
           duration: ROLL_IN.durationMs,
           delay: delays[order],
           easing: ROLL_IN.easing,
           fill: 'backwards',
         }),
-      ),
-    );
+      );
+    });
   }
-
   dropped(feedback: DropFeedback): void {
     if (this.reduced()) return;
     this.afterRender(() => {
@@ -190,6 +197,32 @@ export class ShopFx {
     });
   }
 
+  signed(fx: Fx, at: SignTarget): void {
+    if (this.reduced()) return;
+    this.afterRender(() => {
+      const layer = this.find(FX_LAYER);
+      const signs = layer.querySelectorAll('[data-fx="item-sign"]').length;
+      if (layer.childElementCount >= FX_NODE_LIMIT || signs >= ITEM_SIGN_LIMIT) return;
+      const centre = rectCentre(this.signRect(at));
+      const px = ITEM_SIGN_PX[fx.size];
+      const sign = this.document.createElement('div');
+      sign.dataset['fx'] = 'item-sign';
+      Object.assign(sign.style, {
+        position: 'absolute',
+        pointerEvents: 'none',
+        left: `${centre.x - px / 2}px`,
+        top: `${centre.y - px / 2}px`,
+        width: `${px}px`,
+        height: `${px}px`,
+        backgroundColor: fx.color,
+      });
+      layer.append(sign);
+      this.playOnce(sign, [...ITEM_SIGN.keyframes], {
+        duration: ITEM_SIGN.durationMs,
+        easing: 'ease-out',
+      });
+    });
+  }
   turned(turner: () => Element | undefined): void {
     if (this.reduced()) return;
     this.afterRender(() =>
@@ -204,6 +237,14 @@ export class ShopFx {
     this.settling = tilter.animate(keyframes, timing);
   }
 
+  private signRect(at: SignTarget): ScreenRect {
+    if (at.kind === 'STORAGE') return this.find(STORAGE_BOX).getBoundingClientRect();
+    const cells = this.document.querySelectorAll(gridItemCells(at.anchor));
+    if (cells.length === 0) {
+      throw new Error(`Shop FX item ${at.anchor.x},${at.anchor.y} has no cells on screen`);
+    }
+    return boundsOf([...cells].map((cell) => cell.getBoundingClientRect()));
+  }
   private coins(from: Element, to: Element, amount: number): void {
     const layer = this.find(FX_LAYER);
     const start = rectCentre(from.getBoundingClientRect());
@@ -223,20 +264,74 @@ export class ShopFx {
     }
   }
 
-  private craftGhost(
-    origin: { readonly x: number; readonly y: number },
-    sprite: SpriteBox,
-    slide: { readonly x: number; readonly y: number },
-  ): void {
+  private landing(origin: ScreenPoint, target: Evolution['target']): EvolutionLanding {
+    if (target.kind === 'GRID') {
+      const { cell, sprite } = target;
+      return {
+        centre: wholePixels(gridPixelOnScreen(origin, target.centre)),
+        cell: {
+          left: Math.round(origin.x + cell.left),
+          top: Math.round(origin.y + cell.top),
+          width: cell.width,
+          height: cell.height,
+        },
+        result: {
+          src: sprite.src,
+          left: Math.round(origin.x + sprite.left),
+          top: Math.round(origin.y + sprite.top),
+          width: sprite.width,
+          height: sprite.height,
+          transform: sprite.transform,
+        },
+      };
+    }
+    const entry = this.find(
+      `[data-testid="stored-entry"][data-instance-id="${target.instanceId}"]`,
+    );
+    const image = entry.querySelector('img');
+    if (image === null) throw new Error(`stored entry ${target.instanceId} has no sprite`);
+    const box = entry.getBoundingClientRect();
+    const sprite = image.getBoundingClientRect();
+    return {
+      centre: wholePixels(rectCentre(box)),
+      cell: {
+        left: Math.round(box.left),
+        top: Math.round(box.top),
+        width: Math.round(box.width),
+        height: Math.round(box.height),
+      },
+      result: {
+        src: image.getAttribute('src') ?? '',
+        left: Math.round(sprite.left),
+        top: Math.round(sprite.top),
+        width: Math.round(sprite.width),
+        height: Math.round(sprite.height),
+        transform: 'none',
+      },
+    };
+  }
+
+  private evolutionNode(kind: string, tag: 'div' | 'img'): HTMLElement | undefined {
     const layer = this.find(FX_LAYER);
-    if (layer.childElementCount >= FX_NODE_LIMIT) return;
-    const ghost = this.document.createElement('div');
-    ghost.dataset['fx'] = 'craft-ghost';
+    if (layer.childElementCount >= FX_NODE_LIMIT) return undefined;
+    const node = this.document.createElement(tag);
+    node.dataset['fx'] = kind;
+    Object.assign(node.style, { position: 'absolute', pointerEvents: 'none' });
+    layer.append(node);
+    return node;
+  }
+
+  private evolutionGhost(
+    timeline: EvolutionTimeline,
+    origin: ScreenPoint,
+    sprite: SpriteBox,
+    slide: ScreenPoint,
+  ): void {
+    const ghost = this.evolutionNode('evolution-ghost', 'div');
+    if (ghost === undefined) return;
     Object.assign(ghost.style, {
-      position: 'absolute',
       left: `${Math.round(origin.x)}px`,
       top: `${Math.round(origin.y)}px`,
-      pointerEvents: 'none',
     });
     const image = this.document.createElement('img');
     Object.assign(image, { src: sprite.src, alt: '', width: sprite.width, height: sprite.height });
@@ -245,50 +340,73 @@ export class ShopFx {
       left: `${sprite.left}px`,
       top: `${sprite.top}px`,
       transform: sprite.transform,
+      filter: SILHOUETTE,
     });
     ghost.append(image);
-    layer.append(ghost);
-    ghost.animate([...CRAFT_FLASH.keyframes], { duration: CRAFT_FLASH.durationMs });
-    this.playOnce(
-      ghost,
-      [
-        { transform: 'translate(0px, 0px)' },
-        { transform: `translate(${slide.x}px, ${slide.y}px)` },
-      ],
-      {
-        delay: CRAFT_SLIDE.delayMs,
-        duration: CRAFT_SLIDE.durationMs,
-        easing: 'ease-in',
-        fill: 'backwards',
-      },
-    );
-  }
-  private craftImpact(at: { readonly x: number; readonly y: number }): void {
-    const layer = this.find(FX_LAYER);
-    if (layer.childElementCount >= FX_NODE_LIMIT) return;
-    const spark = this.document.createElement('img');
-    Object.assign(spark, {
-      src: IMPACT_SRC,
-      alt: '',
-      width: IMPACT_SIZE_PX,
-      height: IMPACT_SIZE_PX,
+    this.evolve(ghost, evolutionSlideKeyframes(slide), timeline.slide, {
+      fill: 'backwards',
+      last: true,
     });
-    spark.className = 'pixelated';
-    spark.dataset['fx'] = 'craft-impact';
-    Object.assign(spark.style, {
-      position: 'absolute',
-      left: `${at.x - IMPACT_SIZE_PX / 2}px`,
-      top: `${at.y - IMPACT_SIZE_PX / 2}px`,
+  }
+
+  private evolutionFlash(timeline: EvolutionTimeline, cell: ScreenRect): void {
+    const flash = this.evolutionNode('evolution-flash', 'div');
+    if (flash === undefined) return;
+    Object.assign(flash.style, {
+      left: `${cell.left}px`,
+      top: `${cell.top}px`,
+      width: `${cell.width}px`,
+      height: `${cell.height}px`,
+      backgroundColor: EVOLUTION_WHITE,
       opacity: '0',
-      pointerEvents: 'none',
     });
-    layer.append(spark);
-    this.playOnce(spark, [...CRAFT_IMPACT.keyframes], {
-      delay: CRAFT_IMPACT.delayMs,
-      duration: CRAFT_IMPACT.durationMs,
-      easing: 'linear',
+    this.evolve(flash, evolutionFlashKeyframes(timeline.flash), timeline.flash, {
+      fill: 'none',
+      last: true,
     });
   }
+
+  private evolutionResult(timeline: EvolutionTimeline, result: EvolutionSprite): void {
+    const node = this.evolutionNode('evolution-result', 'div');
+    if (node === undefined) return;
+    Object.assign(node.style, {
+      left: `${result.left}px`,
+      top: `${result.top}px`,
+      width: `${result.width}px`,
+      height: `${result.height}px`,
+    });
+    const image = this.document.createElement('img');
+    Object.assign(image, { src: result.src, alt: '', width: result.width, height: result.height });
+    image.className = 'pixelated absolute top-0 left-0 max-w-none';
+    image.style.transform = result.transform;
+    node.append(image);
+    this.evolve(node, evolutionSpinKeyframes(), timeline.spin, { fill: 'backwards', last: false });
+    this.evolve(node, evolutionColourKeyframes(), timeline.colour, {
+      fill: 'backwards',
+      last: true,
+    });
+  }
+
+  private evolve(
+    node: HTMLElement,
+    keyframes: Keyframe[],
+    { startMs, durationMs }: { readonly startMs: number; readonly durationMs: number },
+    { fill, last }: { readonly fill: FillMode; readonly last: boolean },
+  ): void {
+    const animation = node.animate(keyframes, {
+      delay: startMs,
+      duration: durationMs,
+      easing: 'linear',
+      fill,
+    });
+    this.evolving.push(animation);
+    animation.addEventListener('finish', () => {
+      this.evolving = this.evolving.filter((playing) => playing !== animation);
+    });
+    animation.addEventListener('cancel', () => node.remove());
+    if (last) animation.addEventListener('finish', () => node.remove());
+  }
+
   private bumpGold(): void {
     this.find(GOLD_COUNT).animate([...GOLD_BUMP.keyframes], {
       duration: GOLD_BUMP.durationMs,

@@ -27,6 +27,7 @@ SCHEMA_FOR_FILE = {
     "classes.json": "class.schema.json",
     "rules.json": "rules.schema.json",
     "subclasses.json": "subclass.schema.json",
+    "bots.json": "bot.schema.json",
 }
 
 
@@ -107,6 +108,45 @@ def data_findings(data_path: Path, schema_dir: Path, registry: Registry) -> list
     return [Finding(data_path, precise.json_path, precise.message) for precise in map(most_precise, errors)]
 
 
+FX_PARTS_BESIDE_STYLE = ("color", "size", "voice")
+def fx_findings(data_path: Path, items: list[dict]) -> list[Finding]:
+    findings = [
+        Finding(data_path, f"$[{index}]", "'fx' is required on every item (GDD Phụ lục D)")
+        for index, item in enumerate(items)
+        if "fx" not in item
+    ]
+    with_fx = [(index, item["fx"]) for index, item in enumerate(items) if "fx" in item]
+    for later, (index, fx) in enumerate(with_fx):
+        for earlier_index, earlier in with_fx[:later]:
+            if fx["style"] != earlier["style"]:
+                continue
+            differing = sum(fx[part] != earlier[part] for part in FX_PARTS_BESIDE_STYLE)
+            if differing == 0:
+                message = f"same style, color, size and voice as $[{earlier_index}].fx"
+            elif differing == 1:
+                message = f"same style as $[{earlier_index}].fx and differs in only 1 of color, size, voice"
+            else:
+                continue
+            findings.append(Finding(data_path, f"$[{index}].fx", message))
+    return findings
+
+
+MATERIAL_REQUIRED_BY_TAG = ("CAT", "FOOD")
+
+
+def material_findings(data_path: Path, items: list[dict]) -> list[Finding]:
+    return [
+        Finding(
+            data_path,
+            f"$[{index}].material",
+            f"{item['material']!r} on an item tagged {tag}; expected {tag!r} (GDD 7.1.1 Foley)",
+        )
+        for index, item in enumerate(items)
+        for tag in MATERIAL_REQUIRED_BY_TAG
+        if tag in item["tags"] and item["material"] != tag
+    ]
+
+
 def catalog_files(directory: Path) -> list[Path]:
     return sorted(directory / name for name in SCHEMA_FOR_FILE if (directory / name).is_file())
 
@@ -120,7 +160,11 @@ def validate(directories: list[Path], schema_dir: Path = SCHEMA_DIR) -> tuple[li
     for directory in directories:
         for data_path in catalog_files(directory):
             checked.append(data_path)
-            findings += data_findings(data_path, schema_dir, registry)
+            file_findings = data_findings(data_path, schema_dir, registry)
+            if data_path.name == "items.json" and not file_findings:
+                items = load_json(data_path)
+                file_findings = fx_findings(data_path, items) + material_findings(data_path, items)
+            findings += file_findings
     return checked, findings
 
 

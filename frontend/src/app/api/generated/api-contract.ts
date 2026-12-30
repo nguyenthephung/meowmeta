@@ -101,7 +101,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Re-roll every unreserved shop slot for 2 gold. */
+        /**
+         * Re-roll every unreserved shop slot, free while shop.freeRolls > 0, otherwise for shop.rollCost gold.
+         * @description While shop.freeRolls > 0 a roll costs 0 gold and decrements freeRolls; at freeRolls 0 it costs rollCost (2) and returns 422 NOT_ENOUGH_GOLD when gold < rollCost. The k-th roll of the Round (k from 1, free and paid rolls counted together) uses subSeed(1, round, k) (GDD 1.2, 2.5).
+         */
         post: operations["rollShop"];
         delete?: never;
         options?: never;
@@ -226,7 +229,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Pick 1 of the 3 offered Subclass Relics at Round 8. */
+        /**
+         * Pick 1 of the 3 offered Subclass Relics at Round 5 (catalog/rules.json subclassPickRound).
+         * @description Accepted only while phase is SUBCLASS_SELECT, else 422 WRONG_PHASE. A subclassCode outside subclassOffer returns 422 SUBCLASS_NOT_OFFERED. Both leave the state unchanged.
+         *     On success, in this order (GDD 1.2, 2.1): subclassCode is set and subclassOffer removed; a new relic item of that code is placed at 0 degrees on the free cell with the smallest (y, x) of the class bag, else of STARTER_BACKPACK, else in the Storage Box when it holds fewer than 12 entries, else no relic is created; then SHOP_START runs and the Round's shop opens with subSeed(1, round, 0); phase becomes SHOP. Round and income do not change here.
+         */
         post: operations["chooseSubclass"];
         delete?: never;
         options?: never;
@@ -243,7 +250,11 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** After 10 trophies, stop and celebrate or continue into Survival (Rounds 11-18). */
+        /**
+         * After 10 trophies, stop and celebrate or continue into Survival (Rounds 11-18).
+         * @description Accepted only while phase is VICTORY_CHOICE, else 422 WRONG_PHASE with the state unchanged (GDD 1.1).
+         *     STOP sets status VICTORY and phase ENDED. SURVIVAL sets status SURVIVAL, enters the next Round (round += 1, round income credited as in GDD 1.2), runs SHOP_START, opens the shop and sets phase SHOP. Survival ends in VICTORY after Round 18 or at 0 hearts, never GAME_OVER (N2).
+         */
         post: operations["chooseVictoryPath"];
         delete?: never;
         options?: never;
@@ -275,10 +286,35 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Fetch a stored replay (re-watch or share link). */
+        /**
+         * Fetch a stored replay for a share link, without any run reference.
+         * @description Public and read-only. Anyone holding the link may call it, so the reply omits runId, crafted and every run-progress field; a runId would let the link holder send mutations to that run (GDD 7.1 "Chia sẻ replay").
+         */
         get: operations["getBattleReplay"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/test-fixtures/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create a run already in the Shop Phase of a later Round (Spring profile e2e only).
+         * @description Exists only under the Spring profile `e2e` (Q8 of docs/tickets/phase-5.md): without it no bean serves this route and it returns 404. Same lock and Idempotency-Key rules as createRun.
+         *     The run is the state a run would have on entering `round` with no streaks: status IN_PROGRESS, phase SHOP, the given hearts and trophies, a fresh runSeed, gold = base income of `round` (economy.lastIncome = { base, interest 0, streak 0 }), streaks 0, freeRolls 0, no previous BOT template, the class starter layout (GDD 2.1), and when `round >= subclassPickRound` the relic of `subclassCode` placed by the relic rule (GDD 2.1). Then SHOP_START runs and the shop opens with subSeed(1, round, 0).
+         *     400 VALIDATION_FAILED when trophies + (5 - hearts) > round - 1 (more results than battles fought), when subclassCode is missing with round >= subclassPickRound, or present with round < subclassPickRound. 422 SUBCLASS_NOT_OFFERED when subclassCode belongs to another class.
+         */
+        post: operations["createFixtureRun"];
         delete?: never;
         options?: never;
         head?: never;
@@ -302,6 +338,11 @@ export interface components {
         StatusType: "BLOCK" | "HASTE" | "EMPOWER" | "REGEN" | "LUCK" | "VAMPIRISM" | "THORNS" | "POISON" | "BURN" | "BLIND" | "COLD";
         /** @enum {string} */
         Rarity: "COMMON" | "RARE" | "EPIC" | "LEGENDARY" | "GODLY" | "UNIQUE";
+        /**
+         * @description What an item or bag is made of. Client-only: picks the foley sample group (GDD 7.1.1 "Âm thanh", values per item and bag in GDD Phụ lục D). battle-engine and game-server read it and ignore it.
+         * @enum {string}
+         */
+        Material: "METAL" | "CLOTH" | "LEATHER" | "PAPER" | "WOOD" | "GLASS" | "CERAMIC" | "FOOD" | "CAT";
         Gold: number;
         /** Format: uuid */
         RunId: string;
@@ -327,7 +368,7 @@ export interface components {
          * @enum {integer}
          */
         Rotation: 0 | 90 | 180 | 270;
-        /** @description Grid cell; x is the column (0-8), y is the row (0-6). */
+        /** @description Grid cell (D3); x is the column (0-8), y is the row (0-6). */
         GridPoint: {
             x: number;
             y: number;
@@ -420,6 +461,16 @@ export interface components {
             /** @enum {string} */
             choice: "STOP" | "SURVIVAL";
         };
+        /** @description e2e profile only (createFixtureRun). Cross-field rules are listed on the operation. */
+        CreateFixtureRunRequest: {
+            classCode: components["schemas"]["ClassCode"];
+            round: components["schemas"]["Round"];
+            /** @description 0-9 creates the run in the Shop Phase of `round`. 10 creates it in phase VICTORY_CHOICE of `round` (status IN_PROGRESS), as if its 10th trophy came in that Round's battle (GDD 1.1); the shop and gold are still built as the operation describes, `round` must be below 18, and since the battle of `round` was fought the results bound is trophies + (5 - hearts) <= round instead of round - 1. */
+            trophies: number;
+            hearts: number;
+            /** @description Required when round >= subclassPickRound, forbidden below it. */
+            subclassCode?: components["schemas"]["SubclassCode"];
+        };
         RunState: {
             runId: components["schemas"]["RunId"];
             classCode: components["schemas"]["ClassCode"];
@@ -428,13 +479,30 @@ export interface components {
             hearts: number;
             trophies: number;
             gold: components["schemas"]["Gold"];
+            economy: components["schemas"]["RunEconomy"];
             status: components["schemas"]["RunStatus"];
             phase: components["schemas"]["RunPhase"];
-            /** @description Present only while phase is SUBCLASS_SELECT. */
+            /** @description Present exactly while phase is SUBCLASS_SELECT. The 3 subclasses whose classCode is the run's class, in catalog/subclasses.json order (GDD 1.2). */
             subclassOffer?: components["schemas"]["SubclassCode"][];
             backpack: components["schemas"]["Backpack"];
+            /** @description While phase is SUBCLASS_SELECT the Round's shop is not open yet, so this is the previous Round's shop as left at FIGHT; it is opened by chooseSubclass (GDD 1.2). */
             shop: components["schemas"]["ShopState"];
             buildStats: components["schemas"]["BuildStats"];
+        };
+        /** @description GDD 1.2 streaks and round income. A WIN adds 1 to winStreak and sets lossStreak to 0, a LOSS does the reverse, a DRAW sets both to 0, so at most one is non-zero. */
+        RunEconomy: {
+            winStreak: number;
+            lossStreak: number;
+            lastIncome: components["schemas"]["RoundIncome"];
+        };
+        /** @description Gold credited when the run entered its current Round, before SHOP_START. Round 1 is base 7, interest 0, streak 0. SHOP_START gold (for example RICH_CASH_SUITCASE) is not part of it. */
+        RoundIncome: {
+            /** @description 6 + min(round, 5) (catalog/rules.json economy.roundGold). */
+            base: components["schemas"]["Gold"];
+            /** @description min(floor(G / 5), 3), cap 5 for RICH, where G is the gold held once the previous Round's battle result was applied (economy.interest). */
+            interest: components["schemas"]["Gold"];
+            /** @description 1 for a win or loss streak of 2-3, 2 for 4 or more, else 0 (economy.streakGold). */
+            streak: components["schemas"]["Gold"];
         };
         /** @description GDD 7.1 Live Build Stats Bar. Computed by battle-engine from the grid layout only (stars, bags, food combo), ignoring statuses, crit and accuracy. The client only displays these values and shows the stamina bar red when staminaUseMilliPerSec > staminaRegenMilliPerSec. */
         BuildStats: {
@@ -486,7 +554,10 @@ export interface components {
         ShopSlotIndex: number;
         ShopState: {
             slots: components["schemas"]["ShopSlot"][];
+            /** @description Gold a roll costs when freeRolls is 0. */
             rollCost: components["schemas"]["Gold"];
+            /** @description Free rolls left this Round. Set to 1 on entering a Round when economy.lossStreak >= 3, otherwise 0; never carried over (GDD 1.2). */
+            freeRolls: number;
         };
         ShopSlot: {
             slotIndex: components["schemas"]["ShopSlotIndex"];
@@ -517,6 +588,15 @@ export interface components {
             trophyDelta: 0 | 1;
             heartsRemaining: number;
             runStatus: components["schemas"]["RunStatus"];
+        };
+        /** @description The share-link view of a stored BattleReplay (getBattleReplay). Same battleId, round, seed, opponent, events and summary; runId, crafted, outcome, trophyDelta, heartsRemaining and runStatus are left out so the reply names no run. The result is read from BattleEnded.winner (LEFT is the player who fought). */
+        PublicReplay: {
+            battleId: components["schemas"]["BattleId"];
+            round: components["schemas"]["Round"];
+            seed: components["schemas"]["Seed"];
+            opponent: components["schemas"]["Opponent"];
+            events: components["schemas"]["BattleEvent"][];
+            summary: components["schemas"]["CombatStatsSummary"];
         };
         Opponent: {
             /** @enum {string} */
@@ -855,7 +935,7 @@ export interface components {
             /** @default false */
             meleeOnly?: boolean;
         };
-        /** @description Fires once per battle the first time own HP drops below the threshold. */
+        /** @description Fires once per battle per effect, the first time the owning hero's HP satisfies hp x 1000 < maxHp x permille, checked right after each event that lowers that HP (AttackResolved, StatusTicked, FatigueTicked), after ON_BLOCK_DEPLETED_FIRST of the same event (GDD 6.3). */
         OnHpBelowTrigger: {
             /** @constant */
             type: "ON_HP_BELOW";
@@ -866,9 +946,48 @@ export interface components {
             /** @constant */
             type: "ON_BLOCK_DEPLETED_FIRST";
         };
+        /** @description Fires once, in step 5 of tick fatigue.startTick (catalog/rules.json), before that tick's FatigueTicked: the first side's sources, then the other side's. */
         OnFatigueStartTrigger: {
             /** @constant */
             type: "ON_FATIGUE_START";
+        };
+        /** @description Tick 0 after every BATTLE_START of both sides: the first side's sources, then the other side's, in scan order (GDD 6.3). */
+        AfterBattleStartTrigger: {
+            /** @constant */
+            type: "AFTER_BATTLE_START";
+        };
+        /** @description Fires once, in step 3 of tick atMs / 100, in the EVERY_MS slot of its source (after the source's ON_COOLDOWN and EVERY_MS of that tick). Unaffected by item or hero speed. */
+        AtMsTrigger: {
+            /** @constant */
+            type: "AT_MS";
+            atMs: components["schemas"]["Millis"];
+        };
+        /** @description Fires after each AttackResolved with isCrit true whose attacker is the owning hero, whatever source dealt it, after that event's ON_BLOCK_DEPLETED_FIRST and ON_HP_BELOW. Parser invariant: no DAMAGE action under ON_CRIT. */
+        OnCritTrigger: {
+            /** @constant */
+            type: "ON_CRIT";
+        };
+        /** @description Fires once right after each completed ON_COOLDOWN activation (its ItemTriggered and every event of its effects, RETRIGGER re-runs included) of an owning-hero item in scope other than the source itself. STAR_TARGETS: the source's star links (2.2 dedup). OWN_ITEMS: every item of the owning hero in the grid. A nested RETRIGGER activation completes before the activation containing it. EVERY_NTH_TRIGGER counts these firings. Parser invariant: no RETRIGGER action under it. */
+        OnOwnItemTriggeredTrigger: {
+            /** @constant */
+            type: "ON_OWN_ITEM_TRIGGERED";
+            /** @enum {unknown} */
+            scope: "STAR_TARGETS" | "OWN_ITEMS";
+        };
+        /** @description Flat whole-number quantity (damage, HP, stacks, charges). */
+        Amount: number;
+        /** @description Tracks the Block the owning hero gained this battle: the sum of every StatusChanged(BLOCK) with delta > 0 on that hero. Right after each such event it fires floor(after / per) - floor(before / per) times in a row, each a separate activation. Parser invariant: no action that gains BLOCK (GAIN_STATUS BLOCK, STEAL_BLOCK) under it. */
+        OnBlockGainedTrigger: {
+            /** @constant */
+            type: "ON_BLOCK_GAINED";
+            per: components["schemas"]["Amount"];
+        };
+        /** @description Fires once per battle per effect, the first time the enemy hero holds at least `atLeast` stacks of `status`, checked right after each StatusChanged that raises that status on the enemy. */
+        OnEnemyStatusAtLeastTrigger: {
+            /** @constant */
+            type: "ON_ENEMY_STATUS_AT_LEAST";
+            status: components["schemas"]["StatusType"];
+            atLeast: components["schemas"]["Amount"];
         };
         /** @description Shop Phase only; the battle engine parses it and never runs it. */
         ShopStartTrigger: {
@@ -880,9 +999,12 @@ export interface components {
             /** @constant */
             type: "SHOP_END";
         };
-        Trigger: components["schemas"]["PassiveTrigger"] | components["schemas"]["BattleStartTrigger"] | components["schemas"]["OnCooldownTrigger"] | components["schemas"]["EveryMsTrigger"] | components["schemas"]["OnHitTrigger"] | components["schemas"]["OnHitTakenTrigger"] | components["schemas"]["OnHpBelowTrigger"] | components["schemas"]["OnBlockDepletedFirstTrigger"] | components["schemas"]["OnFatigueStartTrigger"] | components["schemas"]["ShopStartTrigger"] | components["schemas"]["ShopEndTrigger"];
-        /** @description Flat whole-number quantity (damage, HP, stacks, charges). */
-        Amount: number;
+        /** @description Shop Phase only; the battle engine parses it and never runs it. Evaluated for each source in the grid every time the shop rolls offers: the Round's opening roll and every paid Roll (GDD 2.5). Parser invariant: its actions are all ON_SALE_CHANCE_BONUS. */
+        ShopRollTrigger: {
+            /** @constant */
+            type: "SHOP_ROLL";
+        };
+        Trigger: components["schemas"]["PassiveTrigger"] | components["schemas"]["BattleStartTrigger"] | components["schemas"]["OnCooldownTrigger"] | components["schemas"]["EveryMsTrigger"] | components["schemas"]["OnHitTrigger"] | components["schemas"]["OnHitTakenTrigger"] | components["schemas"]["OnHpBelowTrigger"] | components["schemas"]["OnBlockDepletedFirstTrigger"] | components["schemas"]["OnFatigueStartTrigger"] | components["schemas"]["AfterBattleStartTrigger"] | components["schemas"]["AtMsTrigger"] | components["schemas"]["OnCritTrigger"] | components["schemas"]["OnOwnItemTriggeredTrigger"] | components["schemas"]["OnBlockGainedTrigger"] | components["schemas"]["OnEnemyStatusAtLeastTrigger"] | components["schemas"]["ShopStartTrigger"] | components["schemas"]["ShopEndTrigger"] | components["schemas"]["ShopRollTrigger"];
         Condition: {
             /** @constant */
             type: "HP_BELOW";
@@ -913,7 +1035,7 @@ export interface components {
             type: "STAR_TARGET_COUNT_AT_LEAST";
             count: components["schemas"]["Amount"];
         };
-        /** @description Parser invariant: min <= max. Damage is rolled with SeededRng in [min, max] and resolved by the GDD 6.3 hit chain. ignoreBlockPermille: only floor(Block x (1000 - ignoreBlockPermille) / 1000) of the defender's Block can absorb the hit; the ignored Block is kept. */
+        /** @description Parser invariant: min <= max. Damage is rolled with SeededRng in [min, max] and resolved by the GDD 6.3 hit chain. ignoreBlockPermille: only floor(Block x (1000 - ignoreBlockPermille) / 1000) of the defender's Block can absorb the hit; the ignored Block is kept. cannotMiss: the accuracy draw is still taken but the hit always lands. Outside ON_COOLDOWN (EVERY_MS, bags, ON_HIT_TAKEN counters...) there is no stamina check or cost and no ON_HIT; under ON_HIT_TAKEN the counter hit fires no ON_HIT_TAKEN of its own (GDD 6.3). */
         DamageAction: {
             /** @constant */
             type: "DAMAGE";
@@ -924,13 +1046,20 @@ export interface components {
             ignoreBlockPermille?: components["schemas"]["Chance"];
             /** @default false */
             cannotMiss?: boolean;
+            /**
+             * @description Client-only beam drawn by the replay Canvas VFX from the item to the defender's Hero panel for 3 ticks (GDD 7.1 "Canvas VFX"). battle-engine parses and ignores it; it never changes BattleEvent[]. Absent: the delivery's default look (lunge or projectile).
+             * @enum {unknown}
+             */
+            visual?: "LASER" | "LIGHTNING";
         };
-        /** @description Adds stacks to the owning hero; never reduced or negated. Emits StatusChanged. */
+        /** @description Adds stacks to the owning hero; never reduced or negated. Emits StatusChanged, nothing when 0. perGoldHeld: the gain is stacks x floor(goldHeld / perGoldHeld), goldHeld being the owning side's Loadout gold (GDD 1.3), then capped at maxStacks. */
         GainStatusAction: {
             /** @constant */
             type: "GAIN_STATUS";
             status: components["schemas"]["StatusType"];
             stacks: components["schemas"]["Amount"];
+            perGoldHeld?: components["schemas"]["Amount"];
+            maxStacks?: components["schemas"]["Amount"];
         };
         /** @description Adds stacks to the enemy hero after the enemy's REDUCE_INCOMING_STATUS, then NEGATE_INCOMING_STATUS. Emits StatusChanged with the stacks actually added, nothing when 0. */
         ApplyStatusAction: {
@@ -960,22 +1089,25 @@ export interface components {
             milliStamina: components["schemas"]["$defs-MilliStamina"];
         };
         /**
-         * @description THIS_ITEM: the owning item. STAR_TARGETS: items matched by its star slots. BAG_CONTENTS: items whose anchor cell lies on the owning bag.
+         * @description THIS_ITEM: the owning item. STAR_TARGETS: items matched by its star slots. BAG_CONTENTS: items whose anchor cell lies on the owning bag. OWN_ITEMS: every item (not bag) of the owning hero in the grid, the source included. OWN_CRAFTED_ITEMS: the OWN_ITEMS whose code is the result of a recipe in catalog/recipes.json. RANDOM_OWN_ITEM: one SeededRng draw, index draw mod n over the OWN_ITEMS with cooldownMs in anchor (y, x) order, no draw when n = 0 (parser invariant: SPEED_MODIFIER under a non-PASSIVE trigger only). targetTags, when present, keeps only targets carrying at least one listed tag, before any draw.
          * @enum {string}
          */
-        ModifierTarget: "THIS_ITEM" | "STAR_TARGETS" | "BAG_CONTENTS";
+        ModifierTarget: "THIS_ITEM" | "STAR_TARGETS" | "BAG_CONTENTS" | "OWN_ITEMS" | "OWN_CRAFTED_ITEMS" | "RANDOM_OWN_ITEM";
+        TargetTags: components["schemas"]["Tag"][];
         /** @description Fraction in thousandths: 100 = +10%, 1000 = 100%. */
         Permille: number;
-        /** @description Raises cooldown speed of target items that have cooldownMs: itemSpeedPermille = 1000 + every local SPEED_MODIFIER on the item (star, owning bag, Food Combo A3), summed linearly; cooldown speed = floor(itemSpeedPermille x heroSpeedPermille / 1000). No effect on stamina regen or EVERY_MS. perStarMatch multiplies by the number of matched star targets (2.2 dedup rule applies). Under PASSIVE it holds while placed; under any other trigger it lasts durationMs, or accumulates for the rest of the battle when durationMs is absent. */
+        /** @description Raises cooldown speed of target items that have cooldownMs: itemSpeedPermille = 1000 + every local SPEED_MODIFIER on the item (star, owning bag, Food Combo A3), summed linearly; cooldown speed = floor(itemSpeedPermille x heroSpeedPermille / 1000). No effect on stamina regen or EVERY_MS. perStarMatch multiplies by the number of matched star targets (2.2 dedup rule applies). Under PASSIVE it holds while placed; under any other trigger fired at tick t it applies in step 2 of ticks t+1 .. t + durationMs / 100, or accumulates for the rest of the battle when durationMs is absent. */
         SpeedModifierAction: {
             /** @constant */
             type: "SPEED_MODIFIER";
             target: components["schemas"]["ModifierTarget"];
+            targetTags?: components["schemas"]["TargetTags"];
             permille: components["schemas"]["Permille"];
             /** @default false */
             perStarMatch?: boolean;
             durationMs?: components["schemas"]["Millis"];
         };
+        /** @description Adds permille to the crit chance of the target items: critPermille = min(1000, 30 x LUCK + critBonusPermille + every CRIT_BONUS on the item). perStarMatch multiplies by the source's star links. Under a non-PASSIVE trigger it accumulates for the rest of the battle. Emits no event. */
         CritBonusAction: {
             /** @constant */
             type: "CRIT_BONUS";
@@ -984,14 +1116,25 @@ export interface components {
             /** @default false */
             perStarMatch?: boolean;
         };
-        /** @description Item-local flat bonus added to rawDamage of every DAMAGE action of the target items, before crit, whatever their tags. Unlike EMPOWER (hero-wide status, WEAPON/CAT only). Applied by a non-PASSIVE trigger it accumulates for the rest of the battle. Emits no event. */
+        /** @enum {string} */
+        Hero: "SELF" | "ENEMY";
+        /** @description Scales a value by floor(stacks of `status` on `hero` / stacks), read each time the value is used (each hit for damage), so it changes during the battle even under PASSIVE. Build stats read it as 0. */
+        PerStatusStacks: {
+            hero: components["schemas"]["Hero"];
+            status: components["schemas"]["StatusType"];
+            stacks: components["schemas"]["Amount"];
+        };
+        /** @description Item-local flat bonus added to rawDamage of every DAMAGE action of the target items, before crit, whatever their tags (targetTags narrows the targets). Unlike EMPOWER (hero-wide status, WEAPON/CAT only). Applied by a non-PASSIVE trigger it accumulates for the rest of the battle. Emits no event. perGoldHeld: the bonus is amount x floor(goldHeld / perGoldHeld), goldHeld being the owning side's Loadout gold (GDD 1.3). perStatusStacks: the bonus is amount x its factor at each hit. At most one of perStarMatch, perGoldHeld, perStatusStacks. */
         DamageBonusAction: {
             /** @constant */
             type: "DAMAGE_BONUS";
             target: components["schemas"]["ModifierTarget"];
+            targetTags?: components["schemas"]["TargetTags"];
             amount: components["schemas"]["Amount"];
             /** @default false */
             perStarMatch?: boolean;
+            perGoldHeld?: components["schemas"]["Amount"];
+            perStatusStacks?: components["schemas"]["PerStatusStacks"];
         };
         /** @description Strengthens star-slot effects received by the target items (Balo Cap Sac +30%). Each amount, stacks, permille or milliStamina value a target receives from another item through a star (STAR_TARGETS actions, starTag effects) becomes floor(value x (1000 + total) / 1000), total = sum of every source's permille on the item. Not applied to perStarMatch on THIS_ITEM, Food Combo or bag modifiers. */
         StarEffectAmplifyAction: {
@@ -1032,14 +1175,14 @@ export interface components {
             type: "DESTROY_ENEMY_BLOCK";
             amount: components["schemas"]["Amount"];
         };
-        /** @description D5: adds DivineShield charges to the owning hero. Each charge fully blocks one hit of at least minDamage. */
+        /** @description D5: adds DivineShield charges to the owning hero; emits DivineShieldChanged. Each charge keeps its minDamage and fully blocks one hit with d >= minDamage at step 5 of the hit chain; a hit uses the earliest-granted charge that qualifies. */
         DivineShieldAction: {
             /** @constant */
             type: "DIVINE_SHIELD";
             charges: components["schemas"]["Amount"];
             minDamage: components["schemas"]["Amount"];
         };
-        /** @description D5: sets FrozenUntilTick on one enemy item; emits ItemFrozen. */
+        /** @description D5: sets FrozenUntilTick = min(601, max(current, t + durationMs / 100)) on one enemy item with cooldownMs (601 = MAX_TICKS + 1: frozen for the rest of the battle); emits ItemFrozen. MOST_EXPENSIVE_ENEMY_ITEM: highest catalog price, ties by anchor (y, x). RANDOM_ENEMY_ITEM: one SeededRng draw, index draw mod n in anchor (y, x) order. No candidate: nothing happens and nothing is drawn. */
         FreezeItemAction: {
             /** @constant */
             type: "FREEZE_ITEM";
@@ -1047,14 +1190,12 @@ export interface components {
             selector: "MOST_EXPENSIVE_ENEMY_ITEM" | "RANDOM_ENEMY_ITEM";
             durationMs: components["schemas"]["Millis"];
         };
-        /** @description D5: sets FrozenUntilTick on the enemy hero's stamina regen; emits StaminaFrozen. */
+        /** @description D5: sets FrozenUntilTick = min(601, max(current, t + durationMs / 100)) on the enemy hero's step-1 stamina regen (601 = MAX_TICKS + 1); STAMINA actions still add. Emits StaminaFrozen. */
         FreezeStaminaAction: {
             /** @constant */
             type: "FREEZE_STAMINA";
             durationMs: components["schemas"]["Millis"];
         };
-        /** @enum {string} */
-        Hero: "SELF" | "ENEMY";
         /** @enum {string} */
         StatusKind: "BUFF" | "DEBUFF";
         /** @description Removes every stack of `count` random statuses of `kind` from the `from` hero; ALL removes every one without drawing. Each pick lists present statuses in StatusType order and takes index draw mod size; no draw once none remain. BUFF: HASTE, EMPOWER, REGEN, LUCK, VAMPIRISM, THORNS. DEBUFF: POISON, BURN, BLIND, COLD. BLOCK is neither. Emits StatusChanged per removed status. */
@@ -1065,6 +1206,7 @@ export interface components {
             kind: components["schemas"]["StatusKind"];
             count: components["schemas"]["Amount"] | "ALL";
         };
+        /** @description Repeats `stacks` times: list the enemy's BUFF statuses with stacks in StatusType order, one SeededRng draw picks index draw mod n, move 1 stack from the enemy to the owning hero (StatusChanged for each). Stops without drawing once the enemy has no buff. Not reduced or negated. */
         StealStatusAction: {
             /** @constant */
             type: "STEAL_STATUS";
@@ -1072,7 +1214,7 @@ export interface components {
             kind: "BUFF";
             stacks: components["schemas"]["Amount"];
         };
-        /** @description Re-runs the ON_COOLDOWN effects of `count` random star targets without stamina cost. */
+        /** @description Re-runs the full ON_COOLDOWN activation (ItemTriggered, own and star-granted ON_COOLDOWN / ON_HIT effects) of `count` distinct star targets that have cooldownMs, without stamina check or cost and without touching their cooldown progress. Each pick is one SeededRng draw, index draw mod n over the remaining candidates in anchor (y, x) order. A re-run activation skips its own RETRIGGER actions (GDD 6.3). */
         RetriggerAction: {
             /** @constant */
             type: "RETRIGGER";
@@ -1084,13 +1226,70 @@ export interface components {
             type: "GOLD";
             amount: components["schemas"]["Amount"];
         };
-        /** @description Once per battle: when own HP is <= 0 at step 6, restore hpPermille of Max HP and emit HeroRevived. */
+        /** @description Only valid under SHOP_ROLL; the battle engine never runs it. Raises the On Sale threshold of every slot rolled by that roll: a slot is On Sale when draw mod 1000 < min(1000, 100 + total), total = sum of permille over every ON_SALE_CHANCE_BONUS whose SHOP_ROLL effect holds for the roll (GDD 2.5). Each slot still takes exactly one On Sale draw. */
+        OnSaleChanceBonusAction: {
+            /** @constant */
+            type: "ON_SALE_CHANCE_BONUS";
+            permille: components["schemas"]["Chance"];
+        };
+        /** @description Only valid under PASSIVE. Once per battle per source: when the owning hero is at 0 HP in step 6, the first unused source in scan order sets HP to max(1, floor(maxHp x hpPermille / 1000)) and emits HeroRevived. */
         ReviveAction: {
             /** @constant */
             type: "REVIVE";
             hpPermille: components["schemas"]["Chance"];
         };
-        Action: components["schemas"]["DamageAction"] | components["schemas"]["GainStatusAction"] | components["schemas"]["ApplyStatusAction"] | components["schemas"]["HealAction"] | components["schemas"]["StaminaAction"] | components["schemas"]["DrainEnemyStaminaAction"] | components["schemas"]["SpeedModifierAction"] | components["schemas"]["CritBonusAction"] | components["schemas"]["DamageBonusAction"] | components["schemas"]["StarEffectAmplifyAction"] | components["schemas"]["ReduceIncomingDamageAction"] | components["schemas"]["IncomingCritReductionAction"] | components["schemas"]["NegateIncomingStatusAction"] | components["schemas"]["ReduceIncomingStatusAction"] | components["schemas"]["DestroyEnemyBlockAction"] | components["schemas"]["DivineShieldAction"] | components["schemas"]["FreezeItemAction"] | components["schemas"]["FreezeStaminaAction"] | components["schemas"]["CleanseAction"] | components["schemas"]["StealStatusAction"] | components["schemas"]["RetriggerAction"] | components["schemas"]["GoldAction"] | components["schemas"]["ReviveAction"];
+        /** @description Only valid under PASSIVE. Step 2 of the hit chain: rawDamage of every DAMAGE action of the target items becomes floor((rolled damage + DAMAGE_BONUS + EMPOWER) x (1000 + A) / 1000), A = sum over sources of permille, each multiplied by its perStatusStacks factor when present. Before crit. Emits no event. */
+        DamageAmplifyAction: {
+            /** @constant */
+            type: "DAMAGE_AMPLIFY";
+            target: components["schemas"]["ModifierTarget"];
+            targetTags?: components["schemas"]["TargetTags"];
+            permille: components["schemas"]["Permille"];
+            perStatusStacks?: components["schemas"]["PerStatusStacks"];
+        };
+        /** @description Only valid under PASSIVE. Every GAIN_STATUS of a listed status declared by a target item's own effects adds floor(stacks x (1000 + A) / 1000) instead, A = sum of sources for that item. Applied after perGoldHeld and maxStacks. */
+        StatusGainAmplifyAction: {
+            /** @constant */
+            type: "STATUS_GAIN_AMPLIFY";
+            target: components["schemas"]["ModifierTarget"];
+            statuses: components["schemas"]["StatusType"][];
+            permille: components["schemas"]["Permille"];
+        };
+        /** @description Only valid under PASSIVE. Strengthens what the target items give: every min, max, amount, stacks, permille and milliStamina field of an action in a target item's own effects (starTag effects included) becomes floor(value x (1000 + A) / 1000), A = sum of sources for that item, before the receiver's STAR_EFFECT_AMPLIFY and before perStarMatch. Conditions, triggers, durationMs, count, charges, minDamage, hpPermille and ignoreBlockPermille are unchanged; existing clamps still apply. Battle only: GOLD and ON_SALE_CHANCE_BONUS are unaffected. */
+        EffectAmplifyAction: {
+            /** @constant */
+            type: "EFFECT_AMPLIFY";
+            target: components["schemas"]["ModifierTarget"];
+            permille: components["schemas"]["Permille"];
+        };
+        /** @description Only valid under PASSIVE. The stamina cost a target item checks and pays on ON_COOLDOWN becomes floor(staminaCostMilli x (1000 - R) / 1000), R = sum of sources clamped to [0, 1000]. Build stats use the reduced cost. */
+        StaminaCostReductionAction: {
+            /** @constant */
+            type: "STAMINA_COST_REDUCTION";
+            target: components["schemas"]["ModifierTarget"];
+            permille: components["schemas"]["Chance"];
+        };
+        /** @description Only valid under PASSIVE. Each Fatigue tick deals floor(base x (1000 - R) / 1000) to the owning hero, base = (t - fatigue.startTick) / 10 + 1, R = sum of sources clamped to [0, 1000] (GDD 6.1 step 5). */
+        FatigueDamageReductionAction: {
+            /** @constant */
+            type: "FATIGUE_DAMAGE_REDUCTION";
+            permille: components["schemas"]["Chance"];
+        };
+        /** @description Only valid under PASSIVE. `status` on the enemy hero ticks on t mod (intervalMs / 100) = 0 instead of its GDD 4 period; with several sources the smallest intervalMs wins. Tick order stays BURN, POISON, REGEN (GDD 6.1 step 4). */
+        EnemyStatusTickIntervalAction: {
+            /** @constant */
+            type: "ENEMY_STATUS_TICK_INTERVAL";
+            /** @enum {unknown} */
+            status: "POISON";
+            intervalMs: components["schemas"]["Millis"];
+        };
+        /** @description Moves n = floor(enemy Block x permille / 1000) Block from the enemy to the owning hero: StatusChanged(BLOCK, -n) for the enemy with sourceItemId, then StatusChanged(BLOCK, +n) for the owner; nothing when n = 0. Not part of blockAbsorbed; not reduced or negated. */
+        StealBlockAction: {
+            /** @constant */
+            type: "STEAL_BLOCK";
+            permille: components["schemas"]["Chance"];
+        };
+        Action: components["schemas"]["DamageAction"] | components["schemas"]["GainStatusAction"] | components["schemas"]["ApplyStatusAction"] | components["schemas"]["HealAction"] | components["schemas"]["StaminaAction"] | components["schemas"]["DrainEnemyStaminaAction"] | components["schemas"]["SpeedModifierAction"] | components["schemas"]["CritBonusAction"] | components["schemas"]["DamageBonusAction"] | components["schemas"]["StarEffectAmplifyAction"] | components["schemas"]["ReduceIncomingDamageAction"] | components["schemas"]["IncomingCritReductionAction"] | components["schemas"]["NegateIncomingStatusAction"] | components["schemas"]["ReduceIncomingStatusAction"] | components["schemas"]["DestroyEnemyBlockAction"] | components["schemas"]["DivineShieldAction"] | components["schemas"]["FreezeItemAction"] | components["schemas"]["FreezeStaminaAction"] | components["schemas"]["CleanseAction"] | components["schemas"]["StealStatusAction"] | components["schemas"]["RetriggerAction"] | components["schemas"]["GoldAction"] | components["schemas"]["OnSaleChanceBonusAction"] | components["schemas"]["ReviveAction"] | components["schemas"]["DamageAmplifyAction"] | components["schemas"]["StatusGainAmplifyAction"] | components["schemas"]["EffectAmplifyAction"] | components["schemas"]["StaminaCostReductionAction"] | components["schemas"]["FatigueDamageReductionAction"] | components["schemas"]["EnemyStatusTickIntervalAction"] | components["schemas"]["StealBlockAction"];
         Effect: {
             trigger: components["schemas"]["Trigger"];
             /** @description Evaluated in order when the effect is reached; evaluation stops at the first false condition. */
@@ -1099,15 +1298,49 @@ export interface components {
             actions: components["schemas"]["Action"][];
         };
         Effects: components["schemas"]["Effect"][];
+        /**
+         * @description One of the 32 Endesga 32 colours, lowercase #rrggbb, in the order of ENDESGA_32 in tools/pixelize.py.
+         * @enum {unknown}
+         */
+        EndesgaColor: "#be4a2f" | "#d77643" | "#ead4aa" | "#e4a672" | "#b86f50" | "#733e39" | "#3e2731" | "#a22633" | "#e43b44" | "#f77622" | "#feae34" | "#fee761" | "#63c74d" | "#3e8948" | "#265c42" | "#193c3e" | "#124e89" | "#0099db" | "#2ce8f5" | "#ffffff" | "#c0cbdc" | "#8b9bb4" | "#5a6988" | "#3a4466" | "#262b44" | "#181425" | "#ff0044" | "#68386c" | "#b55088" | "#f6757a" | "#e8b796" | "#c28569";
+        /** @description One synthesized Web Audio voice. NOISE uses pitchHz as the band-pass centre of a noise buffer. durationMs is real time and does not scale with replay speed. */
+        FxVoice: {
+            /** @enum {unknown} */
+            wave: "SINE" | "SQUARE" | "SAWTOOTH" | "TRIANGLE" | "NOISE";
+            pitchHz: number;
+            durationMs: number;
+        };
+        /** @description Client-only look and sound of the item (GDD 7.1 "fx theo từng món", values per item in GDD Phụ lục D). battle-engine and game-server ignore it. Optional in the schema; tools/validate_catalog.py requires it on every item from Phase 5 T6b and enforces: no two items share all of style, color, size and voice; two items with the same style differ in at least 2 of color, size, voice. */
+        Fx: {
+            /**
+             * @description Preset painter. SWING arc, STAB thrust, SLAM overhead smash, THROW lobbed object, SHOT straight projectile, BEAM continuous ray, WAVE expanding rings, BURST radial blast, RAIN drops falling from above, BUBBLE rising bubbles that pop, SPARKLE glints on the owner's panel, SHIELD plates gathering on the owner's panel.
+             * @enum {unknown}
+             */
+            style: "SWING" | "STAB" | "SLAM" | "THROW" | "SHOT" | "BEAM" | "WAVE" | "BURST" | "RAIN" | "BUBBLE" | "SPARKLE" | "SHIELD";
+            color: components["schemas"]["EndesgaColor"];
+            /**
+             * @description Particle budget and scale of the preset: SMALL up to 8 particles at scale 1, MEDIUM up to 16 at scale 2, LARGE up to 24 at scale 3 (integer pixels).
+             * @enum {unknown}
+             */
+            size: "SMALL" | "MEDIUM" | "LARGE";
+            voice: components["schemas"]["FxVoice"];
+        };
         Item: {
             code: components["schemas"]["ItemCode"];
             name: components["schemas"]["LocalizedName"];
             tags: components["schemas"]["Tag"][];
+            /** @description Foley material (GDD 7.1.1 "Âm thanh", GDD Phụ lục D). tools/validate_catalog.py enforces: an item tagged CAT has material CAT; an item tagged FOOD has material FOOD. */
+            material: components["schemas"]["Material"];
             rarity: components["schemas"]["Rarity"];
             classPool: components["schemas"]["ClassPool"];
             price: components["schemas"]["Gold"];
             /** @description false for crafted results and relics, which never roll in the shop. */
             shopEligible: boolean;
+            /**
+             * @description false: every shop offer of this item has onSale false. The slot still makes its On Sale draw, so the SeededRng order is unchanged (GDD 2.5). Default true.
+             * @default true
+             */
+            onSaleEligible?: boolean;
             /**
              * @description Share of price refunded on sale, rounded down. Default 500 (50%).
              * @default 500
@@ -1120,6 +1353,7 @@ export interface components {
             staminaCostMilli?: number;
             critBonusPermille?: components["schemas"]["Chance"];
             effects: components["schemas"]["Effects"];
+            fx?: components["schemas"]["Fx"];
         };
         /**
          * catalog/items.json
@@ -1129,6 +1363,8 @@ export interface components {
         Bag: {
             code: components["schemas"]["ItemCode"];
             name: components["schemas"]["LocalizedName"];
+            /** @description Foley material of the bag (GDD 7.1.1 "Âm thanh", GDD Phụ lục D). Bags are CLOTH or LEATHER only (QV7). */
+            material: components["schemas"]["Material"] & ("CLOTH" | "LEATHER");
             rarity: components["schemas"]["Rarity"];
             classPool: components["schemas"]["ClassPool"];
             price: components["schemas"]["Gold"];
@@ -1168,20 +1404,101 @@ export interface components {
          * @description Parser invariants: one entry per ClassCode; starterBag references a bag with sellable false; starterItems reference existing items.
          */
         "class.schema": components["schemas"]["HeroClass"][];
+        /** @description Base income of Round r: base + min(r, roundCap). */
+        RoundGold: {
+            base: components["schemas"]["Gold"];
+            roundCap: number;
+        };
+        /** @description Interest = min(floor(G / goldPerStep), cap), where G is the gold the run holds once the previous Round's battle result is applied (after SHOP_END gold, before this Round's base and SHOP_START gold), and cap is classCap[classCode] when present, otherwise cap. */
+        Interest: {
+            goldPerStep: components["schemas"]["Amount"];
+            cap: components["schemas"]["Gold"];
+            classCap?: {
+                [key: string]: components["schemas"]["Gold"];
+            };
+        };
+        /** @description Streak income from the current winStreak or lossStreak (at most one is non-zero): gold of the last tier whose minStreak <= streak, 0 below the first tier. Parser invariant: minStreak strictly increasing. */
+        StreakGold: {
+            minStreak: number;
+            gold: components["schemas"]["Gold"];
+        }[];
+        /** @description On entering a new Round, shop.freeRolls is set to 1 when lossStreak >= minLossStreak, otherwise 0. Unused free rolls never carry over. */
+        FreeRoll: {
+            minLossStreak: number;
+        };
         /** @description A3: each FOOD item gains speedBonusPermille once per distinct other FOOD itemCode orthogonally adjacent to it. Copies of one itemCode count once; the item's own itemCode never counts. */
         FoodCombo: {
             speedBonusPermille: components["schemas"]["Permille"];
         };
+        /** @description GDD 1.1: Max HP of every hero (player, ghost, BOT) in Round r is base + (r - 1) x perRound. perRound is capped so Round 18 stays within the API Hp maximum of 9999. */
+        HeroHp: {
+            base: components["schemas"]["Amount"];
+            perRound: number;
+        };
+        /** @description GDD 6.1 step 5: from tick startTick, every 10 ticks both heroes take Fatigue damage through Block equal to (t - startTick) / 10 + 1 (1, 2, 3...). ON_FATIGUE_START fires at tick startTick. */
+        Fatigue: {
+            startTick: number;
+        };
+        /** @description GDD 1.2 round income and free rolls. Income = base + interest + streak, credited once when the run enters a new Round (round += 1), before SHOP_START. Round 1 gets base only. */
+        Economy: {
+            roundGold: components["schemas"]["RoundGold"];
+            interest: components["schemas"]["Interest"];
+            streakGold: components["schemas"]["StreakGold"];
+            freeRoll: components["schemas"]["FreeRoll"];
+        };
         /**
          * catalog/rules.json
-         * @description Global layout rules that are not star slots.
+         * @description Global rules that are not owned by one item, bag or class: layout rules that are not star slots, the hero HP curve, the Fatigue start, the Subclass pick Round and the round economy.
          */
         "rules.schema": {
             foodCombo: components["schemas"]["FoodCombo"];
+            heroHp: components["schemas"]["HeroHp"];
+            fatigue: components["schemas"]["Fatigue"];
+            /** @description GDD 1.2: a run without a subclass that enters this Round goes to phase SUBCLASS_SELECT once, after round += 1 and the round income, before SHOP_START. Must be below 10 so every standard run reaches it before it can have 10 trophies. */
+            subclassPickRound: number;
+            economy: components["schemas"]["Economy"];
             $defs: {
                 /** @description A3: each FOOD item gains speedBonusPermille once per distinct other FOOD itemCode orthogonally adjacent to it. Copies of one itemCode count once; the item's own itemCode never counts. */
                 FoodCombo: {
                     speedBonusPermille: components["schemas"]["Permille"];
+                };
+                /** @description GDD 1.1: Max HP of every hero (player, ghost, BOT) in Round r is base + (r - 1) x perRound. perRound is capped so Round 18 stays within the API Hp maximum of 9999. */
+                HeroHp: {
+                    base: components["schemas"]["Amount"];
+                    perRound: number;
+                };
+                /** @description GDD 6.1 step 5: from tick startTick, every 10 ticks both heroes take Fatigue damage through Block equal to (t - startTick) / 10 + 1 (1, 2, 3...). ON_FATIGUE_START fires at tick startTick. */
+                Fatigue: {
+                    startTick: number;
+                };
+                /** @description GDD 1.2 round income and free rolls. Income = base + interest + streak, credited once when the run enters a new Round (round += 1), before SHOP_START. Round 1 gets base only. */
+                Economy: {
+                    roundGold: components["schemas"]["RoundGold"];
+                    interest: components["schemas"]["Interest"];
+                    streakGold: components["schemas"]["StreakGold"];
+                    freeRoll: components["schemas"]["FreeRoll"];
+                };
+                /** @description Base income of Round r: base + min(r, roundCap). */
+                RoundGold: {
+                    base: components["schemas"]["Gold"];
+                    roundCap: number;
+                };
+                /** @description Interest = min(floor(G / goldPerStep), cap), where G is the gold the run holds once the previous Round's battle result is applied (after SHOP_END gold, before this Round's base and SHOP_START gold), and cap is classCap[classCode] when present, otherwise cap. */
+                Interest: {
+                    goldPerStep: components["schemas"]["Amount"];
+                    cap: components["schemas"]["Gold"];
+                    classCap?: {
+                        [key: string]: components["schemas"]["Gold"];
+                    };
+                };
+                /** @description Streak income from the current winStreak or lossStreak (at most one is non-zero): gold of the last tier whose minStreak <= streak, 0 below the first tier. Parser invariant: minStreak strictly increasing. */
+                StreakGold: {
+                    minStreak: number;
+                    gold: components["schemas"]["Gold"];
+                }[];
+                /** @description On entering a new Round, shop.freeRolls is set to 1 when lossStreak >= minLossStreak, otherwise 0. Unused free rolls never carry over. */
+                FreeRoll: {
+                    minLossStreak: number;
                 };
             };
         };
@@ -1223,7 +1540,7 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
-        /** @description Well-formed request that breaks a game rule (not enough gold, overlap, wrong phase...). */
+        /** @description Well-formed request that breaks a game rule (not enough gold, overlap, wrong phase...). Every Shop, Grid, Crafting and Battle mutation sent while phase is SUBCLASS_SELECT, VICTORY_CHOICE or ENDED returns code WRONG_PHASE with the state unchanged. */
         RuleViolation: {
             headers: {
                 [name: string]: unknown;
@@ -1632,10 +1949,42 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["BattleReplay"];
+                    "application/json": components["schemas"]["PublicReplay"];
                 };
             };
+            400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
+        };
+    };
+    createFixtureRun: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description Client-generated unique key per logical mutation (UUID recommended). */
+                "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateFixtureRunRequest"];
+            };
+        };
+        responses: {
+            /** @description Fixture run created in the Shop Phase of `round`. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RunState"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["RuleViolation"];
         };
     };
 }

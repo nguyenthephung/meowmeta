@@ -3,6 +3,7 @@ package dev.meowmeta.server.shop;
 import dev.meowmeta.engine.catalog.Bag;
 import dev.meowmeta.engine.catalog.Item;
 import dev.meowmeta.engine.catalog.Permille;
+import dev.meowmeta.engine.shop.ShopGoldEffects;
 import dev.meowmeta.server.api.BuyRequest;
 import dev.meowmeta.server.api.ReserveRequest;
 import dev.meowmeta.server.api.RunState;
@@ -20,7 +21,7 @@ import java.util.ArrayList;
 import java.util.List;
 import org.springframework.stereotype.Service;
 
-/** GDD 1.2 and 2.5 shop actions: buy, sell, paid roll and reserve. */
+/** GDD 1.2 and 2.5 shop actions: buy, sell, roll and reserve. */
 @Service
 class ShopService {
     /** GDD 2.5: bags declare no {@code sellRefundPermille}, so they refund the 500 permille default. */
@@ -74,10 +75,11 @@ class ShopService {
     RunState roll(RunId runId) {
         return runs.mutate(runId, snapshot -> {
             Run run = snapshot.run();
-            requireGold(run, ShopRoller.ROLL_COST, "roll the shop");
-            Run paid = run.afterPaidRoll(ShopRoller.ROLL_COST);
-            List<ShopSlot> rolled = roller.roll(run.classCode(), run.round(), run.seed(), paid.paidRolls(), snapshot.shop());
-            return snapshot.with(paid).withShop(rolled);
+            requireGold(run, run.rollPrice(ShopRoller.ROLL_COST), "roll the shop");
+            Run afterRoll = run.afterRoll(ShopRoller.ROLL_COST);
+            Permille onSaleBonus = ShopGoldEffects.onSaleBonus(runs.inventory(snapshot).loadout(run.classCode(), run.round()));
+            List<ShopSlot> rolled = roller.roll(run.classCode(), run.round(), run.seed(), afterRoll.shopRolls(), snapshot.shop(), onSaleBonus);
+            return snapshot.with(afterRoll).withShop(rolled);
         });
     }
 

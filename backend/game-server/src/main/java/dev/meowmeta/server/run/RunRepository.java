@@ -1,6 +1,8 @@
 package dev.meowmeta.server.run;
+import dev.meowmeta.engine.catalog.BotTemplate;
 import dev.meowmeta.engine.catalog.ClassCode;
 import dev.meowmeta.engine.catalog.ItemCode;
+import dev.meowmeta.engine.catalog.SubclassCode;
 import dev.meowmeta.engine.craft.IngredientPair;
 import dev.meowmeta.engine.grid.Cell;
 import dev.meowmeta.engine.grid.Rotation;
@@ -29,10 +31,14 @@ class RunRepository {
     void insert(RunSnapshot snapshot) {
         Run run = snapshot.run();
         jdbc.sql("""
-                        INSERT INTO runs (run_id, run_seed, class_code, round, hearts, trophies, gold, status, phase, paid_rolls)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
+                        INSERT INTO runs (run_id, run_seed, class_code, round, hearts, trophies, gold, status, phase, shop_rolls,
+                            free_rolls, win_streak, loss_streak, income_base, income_interest, income_streak, last_bot_code, subclass_code)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
                 .params(run.runId().value(), run.seed().value(), run.classCode().name(), run.round().value(),
-                        run.hearts(), run.trophies(), run.gold(), run.status().name(), run.phase().name(), run.paidRolls())
+                        run.hearts(), run.trophies(), run.gold(), run.status().name(), run.phase().name(), run.shopRolls(),
+                        run.freeRolls(), run.economy().winStreak(), run.economy().lossStreak(), run.economy().lastIncome().base(),
+                        run.economy().lastIncome().interest(), run.economy().lastIncome().streak(), lastBotCode(run),
+                        subclassCode(run))
                 .update();
         for (OwnedPiece piece : snapshot.inventory()) {
             insertPiece(run.runId(), piece);
@@ -47,7 +53,8 @@ class RunRepository {
     }
     Optional<RunSnapshot> find(RunId runId) {
         return jdbc.sql("""
-                        SELECT run_id, run_seed, class_code, round, hearts, trophies, gold, status, phase, paid_rolls
+                        SELECT run_id, run_seed, class_code, round, hearts, trophies, gold, status, phase, shop_rolls, free_rolls,
+                            win_streak, loss_streak, income_base, income_interest, income_streak, last_bot_code, subclass_code
                         FROM runs WHERE run_id = ?""")
                 .param(runId.value())
                 .query((row, index) -> run(row))
@@ -60,10 +67,14 @@ class RunRepository {
         Run run = snapshot.run();
         UUID runId = run.runId().value();
         jdbc.sql("""
-                        UPDATE runs SET round = ?, hearts = ?, trophies = ?, gold = ?, status = ?, phase = ?, paid_rolls = ?
+                        UPDATE runs SET round = ?, hearts = ?, trophies = ?, gold = ?, status = ?, phase = ?, shop_rolls = ?,
+                            free_rolls = ?, win_streak = ?, loss_streak = ?, income_base = ?, income_interest = ?, income_streak = ?,
+                            last_bot_code = ?, subclass_code = ?
                         WHERE run_id = ?""")
                 .params(run.round().value(), run.hearts(), run.trophies(), run.gold(), run.status().name(), run.phase().name(),
-                        run.paidRolls(), runId)
+                        run.shopRolls(), run.freeRolls(), run.economy().winStreak(), run.economy().lossStreak(),
+                        run.economy().lastIncome().base(), run.economy().lastIncome().interest(), run.economy().lastIncome().streak(),
+                        lastBotCode(run), subclassCode(run), runId)
                 .update();
         String[] owned = snapshot.inventory().stream().map(piece -> piece.id().value()).toArray(String[]::new);
         jdbc.sql("DELETE FROM run_inventory WHERE run_id = ? AND NOT (instance_id = ANY (?))").params(runId, owned).update();
@@ -83,6 +94,12 @@ class RunRepository {
                     .params(runId, lock.primary().value(), lock.secondary().value())
                     .update();
         }
+    }
+    private static String lastBotCode(Run run) {
+        return run.lastBot().map(BotTemplate.Code::value).orElse(null);
+    }
+    private static String subclassCode(Run run) {
+        return run.subclass().map(SubclassCode::value).orElse(null);
     }
     private static String offerCode(ShopSlot slot) {
         return slot.offer().map(offer -> offer.itemCode().value()).orElse(null);
@@ -150,7 +167,12 @@ class RunRepository {
                 row.getInt("gold"),
                 RunStatus.valueOf(row.getString("status")),
                 RunPhase.valueOf(row.getString("phase")),
-                row.getInt("paid_rolls"));
+                new RunEconomy(row.getInt("win_streak"), row.getInt("loss_streak"),
+                        new RoundIncome(row.getInt("income_base"), row.getInt("income_interest"), row.getInt("income_streak"))),
+                row.getInt("shop_rolls"),
+                row.getInt("free_rolls"),
+                Optional.ofNullable(row.getString("last_bot_code")).map(BotTemplate.Code::new),
+                Optional.ofNullable(row.getString("subclass_code")).map(SubclassCode::new));
     }
     private static OwnedPiece piece(ResultSet row) throws SQLException {
         OwnedPiece.Location location = switch (row.getString("location")) {

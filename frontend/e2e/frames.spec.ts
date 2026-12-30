@@ -1,4 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { startFight } from './support/run-flow';
+import { collectErrorsWithImages } from './support/page-errors';
+import { screenPixels } from './support/screen-pixels';
 interface Frame {
   readonly file: string;
   readonly slice: string;
@@ -20,12 +23,16 @@ const RIBBON: Frame = {
 const SCENE = { width: 1280, height: 720 } as const;
 const LARGE_VIEWPORT = { width: 1440, height: 900 } as const;
 const SHOP_LAYOUT_1280 = {
-  hud: [6, 11, 1268, 44],
-  balo: [6, 61, 600, 500],
-  grid: [16, 99, 580, 452],
-  storage: [731, 134, 424, 354],
-  dock: [6, 567, 1268, 142],
+  hud: [6, 0, 1268, 44],
+  balo: [6, 46, 716, 468],
+  grid: [16, 54, 580, 452],
+  storage: [728, 48, 296, 258],
+  dock: [0, 514, 1280, 200],
 } as const;
+const MARKET_BG = { width: 1312, height: 736 } as const;
+const BACKDROP_SATURATE = 'saturate(0.65)';
+const BACKDROP_DIM = 'rgba(24, 20, 37, 0.35)';
+const GRID_CELL_PX = 64;
 function fileOf(cssUrl: string): string {
   return /\/([^/"]+)"?\)$/.exec(cssUrl)?.[1] ?? cssUrl;
 }
@@ -48,6 +55,9 @@ async function frameOf(locator: Locator): Promise<Frame> {
 }
 async function backgroundOf(locator: Locator): Promise<string> {
   return locator.evaluate((element) => getComputedStyle(element).backgroundImage);
+}
+async function backgroundPositionOf(locator: Locator): Promise<string> {
+  return locator.evaluate((element) => getComputedStyle(element).backgroundPosition);
 }
 async function rectOf(locator: Locator): Promise<readonly number[]> {
   const box = await locator.evaluate((element) => element.getBoundingClientRect().toJSON());
@@ -91,34 +101,48 @@ async function expectPageTileOutside(page: Page, scene: Locator): Promise<void> 
   );
   expect(outsideIsBare).toBe(true);
 }
-function collectErrors(page: Page): string[] {
-  const errors: string[] = [];
-  page.on('console', (message) => {
-    if (message.type() === 'error') errors.push(`console: ${message.text()}`);
-  });
-  page.on('pageerror', (error) => errors.push(`pageerror: ${error.message}`));
-  page.on('response', (response) => {
-    if (response.request().resourceType() === 'image' && response.status() >= 400) {
-      errors.push(`image ${response.status()}: ${response.url()}`);
-    }
-  });
-  page.on('requestfailed', (request) => {
-    if (request.resourceType() === 'image') errors.push(`image failed: ${request.url()}`);
-  });
-  return errors;
-}
 async function startRun(page: Page): Promise<void> {
   await page.goto('/');
   await page.locator('button[data-class-code="CHAOS"]').click();
+  await page.getByTestId('play-now-button').click();
   await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
 }
-test('the Shop draws its blocks with the drawn frames on shop-bg and leaves the Balo grid unfilled', async ({
+async function expectMarketScene(page: Page, scene: Locator): Promise<void> {
+  for (const layer of ['market-bg-far', 'market-bg-mid']) {
+    const art = scene.locator(`[data-layer="${layer}"]`);
+    expect(fileOf(await backgroundOf(art))).toBe(`${layer}.png`);
+    expect(await naturalSize(page, `assets/ui/market/${layer}.png`)).toEqual([
+      MARKET_BG.width,
+      MARKET_BG.height,
+    ]);
+    const [left, top] = await rectOf(scene);
+    expect(await rectOf(art)).toEqual([left - 16, top - 8, MARKET_BG.width, MARKET_BG.height]);
+    expect(await art.evaluate((element) => getComputedStyle(element).filter)).toBe(
+      BACKDROP_SATURATE,
+    );
+  }
+  const dim = scene.locator('[data-layer="market-dim"]');
+  expect(await dim.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(
+    BACKDROP_DIM,
+  );
+  expect(await rectOf(dim)).toEqual(await rectOf(scene));
+  const viewport = page.viewportSize();
+  if (viewport === null) throw new Error('the frame checks need a fixed viewport');
+  expect(await rectOf(scene)).toEqual([
+    (viewport.width - SCENE.width) / 2,
+    (viewport.height - SCENE.height) / 2,
+    SCENE.width,
+    SCENE.height,
+  ]);
+  await expectNoHorizontalScroll(page);
+}
+test('the Shop draws its blocks with the drawn frames on the market backdrop and leaves the Balo grid unfilled', async ({
   page,
 }) => {
-  const errors = collectErrors(page);
+  const errors = collectErrorsWithImages(page);
   await startRun(page);
   const scene = page.getByTestId('shop-screen');
-  await expectSceneFrame(page, scene, 'shop-bg.png');
+  await expectMarketScene(page, scene);
   const hud = page.locator('header[aria-label="HUD"]');
   const balo = page.locator('section[aria-label="Balo"]');
   const grid = page.getByTestId('backpack-grid');
@@ -133,9 +157,13 @@ test('the Shop draws its blocks with the drawn frames on shop-bg and leaves the 
   }).toEqual(SHOP_LAYOUT_1280);
   expect(await grid.evaluate((g) => [g.clientWidth, g.clientHeight])).toEqual([576, 448]);
   expect((await rectOf(page.locator('[data-cell="0,0"]'))).slice(2)).toEqual([64, 64]);
-  for (const block of [hud, storage, dock, page.locator('li[aria-label="Ô trống"]').first()]) {
+  for (const block of [hud, storage]) {
     expect(await frameOf(block)).toEqual(WOOD);
   }
+  const emptyStorageSlot = page.locator('li[aria-label="Ô trống"]').first();
+  expect(fileOf(await backgroundOf(emptyStorageSlot))).toBe('pocket-patch-all.png');
+  expect(await backgroundPositionOf(emptyStorageSlot)).toBe('0px 0px');
+  expect((await rectOf(emptyStorageSlot)).slice(2)).toEqual([GRID_CELL_PX, GRID_CELL_PX]);
   expect(await frameOf(balo)).toEqual(HOLLOW_WOOD);
   expect(await frameOf(grid)).toEqual(HOLLOW_WELL);
   for (const underGrid of [balo, grid, grid.locator('[data-layer="L1"]')]) {
@@ -146,32 +174,102 @@ test('the Shop draws its blocks with the drawn frames on shop-bg and leaves the 
   expect(await pockets.count()).toBeGreaterThan(0);
   for (const pocket of await pockets.all()) {
     expect(await pocket.evaluate((e) => getComputedStyle(e).opacity)).toBe('1');
-    expect(fileOf(await backgroundOf(pocket))).toMatch(/^pocket-tile(-[A-Z]+)?\.png$/);
+    expect(fileOf(await backgroundOf(pocket))).toMatch(/^pocket-patch-(all|chaos)\.png$/);
   }
-  for (const well of [
-    page.getByTestId('hud-gold'),
-    page.getByTestId('slot-price').first(),
-    page.getByTestId('storage-count'),
-  ]) {
+  for (const well of [page.getByTestId('hud-gold'), page.getByTestId('storage-count')]) {
     expect(await frameOf(well)).toEqual(WELL);
   }
   expect(await backgroundOf(page.locator('[data-open="false"]').first())).toMatch(
     /^url\("[^"]*\/assets\/ui\/cell-locked\.png"\)$/,
   );
   await expectPageTileOutside(page, scene);
-  await expectSceneFrame(page, scene, 'shop-bg.png');
+  await expectMarketScene(page, scene);
   expect(errors).toEqual([]);
 });
-test('the Battle and Combat Log sit on arena-bg with a well middle strip', async ({ page }) => {
-  const errors = collectErrors(page);
+const SEAM_THREAD = { STARTER_BACKPACK: '#e4a672', CHAOS_POTTY_BAG: '#f77622' } as const;
+const SEAM_INSET_PX = 2;
+const SEAM_STRIP = { halfWidth: 8, top: 12, height: 40 } as const;
+const SEAM_MIN_THREAD_PX = 10;
+test('two bags side by side are stitched on both sides of their shared edge, and two cells of one bag have no seam between them (V9)', async ({
+  page,
+}) => {
+  const errors = collectErrorsWithImages(page);
   await startRun(page);
-  await page.getByTestId('fight-button').click();
+  const pocketAt = (x: number, y: number) =>
+    page
+      .getByTestId('pocket-tile')
+      .and(
+        page.locator(`[style*="left: ${x * GRID_CELL_PX}px"][style*="top: ${y * GRID_CELL_PX}px"]`),
+      );
+  const [inner, lastOfStarter, firstOfClassBag] = [pocketAt(4, 3), pocketAt(5, 3), pocketAt(6, 3)];
+  await expect(inner).toHaveAttribute('data-bag-code', 'STARTER_BACKPACK');
+  await expect(lastOfStarter).toHaveAttribute('data-bag-code', 'STARTER_BACKPACK');
+  await expect(firstOfClassBag).toHaveAttribute('data-bag-code', 'CHAOS_POTTY_BAG');
+  expect(await backgroundPositionOf(inner)).toBe('-192px -192px');
+  expect(await backgroundPositionOf(lastOfStarter)).toBe('-64px -192px');
+  expect(await backgroundPositionOf(firstOfClassBag)).toBe('-192px 0px');
+  const stripLeftOf = async (cell: Locator): Promise<string[][]> => {
+    const [left, top] = await rectOf(cell);
+    if (left === undefined || top === undefined) throw new Error('a pocket tile is not laid out');
+    const { halfWidth, height } = SEAM_STRIP;
+    const pixels = await screenPixels(page, {
+      x: left - halfWidth,
+      y: top + SEAM_STRIP.top,
+      width: 2 * halfWidth,
+      height,
+    });
+    return Array.from({ length: 2 * halfWidth }, (_, column) =>
+      Array.from({ length: height }, (_, row) => pixels[row * 2 * halfWidth + column] ?? ''),
+    );
+  };
+  const threads: readonly string[] = Object.values(SEAM_THREAD);
+  const threadPx = (column: readonly string[] | undefined, thread: string) =>
+    (column ?? []).filter((colour) => colour === thread).length;
+  const shared = await stripLeftOf(firstOfClassBag);
+  const starterSide = shared[SEAM_STRIP.halfWidth - 1 - SEAM_INSET_PX];
+  const classSide = shared[SEAM_STRIP.halfWidth + SEAM_INSET_PX];
+  expect(threadPx(starterSide, SEAM_THREAD.STARTER_BACKPACK)).toBeGreaterThanOrEqual(
+    SEAM_MIN_THREAD_PX,
+  );
+  expect(threadPx(classSide, SEAM_THREAD.CHAOS_POTTY_BAG)).toBeGreaterThanOrEqual(
+    SEAM_MIN_THREAD_PX,
+  );
+  const withinOneBag = await stripLeftOf(lastOfStarter);
+  expect(withinOneBag.flat().filter((colour) => threads.includes(colour))).toEqual([]);
+  expect(errors).toEqual([]);
+});
+test('the Balo is the largest Shop work area and Storage Box slots match its 64px cell', async ({
+  page,
+}) => {
+  const errors = collectErrorsWithImages(page);
+  await startRun(page);
+  const areaOf = async (locator: Locator) => {
+    const [, , width, height] = await rectOf(locator);
+    return width * height;
+  };
+  const balo = await areaOf(page.locator('section[aria-label="Balo"]'));
+  for (const testId of ['storage-box', 'shop-dock', 'sell-zone']) {
+    expect(balo, testId).toBeGreaterThan(await areaOf(page.getByTestId(testId)));
+  }
+  const gridCell = (await rectOf(page.locator('[data-cell="0,0"]'))).slice(2);
+  expect(gridCell).toEqual([GRID_CELL_PX, GRID_CELL_PX]);
+  for (const slot of await page.locator('[data-testid="storage-box"] li').all()) {
+    expect((await rectOf(slot)).slice(2)).toEqual(gridCell);
+  }
+  expect(errors).toEqual([]);
+});
+test('the Battle and Combat Log sit on arena-bg with a well controls bar on top', async ({
+  page,
+}) => {
+  const errors = collectErrorsWithImages(page);
+  await startRun(page);
+  await startFight(page);
   const arena = page.getByTestId('arena-screen');
   await expectSceneFrame(page, arena, 'arena-bg.png');
-  const strip = page.getByTestId('arena-strip');
-  expect(await frameOf(strip)).toEqual(WELL);
-  expect((await rectOf(strip))[3]).toBe(52);
-  expect(await strip.evaluate((s) => s.clientHeight)).toBe(36);
+  const controls = page.getByTestId('battle-controls');
+  expect(await frameOf(controls)).toEqual(WELL);
+  expect((await rectOf(controls))[3]).toBe(48);
+  expect(await controls.evaluate((bar) => bar.clientHeight)).toBe(40);
   for (const panel of await page.getByTestId('hero-panel').all()) {
     expect(await frameOf(panel)).toEqual(PARCHMENT);
     const ribbon = panel.locator('.ribbon-banner');
@@ -181,6 +279,7 @@ test('the Battle and Combat Log sit on arena-bg with a well middle strip', async
   await expectPageTileOutside(page, arena);
   await expectSceneFrame(page, arena, 'arena-bg.png');
   await page.getByTestId('skip-button').click();
+  await page.getByTestId('round-result-log').click();
   const log = page.getByTestId('combat-log');
   await expect(log).toBeVisible();
   expect(await frameOf(log)).toEqual(PARCHMENT);

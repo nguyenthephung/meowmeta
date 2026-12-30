@@ -5,13 +5,13 @@ import { IDLE, transition, type DragEvent, type DragState, type Transition } fro
 import { dropFeedback } from './drop-feedback';
 const board = { run: chaosRun(), catalog: realCatalog };
 const RELEASE: DragEvent = { type: 'RELEASE' };
-function hold(events: readonly DragEvent[]): DragState {
-  return events.reduce<Transition>((last, event) => transition(last.state, event, board), {
+function hold(events: readonly DragEvent[], on = board): DragState {
+  return events.reduce<Transition>((last, event) => transition(last.state, event, on), {
     state: IDLE,
   }).state;
 }
-function release(held: DragState) {
-  return dropFeedback(held, transition(held, RELEASE, board).effect);
+function release(held: DragState, on = board) {
+  return dropFeedback(held, transition(held, RELEASE, on).effect);
 }
 const grabPopCat: DragEvent = { type: 'GRAB', source: { from: 'GRID', cell: { x: 6, y: 3 } } };
 const overCell = (cell: GridPoint): DragEvent => ({ type: 'MOVE', target: { zone: 'GRID', cell } });
@@ -29,6 +29,7 @@ describe('dropFeedback', () => {
     expect(release(hold([grabPopCat, offAllZones]))).toEqual({
       kind: 'RETURNED',
       origin: { from: 'GRID', instanceId: 'item0001', anchor: { x: 6, y: 2 }, rotation: 0 },
+      reason: 'NO_DROP_ZONE',
     });
   });
   it('returns an unbought offer dropped outside every zone to its Shop slot', () => {
@@ -36,6 +37,18 @@ describe('dropFeedback', () => {
     expect(release(held)).toMatchObject({
       kind: 'RETURNED',
       origin: { from: 'SHOP', slotIndex: 0 },
+    });
+  });
+  it('returns an offer dropped on open cells with too little gold as NOT_ENOUGH_GOLD', () => {
+    const broke = { run: chaosRun({ gold: 1 }), catalog: realCatalog };
+    const held = hold(
+      [{ type: 'GRAB', source: { from: 'SHOP', slotIndex: 0 } }, overCell({ x: 3, y: 3 })],
+      broke,
+    );
+    expect(release(held, broke)).toMatchObject({
+      kind: 'RETURNED',
+      origin: { from: 'SHOP', slotIndex: 0 },
+      reason: 'NOT_ENOUGH_GOLD',
     });
   });
   it('gives no feedback when nothing was held', () => {

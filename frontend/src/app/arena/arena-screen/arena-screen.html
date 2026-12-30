@@ -1,47 +1,75 @@
 <div class="flex min-h-screen items-center justify-center">
   <main
     class="pixelated relative h-[720px] w-[1280px] shrink-0 overflow-hidden bg-[url('/assets/ui/arena-bg.png')] bg-[length:1280px_720px] bg-top-left bg-no-repeat font-display text-parchment"
-    aria-label="Battle"
+    [attr.aria-label]="text.label"
     data-testid="arena-screen"
+    [mmAudioScreen]="audioScreen()"
     [attr.data-state]="scheduler.phase()"
     [attr.data-tick]="frame().tick"
     [attr.data-tick-progress]="progress()"
     [attr.data-shaking]="shake() !== undefined"
   >
-    <div class="absolute inset-0" [style.translate]="shake()" data-testid="arena-stage">
-      <div class="absolute inset-x-0 top-0 flex h-[340px]" data-testid="arena-backpacks">
-        <div class="flex w-1/2 items-end justify-center pb-1">
-          <mm-arena-backpack
-            side="LEFT"
-            [grid]="replay().started.leftGrid"
-            [catalog]="catalog()"
-            [cellPx]="cellPx()"
-            [fx]="itemFx().LEFT"
-            [tickProgress]="progress()"
-            [reducedMotion]="reducedMotion()"
-          />
-        </div>
-        <div class="flex w-1/2 items-end justify-center pb-1">
-          <mm-arena-backpack
-            side="RIGHT"
-            [grid]="replay().started.rightGrid"
-            [catalog]="catalog()"
-            [cellPx]="cellPx()"
-            [fx]="itemFx().RIGHT"
-            [tickProgress]="progress()"
-            [reducedMotion]="reducedMotion()"
-          />
-        </div>
+    <div
+      class="pixelated pointer-events-none absolute inset-0 bg-[url('/assets/ui/arena-bg.png')] bg-[length:1280px_720px] bg-top-left bg-no-repeat"
+      aria-hidden="true"
+      data-testid="arena-bg"
+      [style.translate]="backgroundShift()"
+    ></div>
+    @if (tierFx().dim) {
+      <div
+        class="pointer-events-none absolute inset-0 bg-night/25"
+        aria-hidden="true"
+        data-fx="rarity-dim"
+        data-testid="rarity-dim"
+      ></div>
+    }
+    <div class="absolute inset-0" data-testid="arena-stage">
+      @let stage = layout();
+      <div
+        class="pointer-events-none absolute inset-0"
+        data-testid="arena-backpacks"
+        [style.translate]="planeShift()"
+      >
+        @for (side of sides; track side) {
+          @let zone = stage.backpackZone[side];
+          @let backpack = stage.backpack[side];
+          <div
+            class="absolute"
+            [style.left.px]="zone.x"
+            [style.top.px]="zone.y"
+            [style.width.px]="zone.width"
+            [style.height.px]="zone.height"
+            data-testid="arena-backpack-zone"
+            [attr.data-side]="side"
+          >
+            <mm-arena-backpack
+              class="absolute"
+              [style.left.px]="backpack.x - zone.x"
+              [style.top.px]="backpack.y - zone.y"
+              [side]="side"
+              [grid]="side === 'LEFT' ? replay().started.leftGrid : replay().started.rightGrid"
+              [catalog]="catalog()"
+              [cellPx]="cellPx()"
+              [fx]="itemFx()[side]"
+              [restClockMs]="restClockMs()"
+              [reducedMotion]="reducedMotion()"
+            />
+          </div>
+        }
       </div>
-      <div class="absolute inset-x-0 top-[340px] flex h-[52px] justify-center">
+      <div
+        class="absolute inset-x-0 flex justify-center"
+        [style.top.px]="stage.controls.y"
+        [style.height.px]="stage.controls.height"
+      >
         <div
-          class="pixel-well flex items-center gap-2 px-1 [--well-border:8px]"
-          data-testid="arena-strip"
+          class="pixel-well flex h-full items-center gap-2 px-1 [--well-border:4px]"
+          data-testid="battle-controls"
         >
           <button
             type="button"
-            class="btn-pixel h-9 gap-1 pr-2 pl-0.5 text-lg"
-            [disabled]="postBattle() !== 'LEAVE_FOR_NEXT_RUN' || returning()"
+            class="btn-pixel h-9 gap-1 text-ui"
+            [disabled]="!logAvailable()"
             data-testid="open-log"
             (click)="openLog()"
           >
@@ -52,51 +80,68 @@
               width="32"
               height="32"
             />
-            Open Log
+            {{ text.openLog }}
           </button>
-          <span class="pixel-well flex h-8 items-center px-2 text-lg" data-testid="arena-round"
-            >Round {{ run().round }}</span
-          >
-          <span
-            class="pixel-well flex h-8 items-center gap-1 px-2 text-lg"
-            data-testid="arena-trophies"
-            [attr.aria-label]="'Cúp ' + run().trophies + '/' + trophyGoal"
-          >
-            <img class="pixelated" src="assets/ui/icon-trophy.png" alt="" width="16" height="16" />
-            {{ run().trophies }}/{{ trophyGoal }}
-          </span>
-          <span
-            class="pixel-well flex h-8 items-center gap-1 px-2 text-lg"
-            data-testid="arena-hearts"
-            [attr.aria-label]="'Tim ' + run().hearts + '/' + maxHearts"
-          >
-            <img class="pixelated" src="assets/ui/icon-heart.png" alt="" width="16" height="16" />
-            {{ run().hearts }}/{{ maxHearts }}
-          </span>
+          <span class="pixel-well flex h-8 items-center px-2 text-ui" data-testid="arena-round">{{
+            common.round(replay().round)
+          }}</span>
+          @if (runStrip(); as strip) {
+            <span
+              class="pixel-well flex h-8 items-center gap-1 px-2 text-ui"
+              data-testid="arena-trophies"
+              [attr.aria-label]="strip.trophies.label"
+            >
+              <img
+                class="pixelated"
+                src="assets/ui/icon-trophy.png"
+                alt=""
+                width="16"
+                height="16"
+              />
+              {{ strip.trophies.text }}
+            </span>
+            <span
+              class="pixel-well flex h-8 items-center gap-1 px-2 text-ui"
+              data-testid="arena-hearts"
+              [attr.aria-label]="common.hearts(strip.hearts, maxHearts)"
+            >
+              <img class="pixelated" src="assets/ui/icon-heart.png" alt="" width="16" height="16" />
+              {{ strip.hearts }}/{{ maxHearts }}
+            </span>
+          }
           @if (ended()) {
             <div
               class="flex items-center gap-2"
               role="group"
-              aria-label="Kết quả trận"
+              [attr.aria-label]="text.result"
               data-testid="battle-ended"
             >
               <h2
-                class="ribbon-banner w-40 text-lg tracking-wider"
+                class="ribbon-banner w-40 text-ui tracking-wider"
                 data-testid="battle-result"
-                [attr.data-outcome]="replay().outcome"
+                [attr.data-outcome]="outcome()"
               >
-                {{ outcome() }}
+                {{ outcomeText() }}
               </h2>
-              @if (postBattle() === 'LEAVE_FOR_NEXT_RUN') {
-                <button
-                  type="button"
-                  class="btn-pixel btn-ember h-9 px-4 text-lg"
-                  [disabled]="returning()"
-                  data-testid="continue-button"
-                  (click)="leave.emit()"
+              @if (runResult(); as result) {
+                @if (result.kind !== 'READY') {
+                  <button
+                    type="button"
+                    class="btn-pixel btn-ember h-9 text-ui"
+                    [disabled]="result.kind === 'READING'"
+                    data-testid="continue-button"
+                    (click)="readRunAgain.emit()"
+                  >
+                    {{ text.continue }}
+                  </button>
+                }
+              } @else if (postBattle() === 'DONE') {
+                <a
+                  class="btn-pixel btn-ember h-9 text-ui"
+                  routerLink="/"
+                  data-testid="shared-home"
+                  >{{ common.home }}</a
                 >
-                  Tiếp tục
-                </button>
               }
             </div>
           } @else {
@@ -107,120 +152,118 @@
               (skip)="skip()"
             />
           }
+          <mm-sfx-toggle />
+          <mm-audio-settings />
         </div>
       </div>
       @if (notice(); as notice) {
-        <p
-          class="panel-parchment absolute top-[396px] left-1/2 -translate-x-1/2 px-1 text-center font-body text-xs"
-          role="status"
-          data-testid="arena-message"
+        <div
+          class="absolute flex justify-center"
+          [style.left.px]="stage.backpackZone.LEFT.x + stage.backpackZone.LEFT.width"
+          [style.width.px]="
+            stage.backpackZone.RIGHT.x - stage.backpackZone.LEFT.x - stage.backpackZone.LEFT.width
+          "
+          [style.top.px]="stage.backpackZone.LEFT.y"
         >
-          {{ notice }}
-        </p>
-      }
-      <div class="absolute inset-x-0 bottom-0 flex h-[328px] items-end gap-3 px-3 pb-3">
-        <mm-hero-sprite
-          side="LEFT"
-          [classCode]="heroes().left.classCode"
-          [name]="heroes().left.name"
-          [style.translate]="heroLook().LEFT.translate"
-          [style.filter]="heroLook().LEFT.filter"
-          [attr.data-hit]="heroLook().LEFT.hit"
-          data-testid="hero-character"
-        />
-        <div class="flex flex-1 items-end justify-center gap-4">
-          <div
-            class="relative w-[416px]"
-            [style.translate]="heroLook().LEFT.translate"
-            data-testid="hero-panel-slot"
-            [attr.data-side]="'LEFT'"
+          <p
+            class="panel-parchment px-1 text-center text-body"
+            role="status"
+            data-testid="arena-message"
           >
-            <mm-hero-panel
-              class="block"
-              side="LEFT"
-              [name]="heroes().left.name"
-              [kind]="heroes().left.kind"
-              [classCode]="heroes().left.classCode"
-              [hero]="frame().LEFT"
-              [drainHp]="drainHp().LEFT"
-            />
-            <mm-damage-numbers
-              side="LEFT"
-              [pops]="pops().LEFT"
-              [maxHp]="frame().LEFT.maxHp"
-              [tickProgress]="progress()"
-              [reducedMotion]="reducedMotion()"
-            />
-          </div>
-          <div
-            class="relative w-[416px]"
-            [style.translate]="heroLook().RIGHT.translate"
-            data-testid="hero-panel-slot"
-            [attr.data-side]="'RIGHT'"
-          >
-            <mm-hero-panel
-              class="block"
-              side="RIGHT"
-              [name]="heroes().right.name"
-              [kind]="heroes().right.kind"
-              [classCode]="heroes().right.classCode"
-              [hero]="frame().RIGHT"
-              [drainHp]="drainHp().RIGHT"
-            />
-            <mm-damage-numbers
-              side="RIGHT"
-              [pops]="pops().RIGHT"
-              [maxHp]="frame().RIGHT.maxHp"
-              [tickProgress]="progress()"
-              [reducedMotion]="reducedMotion()"
-            />
-          </div>
+            {{ notice }}
+          </p>
         </div>
+      }
+      @for (side of sides; track side) {
+        @let hero = side === 'LEFT' ? heroes().left : heroes().right;
+        <div
+          class="absolute"
+          [style.left.px]="stage.heroPanel[side].x"
+          [style.top.px]="stage.heroPanel[side].y"
+          [style.width.px]="stage.heroPanel[side].width"
+          [style.height.px]="stage.heroPanel[side].height"
+          data-testid="hero-panel-slot"
+          [attr.data-side]="side"
+        >
+          <mm-hero-panel
+            class="block h-full"
+            [side]="side"
+            [style.translate]="planeShift()"
+            [name]="hero.name"
+            [kind]="hero.kind"
+            [classCode]="hero.classCode"
+            [hero]="frame()[side]"
+            [health]="health()[side]"
+            [statusFx]="fxNodes().status[side]"
+            [rarityRim]="tierFx().panelRim[side]"
+          />
+        </div>
+      }
+      @for (side of sides; track side) {
+        @let hero = side === 'LEFT' ? heroes().left : heroes().right;
+        @let look = heroLook()[side];
         <mm-hero-sprite
-          side="RIGHT"
-          [classCode]="heroes().right.classCode"
-          [name]="heroes().right.name"
-          [style.translate]="heroLook().RIGHT.translate"
-          [style.filter]="heroLook().RIGHT.filter"
-          [attr.data-hit]="heroLook().RIGHT.hit"
+          class="absolute"
+          [style.left.px]="stage.hero[side].x"
+          [style.top.px]="stage.hero[side].y"
+          [side]="side"
+          [classCode]="hero.classCode"
+          [name]="hero.name"
+          [breathing]="roundResult() === undefined"
+          [squash]="look.squash"
+          [style.translate]="look.character"
+          [style.filter]="look.filter"
+          [attr.data-hit]="look.hit"
+          [attr.data-rarity-outline]="look.outline"
           data-testid="hero-character"
         />
-      </div>
+      }
+      <mm-vfx-canvas
+        [frame]="vfxFrame()"
+        [sprites]="canvasSprites()"
+        [reducedMotion]="reducedMotion()"
+      />
       <div class="pointer-events-none absolute inset-0" data-testid="strike-layer">
-        @for (shot of projectiles(); track shot.key) {
+        @for (ghost of fxNodes().ghosts; track ghost.key) {
           <img
             class="pixelated pointer-events-none absolute max-w-none"
-            src="assets/ui/fx-projectile.png"
+            [src]="ghost.src"
             alt=""
-            width="16"
-            height="16"
-            [style.left.px]="shot.left"
-            [style.top.px]="shot.top"
-            [style.scale]="shot.mirrored ? '-1 1' : null"
-            data-fx="projectile"
-            data-testid="fx-projectile"
-            [attr.data-side]="shot.side"
-            [attr.data-age]="shot.age"
+            [width]="ghost.width"
+            [height]="ghost.height"
+            [style.left.px]="ghost.left"
+            [style.top.px]="ghost.top"
+            [style.transform]="ghost.transform"
+            data-fx="ghost"
+            data-testid="fx-ghost"
+            [attr.data-side]="ghost.side"
+            [attr.data-age]="ghost.age"
           />
         }
-        @for (impact of impacts(); track impact.key) {
+        @for (icon of fxNodes().statusIcons; track icon.key) {
           <img
             class="pixelated pointer-events-none absolute max-w-none"
-            src="assets/ui/fx-impact.png"
+            [src]="icon.src"
             alt=""
             width="32"
             height="32"
-            [style.left.px]="impact.left"
-            [style.top.px]="impact.top"
-            [style.opacity]="impact.opacity"
-            data-fx="impact"
-            data-testid="fx-impact"
-            [attr.data-side]="impact.target"
+            [style.left.px]="icon.left"
+            [style.top.px]="icon.top"
+            data-fx="buff-icon"
+            data-testid="fx-buff-icon"
+            [attr.data-side]="icon.side"
+            [attr.data-status]="icon.status"
           />
         }
       </div>
+      @for (side of sides; track side) {
+        <mm-damage-numbers [side]="side" [numbers]="fxNodes().numbers[side]" />
+      }
     </div>
     <mm-crit-flash [flash]="crit()" />
+    @if (roundResult(); as view) {
+      <mm-round-result [view]="view" (continued)="continueAfterResult()" (logOpened)="openLog()" />
+    }
     @switch (postBattle()) {
       @case ('COMBAT_LOG') {
         <mm-combat-log
@@ -228,17 +271,14 @@
           [catalog]="catalog()"
           [leftName]="heroes().left.name"
           [rightName]="heroes().right.name"
-          [outcome]="replay().outcome"
-          [outcomeText]="outcome()"
-          (closed)="close('COMBAT_LOG')"
+          [battleId]="replay().battleId"
+          [outcome]="outcome()"
+          [outcomeText]="outcomeText()"
+          (closed)="closeLog()"
         />
       }
       @case ('CRAFT_OVERLAY') {
-        <mm-craft-overlay
-          [crafted]="replay().crafted"
-          [catalog]="catalog()"
-          (closed)="close('CRAFT_OVERLAY')"
-        />
+        <mm-craft-overlay [crafted]="crafted()" [catalog]="catalog()" (closed)="closeCraft()" />
       }
     }
   </main>

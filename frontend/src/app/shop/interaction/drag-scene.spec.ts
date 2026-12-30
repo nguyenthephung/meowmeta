@@ -144,4 +144,96 @@ describe('dragScene', () => {
     expect(scene.sell).toEqual({ kind: 'NOT_SELLABLE' });
     expect(scene.backpack.bags.map((bag) => bag.bagCode)).toEqual(['CHAOS_POTTY_BAG']);
   });
+  it('paints a red ghost over all four cells of a 2×2 that would cover two items', () => {
+    const armored = {
+      run: chaosRun({ storage: [{ id: 'armor001', code: 'CARDBOARD_ARMOR' }] }),
+      catalog: realCatalog,
+    };
+    const scene = dragScene(
+      armored,
+      after(
+        [
+          { type: 'GRAB', source: { from: 'STORAGE', instanceId: instanceId('armor001') } },
+          { type: 'MOVE', target: { zone: 'GRID', cell: { x: 6, y: 2 } } },
+        ],
+        armored,
+      ),
+    );
+    expect(scene.ghost).toEqual({
+      cells: [
+        { x: 6, y: 2 },
+        { x: 7, y: 2 },
+        { x: 6, y: 3 },
+        { x: 7, y: 3 },
+      ],
+      valid: false,
+    });
+    expect(scene.storageGhost).toBeUndefined();
+  });
+  it('targets the first empty Storage Box slot in green while it has room, and never the grid', () => {
+    const scene = dragScene(
+      board,
+      after([
+        { type: 'GRAB', source: { from: 'SHOP', slotIndex: 0 } },
+        { type: 'MOVE', target: { zone: 'STORAGE' } },
+      ]),
+    );
+    expect(scene.storageGhost).toEqual({ kind: 'SLOT', slot: 0, valid: true });
+    expect(scene.ghost).toBeUndefined();
+  });
+  const fullStorage = Array.from({ length: 12 }, (_, index) => ({
+    id: `fish${String(index).padStart(4, '0')}`,
+    code: 'DRIED_FISH',
+  }));
+  it('paints the whole Storage Box red when it is full', () => {
+    const full = { run: chaosRun({ storage: fullStorage }), catalog: realCatalog };
+    const scene = dragScene(
+      full,
+      after(
+        [
+          { type: 'GRAB', source: { from: 'GRID', cell: { x: 6, y: 2 } } },
+          { type: 'MOVE', target: { zone: 'STORAGE' } },
+        ],
+        full,
+      ),
+    );
+    expect(scene.storageGhost).toEqual({ kind: 'FULL' });
+  });
+  it('lets an item lifted out of a full Storage Box target the slot it freed', () => {
+    const full = { run: chaosRun({ storage: fullStorage }), catalog: realCatalog };
+    const scene = dragScene(
+      full,
+      after(
+        [
+          { type: 'GRAB', source: { from: 'STORAGE', instanceId: instanceId('fish0003') } },
+          { type: 'MOVE', target: { zone: 'STORAGE' } },
+        ],
+        full,
+      ),
+    );
+    expect(scene.storageGhost).toEqual({ kind: 'SLOT', slot: 11, valid: true });
+  });
+  it('marks the Storage Box slot red for a bag lifted off the grid, since bags stay on the grid', () => {
+    const plain = { run: chaosRun(), catalog: realCatalog };
+    const scene = dragScene(
+      plain,
+      after(
+        [
+          { type: 'TOGGLE_BAG_MODE' },
+          { type: 'GRAB', source: { from: 'GRID', cell: { x: 2, y: 4 } } },
+          { type: 'MOVE', target: { zone: 'STORAGE' } },
+        ],
+        plain,
+      ),
+    );
+    expect(scene.storageGhost).toEqual({ kind: 'SLOT', slot: 0, valid: false });
+  });
+  it('offers "Bán +Xg" only for an owned piece over the sell basket', () => {
+    const holdChili = { type: 'GRAB', source: { from: 'GRID', cell: { x: 5, y: 2 } } } as const;
+    const overBasket = { type: 'MOVE', target: { zone: 'SELL' } } as const;
+    expect(dragScene(board, after([holdChili, overBasket])).selling).toBe(2);
+    expect(dragScene(board, after([holdChili])).selling).toBeUndefined();
+    const offer = { type: 'GRAB', source: { from: 'SHOP', slotIndex: 0 } } as const;
+    expect(dragScene(board, after([offer, overBasket])).selling).toBeUndefined();
+  });
 });

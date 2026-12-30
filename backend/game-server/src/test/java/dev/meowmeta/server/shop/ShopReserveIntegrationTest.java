@@ -16,7 +16,7 @@ class ShopReserveIntegrationTest extends GameServerIntegrationTest {
 
         JsonNode reserved = mutateOk(runId, RESERVE, reserve(1, true));
 
-        assertThat(reserved.get("gold").asInt()).isEqualTo(11);
+        assertThat(reserved.get("gold").asInt()).isEqualTo(7);
         assertThat(reserved.get("shop").get("slots").get(1).get("reserved").asBoolean()).isTrue();
         assertThat(reserved.get("shop").get("slots").get(1).get("offer")).isEqualTo(before);
     }

@@ -2,6 +2,8 @@ package dev.meowmeta.engine.battle;
 
 import dev.meowmeta.engine.catalog.Bag;
 import dev.meowmeta.engine.catalog.ClassCode;
+import dev.meowmeta.engine.catalog.FatigueRule;
+import dev.meowmeta.engine.catalog.Rules;
 import dev.meowmeta.engine.event.BattleEvent;
 import dev.meowmeta.engine.event.Hp;
 import dev.meowmeta.engine.event.Tick;
@@ -23,7 +25,7 @@ final class BattleFixtures {
     }
 
     static Bag bag(String code) {
-        return LayoutFixtures.MVP.bags().stream().filter(bag -> bag.code().value().equals(code)).findFirst().orElseThrow();
+        return LayoutFixtures.CATALOG.bags().stream().filter(bag -> bag.code().value().equals(code)).findFirst().orElseThrow();
     }
 
     static List<PlacedBag> openBags() {
@@ -54,10 +56,21 @@ final class BattleFixtures {
         return Loadout.of(ClassCode.EMO, new Hp(maxHp), List.of(), List.of());
     }
 
+    static final BattleRules RULES = BattleRules.of(LayoutFixtures.CATALOG);
+
     static List<BattleEvent> simulate(long seed, Loadout left, Loadout right) {
-        return BattleSimulator.simulate(LayoutFixtures.MVP.rules(), seed, left, right);
+        return BattleSimulator.simulate(RULES, seed, left, right);
     }
 
+    static List<BattleEvent> simulate(BattleRules rules, long seed, Loadout left, Loadout right) {
+        return BattleSimulator.simulate(rules, seed, left, right);
+    }
+    static BattleRules fatigueFrom(int startTick) {
+        Rules catalog = LayoutFixtures.CATALOG.rules();
+        return new BattleRules(new Rules(catalog.foodCombo(), catalog.heroHp(), new FatigueRule(new Tick(startTick)), catalog.subclassPickRound(),
+                catalog.economy()),
+                RULES.craftedItems());
+    }
     static SeededRng afterCoinToss(long seed) {
         SeededRng rng = new SeededRng(seed);
         rng.next();

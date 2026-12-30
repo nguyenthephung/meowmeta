@@ -42,9 +42,33 @@ export class JsonReader {
     return field.value === undefined ? undefined : read(field);
   }
 
+  absent(): void {
+    if (this.value !== undefined) this.fail('no value');
+  }
+
+  onlyKeys(known: readonly string[]): void {
+    const record = this.record();
+    const unknown = Object.keys(record).find((key) => !known.includes(key));
+    if (unknown !== undefined) {
+      throw new ContractViolation(`${this.path}.${unknown}`, 'no such key', record[unknown]);
+    }
+  }
+
   string(): string {
     if (typeof this.value !== 'string') this.fail('a string');
     return this.value;
+  }
+
+  nonEmptyString(): string {
+    const value = this.string();
+    if (value === '') this.fail('a non-empty string');
+    return value;
+  }
+
+  matching(pattern: RegExp): string {
+    const value = this.string();
+    if (!pattern.test(value)) this.fail(`a string matching ${pattern.source}`);
+    return value;
   }
 
   isString(): boolean {
@@ -82,6 +106,9 @@ export class JsonReader {
     return [first, ...rest];
   }
 
+  entries<T>(read: (key: string, field: JsonReader) => T): T[] {
+    return Object.keys(this.record()).map((key) => read(key, this.field(key)));
+  }
   oneOf<const T extends string | number>(members: readonly T[]): T {
     const value = this.value;
     const member = members.find((candidate) => candidate === value);

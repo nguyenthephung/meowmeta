@@ -25,7 +25,7 @@ import {
   MAX_UNTIL_TICK,
 } from './contract-limits';
 import { ContractViolation, JsonReader } from './json-reader';
-import { bagPlacement, instanceId, itemCode, itemPlacement } from './run-state';
+import { bagPlacement, instanceId, itemCode, itemPlacement, subclassCode } from './run-state';
 
 export type BattleEvent = Branded<Schemas['BattleEvent']>;
 export type BattleEventType = BattleEvent['type'];
@@ -41,13 +41,31 @@ export type ItemCombatStats = CombatStatsSummary['left'][number];
 export type MidBattleEvent = Exclude<BattleEvent, BattleStarted | BattleEnded>;
 export type ReplayEvents = readonly [BattleStarted, ...MidBattleEvent[], BattleEnded];
 
-export type BattleReplay = Omit<Branded<Schemas['BattleReplay']>, 'events'> & {
+interface Timeline {
   readonly events: ReplayEvents;
   readonly started: BattleStarted;
   readonly ended: BattleEnded;
-};
+}
+
+export type PublicReplay = Omit<Branded<Schemas['PublicReplay']>, 'events'> & Timeline;
+export type BattleReplay = Omit<Branded<Schemas['BattleReplay']>, 'events'> & Timeline;
 export type Opponent = BattleReplay['opponent'];
 export type BattleOutcome = BattleReplay['outcome'];
+
+type RunOnlyField = Exclude<keyof Schemas['BattleReplay'], keyof Schemas['PublicReplay']>;
+const RUN_ONLY_FIELDS = allOf<RunOnlyField>()([
+  'runId',
+  'crafted',
+  'outcome',
+  'trophyDelta',
+  'heartsRemaining',
+  'runStatus',
+]);
+const OUTCOME_OF_WINNER: Readonly<Record<BattleEnded['winner'], BattleOutcome>> = {
+  LEFT: 'WIN',
+  RIGHT: 'LOSS',
+  DRAW: 'DRAW',
+};
 
 const EVENT_TYPES = allOf<BattleEventType>()([
   'BattleStarted',
@@ -118,10 +136,10 @@ function classCode(json: JsonReader): ClassCode {
 }
 
 function heroInit(json: JsonReader): HeroInit {
-  const subclassCode = json.optional('subclassCode', (field) => field.string());
+  const subclass = json.optional('subclassCode', subclassCode);
   return {
     classCode: classCode(json.field('classCode')),
-    ...(subclassCode === undefined ? {} : { subclassCode }),
+    ...(subclass === undefined ? {} : { subclassCode: subclass }),
     maxHp: json.field('maxHp').int(HP),
     milliStamina: json.field('milliStamina').oneOf(FULL_STAMINA),
   };
@@ -315,7 +333,7 @@ function battleEvent(json: JsonReader): BattleEvent {
 }
 
 function opponent(json: JsonReader): Opponent {
-  const subclassCode = json.optional('subclassCode', (field) => field.string());
+  const subclass = json.optional('subclassCode', subclassCode);
   const displayName = json.optional('displayName', (field) =>
     field.branded(
       (value): value is string => value.length <= MAX_DISPLAY_NAME_LENGTH,
@@ -325,7 +343,7 @@ function opponent(json: JsonReader): Opponent {
   return {
     kind: json.field('kind').oneOf(OPPONENT_KINDS),
     classCode: classCode(json.field('classCode')),
-    ...(subclassCode === undefined ? {} : { subclassCode }),
+    ...(subclass === undefined ? {} : { subclassCode: subclass }),
     ...(displayName === undefined ? {} : { displayName }),
   };
 }
@@ -337,12 +355,6 @@ function craftResult(json: JsonReader): BattleReplay['crafted'][number] {
     resultItemCode: itemCode(json.field('resultItemCode')),
     placedIn: json.field('placedIn').oneOf(PLACED_IN),
   };
-}
-
-interface Timeline {
-  readonly events: ReplayEvents;
-  readonly started: BattleStarted;
-  readonly ended: BattleEnded;
 }
 
 function isMidBattle(event: BattleEvent): event is MidBattleEvent {
@@ -380,23 +392,40 @@ function timeline(json: JsonReader): Timeline {
   return { events, started, ended };
 }
 
-export function parseBattleReplay(value: unknown): BattleReplay {
-  const json = new JsonReader(value);
+function publicReplay(json: JsonReader): PublicReplay {
   const { events, started, ended } = timeline(json.field('events'));
   return {
     battleId: json.field('battleId').branded(isUuid, 'a UUID BattleId'),
-    runId: json.field('runId').branded(isRunId, 'a UUID RunId'),
     round: json.field('round').int({ min: 1, max: MAX_ROUND }),
     seed: json.field('seed').branded(isSeed, 'a decimal Seed'),
     opponent: opponent(json.field('opponent')),
     events,
     summary: combatStatsSummary(json.field('summary')),
+    started,
+    ended,
+  };
+}
+
+export function parseBattleReplay(value: unknown): BattleReplay {
+  const json = new JsonReader(value);
+  return {
+    ...publicReplay(json),
+    runId: json.field('runId').branded(isRunId, 'a UUID RunId'),
     crafted: json.field('crafted').array(craftResult),
     outcome: json.field('outcome').oneOf(OUTCOMES),
     trophyDelta: json.field('trophyDelta').oneOf(TROPHY_DELTAS),
     heartsRemaining: json.field('heartsRemaining').int({ min: 0, max: MAX_HEARTS }),
     runStatus: json.field('runStatus').oneOf(RUN_STATUSES),
-    started,
-    ended,
   };
+}
+
+export function parsePublicReplay(value: unknown): PublicReplay {
+  const json = new JsonReader(value);
+  const replay = publicReplay(json);
+  for (const field of RUN_ONLY_FIELDS) json.field(field).absent();
+  return replay;
+}
+
+export function replayOutcome(replay: PublicReplay): BattleOutcome {
+  return OUTCOME_OF_WINNER[replay.ended.winner];
 }

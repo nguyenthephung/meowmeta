@@ -1,6 +1,6 @@
 package dev.meowmeta.engine.layout;
 
-import static dev.meowmeta.engine.layout.LayoutFixtures.MVP;
+import static dev.meowmeta.engine.layout.LayoutFixtures.CATALOG;
 import static dev.meowmeta.engine.layout.LayoutFixtures.fullGrid;
 import static dev.meowmeta.engine.layout.LayoutFixtures.layout;
 import static dev.meowmeta.engine.layout.LayoutFixtures.placed;
@@ -10,7 +10,7 @@ import dev.meowmeta.engine.catalog.Permille;
 import org.junit.jupiter.api.Test;
 
 class FoodComboTest {
-    private static final FoodCombo COMBO = new FoodCombo(MVP.rules().foodCombo());
+    private static final FoodCombo COMBO = new FoodCombo(CATALOG.rules().foodCombo());
 
     @Test
     void a3_eachDistinctAdjacentFoodCodeAddsOneHundredPermille() {

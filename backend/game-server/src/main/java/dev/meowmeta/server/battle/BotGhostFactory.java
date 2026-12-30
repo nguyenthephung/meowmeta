@@ -1,23 +1,32 @@
 package dev.meowmeta.server.battle;
 import dev.meowmeta.engine.battle.Loadout;
-import dev.meowmeta.engine.catalog.ClassCode;
-import dev.meowmeta.engine.layout.InstanceId;
+import dev.meowmeta.engine.catalog.BotTemplate;
+import dev.meowmeta.engine.catalog.BotTier;
 import dev.meowmeta.server.catalog.GameCatalog;
 import dev.meowmeta.server.run.Round;
-import dev.meowmeta.server.run.StarterLayout;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 import org.springframework.stereotype.Component;
 @Component
 class BotGhostFactory {
-    private static final String BOT_INSTANCE_PREFIX = "botpiece";
+    record Bot(BotTemplate template, Loadout loadout) {
+        Bot {
+            Objects.requireNonNull(template, "template");
+            Objects.requireNonNull(loadout, "loadout");
+        }
+    }
     private final GameCatalog catalog;
     BotGhostFactory(GameCatalog catalog) {
         this.catalog = catalog;
     }
-    Loadout bot(ClassCode classCode, Round round) {
-        AtomicInteger next = new AtomicInteger();
-        StarterLayout.Starter starter = StarterLayout.of(catalog, catalog.heroClass(classCode),
-                () -> new InstanceId(BOT_INSTANCE_PREFIX + next.getAndIncrement()));
-        return Loadout.of(classCode, round.heroMaxHp(), starter.bags(), starter.items());
+    Bot bot(Round round, Optional<BotTemplate.Code> previousBot, long draw) {
+        BotTier tier = BotTier.forRound(round.value());
+        List<BotTemplate> pool = catalog.bots().templates().stream()
+                .filter(template -> template.tier() == tier)
+                .filter(template -> previousBot.filter(template.code()::equals).isEmpty())
+                .toList();
+        BotTemplate template = pool.get(GhostMatchmaker.pick(draw, pool.size()));
+        return new Bot(template, Loadout.ofBot(template, round.heroMaxHp(catalog.catalog().rules().heroHp())));
     }
 }

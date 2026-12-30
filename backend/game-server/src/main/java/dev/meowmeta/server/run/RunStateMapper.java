@@ -1,6 +1,8 @@
 package dev.meowmeta.server.run;
+import dev.meowmeta.engine.battle.BattleRules;
 import dev.meowmeta.engine.battle.BuildStats;
 import dev.meowmeta.engine.battle.Loadout;
+import dev.meowmeta.engine.catalog.SubclassCode;
 import dev.meowmeta.engine.craft.RecipeCrafter;
 import dev.meowmeta.engine.craft.RecipeLine;
 import dev.meowmeta.engine.craft.StorageBox;
@@ -31,31 +33,41 @@ public class RunStateMapper {
         List<PlacedBag> bags = inventory.gridBags();
         List<PlacedItem> items = inventory.gridItems();
         StorageBox storage = inventory.storage();
-        Loadout loadout = Loadout.of(run.classCode(), run.round().heroMaxHp(), bags, items);
+        Loadout loadout = inventory.loadout(run.classCode(), run.round());
         List<RecipeLine> lines = recipeLines(loadout, storage, snapshot);
-        BuildStats stats = BuildStats.of(catalog.catalog().rules(), loadout);
+        BuildStats stats = BuildStats.of(BattleRules.of(catalog.catalog()), loadout);
         return new RunState(
                 run.runId().toString(),
                 run.classCode().name(),
+                run.subclass().map(SubclassCode::value).orElse(null),
                 run.round().value(),
                 run.hearts(),
                 run.trophies(),
                 run.gold(),
+                economy(run.economy()),
                 run.status().name(),
                 run.phase().name(),
+                run.phase() == RunPhase.SUBCLASS_SELECT ? subclassOffer(run) : null,
                 new RunState.Backpack(
                         bags.stream().map(RunStateMapper::bagPlacement).toList(),
                         items.stream().map(RunStateMapper::itemPlacement).toList(),
                         storage.entries().stream().map(entry -> new RunState.StoredItem(entry.id().value(), entry.code().value())).toList(),
                         lines.stream().map(RunStateMapper::recipeLink).toList()),
-                new RunState.ShopState(snapshot.shop().stream().map(RunStateMapper::shopSlot).toList(), ShopRoller.ROLL_COST),
+                new RunState.ShopState(snapshot.shop().stream().map(RunStateMapper::shopSlot).toList(), ShopRoller.ROLL_COST,
+                        run.freeRolls()),
                 new RunState.BuildStats(stats.dpsMilli(), stats.staminaUseMilliPerSec(), stats.staminaRegenMilliPerSec()));
     }
 
+    private List<String> subclassOffer(Run run) {
+        return catalog.catalog().subclasses().stream()
+                .filter(subclass -> subclass.classCode() == run.classCode())
+                .map(subclass -> subclass.code().value())
+                .toList();
+    }
     /** D2 lines of the snapshot's grid with its locks, as the post-battle craft would see them now. */
     public List<RecipeLine> recipeLines(RunSnapshot snapshot) {
         RunInventory inventory = new RunInventory(catalog, snapshot.inventory());
-        Loadout loadout = Loadout.of(snapshot.run().classCode(), snapshot.run().round().heroMaxHp(), inventory.gridBags(), inventory.gridItems());
+        Loadout loadout = inventory.loadout(snapshot.run().classCode(), snapshot.run().round());
         return recipeLines(loadout, inventory.storage(), snapshot);
     }
 
@@ -66,6 +78,11 @@ public class RunStateMapper {
     private static Supplier<InstanceId> previewIds() {
         AtomicInteger next = new AtomicInteger();
         return () -> new InstanceId("craftpreview" + next.getAndIncrement());
+    }
+    private static RunState.Economy economy(RunEconomy economy) {
+        RoundIncome income = economy.lastIncome();
+        return new RunState.Economy(economy.winStreak(), economy.lossStreak(),
+                new RunState.RoundIncome(income.base(), income.interest(), income.streak()));
     }
     private static RunState.BagPlacement bagPlacement(PlacedBag bag) {
         return new RunState.BagPlacement(bag.id().value(), bag.bag().code().value(), point(bag.anchor()), bag.rotation().degrees());

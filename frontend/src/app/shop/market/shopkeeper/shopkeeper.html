@@ -1,0 +1,35 @@
+<p
+  class="absolute -right-2 bottom-[184px] z-10 w-max max-w-44 font-display text-ui leading-[18px] text-plum"
+  aria-live="polite"
+  data-testid="shopkeeper-bubble"
+>
+  @if (line(); as line) {
+    <span class="shopkeeper-bubble block px-2 py-1"
+      ><span data-testid="shopkeeper-typed">{{ line.typed }}</span
+      ><span class="invisible" data-testid="shopkeeper-untyped">{{ line.untyped }}</span></span
+    >
+    <img
+      class="pixelated absolute top-full right-16 -mt-0.5 max-w-none"
+      src="assets/ui/market/bubble-tail.png"
+      alt=""
+      width="16"
+      height="12"
+    />
+  }
+</p>
+<div
+  class="ground-shadow pointer-events-none absolute bottom-0 left-[44px] h-4 w-[132px]"
+  aria-hidden="true"
+></div>
+<div class="shopkeeper-breathe relative h-48 w-48 origin-bottom" data-testid="shopkeeper-breath">
+  @for (sprite of sprites; track sprite.mood) {
+    <img
+      class="pixelated block max-w-none"
+      [src]="sprite.src"
+      [alt]="text.shopkeeper"
+      [hidden]="sprite.mood !== mood()"
+      width="192"
+      height="192"
+    />
+  }
+</div>

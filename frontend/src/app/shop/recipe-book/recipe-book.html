@@ -2,42 +2,48 @@
   type="button"
   class="fixed inset-0 z-50 cursor-default bg-cell-locked/60"
   tabindex="-1"
-  aria-label="Đóng bảng Công thức"
+  [attr.aria-label]="text.close"
   data-testid="recipe-book-backdrop"
   (click)="closed.emit()"
 ></button>
 <section
-  class="panel-parchment fixed top-1/2 left-1/2 z-50 flex max-h-[600px] w-[560px] -translate-x-1/2 -translate-y-1/2 flex-col gap-2 p-2 font-body"
+  class="panel-parchment fixed top-1/2 left-1/2 z-50 flex max-h-[600px] w-[560px] -translate-x-1/2 -translate-y-1/2 flex-col gap-2 p-2"
   role="dialog"
   aria-modal="true"
   aria-labelledby="recipe-book-title"
   data-testid="recipe-book"
 >
   <header class="flex items-center justify-between gap-2">
-    <h2 id="recipe-book-title" class="font-display text-2xl">Công thức</h2>
+    <h2 id="recipe-book-title" class="flex items-baseline gap-3 font-display text-title">
+      {{ text.title }}
+      <span class="text-ui" data-testid="recipe-book-progress">{{ progress() }}</span>
+    </h2>
     <button
       type="button"
-      class="btn-pixel h-8 px-3 text-lg"
+      class="btn-pixel h-8 text-ui"
       data-testid="recipe-book-close"
       (click)="closed.emit()"
     >
-      Đóng
+      {{ common.close }}
     </button>
   </header>
   <ul class="flex min-h-0 flex-col gap-1 overflow-y-auto">
     @for (entry of entries(); track entry.code) {
       <li
-        class="flex items-center gap-2 text-xs font-bold"
+        class="flex items-center gap-2 text-body font-bold"
         data-testid="recipe-book-entry"
         [attr.data-recipe-code]="entry.code"
       >
-        @for (item of [entry.primary, entry.secondary, entry.result]; track $index) {
-          @if ($index === 1) {
-            <span class="font-display text-base" aria-hidden="true">+</span>
-          } @else if ($index === 2) {
-            <span class="font-display text-base" aria-hidden="true">→</span>
+        @for (item of entry.ingredients; track $index) {
+          @if (!$first) {
+            <span class="font-display text-body" aria-hidden="true">+</span>
           }
-          <span class="flex w-36 items-center gap-1" [attr.data-item-code]="item.code">
+          <span
+            class="flex w-36 items-center gap-1"
+            [attr.data-item-code]="item.code"
+            [attr.data-owned]="item.owned"
+            data-testid="recipe-book-ingredient"
+          >
             <img
               class="pixelated size-10 shrink-0 object-contain"
               [src]="item.src"
@@ -45,9 +51,35 @@
               width="40"
               height="40"
             />
-            <span>{{ item.name }}</span>
+            <span class="flex flex-col items-start">
+              <span data-testid="recipe-book-ingredient-name">{{ item.name }}</span>
+              @if (item.owned) {
+                <span
+                  class="bg-night px-1 font-display leading-4 font-normal text-parchment"
+                  data-testid="recipe-book-owned"
+                  >{{ text.owned }}</span
+                >
+              }
+            </span>
           </span>
         }
+        <span class="font-display text-body" aria-hidden="true">→</span>
+        <span
+          class="flex w-36 items-center gap-1"
+          [attr.data-item-code]="entry.result.code"
+          [attr.data-discovered]="entry.result.discovered"
+          data-testid="recipe-book-result"
+        >
+          <img
+            class="pixelated size-10 shrink-0 object-contain"
+            [class.silhouette]="!entry.result.discovered"
+            [src]="entry.result.src"
+            alt=""
+            width="40"
+            height="40"
+          />
+          <span>{{ entry.result.name }}</span>
+        </span>
       </li>
     }
   </ul>

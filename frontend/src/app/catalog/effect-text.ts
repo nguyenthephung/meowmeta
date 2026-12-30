@@ -26,6 +26,14 @@ const TARGET: Readonly<Record<Schemas['ModifierTarget'], string>> = {
   THIS_ITEM: 'món này',
   STAR_TARGETS: 'món ở ô ★',
   BAG_CONTENTS: 'món trong Túi',
+  OWN_ITEMS: 'mọi món của bạn',
+  OWN_CRAFTED_ITEMS: 'món ghép của bạn',
+  RANDOM_OWN_ITEM: '1 món ngẫu nhiên của bạn',
+};
+
+const OWN_ITEM_SCOPE: Readonly<Record<Schemas['OnOwnItemTriggeredTrigger']['scope'], string>> = {
+  STAR_TARGETS: 'món ở ô ★',
+  OWN_ITEMS: 'món khác của bạn',
 };
 
 const DELIVERY: Readonly<Record<Schemas['DamageAction']['delivery'], string>> = {
@@ -63,10 +71,24 @@ function triggerText(trigger: Trigger): string {
       return 'Lần đầu mất hết Block';
     case 'ON_FATIGUE_START':
       return 'Khi Fatigue bắt đầu';
+    case 'AFTER_BATTLE_START':
+      return 'Đầu trận, sau mọi hiệu ứng đầu trận';
+    case 'AT_MS':
+      return `Sau ${seconds(trigger.atMs)}`;
+    case 'ON_CRIT':
+      return 'Mỗi đòn chí mạng';
+    case 'ON_OWN_ITEM_TRIGGERED':
+      return `Mỗi lần ${OWN_ITEM_SCOPE[trigger.scope]} kích hoạt`;
+    case 'ON_BLOCK_GAINED':
+      return `Mỗi ${trigger.per} Block nhận được`;
+    case 'ON_ENEMY_STATUS_AT_LEAST':
+      return `Lần đầu địch có ≥ ${trigger.atLeast} ${trigger.status}`;
     case 'SHOP_START':
       return 'Đầu lượt Shop';
     case 'SHOP_END':
       return 'Cuối lượt Shop';
+    case 'SHOP_ROLL':
+      return 'Mỗi lần Shop bày hàng';
     default:
       return unhandled(trigger);
   }
@@ -97,6 +119,26 @@ function perStar(perStarMatch: boolean | undefined): string {
   return perStarMatch === true ? ' mỗi ô ★ khớp' : '';
 }
 
+function perGold(perGoldHeld: number | undefined): string {
+  return perGoldHeld === undefined ? '' : ` mỗi ${perGoldHeld} vàng đang giữ`;
+}
+
+function perStatus(scaling: Schemas['PerStatusStacks'] | undefined): string {
+  return scaling === undefined
+    ? ''
+    : ` mỗi ${scaling.stacks} ${scaling.status} trên ${HERO[scaling.hero]}`;
+}
+
+function targetText(
+  target: Schemas['ModifierTarget'],
+  tags: readonly string[] | undefined,
+): string {
+  return tags === undefined ? TARGET[target] : `${TARGET[target]} (${tags.join('/')})`;
+}
+
+function cap(maxStacks: number | undefined): string {
+  return maxStacks === undefined ? '' : ` (tối đa ${maxStacks})`;
+}
 function damageText(action: Extract<Action, { type: 'DAMAGE' }>): string {
   const parts = [`${action.min}–${action.max} sát thương ${DELIVERY[action.delivery]}`];
   if (action.ignoreBlockPermille !== undefined) {
@@ -111,24 +153,24 @@ function actionText(action: Action): string {
     case 'DAMAGE':
       return damageText(action);
     case 'GAIN_STATUS':
-      return `nhận ${action.stacks} ${action.status}`;
+      return `nhận ${action.stacks} ${action.status}${perGold(action.perGoldHeld)}${cap(action.maxStacks)}`;
     case 'APPLY_STATUS':
       return `gây ${action.stacks} ${action.status} cho địch`;
     case 'HEAL':
       return `hồi ${action.amount} HP`;
     case 'STAMINA':
-      return `+${oneDecimal(action.milliStamina)} Stamina`;
+      return `+${oneDecimal(action.milliStamina)} Thể lực`;
     case 'DRAIN_ENEMY_STAMINA':
-      return `hút ${oneDecimal(action.milliStamina)} Stamina của địch`;
+      return `hút ${oneDecimal(action.milliStamina)} Thể lực của địch`;
     case 'SPEED_MODIFIER': {
       const duration =
         action.durationMs === undefined ? '' : ` trong ${seconds(action.durationMs)}`;
-      return `+${percent(action.permille)} tốc độ ${TARGET[action.target]}${perStar(action.perStarMatch)}${duration}`;
+      return `+${percent(action.permille)} tốc độ ${targetText(action.target, action.targetTags)}${perStar(action.perStarMatch)}${duration}`;
     }
     case 'CRIT_BONUS':
       return `+${percent(action.permille)} chí mạng ${TARGET[action.target]}${perStar(action.perStarMatch)}`;
     case 'DAMAGE_BONUS':
-      return `+${action.amount} sát thương ${TARGET[action.target]}${perStar(action.perStarMatch)}`;
+      return `+${action.amount} sát thương ${targetText(action.target, action.targetTags)}${perStar(action.perStarMatch)}${perGold(action.perGoldHeld)}${perStatus(action.perStatusStacks)}`;
     case 'STAR_EFFECT_AMPLIFY':
       return `+${percent(action.permille)} hiệu ứng ★ cho ${TARGET[action.target]}`;
     case 'REDUCE_INCOMING_DAMAGE':
@@ -146,7 +188,7 @@ function actionText(action: Action): string {
     case 'FREEZE_ITEM':
       return `đóng băng ${FREEZE_TARGET[action.selector]} ${seconds(action.durationMs)}`;
     case 'FREEZE_STAMINA':
-      return `đóng băng hồi Stamina của địch ${seconds(action.durationMs)}`;
+      return `đóng băng hồi Thể lực của địch ${seconds(action.durationMs)}`;
     case 'CLEANSE': {
       const count = action.count === 'ALL' ? 'mọi' : `${action.count}`;
       return `xóa ${count} ${action.kind.toLowerCase()} của ${HERO[action.from]}`;
@@ -157,8 +199,24 @@ function actionText(action: Action): string {
       return `kích hoạt lại ${action.count} món ở ô ★`;
     case 'GOLD':
       return `+${action.amount} vàng`;
+    case 'ON_SALE_CHANCE_BONUS':
+      return `+${percent(action.permille)} tỉ lệ On Sale mỗi ô`;
     case 'REVIVE':
       return `hồi sinh với ${percent(action.hpPermille)} HP tối đa`;
+    case 'DAMAGE_AMPLIFY':
+      return `+${percent(action.permille)} sát thương ${targetText(action.target, action.targetTags)}${perStatus(action.perStatusStacks)}`;
+    case 'STATUS_GAIN_AMPLIFY':
+      return `+${percent(action.permille)} ${action.statuses.join('/')} nhận được từ ${TARGET[action.target]}`;
+    case 'EFFECT_AMPLIFY':
+      return `+${percent(action.permille)} hiệu lực của ${TARGET[action.target]}`;
+    case 'STAMINA_COST_REDUCTION':
+      return `giảm ${percent(action.permille)} tiêu hao Thể lực của ${TARGET[action.target]}`;
+    case 'FATIGUE_DAMAGE_REDUCTION':
+      return `giảm ${percent(action.permille)} sát thương Fatigue nhận vào`;
+    case 'ENEMY_STATUS_TICK_INTERVAL':
+      return `${action.status} trên địch gây sát thương mỗi ${seconds(action.intervalMs)}`;
+    case 'STEAL_BLOCK':
+      return `cướp ${percent(action.permille)} Block của địch`;
     default:
       return unhandled(action);
   }

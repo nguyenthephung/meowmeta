@@ -6,6 +6,8 @@ import {
   TILT_SETTLE_MS,
   TURN,
   cardTilt,
+  rareCardTilt,
+  rareCardTransform,
   shakeAt,
   squashAt,
   tiltAt,
@@ -108,5 +110,34 @@ describe('Shop card hover', () => {
       expect(Number.isInteger(tilt)).toBe(true);
       expect(Math.abs(tilt)).toBeLessThanOrEqual(4);
     }
+  });
+});
+describe('rare offer 3D tilt', () => {
+  const card = { left: 100, top: 500, width: 128, height: 160 };
+  it('tilts up to ±6° on both axes: right edge → rotateY +6, top edge → rotateX +6', () => {
+    expect(rareCardTilt({ x: card.left + card.width, y: card.top + 80 }, card)).toEqual({
+      x: 0,
+      y: 6,
+    });
+    expect(rareCardTilt({ x: card.left + 64, y: card.top }, card)).toEqual({ x: 6, y: 0 });
+    expect(rareCardTilt({ x: card.left, y: card.top + card.height }, card)).toEqual({
+      x: -6,
+      y: -6,
+    });
+  });
+  it('gives whole degrees within ±6 everywhere, also past the edges', () => {
+    for (let x = 60; x <= 270; x += 3) {
+      for (let y = 460; y <= 700; y += 5) {
+        const tilt = rareCardTilt({ x, y }, card);
+        for (const deg of [tilt.x, tilt.y]) {
+          expect(Number.isInteger(deg) && Math.abs(deg) <= 6 && !Object.is(deg, -0)).toBe(true);
+        }
+      }
+    }
+  });
+  it('keeps the 4px hover lift inside a 600px perspective', () => {
+    expect(rareCardTransform({ x: 3, y: -2 })).toBe(
+      'perspective(600px) translateY(-4px) rotateX(3deg) rotateY(-2deg)',
+    );
   });
 });

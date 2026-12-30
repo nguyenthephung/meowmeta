@@ -14,6 +14,7 @@ function backpackOf(
     hearts: 5,
     trophies: 0,
     gold: 11,
+    economy: { winStreak: 0, lossStreak: 0, lastIncome: { base: 7, interest: 0, streak: 0 } },
     status: 'IN_PROGRESS',
     phase: 'SHOP',
     backpack: {
@@ -43,6 +44,7 @@ function backpackOf(
     shop: {
       slots: [0, 1, 2, 3, 4].map((slotIndex) => ({ slotIndex, reserved: false })),
       rollCost: 2,
+      freeRolls: 0,
     },
     buildStats: { dpsMilli: 0, staminaUseMilliPerSec: 0, staminaRegenMilliPerSec: 1000 },
   }).backpack;

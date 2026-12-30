@@ -13,7 +13,12 @@ import { GOLDEN_EVENTS, replayDocument } from '../../../testing/replay-fixture';
 import { ANIMATION_FRAMES } from '../../arena/replay/battle-replay-scheduler';
 import { routes } from '../../app.routes';
 import { REDUCED_MOTION } from '../../motion/reduced-motion';
+import { RECORDING_SFX, RecordingSfx } from '../../../testing/recording-sfx';
+import { Sfx } from '../../audio/sfx';
 import { CELL_PX } from '../piece-style';
+import { FIGHT_COUNTDOWN_MS } from '../fight-phase';
+import { ROPE_HOLD_MS } from '../market/rope-pull';
+import { SHOPKEEPER_MOODS } from '../market/shopkeeper';
 import { HALTED_TEXT, dragNoticeText } from '../shop-notice';
 
 const RUN_ID = '0b6d2c1e-8f3a-4e5b-9a7c-1d2e3f4a5b6c';
@@ -25,6 +30,7 @@ const richRoundOne = {
   hearts: 5,
   trophies: 0,
   gold: 11,
+  economy: { winStreak: 0, lossStreak: 0, lastIncome: { base: 7, interest: 0, streak: 0 } },
   status: 'IN_PROGRESS',
   phase: 'SHOP',
   backpack: {
@@ -83,6 +89,7 @@ const richRoundOne = {
       },
     ],
     rollCost: 2,
+    freeRolls: 0,
   },
   buildStats: { dpsMilli: 0, staminaUseMilliPerSec: 0, staminaRegenMilliPerSec: 1000 },
 };
@@ -151,6 +158,49 @@ function pointer(
   target.dispatchEvent(new PointerEvent(type, { bubbles: true, button: 0, ...at }));
 }
 
+const ROPE_ROLL_PX = 48;
+
+function ropeOf(root: HTMLElement): HTMLElement {
+  const rope = root.querySelector<HTMLElement>('[data-testid="roll-button"]');
+  if (rope === null) throw new Error('no roll rope');
+  return rope;
+}
+
+function pullRope(root: HTMLElement, dy = ROPE_ROLL_PX): void {
+  ropeOf(root).dispatchEvent(
+    new PointerEvent('pointerdown', { bubbles: true, button: 0, clientY: 600 }),
+  );
+  document.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientY: 600 + dy }));
+  document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, clientY: 600 + dy }));
+}
+
+function withFakeTimers(run: () => void): void {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+  try {
+    run();
+  } finally {
+    vi.useRealTimers();
+  }
+}
+
+function holdRopeKey(root: HTMLElement, holdMs = ROPE_HOLD_MS): void {
+  const rope = ropeOf(root);
+  withFakeTimers(() => {
+    rope.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }));
+    vi.advanceTimersByTime(holdMs);
+  });
+  rope.dispatchEvent(new KeyboardEvent('keyup', { bubbles: true, key: 'Enter' }));
+}
+
+function pressFight(root: HTMLElement): void {
+  const button = root.querySelector<HTMLButtonElement>('[data-testid="fight-button"]');
+  if (button === null) throw new Error('no fight button');
+  withFakeTimers(() => {
+    button.click();
+    vi.advanceTimersByTime(FIGHT_COUNTDOWN_MS);
+  });
+}
+
 function nextMutation(path: string): Promise<TestRequest> {
   const http = TestBed.inject(HttpTestingController);
   return vi.waitFor(() => http.expectOne({ method: 'POST', url: `${RUN_URL}/${path}` }));
@@ -160,19 +210,56 @@ async function settle(): Promise<void> {
   await new Promise((resolve) => setTimeout(resolve));
   await TestBed.inject(ApplicationRef).whenStable();
 }
+let pendingFrame: ((timestampMs: number) => void) | undefined;
+const FRAMES = {
+  request: (callback: (timestampMs: number) => void) => {
+    pendingFrame = callback;
+    return 1;
+  },
+  cancel: () => {
+    pendingFrame = undefined;
+  },
+};
+const IGNORED_CANVAS = new Proxy({}, { get: () => () => undefined });
+async function paintFrame(): Promise<void> {
+  const frame = pendingFrame;
+  pendingFrame = undefined;
+  const canvas = vi
+    .spyOn(HTMLCanvasElement.prototype, 'getContext')
+    .mockReturnValue(IGNORED_CANVAS as CanvasRenderingContext2D);
+  frame?.(0);
+  canvas.mockRestore();
+  await settle();
+}
 
+const SUBCLASS_SELECT = {
+  phase: 'SUBCLASS_SELECT',
+  subclassOffer: ['SHARK_TYCOON', 'GODFATHER', 'GEM_MOGUL'],
+};
+const unprocessable = { status: 422, statusText: 'Unprocessable Content' };
+function problem(code: string, status = 422) {
+  return { type: 'about:blank', title: code, status, code };
+}
+function cardCodes(root: HTMLElement): (string | null)[] {
+  return [...root.querySelectorAll('[data-testid="subclass-card"]')].map((card) =>
+    card.getAttribute('data-subclass-code'),
+  );
+}
 let reported: unknown[] = [];
 
 describe('ShopScreen', () => {
   beforeEach(() => {
     reported = [];
+    pendingFrame = undefined;
+    localStorage.clear();
     TestBed.configureTestingModule({
       providers: [
         provideRouter(routes, withComponentInputBinding()),
         provideHttpClient(),
         provideHttpClientTesting(),
-        { provide: ANIMATION_FRAMES, useValue: { request: () => 1, cancel: () => undefined } },
+        { provide: ANIMATION_FRAMES, useValue: FRAMES },
         { provide: REDUCED_MOTION, useValue: signal(true).asReadonly() },
+        RECORDING_SFX,
         {
           provide: ErrorHandler,
           useValue: { handleError: (error: unknown) => reported.push(error) },
@@ -189,13 +276,17 @@ describe('ShopScreen', () => {
     expect(text(root, 'hud-gold')).toContain('11');
     expect(text(root, 'hud-class')).toContain('Tư Bản');
   });
+  it('renders no Shop atmosphere under reduced motion', async () => {
+    const root = await openRun(richRoundOne);
+    expect(root.querySelectorAll('[data-ambient]')).toHaveLength(0);
+  });
 
   it('draws the starter items at their anchors as named sprites', async () => {
     const root = await openRun(richRoundOne);
     const items = [...root.querySelectorAll('[data-testid="backpack-item"]')].map((item) => [
       item.getAttribute('data-item-code'),
       item.getAttribute('aria-label'),
-      item.querySelector('img')?.getAttribute('src'),
+      item.querySelector('[data-testid="item-sprite"]')?.getAttribute('data-sprite-src'),
       item.textContent?.trim(),
     ]);
     expect(items).toEqual([
@@ -209,8 +300,14 @@ describe('ShopScreen', () => {
     const pockets = [...root.querySelectorAll<HTMLElement>('[data-testid="pocket-tile"]')];
     expect(bagLayer()?.querySelector('img')).toBeNull();
     expect(pockets.map((cell) => cell.style.backgroundImage)).toEqual([
-      ...Array<string>(12).fill('url("assets/ui/pocket-tile.png")'),
-      ...Array<string>(4).fill('url("assets/ui/pocket-tile-RICH.png")'),
+      ...Array<string>(12).fill('url("assets/ui/pocket-patch-all.png")'),
+      ...Array<string>(4).fill('url("assets/ui/pocket-patch-rich.png")'),
+    ]);
+    expect(pockets.slice(12).map((cell) => cell.style.backgroundPosition)).toEqual([
+      '-128px -64px',
+      '0px -192px',
+      '-192px 0px',
+      '-64px -128px',
     ]);
     root.querySelector<HTMLButtonElement>('[data-testid="bag-mode-toggle"]')?.click();
     await settle();
@@ -228,15 +325,15 @@ describe('ShopScreen', () => {
       },
     });
     const sources = (selector: string) =>
-      [...root.querySelectorAll(selector)].map((img) => img.getAttribute('src'));
-    expect(sources('[data-testid="shop-dock"] img[data-testid="slot-sprite"]')).toEqual([
+      [...root.querySelectorAll(selector)].map((leaf) => leaf.getAttribute('data-sprite-src'));
+    expect(sources('[data-testid="shop-dock"] [data-testid="slot-sprite"]')).toEqual([
       'assets/sprites/PIGGY_BANK.png',
       'assets/sprites/RUBY_GEM.png',
       'assets/sprites/LEATHER_POUCH.png',
       'assets/sprites/DRIED_FISH.png',
       'assets/sprites/BELUGA.png',
     ]);
-    expect(sources('[data-testid="storage-box"] img')).toEqual([
+    expect(sources('[data-testid="storage-box"] [data-testid="stored-sprite"]')).toEqual([
       'assets/sprites/PIXEL_PIG_SPEAR.png',
     ]);
     const pieces = root.querySelectorAll(
@@ -250,12 +347,288 @@ describe('ShopScreen', () => {
     expect(root.querySelectorAll('[data-layer="L1"] [data-open="true"]')).toHaveLength(16);
   });
 
-  it('shows the 5 shop slots with the sale badge', async () => {
+  it('shows the 5 shop slots with the -50% sign and the struck list price on the sale offer', async () => {
     const root = await openRun(richRoundOne);
     expect(root.querySelectorAll('[data-testid="shop-dock"] [data-slot]')).toHaveLength(5);
-    expect(text(root, 'shop-dock')).toContain('-50% SALE');
+    const sale = slotOf(root, 1);
+    expect(sale.getAttribute('data-testid')).toBe('shop-slot-1');
+    expect(text(sale, 'slot-sale')).toBe('-50%');
+    expect(text(sale, 'slot-price')).toBe('2g');
+    expect(sale.querySelector('s[data-testid="slot-list-price"]')).not.toBeNull();
+    expect(root.querySelectorAll('[data-testid="slot-sale"]')).toHaveLength(1);
+  });
+  it('puts the CAT offer in the cage and the rest on the mat, each in slotIndex order', async () => {
+    const root = await openRun(richRoundOne);
+    const slots = (area: string) =>
+      [...root.querySelectorAll(`[data-testid="${area}"] [data-slot]`)].map((slot) =>
+        slot.getAttribute('data-slot'),
+      );
+    expect(slots('market-mat')).toEqual(['0', '1', '2', '3']);
+    expect(slots('market-cage')).toEqual(['4']);
+    expect(
+      [...root.querySelectorAll('[data-testid="slot-cloth"]')].map((cloth) =>
+        cloth.getAttribute('src'),
+      ),
+    ).toEqual([
+      'assets/ui/market/cloth-common.png',
+      'assets/ui/market/cloth-rare.png',
+      'assets/ui/market/cloth-common.png',
+      'assets/ui/market/cloth-common.png',
+      'assets/ui/market/cloth-common.png',
+    ]);
+  });
+  it('keeps the cage with no cat and covers a bought slot with the sold-out sign', async () => {
+    const soldOut = {
+      ...richRoundOne,
+      shop: {
+        ...richRoundOne.shop,
+        slots: richRoundOne.shop.slots.map((slot) =>
+          slot.slotIndex === 4 ? { slotIndex: 4, reserved: false } : slot,
+        ),
+      },
+    };
+    const root = await openRun(soldOut);
+    expect(root.querySelector('[data-testid="market-cage"]')).not.toBeNull();
+    expect(text(slotOf(root, 4), 'slot-sold')).toBe('ĐÃ BÁN');
+    expect(slotOf(root, 4).querySelector('[data-testid="reserve-button"]')).toBeNull();
+  });
+  it('marks the reserved offer with the Giữ hàng bow above the roll tarp', async () => {
+    const reserved = {
+      ...richRoundOne,
+      shop: {
+        ...richRoundOne.shop,
+        slots: richRoundOne.shop.slots.map((slot) =>
+          slot.slotIndex === 2 ? { ...slot, reserved: true } : slot,
+        ),
+      },
+    };
+    const root = await openRun(reserved);
+    expect(text(slotOf(root, 2), 'slot-reserved')).toBe('Giữ hàng');
+    expect(slotOf(root, 2).classList).toContain('z-20');
+    expect(root.querySelector('[data-testid="roll-tarp"]')?.classList).toContain('z-10');
   });
 
+  it('shows the Round income of economy.lastIncome in the HUD', async () => {
+    const root = await openRun({
+      ...richRoundOne,
+      economy: { winStreak: 4, lossStreak: 0, lastIncome: { base: 11, interest: 3, streak: 2 } },
+    });
+    const income = root.querySelector('[data-testid="income-breakdown"]');
+    expect(income?.getAttribute('data-base')).toBe('11');
+    expect(income?.getAttribute('data-interest')).toBe('3');
+    expect(income?.getAttribute('data-streak')).toBe('2');
+    expect([...(income?.children ?? [])].map((part) => part.textContent.trim())).toEqual([
+      '+11g',
+      '+3g lãi',
+      '+2g chuỗi',
+    ]);
+  });
+  describe('Dì Tư Mèo', () => {
+    const mood = (root: HTMLElement) =>
+      root.querySelector('[data-testid="shopkeeper"]')?.getAttribute('data-mood');
+    const sprites = (root: HTMLElement) => [
+      ...root.querySelectorAll<HTMLImageElement>('[data-testid="shopkeeper"] img[alt="Dì Tư Mèo"]'),
+    ];
+    const sources = (images: HTMLImageElement[]) =>
+      images.map((image) => image.getAttribute('src'));
+    const shownSprites = (root: HTMLElement) =>
+      sources(sprites(root).filter((image) => !image.hidden));
+    const broke = { ...richRoundOne, gold: 1 };
+    afterEach(() => {
+      Reflect.deleteProperty(document, 'elementsFromPoint');
+    });
+    it('greets a fresh Round with Hàng mới về nè! in a polite live bubble', async () => {
+      const root = await openRun(richRoundOne);
+      expect(mood(root)).toBe('idle');
+      expect(shownSprites(root)).toEqual(['assets/ui/market/shopkeeper-idle.png']);
+      const bubble = root.querySelector('[data-testid="shopkeeper-bubble"]');
+      expect(bubble?.getAttribute('aria-live')).toBe('polite');
+      expect(text(root, 'shopkeeper-bubble')).toContain('Hàng mới về nè!');
+    });
+    it('keeps one image per mood in the DOM and only changes which one is shown', async () => {
+      const root = await openRun(broke);
+      const before = sprites(root);
+      expect(sources(before)).toEqual(
+        SHOPKEEPER_MOODS.map((name) => `assets/ui/market/shopkeeper-${name}.png`),
+      );
+      expect(shownSprites(root)).toEqual(['assets/ui/market/shopkeeper-sad.png']);
+      pullRope(root);
+      await settle();
+      expect(shownSprites(root)).toEqual(['assets/ui/market/shopkeeper-angry.png']);
+      const after = sprites(root);
+      expect(after).toHaveLength(before.length);
+      expect(after.every((image, index) => image === before[index])).toBe(true);
+    });
+    it('comforts a loss streak on opening the stall', async () => {
+      const root = await openRun({
+        ...richRoundOne,
+        economy: { winStreak: 0, lossStreak: 2, lastIncome: { base: 7, interest: 0, streak: 1 } },
+      });
+      expect(mood(root)).toBe('sad');
+    });
+    it('tells a player who can pay neither a Roll nor any offer that the money is gone', async () => {
+      const root = await openRun(broke);
+      expect(mood(root)).toBe('sad');
+      expect(text(root, 'shopkeeper-bubble')).toContain('Hết tiền rồi hả con?');
+    });
+    it('gets angry at an unpaid offer snapped back onto the stall', async () => {
+      const root = await openRun(broke);
+      stubElementsFromPoint(root);
+      pointer(slotOf(root, 0), 'pointerdown', OUTSIDE);
+      pointer(document, 'pointerup', over({ x: 3, y: 3 }));
+      await settle();
+      TestBed.inject(HttpTestingController).expectNone({ method: 'POST' });
+      expect(mood(root)).toBe('angry');
+      expect(text(root, 'shopkeeper-bubble')).toContain('Ê, chưa trả tiền nha!');
+    });
+    it('gets angry at the rope pulled without the gold for a Roll', async () => {
+      const root = await openRun(broke);
+      pullRope(root);
+      await settle();
+      expect(mood(root)).toBe('angry');
+    });
+    it('is happy on a Reserve, then sweeps on the Roll', async () => {
+      const root = await openRun(richRoundOne);
+      slotOf(root, 2).querySelector<HTMLButtonElement>('[data-testid="reserve-button"]')?.click();
+      await settle();
+      expect(mood(root)).toBe('happy');
+      pullRope(root);
+      await settle();
+      expect(mood(root)).toBe('sweep');
+    });
+    it('whispers the owned Beluga when the Piggy Bank offer is hovered', async () => {
+      const root = await openRun(richRoundOne);
+      slotOf(root, 0).dispatchEvent(new PointerEvent('pointerenter'));
+      await settle();
+      expect(mood(root)).toBe('whisper');
+      expect(text(root, 'shopkeeper-bubble')).toContain('Beluga');
+    });
+    it('names the result in the hint once this browser has discovered the recipe', async () => {
+      localStorage.setItem('meowmeta.discoveredRecipes.v1', JSON.stringify(['TYCOON_BELUGA']));
+      const root = await openRun(richRoundOne);
+      slotOf(root, 0).dispatchEvent(new PointerEvent('pointerenter'));
+      await settle();
+      expect(mood(root)).toBe('whisper');
+      expect(text(root, 'shopkeeper-bubble')).toContain('Beluga Tỉ Phú');
+    });
+    it('keeps the result secret in the hint of an undiscovered recipe', async () => {
+      const root = await openRun(richRoundOne);
+      slotOf(root, 0).dispatchEvent(new PointerEvent('pointerenter'));
+      await settle();
+      expect(text(root, 'shopkeeper-bubble')).not.toContain('Tỉ Phú');
+    });
+    it('keeps the Roll sweep over a rare offer rolled in under reduced motion, with no crate lid', async () => {
+      const root = await openRun(richRoundOne);
+      pullRope(root);
+      const roll = await nextMutation('shop/roll');
+      const slots = richRoundOne.shop.slots.map((slot) =>
+        slot.slotIndex === 3
+          ? { ...slot, offer: { itemCode: 'RUBY_GEM', rarity: 'EPIC', price: 7, onSale: false } }
+          : slot,
+      );
+      roll.flush({ ...richRoundOne, gold: 9, shop: { ...richRoundOne.shop, slots } });
+      await settle();
+      expect(mood(root)).toBe('sweep');
+      expect(root.querySelector('[data-testid="crate-lid"]')).toBeNull();
+    });
+    it('keeps quiet when the hovered offer pairs with nothing owned', async () => {
+      const root = await openRun(richRoundOne);
+      slotOf(root, 3).dispatchEvent(new PointerEvent('pointerenter'));
+      await settle();
+      expect(mood(root)).toBe('idle');
+    });
+  });
+  it('shows the fish bowl and Mèo đi vắng in a cage with no cat', async () => {
+    const root = await openRun({
+      ...richRoundOne,
+      shop: {
+        ...richRoundOne.shop,
+        slots: richRoundOne.shop.slots.map((slot) =>
+          slot.slotIndex === 4 ? { slotIndex: 4, reserved: false } : slot,
+        ),
+      },
+    });
+    const empty = root.querySelector<HTMLElement>(
+      '[data-testid="market-cage"] [data-testid="cage-empty"]',
+    );
+    expect(empty?.textContent.trim()).toBe('Mèo đi vắng');
+    expect(empty?.querySelector('img')?.getAttribute('src')).toBe('assets/ui/market/fish-bowl.png');
+    expect(root.querySelector('[data-testid="cage-door"]')?.getAttribute('data-door')).toBe('SHUT');
+  });
+  it('opens the cage door while a cat is held out of the cage', async () => {
+    const root = await openRun(richRoundOne);
+    expect(root.querySelector('[data-testid="cage-empty"]')).toBeNull();
+    pointer(slotOf(root, 4), 'pointerdown', OUTSIDE);
+    await settle();
+    expect(root.querySelector('[data-testid="cage-door"]')?.getAttribute('data-door')).toBe('OPEN');
+  });
+  describe('the Roll button', () => {
+    const rollButton = (root: HTMLElement) =>
+      root.querySelector<HTMLButtonElement>('[data-testid="roll-button"]');
+    const withShop = (gold: number, freeRolls: number) => ({
+      ...richRoundOne,
+      gold,
+      shop: { ...richRoundOne.shop, freeRolls },
+    });
+    it('costs rollCost with no free roll', async () => {
+      const root = await openRun(withShop(2, 0));
+      expect(rollButton(root)?.getAttribute('data-free-rolls')).toBe('0');
+      expect(text(root, 'roll-cost')).toBe('2g');
+      expect(root.querySelector('[data-testid="roll-free"]')).toBeNull();
+      expect(rollButton(root)?.getAttribute('aria-disabled')).toBe('false');
+    });
+    it('greys the rope below rollCost with no free roll and sends nothing when pulled', async () => {
+      const root = await openRun(withShop(1, 0));
+      expect(rollButton(root)?.getAttribute('aria-disabled')).toBe('true');
+      pullRope(root);
+      await settle();
+      TestBed.inject(HttpTestingController).expectNone({
+        method: 'POST',
+        url: `${RUN_URL}/shop/roll`,
+      });
+    });
+    it('rolls when the rope is pulled 40px down and released', async () => {
+      const root = await openRun(withShop(7, 0));
+      pullRope(root, 40);
+      (await nextMutation('shop/roll')).flush(richRoundOne);
+      await settle();
+    });
+    it('rolls once Enter is held 400ms on the rope', async () => {
+      const root = await openRun(withShop(7, 0));
+      holdRopeKey(root);
+      (await nextMutation('shop/roll')).flush(richRoundOne);
+      await settle();
+    });
+    it.each([
+      ['a click', (root: HTMLElement) => pullRope(root, 0)],
+      ['Enter let go before 400ms', (root: HTMLElement) => holdRopeKey(root, ROPE_HOLD_MS - 1)],
+    ])('sends nothing on %s and hints to pull the rope down', async (_, press) => {
+      const root = await openRun(withShop(7, 0));
+      press(root);
+      await settle();
+      TestBed.inject(HttpTestingController).expectNone({
+        method: 'POST',
+        url: `${RUN_URL}/shop/roll`,
+      });
+      expect(text(root, 'roll-hint')).toBe('Kéo xuống để bày lại');
+    });
+    it('springs back without a request when the rope is pulled only 39px', async () => {
+      const root = await openRun(withShop(7, 0));
+      pullRope(root, 39);
+      await settle();
+      TestBed.inject(HttpTestingController).expectNone({
+        method: 'POST',
+        url: `${RUN_URL}/shop/roll`,
+      });
+    });
+    it('costs 0g and stays enabled at 0 gold while a free roll is left', async () => {
+      const root = await openRun(withShop(0, 1));
+      expect(rollButton(root)?.getAttribute('data-free-rolls')).toBe('1');
+      expect(text(root, 'roll-cost')).toBe('0g');
+      expect(text(root, 'roll-free')).toBe('Miễn phí');
+      expect(rollButton(root)?.getAttribute('aria-disabled')).toBe('false');
+    });
+  });
   describe('FIGHT and the replay (STATECHART 5)', () => {
     const BATTLES_URL = `${RUN_URL}/battles`;
     const created = { status: 201, statusText: 'Created' };
@@ -273,7 +646,7 @@ describe('ShopScreen', () => {
     const hero = (root: HTMLElement, side: string, testId: string) =>
       text(root, `hero-panel"][data-side="${side}"] [data-testid="${testId}`);
     async function fight(root: HTMLElement): Promise<void> {
-      fightButton(root)?.click();
+      pressFight(root);
       const http = TestBed.inject(HttpTestingController);
       (await vi.waitFor(() => http.expectOne({ method: 'POST', url: BATTLES_URL }))).flush(
         battleReply(),
@@ -281,11 +654,11 @@ describe('ShopScreen', () => {
       );
       await settle();
     }
-    it('enables FIGHT! in phase SHOP and posts it with an Idempotency-Key and no body', async () => {
+    it('enables ĐÁNH! in phase SHOP and posts it with an Idempotency-Key and no body', async () => {
       const root = await openRun(richRoundOne);
-      expect(fightButton(root)?.textContent?.trim()).toBe('FIGHT!');
+      expect(fightButton(root)?.textContent?.trim()).toBe('ĐÁNH!');
       expect(fightButton(root)?.disabled).toBe(false);
-      fightButton(root)?.click();
+      pressFight(root);
       const request = await vi.waitFor(() =>
         TestBed.inject(HttpTestingController).expectOne({ method: 'POST', url: BATTLES_URL }),
       );
@@ -294,9 +667,82 @@ describe('ShopScreen', () => {
       request.flush(battleReply(), created);
       await settle();
     });
-    it('disables FIGHT! while a mutation is pending and outside phase SHOP', async () => {
+    it('counts Hủy · 3, 2, 1 and posts only once 3000ms have passed', async () => {
       const root = await openRun(richRoundOne);
-      root.querySelector<HTMLButtonElement>('[data-testid="roll-button"]')?.click();
+      const http = TestBed.inject(HttpTestingController);
+      const label = () => text(root, 'fight-countdown');
+      const fuseRing = () => root.querySelector('[data-testid="fight-fuse-ring"]');
+      expect(fuseRing()).toBeNull();
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      try {
+        fightButton(root)?.click();
+        TestBed.tick();
+        expect(label()).toBe('Hủy · 3');
+        expect(fuseRing()).not.toBeNull();
+        vi.advanceTimersByTime(1000);
+        TestBed.tick();
+        expect(label()).toBe('Hủy · 2');
+        vi.advanceTimersByTime(1000);
+        TestBed.tick();
+        expect(label()).toBe('Hủy · 1');
+        expect(
+          root.querySelector('[data-testid="fight-countdown"]')?.getAttribute('data-remaining-ms'),
+        ).toBe('1000');
+        vi.advanceTimersByTime(999);
+        http.expectNone({ method: 'POST', url: BATTLES_URL });
+        vi.advanceTimersByTime(1);
+      } finally {
+        vi.useRealTimers();
+      }
+      (await vi.waitFor(() => http.expectOne({ method: 'POST', url: BATTLES_URL }))).flush(
+        battleReply(),
+        created,
+      );
+      await settle();
+    });
+    it.each([
+      ['a second press', (root: HTMLElement) => fightButton(root)?.click()],
+      [
+        'Esc',
+        () =>
+          document.dispatchEvent(new KeyboardEvent('keydown', { bubbles: true, key: 'Escape' })),
+      ],
+    ])('cancels the countdown on %s and sends nothing', async (_, cancel) => {
+      const root = await openRun(richRoundOne);
+      withFakeTimers(() => {
+        fightButton(root)?.click();
+        vi.advanceTimersByTime(FIGHT_COUNTDOWN_MS / 2);
+        cancel(root);
+        vi.advanceTimersByTime(FIGHT_COUNTDOWN_MS);
+      });
+      await settle();
+      TestBed.inject(HttpTestingController).expectNone({ method: 'POST', url: BATTLES_URL });
+      expect(fightButton(root)?.textContent?.trim()).toBe('ĐÁNH!');
+      expect(root.querySelector('[data-testid="fight-countdown"]')).toBeNull();
+      expect(root.querySelector('[data-testid="fight-fuse-ring"]')).toBeNull();
+    });
+    it('lifts nothing and refuses the rope while counting, and lifts again once cancelled', async () => {
+      const root = await openRun(richRoundOne);
+      stubElementsFromPoint(root);
+      fightButton(root)?.click();
+      await settle();
+      pointer(slotOf(root, 3), 'pointerdown', OUTSIDE);
+      pullRope(root);
+      await settle();
+      expect(heldPiece(root)).toBeNull();
+      TestBed.inject(HttpTestingController).expectNone({ method: 'POST' });
+      expect(
+        root.querySelector<HTMLButtonElement>('[data-testid="recipe-book-button"]')?.disabled,
+      ).toBe(true);
+      fightButton(root)?.click();
+      await settle();
+      pointer(slotOf(root, 3), 'pointerdown', OUTSIDE);
+      await settle();
+      expect(heldPiece(root)).not.toBeNull();
+    });
+    it('disables ĐÁNH! while a mutation is pending and outside phase SHOP', async () => {
+      const root = await openRun(richRoundOne);
+      pullRope(root);
       await settle();
       expect(fightButton(root)?.disabled).toBe(true);
       (await nextMutation('shop/roll')).flush(richRoundOne);
@@ -310,8 +756,8 @@ describe('ShopScreen', () => {
       expect(root.querySelector('[data-testid="arena-screen"]')?.getAttribute('data-state')).toBe(
         'PLAYING',
       );
-      expect(hero(root, 'LEFT', 'hero-hp')).toBe('25/25');
-      expect(hero(root, 'RIGHT', 'hero-hp')).toBe('25/25');
+      expect(hero(root, 'LEFT', 'hero-hp')).toBe('90/90');
+      expect(hero(root, 'RIGHT', 'hero-hp')).toBe('90/90');
       expect(hero(root, 'LEFT', 'hero-stamina')).toBe('5.0');
       expect(hero(root, 'RIGHT', 'hero-kind')).toBe('BOT');
       expect(hero(root, 'RIGHT', 'hero-class')).toBe('EMO');
@@ -331,10 +777,10 @@ describe('ShopScreen', () => {
       expect(button('speed-1x')?.getAttribute('aria-pressed')).toBe('false');
       button('skip-button')?.click();
       await settle();
-      expect(hero(root, 'LEFT', 'hero-hp')).toBe('0/25');
-      expect(hero(root, 'LEFT', 'hero-block')).toBe('27');
-      expect(hero(root, 'RIGHT', 'hero-hp')).toBe('25/25');
-      expect(hero(root, 'RIGHT', 'hero-block')).toBe('4');
+      expect(hero(root, 'LEFT', 'hero-hp')).toBe('0/90');
+      expect(hero(root, 'LEFT', 'hero-block')).toBe('24');
+      expect(hero(root, 'RIGHT', 'hero-hp')).toBe('11/90');
+      expect(hero(root, 'RIGHT', 'hero-block')).toBe('0');
       expect(text(root, 'battle-result')).toBe('Thua');
     });
     const click = (root: HTMLElement, testId: string) =>
@@ -345,55 +791,132 @@ describe('ShopScreen', () => {
           .map((name) => row.getAttribute(name))
           .join(' '),
       );
-    async function readRoundTwo(root: HTMLElement, run: object = roundTwo): Promise<void> {
+    async function skipToEnded(root: HTMLElement): Promise<void> {
+      click(root, 'skip-button');
+      await settle();
+      await paintFrame();
+    }
+    async function readAfterBattle(run: object = roundTwo): Promise<void> {
       TestBed.inject(HttpTestingController).expectOne({ method: 'GET', url: RUN_URL }).flush(run);
       await settle();
+    }
+    async function endBattle(root: HTMLElement, run: object = roundTwo): Promise<void> {
+      await skipToEnded(root);
+      await readAfterBattle(run);
+    }
+    function expectRoundTwo(root: HTMLElement): void {
       expect(root.querySelector('[data-testid="arena-screen"]')).toBeNull();
       expect(text(root, 'hud-round')).toBe('Round 2');
       expect(text(root, 'hud-gold')).toContain('12');
       expect(text(root, 'hud-hearts')).toContain('4/5');
     }
-    it('opens the Combat Log in summary order once the replay ends, with Open Log disabled until then', async () => {
+    it('reads the run at Ended and shows the round result instead of the Combat Log, with Open Log disabled', async () => {
       const root = await openRun(richRoundOne);
       await fight(root);
-      expect(root.querySelector('[data-testid="combat-log"]')).toBeNull();
       expect(root.querySelector<HTMLButtonElement>('[data-testid="open-log"]')?.disabled).toBe(
         true,
       );
-      click(root, 'skip-button');
+      await skipToEnded(root);
+      expect(root.querySelector('[data-testid="round-result"]')).toBeNull();
+      await readAfterBattle({
+        ...roundTwo,
+        economy: { winStreak: 0, lossStreak: 1, lastIncome: { base: 8, interest: 2, streak: 0 } },
+      });
+      expect(root.querySelector('[data-testid="combat-log"]')).toBeNull();
+      const result = root.querySelector('[data-testid="round-result"]');
+      expect(result?.getAttribute('data-outcome')).toBe('LOSS');
+      expect(result?.getAttribute('data-hearts')).toBe('4');
+      expect(result?.getAttribute('data-trophies')).toBe('0');
+      expect(text(root, 'round-result-banner')).toBe('Thua!');
+      expect(root.querySelectorAll('[data-testid="round-trophy-slot"]')).toHaveLength(10);
+      expect(
+        [...root.querySelectorAll('[data-testid="round-heart-slot"]')].map((slot) =>
+          slot.getAttribute('data-slot'),
+        ),
+      ).toEqual(['FULL', 'FULL', 'FULL', 'FULL', 'BROKEN']);
+      expect(text(root, 'round-result-income')).toBe('+10g');
+      expect(text(root, 'battle-result')).toBe('Thua');
+      expect(root.querySelector<HTMLButtonElement>('[data-testid="open-log"]')?.disabled).toBe(
+        true,
+      );
+    });
+    it('opens the Combat Log in summary order from Nhật ký trận and returns to the round result', async () => {
+      const root = await openRun(richRoundOne);
+      await fight(root);
+      await endBattle(root);
+      click(root, 'round-result-log');
       await settle();
       expect(logRows(root)).toEqual([
-        'LEFT BELUGA 0 9 0',
-        'LEFT MOTORBIKE_HELMET 0 12 0',
-        'RIGHT BANANA_CAT 0 0 0',
+        'LEFT BELUGA 89 18 0',
+        'LEFT FOUR_LEAF_CLOVER 0 0 0',
+        'RIGHT BANANA_CAT 0 0 21',
         'RIGHT MEDICAL_MASK 0 4 0',
       ]);
-      expect(text(root, 'battle-result')).toBe('Thua');
+      click(root, 'combat-log-close');
+      await settle();
+      expect(root.querySelector('[data-testid="combat-log"]')).toBeNull();
+      expect(root.querySelector('[data-testid="round-result"]')).not.toBeNull();
+      TestBed.inject(HttpTestingController).expectNone({ method: 'GET', url: RUN_URL });
     });
-    it('returns to the Shop of the RunState read after closing the Combat Log when nothing was crafted', async () => {
+    it('returns to the Shop of the RunState read at Ended on Tiếp tục when nothing was crafted', async () => {
       const root = await openRun(richRoundOne);
       await fight(root);
-      click(root, 'skip-button');
+      await endBattle(root);
+      click(root, 'round-result-continue');
       await settle();
-      click(root, 'combat-log-close');
-      await readRoundTwo(root);
+      TestBed.inject(HttpTestingController).expectNone({ method: 'GET', url: RUN_URL });
+      expectRoundTwo(root);
     });
-    it('opens the Game Over summary when the RunState read after the battle has ended', async () => {
+    it('copies the replay link of the battle from the Combat Log', async () => {
+      const writeText = vi.fn(() => Promise.resolve());
+      Object.defineProperty(navigator, 'clipboard', {
+        configurable: true,
+        value: { writeText },
+      });
       const root = await openRun(richRoundOne);
       await fight(root);
-      click(root, 'skip-button');
+      await endBattle(root);
+      click(root, 'round-result-log');
       await settle();
-      click(root, 'combat-log-close');
-      TestBed.inject(HttpTestingController)
-        .expectOne({ method: 'GET', url: RUN_URL })
-        .flush({ ...roundTwo, hearts: 0, status: 'GAME_OVER', phase: 'ENDED' });
+      const share = root.querySelector('[data-testid="share-replay"]');
+      expect(share?.querySelector('img')?.getAttribute('src')).toBe('/assets/ui/icon-share.png');
+      click(root, 'share-replay');
+      await settle();
+      expect(writeText).toHaveBeenCalledWith(
+        `${location.origin}/replays/3c1f8e2a-5b7d-4c9e-8a1b-2d3e4f5a6b7c`,
+      );
+      expect(text(root, 'share-status')).toBe('Đã chép link');
+    });
+    it('opens the Subclass pick when the RunState read after the battle is in SUBCLASS_SELECT', async () => {
+      const root = await openRun({ ...richRoundOne, round: 4 });
+      await fight(root);
+      await endBattle(root, { ...richRoundOne, round: 5, hearts: 4, ...SUBCLASS_SELECT });
+      expect(text(root, 'round-result-income')).toBe('+7g');
+      click(root, 'round-result-continue');
+      await settle();
+      expect(root.querySelector('[data-testid="arena-screen"]')).toBeNull();
+      expect(cardCodes(root)).toEqual(['SHARK_TYCOON', 'GODFATHER', 'GEM_MOGUL']);
+      expect(text(root, 'hud-round')).toBe('Round 5');
+    });
+    it('opens the Game Over summary with its trophy and heart rows when the RunState read after the battle has ended', async () => {
+      const root = await openRun(richRoundOne);
+      await fight(root);
+      await endBattle(root, { ...roundTwo, hearts: 0, status: 'GAME_OVER', phase: 'ENDED' });
+      expect(root.querySelector('[data-testid="round-result-income"]')).toBeNull();
+      click(root, 'round-result-continue');
       await settle();
       expect(root.querySelector('[data-testid="arena-screen"]')).toBeNull();
       expect(root.querySelector('[data-testid="fight-button"]')).toBeNull();
-      expect(text(root, 'game-over-summary')).toContain('Game Over');
+      expect(text(root, 'game-over-summary')).toContain('Thua cuộc');
       expect(text(root, 'run-end-reason')).toBe('Hết Tim');
       expect(text(root, 'run-end-round')).toBe('Round 2');
-      expect(text(root, 'run-end-hearts')).toBe('Tim 0/5');
+      expect(root.querySelector('[data-testid="run-end-hearts"]')).toBeNull();
+      expect(root.querySelector('[data-testid="run-end"]')?.getAttribute('data-hearts')).toBe('0');
+      expect(root.querySelector('[data-testid="round-hearts"]')?.getAttribute('data-value')).toBe(
+        '0',
+      );
+      expect(root.querySelectorAll('[data-testid="round-trophy-slot"]')).toHaveLength(10);
+      expect(root.querySelectorAll('[data-testid="round-heart-slot"]')).toHaveLength(5);
     });
     it('shows the craft overlay between the Combat Log and the next RunState', async () => {
       const tycoonLine = {
@@ -417,7 +940,7 @@ describe('ShopScreen', () => {
           recipeLinks: [tycoonLine],
         },
       });
-      fightButton(root)?.click();
+      pressFight(root);
       const http = TestBed.inject(HttpTestingController);
       (await vi.waitFor(() => http.expectOne({ method: 'POST', url: BATTLES_URL }))).flush(
         {
@@ -434,19 +957,7 @@ describe('ShopScreen', () => {
         created,
       );
       await settle();
-      click(root, 'skip-button');
-      await settle();
-      click(root, 'combat-log-close');
-      await settle();
-      http.expectNone({ method: 'GET', url: RUN_URL });
-      expect(root.querySelector('[data-testid="combat-log"]')).toBeNull();
-      const line = root.querySelector('[data-testid="craft-line"]');
-      expect(line?.getAttribute('data-item-code')).toBe('TYCOON_BELUGA');
-      expect(line?.getAttribute('data-placed-in')).toBe('STORAGE');
-      expect(line?.textContent).toContain('Beluga Tỉ Phú');
-      expect(line?.textContent).toContain('Storage Box');
-      click(root, 'craft-overlay-close');
-      await readRoundTwo(root, {
+      await endBattle(root, {
         ...roundTwo,
         backpack: {
           ...richRoundOne.backpack,
@@ -454,13 +965,99 @@ describe('ShopScreen', () => {
           storage: [{ instanceId: 'crafted1', itemCode: 'TYCOON_BELUGA' }],
         },
       });
+      click(root, 'round-result-continue');
+      await settle();
+      http.expectNone({ method: 'GET', url: RUN_URL });
+      expect(root.querySelector('[data-testid="round-result"]')).toBeNull();
+      const line = root.querySelector('[data-testid="craft-line"]');
+      expect(line?.getAttribute('data-item-code')).toBe('TYCOON_BELUGA');
+      expect(line?.getAttribute('data-placed-in')).toBe('STORAGE');
+      expect(line?.textContent).toContain('Beluga Tỉ Phú');
+      expect(line?.textContent).toContain('Sọt cất đồ');
+      click(root, 'craft-overlay-close');
+      await settle();
+      expectRoundTwo(root);
     });
-    it('keeps the ended replay after a failed RunState read, with Open Log and Tiếp tục to retry', async () => {
+    it('records a first craft before the replay plays, names it in the Recipe Book and shows the still new-recipe banner for 1100ms', async () => {
+      const tycoonLine = {
+        recipeCode: 'TYCOON_BELUGA',
+        primaryInstanceId: 'item0002',
+        secondaryInstanceId: 'item0003',
+        color: 'GOLD',
+        locked: false,
+      };
+      const piggy = {
+        itemInstanceId: 'item0003',
+        itemCode: 'PIGGY_BANK',
+        anchor: { x: 3, y: 2 },
+        rotation: 0,
+      };
+      const root = await openRun({
+        ...richRoundOne,
+        backpack: {
+          ...richRoundOne.backpack,
+          items: [...richRoundOne.backpack.items, piggy],
+          recipeLinks: [tycoonLine],
+        },
+      });
+      click(root, 'recipe-book-button');
+      await settle();
+      const results = () => [
+        ...root.querySelectorAll<HTMLElement>('[data-testid="recipe-book-result"]'),
+      ];
+      expect(results().length).toBeGreaterThan(0);
+      expect(results().every((result) => result.textContent?.trim() === '???')).toBe(true);
+      click(root, 'recipe-book-close');
+      pressFight(root);
+      const http = TestBed.inject(HttpTestingController);
+      (await vi.waitFor(() => http.expectOne({ method: 'POST', url: BATTLES_URL }))).flush(
+        {
+          ...battleReply(),
+          crafted: [
+            {
+              recipeCode: 'TYCOON_BELUGA',
+              resultInstanceId: 'crafted1',
+              resultItemCode: 'TYCOON_BELUGA',
+              placedIn: 'STORAGE',
+            },
+          ],
+        },
+        created,
+      );
+      await settle();
+      expect(localStorage.getItem('meowmeta.discoveredRecipes.v1')).toBe('["TYCOON_BELUGA"]');
+      await endBattle(root, {
+        ...roundTwo,
+        backpack: {
+          ...richRoundOne.backpack,
+          items: [richRoundOne.backpack.items[0]],
+          storage: [{ instanceId: 'crafted1', itemCode: 'TYCOON_BELUGA' }],
+        },
+      });
+      click(root, 'round-result-continue');
+      await settle();
+      const timers = vi.spyOn(globalThis, 'setTimeout');
+      click(root, 'craft-overlay-close');
+      await settle();
+      expectRoundTwo(root);
+      expect(text(root, 'evolution-banner')).toContain('Công thức mới!');
+      expect(timers).toHaveBeenCalledWith(expect.any(Function), 1100);
+      timers.mockRestore();
+      expect(text(root, 'evolution-banner-name')).toBe('Beluga Tỉ Phú');
+      document.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }));
+      await settle();
+      expect(root.querySelector('[data-testid="evolution-banner"]')).toBeNull();
+      click(root, 'recipe-book-button');
+      await settle();
+      const tycoon = root.querySelector(
+        '[data-recipe-code="TYCOON_BELUGA"] [data-testid="recipe-book-result"]',
+      );
+      expect(tycoon?.textContent?.trim()).toBe('Beluga Tỉ Phú');
+    });
+    it('keeps the ended replay after a failed read at Ended, with Open Log and Tiếp tục to read again', async () => {
       const root = await openRun(richRoundOne);
       await fight(root);
-      click(root, 'skip-button');
-      await settle();
-      click(root, 'combat-log-close');
+      await skipToEnded(root);
       TestBed.inject(HttpTestingController)
         .expectOne({ method: 'GET', url: RUN_URL })
         .flush(
@@ -469,6 +1066,7 @@ describe('ShopScreen', () => {
         );
       await settle();
       expect(text(root, 'arena-message')).not.toBe('');
+      expect(root.querySelector('[data-testid="round-result"]')).toBeNull();
       expect(root.querySelector<HTMLButtonElement>('[data-testid="open-log"]')?.disabled).toBe(
         false,
       );
@@ -476,11 +1074,18 @@ describe('ShopScreen', () => {
       await settle();
       expect(logRows(root)).toHaveLength(4);
       click(root, 'combat-log-close');
-      await readRoundTwo(root);
+      await settle();
+      click(root, 'continue-button');
+      await settle();
+      await readAfterBattle();
+      expect(root.querySelector('[data-testid="arena-message"]')).toBeNull();
+      click(root, 'round-result-continue');
+      await settle();
+      expectRoundTwo(root);
     });
     it('stays in the Shop and reports a rejected FIGHT', async () => {
       const root = await openRun(richRoundOne);
-      fightButton(root)?.click();
+      pressFight(root);
       const http = TestBed.inject(HttpTestingController);
       (await vi.waitFor(() => http.expectOne({ method: 'POST', url: BATTLES_URL }))).flush(
         { type: 'about:blank', title: 'Locked', status: 409, code: 'RUN_LOCKED' },
@@ -490,6 +1095,136 @@ describe('ShopScreen', () => {
       expect(root.querySelector('[data-testid="arena-screen"]')).toBeNull();
       expect(text(root, 'shop-message')).not.toBe('');
       expect(fightButton(root)?.disabled).toBe(false);
+    });
+  });
+  describe('Subclass pick (STATECHART 5 SubclassModal)', () => {
+    const picking = { ...richRoundOne, round: 5, ...SUBCLASS_SELECT };
+    it('covers the Shop with 3 relic cards in subclassOffer order and locks FIGHT', async () => {
+      const root = await openRun(picking);
+      expect(cardCodes(root)).toEqual(['SHARK_TYCOON', 'GODFATHER', 'GEM_MOGUL']);
+      expect(text(root, 'subclass-modal')).toContain('Cá Mập Phố Wall');
+      const sprites = [...root.querySelectorAll('[data-testid="subclass-card"] img')].map((img) =>
+        img.getAttribute('src'),
+      );
+      expect(sprites).toEqual([
+        'assets/sprites/SHARK_TYCOON.png',
+        'assets/sprites/GODFATHER.png',
+        'assets/sprites/GEM_MOGUL.png',
+      ]);
+      expect(root.querySelector('[data-testid="subclass-no-room"]')).toBeNull();
+      expect(root.querySelector<HTMLButtonElement>('[data-testid="fight-button"]')?.disabled).toBe(
+        true,
+      );
+    });
+    it('shows the full relic tooltip on hover', async () => {
+      const root = await openRun(picking);
+      root
+        .querySelector('[data-subclass-code="GODFATHER"]')
+        ?.dispatchEvent(new PointerEvent('pointerenter'));
+      await settle();
+      const tooltip = root.querySelector('[data-testid="item-tooltip"]');
+      expect(tooltip?.getAttribute('data-item-code')).toBe('GODFATHER');
+      expect(text(root, 'tooltip-rarity')).toBe('Độc nhất');
+    });
+    it('warns that the relic will not be placed when both scanned bags and the Storage Box are full', async () => {
+      const starter = Array.from({ length: 12 }, (_, index) => ({
+        itemInstanceId: `fish${String(index).padStart(4, '0')}`,
+        itemCode: 'DRIED_FISH',
+        anchor: { x: 2 + (index % 4), y: 2 + Math.floor(index / 4) },
+        rotation: 0,
+      }));
+      const suitcase = Array.from({ length: 4 }, (_, index) => ({
+        itemInstanceId: `case${String(index).padStart(4, '0')}`,
+        itemCode: 'DRIED_FISH',
+        anchor: { x: 6 + (index % 2), y: 2 + Math.floor(index / 2) },
+        rotation: 0,
+      }));
+      const storage = Array.from({ length: 12 }, (_, index) => ({
+        instanceId: `stor${String(index).padStart(4, '0')}`,
+        itemCode: 'DRIED_FISH',
+      }));
+      const root = await openRun({
+        ...picking,
+        backpack: { ...picking.backpack, items: [...starter, ...suitcase], storage },
+      });
+      expect(text(root, 'subclass-no-room')).toBe(
+        'Balo và Sọt cất đồ đã đầy: Thánh Vật sẽ không được đặt',
+      );
+    });
+    it('posts the picked Subclass with an Idempotency-Key and opens the Shop with the Subclass badge', async () => {
+      const root = await openRun(picking);
+      root.querySelector<HTMLButtonElement>('[data-subclass-code="GODFATHER"]')?.click();
+      const request = await nextMutation('subclass');
+      expect(request.request.body).toEqual({ subclassCode: 'GODFATHER' });
+      expect(request.request.headers.has('Idempotency-Key')).toBe(true);
+      request.flush({ ...richRoundOne, round: 5, subclassCode: 'GODFATHER' });
+      await settle();
+      expect(root.querySelector('[data-testid="subclass-modal"]')).toBeNull();
+      expect(text(root, 'hud-subclass')).toBe('Ông Trùm Bảo Kê');
+      expect(root.querySelector<HTMLButtonElement>('[data-testid="fight-button"]')?.disabled).toBe(
+        false,
+      );
+    });
+    it('keeps the modal and the last server RunState on a 422', async () => {
+      const root = await openRun(picking);
+      root.querySelector<HTMLButtonElement>('[data-subclass-code="GODFATHER"]')?.click();
+      (await nextMutation('subclass')).flush(problem('SUBCLASS_NOT_OFFERED'), unprocessable);
+      await settle();
+      expect(cardCodes(root)).toEqual(['SHARK_TYCOON', 'GODFATHER', 'GEM_MOGUL']);
+      expect(text(root, 'subclass-message')).toContain('SUBCLASS_NOT_OFFERED');
+      expect(reported).toEqual([]);
+    });
+  });
+  describe('Victory choice (STATECHART 5 VictoryChoiceModal)', () => {
+    const choosing = {
+      ...richRoundOne,
+      round: 10,
+      trophies: 10,
+      subclassCode: 'GODFATHER',
+      phase: 'VICTORY_CHOICE',
+    };
+    const choose = (root: HTMLElement, testId: string) =>
+      root.querySelector<HTMLButtonElement>(`[data-testid="${testId}"]`)?.click();
+    it('shows Round, trophies, hearts and class with Dừng ăn mừng and Survival', async () => {
+      const root = await openRun(choosing);
+      expect(root.querySelector('[data-testid="fight-button"]')).toBeNull();
+      expect(text(root, 'run-end-round')).toBe('Round 10');
+      expect(text(root, 'run-end-trophies')).toBe('Cúp 10/10');
+      expect(text(root, 'run-end-class')).toBe('Tư Bản · RICH');
+      expect(text(root, 'victory-stop')).toBe('Dừng ăn mừng');
+      expect(text(root, 'victory-survival')).toBe('Survival');
+    });
+    it('opens the Victory modal after STOP', async () => {
+      const root = await openRun(choosing);
+      choose(root, 'victory-stop');
+      const request = await nextMutation('victory-choice');
+      expect(request.request.body).toEqual({ choice: 'STOP' });
+      expect(request.request.headers.has('Idempotency-Key')).toBe(true);
+      request.flush({ ...choosing, status: 'VICTORY', phase: 'ENDED' });
+      await settle();
+      expect(root.querySelector('[data-testid="victory-choice-modal"]')).toBeNull();
+      expect(text(root, 'victory-modal')).toContain('Chiến thắng!');
+    });
+    it('opens the Shop of the next Round with the Survival counter after SURVIVAL', async () => {
+      const root = await openRun(choosing);
+      choose(root, 'victory-survival');
+      const request = await nextMutation('victory-choice');
+      expect(request.request.body).toEqual({ choice: 'SURVIVAL' });
+      request.flush({ ...choosing, round: 11, status: 'SURVIVAL', phase: 'SHOP' });
+      await settle();
+      expect(text(root, 'hud-trophies')).toBe('Survival 11/18');
+      expect(text(root, 'hud-round')).toBe('Round 11');
+    });
+    it('keeps the modal on a 409', async () => {
+      const root = await openRun(choosing);
+      choose(root, 'victory-survival');
+      (await nextMutation('victory-choice')).flush(problem('RUN_LOCKED', 409), {
+        status: 409,
+        statusText: 'Conflict',
+      });
+      await settle();
+      expect(text(root, 'victory-choice-message')).toContain('RUN_LOCKED');
+      expect(root.querySelector('[data-testid="victory-survival"]')).not.toBeNull();
     });
   });
   describe('run end screens (STATECHART 5 RunCheck)', () => {
@@ -512,12 +1247,15 @@ describe('ShopScreen', () => {
         'assets/sprites/RICH.png',
       );
       expect(text(root, 'run-end-round')).toBe('Round 13');
-      expect(text(root, 'run-end-trophies')).toBe('Cúp 10/10');
-      expect(text(root, 'run-end-hearts')).toBe('Tim 2/5');
+      const screen = root.querySelector('[data-testid="run-end"]');
+      expect(screen?.getAttribute('data-trophies')).toBe('10');
+      expect(screen?.getAttribute('data-hearts')).toBe('2');
+      expect(root.querySelector('[data-testid="run-end-trophies"]')).toBeNull();
+      expect(root.querySelector('[data-testid="run-end-hearts"]')).toBeNull();
       const actions = [...root.querySelectorAll('button, a')].map((el) => el.textContent?.trim());
-      expect(actions).toEqual(['Run mới']);
+      expect(actions).toEqual(['Ván mới']);
     });
-    it('goes to the class screen on Run mới', async () => {
+    it('goes to the class screen on Ván mới', async () => {
       const harness = await openRunHarness({ ...victory, status: 'GAME_OVER', trophies: 4 });
       harness.routeNativeElement
         ?.querySelector<HTMLAnchorElement>('[data-testid="new-run-button"]')
@@ -538,7 +1276,7 @@ describe('ShopScreen', () => {
     http.expectNone((request) => request.url.startsWith('/api/runs'));
     harness.detectChanges();
     expect(harness.routeNativeElement?.querySelector('[role="alert"]')?.textContent).toContain(
-      'Không tìm thấy Run này.',
+      'Không tìm thấy ván này.',
     );
   });
 
@@ -549,9 +1287,7 @@ describe('ShopScreen', () => {
 
   it('asks for a reload and stops sending once a reply breaks the contract', async () => {
     const root = await openRun(richRoundOne);
-    const rollButton = () =>
-      root.querySelector<HTMLButtonElement>('[data-testid="roll-button"]')?.click();
-    rollButton();
+    pullRope(root);
     (await nextMutation('shop/roll')).flush({ ...richRoundOne, hearts: 9 });
     await settle();
 
@@ -559,38 +1295,77 @@ describe('ShopScreen', () => {
     expect(text(root, 'hud-gold')).toContain('11');
     expect(reported).toHaveLength(1);
 
-    rollButton();
+    pullRope(root);
     await settle();
     expect(text(root, 'hud-gold')).toContain('11');
     expect(text(root, 'shop-message')).toBe(HALTED_TEXT);
     TestBed.inject(HttpTestingController).expectNone(`${RUN_URL}/shop/roll`);
   });
 
-  describe('a server reply landing while a piece is held (STATECHART 2)', () => {
-    const fishSlot = 3;
-    const fishBoughtAt44 = {
-      ...richRoundOne,
-      gold: 8,
-      backpack: {
-        ...richRoundOne.backpack,
-        items: [
-          ...richRoundOne.backpack.items,
-          {
-            itemInstanceId: 'fish0001',
-            itemCode: 'DRIED_FISH',
-            anchor: { x: 4, y: 4 },
-            rotation: 0,
-          },
-        ],
-      },
-      shop: {
-        ...richRoundOne.shop,
-        slots: richRoundOne.shop.slots.map((slot) =>
-          slot.slotIndex === fishSlot ? { slotIndex: fishSlot, reserved: false } : slot,
-        ),
-      },
-    };
+  const fishSlot = 3;
+  const fishBoughtAt44 = {
+    ...richRoundOne,
+    gold: 8,
+    backpack: {
+      ...richRoundOne.backpack,
+      items: [
+        ...richRoundOne.backpack.items,
+        {
+          itemInstanceId: 'fish0001',
+          itemCode: 'DRIED_FISH',
+          anchor: { x: 4, y: 4 },
+          rotation: 0,
+        },
+      ],
+    },
+    shop: {
+      ...richRoundOne.shop,
+      slots: richRoundOne.shop.slots.map((slot) =>
+        slot.slotIndex === fishSlot ? { slotIndex: fishSlot, reserved: false } : slot,
+      ),
+    },
+  };
 
+  describe('material foley (GDD 7.1.1)', () => {
+    const round = { runId: RUN_ID, round: 1 };
+    afterEach(() => {
+      Reflect.deleteProperty(document, 'elementsFromPoint');
+    });
+    function recorded(): RecordingSfx {
+      const sfx = TestBed.inject(Sfx);
+      if (!(sfx instanceof RecordingSfx)) throw new Error('this spec records Sfx');
+      return sfx;
+    }
+    it('sounds the material of the piece on pick up, valid drop and wrong drop', async () => {
+      const root = await openRun(richRoundOne);
+      stubElementsFromPoint(root);
+      pointer(slotOf(root, fishSlot), 'pointerdown', OUTSIDE);
+      expect(recorded().foleys).toEqual([{ material: 'FOOD', action: 'PICK_UP', round }]);
+      pointer(document, 'pointerup', over({ x: 4, y: 4 }));
+      await nextMutation('shop/buy');
+      await settle();
+      pointer(gridOf(root), 'pointerdown', over({ x: 2, y: 2 }));
+      pointer(document, 'pointerup', OUTSIDE);
+      expect(recorded().foleys).toEqual([
+        { material: 'FOOD', action: 'PICK_UP', round },
+        { material: 'FOOD', action: 'PLACE', round },
+        { material: 'CAT', action: 'PICK_UP', round },
+        { material: 'CAT', action: 'MISPLACE', round },
+      ]);
+    });
+    it('drops one coin when the server confirms a buy, not before', async () => {
+      const root = await openRun(richRoundOne);
+      stubElementsFromPoint(root);
+      pointer(slotOf(root, fishSlot), 'pointerdown', OUTSIDE);
+      pointer(document, 'pointerup', over({ x: 4, y: 4 }));
+      const buy = await nextMutation('shop/buy');
+      expect(recorded().coins).toBe(0);
+      buy.flush(fishBoughtAt44);
+      await settle();
+      expect(recorded().coins).toBe(1);
+    });
+  });
+  describe('a server reply landing while a piece is held (STATECHART 2)', () => {
     afterEach(() => {
       Reflect.deleteProperty(document, 'elementsFromPoint');
     });
@@ -627,7 +1402,7 @@ describe('ShopScreen', () => {
       const root = await openRun(richRoundOne);
       stubElementsFromPoint(root);
       pointer(slotOf(root, fishSlot), 'pointerdown', OUTSIDE);
-      root.querySelector<HTMLButtonElement>('[data-testid="roll-button"]')?.click();
+      holdRopeKey(root);
       const rolledSlots = richRoundOne.shop.slots.map((slot) =>
         slot.slotIndex === fishSlot
           ? {

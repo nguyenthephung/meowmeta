@@ -1,0 +1,242 @@
+[
+  {
+    "code": "CHAOS_EARLY",
+    "classCode": "CHAOS",
+    "tier": "EARLY",
+    "bags": [
+      { "bagCode": "STARTER_BACKPACK", "anchor": { "x": 2, "y": 2 }, "rotation": 0 },
+      { "bagCode": "CHAOS_POTTY_BAG", "anchor": { "x": 6, "y": 2 }, "rotation": 0 }
+    ],
+    "items": [
+      { "itemCode": "POP_CAT", "anchor": { "x": 6, "y": 2 }, "rotation": 0 },
+      { "itemCode": "BIRD_EYE_CHILI", "anchor": { "x": 7, "y": 2 }, "rotation": 0 },
+      { "itemCode": "DRIED_FISH", "anchor": { "x": 7, "y": 3 }, "rotation": 0 },
+      { "itemCode": "HONEYCOMB_SANDAL", "anchor": { "x": 4, "y": 2 }, "rotation": 0 }
+    ]
+  },
+  {
+    "code": "CHAOS_MID",
+    "classCode": "CHAOS",
+    "tier": "MID",
+    "bags": [
+      { "bagCode": "STARTER_BACKPACK", "anchor": { "x": 2, "y": 2 }, "rotation": 0 },
+      { "bagCode": "CHAOS_POTTY_BAG", "anchor": { "x": 6, "y": 2 }, "rotation": 0 },
+      { "bagCode": "LEATHER_POUCH", "anchor": { "x": 2, "y": 0 }, "rotation": 0 }
+    ],
+    "items": [
+      { "itemCode": "POP_CAT", "anchor": { "x": 6, "y": 2 }, "rotation": 0 },
+      { "itemCode": "BIRD_EYE_CHILI", "anchor": { "x": 7, "y": 2 }, "rotation": 0 },
+      { "itemCode": "DRIED_FISH", "anchor": { "x": 7, "y": 3 }, "rotation": 0 },
+      { "itemCode": "HONEYCOMB_SANDAL", "anchor": { "x": 4, "y": 2 }, "rotation": 0 },
+      { "itemCode": "EL_GATO", "anchor": { "x": 5, "y": 2 }, "rotation": 0 },
+      { "itemCode": "RUBY_GEM", "anchor": { "x": 5, "y": 4 }, "rotation": 0 },
+      { "itemCode": "DRIED_FISH", "anchor": { "x": 2, "y": 4 }, "rotation": 0 },
+      { "itemCode": "NITRO_CHAOS", "anchor": { "x": 3, "y": 2 }, "rotation": 0 }
+    ]
+  },
+  {
+    "code": "CHAOS_LATE",
+    "classCode": "CHAOS",
+    "tier": "LATE",
+    "bags": [
+      { "bagCode": "STARTER_BACKPACK", "anchor": { "x": 2, "y": 2 }, "rotation": 0 },
+      { "bagCode": "CHAOS_POTTY_BAG", "anchor": { "x": 6, "y": 2 }, "rotation": 0 },
+      { "bagCode": "LEATHER_POUCH", "anchor": { "x": 2, "y": 0 }, "rotation": 0 },
+      { "bagCode": "LEATHER_POUCH", "anchor": { "x": 4, "y": 0 }, "rotation": 0 },
+      { "bagCode": "BELT_POUCH", "anchor": { "x": 8, "y": 2 }, "rotation": 0 }
+    ],
+    "items": [
+      { "itemCode": "POP_CAT", "anchor": { "x": 6, "y": 2 }, "rotation": 0 },
+      { "itemCode": "BIRD_EYE_CHILI", "anchor": { "x": 7, "y": 2 }, "rotation": 0 },
+      { "itemCode": "DRIED_FISH", "anchor": { "x": 7, "y": 3 }, "rotation": 0 },
+      { "itemCode": "HONEYCOMB_SANDAL", "anchor": { "x": 4, "y": 2 }, "rotation": 0 },
+      { "itemCode": "VAMPIRE_EL_GATO", "anchor": { "x": 5, "y": 2 }, "rotation": 0 },
+      { "itemCode": "RUBY_GEM", "anchor": { "x": 5, "y": 4 }, "rotation": 0 },
+      { "itemCode": "DRIED_FISH", "anchor": { "x": 2, "y": 4 }, "rotation": 0 },
+      { "itemCode": "GRAB_JACKET", "anchor": { "x": 4, "y": 0 }, "rotation": 90 },
+      { "itemCode": "BUBBLE_MILK_TEA", "anchor": { "x": 8, "y": 2 }, "rotation": 0 },
+      { "itemCode": "CARDBOARD_ARMOR", "anchor": { "x": 2, "y": 0 }, "rotation": 0 },
+      { "itemCode": "DRIFT_KING", "anchor": { "x": 3, "y": 2 }, "rotation": 0 }
+    ]
+  },
+  {
+    "code": "RICH_EARLY",
+    "classCode": "RICH",
+    "tier": "EARLY",
+    "bags": [
+      { "bagCode": "STARTER_BACKPACK", "anchor": { "x": 2, "y": 2 }, "rotation": 0 },
+      { "bagCode": "RICH_CASH_SUITCASE", "anchor": { "x": 6, "y": 2 }, "rotation": 0 }
+    ],
+    "items": [
+      { "itemCode": "BELUGA", "anchor": { "x": 6, "y": 2 }, "rotation": 0 },
+      { "itemCode": "FOUR_LEAF_CLOVER", "anchor": { "x": 7, "y": 2 }, "rotation": 0 },
+      { "itemCode": "HONEYCOMB_SANDAL", "anchor": { "x": 4, "y": 2 }, "rotation": 0 },
+      { "itemCode": "BUBBLE_MILK_TEA", "anchor": { "x": 2, "y": 2 }, "rotation": 0 }
+    ]
+  },
+  {
+    "code": "RICH_MID",
+    "classCode": "RICH",
+    "tier": "MID",
+    "bags": [
+      { "bagCode": "STARTER_BACKPACK", "anchor": { "x": 2, "y": 2 }, "rotation": 0 },
+      { "bagCode": "RICH_CASH_SUITCASE", "anchor": { "x": 6, "y": 2 }, "rotation": 0 },
+      { "bagCode": "LEATHER_POUCH", "anchor": { "x": 2, "y": 0 }, "rotation": 0 }
+    ],
+    "items": [
+      { "itemCode": "BELUGA", "anchor": { "x": 6, "y": 2 }, "rotation": 0 },
+      { "itemCode": "FOUR_LEAF_CLOVER", "anchor": { "x": 7, "y": 2 }, "rotation": 0 },
+      { "itemCode": "HONEYCOMB_SANDAL", "anchor": { "x": 4, "y": 2 }, "rotation": 0 },
+      { "itemCode": "BUBBLE_MILK_TEA", "anchor": { "x": 2, "y": 2 }, "rotation": 0 },
+      { "itemCode": "EL_GATO", "anchor": { "x": 5, "y": 2 }, "rotation": 0 },
+      { "itemCode": "TOPAZ_GEM", "anchor": { "x": 5, "y": 4 }, "rotation": 0 },
+      { "itemCode": "BELUGA", "anchor": { "x": 2, "y": 4 }, "rotation": 0 },
+      { "itemCode": "GEM_MOGUL", "anchor": { "x": 4, "y": 4 }, "rotation": 0 }
+    ]
+  },
+  {
+    "code": "RICH_LATE",
+    "classCode": "RICH",
+    "tier": "LATE",
+    "bags": [
+      { "bagCode": "STARTER_BACKPACK", "anchor": { "x": 2, "y": 2 }, "rotation": 0 },
+      { "bagCode": "RICH_CASH_SUITCASE", "anchor": { "x": 6, "y": 2 }, "rotation": 0 },
+      { "bagCode": "LEATHER_POUCH", "anchor": { "x": 2, "y": 0 }, "rotation": 0 },
+      { "bagCode": "LEATHER_POUCH", "anchor": { "x": 4, "y": 0 }, "rotation": 0 },
+      { "bagCode": "BELT_POUCH", "anchor": { "x": 8, "y": 2 }, "rotation": 0 }
+    ],
+    "items": [
+      { "itemCode": "BELUGA", "anchor": { "x": 6, "y": 2 }, "rotation": 0 },
+      { "itemCode": "FOUR_LEAF_CLOVER", "anchor": { "x": 7, "y": 2 }, "rotation": 0 },
+      { "itemCode": "HONEYCOMB_SANDAL", "anchor": { "x": 4, "y": 2 }, "rotation": 0 },
+      { "itemCode": "BUBBLE_MILK_TEA", "anchor": { "x": 2, "y": 2 }, "rotation": 0 },
+      { "itemCode": "VAMPIRE_EL_GATO", "anchor": { "x": 5, "y": 2 }, "rotation": 0 },
+      { "itemCode": "TOPAZ_GEM", "anchor": { "x": 5, "y": 4 }, "rotation": 0 },
+      { "itemCode": "BELUGA", "anchor": { "x": 2, "y": 4 }, "rotation": 0 },
+      { "itemCode": "MAFIA_CAT", "anchor": { "x": 4, "y": 0 }, "rotation": 0 },
+      { "itemCode": "BUBBLE_MILK_TEA", "anchor": { "x": 8, "y": 2 }, "rotation": 0 },
+      { "itemCode": "CARDBOARD_ARMOR", "anchor": { "x": 2, "y": 0 }, "rotation": 0 },
+      { "itemCode": "GODFATHER", "anchor": { "x": 4, "y": 4 }, "rotation": 0 }
+    ]
+  },
+  {
+    "code": "EMO_EARLY",
+    "classCode": "EMO",
+    "tier": "EARLY",
+    "bags": [
+      { "bagCode": "STARTER_BACKPACK", "anchor": { "x": 2, "y": 2 }, "rotation": 0 },
+      { "bagCode": "EMO_TEAR_POUCH", "anchor": { "x": 6, "y": 2 }, "rotation": 0 }
+    ],
+    "items": [
+      { "itemCode": "BANANA_CAT", "anchor": { "x": 6, "y": 2 }, "rotation": 0 },
+      { "itemCode": "MEDICAL_MASK", "anchor": { "x": 7, "y": 2 }, "rotation": 0 },
+      { "itemCode": "DRIED_FISH", "anchor": { "x": 7, "y": 3 }, "rotation": 0 },
+      { "itemCode": "HONEYCOMB_SANDAL", "anchor": { "x": 4, "y": 2 }, "rotation": 0 }
+    ]
+  },
+  {
+    "code": "EMO_MID",
+    "classCode": "EMO",
+    "tier": "MID",
+    "bags": [
+      { "bagCode": "STARTER_BACKPACK", "anchor": { "x": 2, "y": 2 }, "rotation": 0 },
+      { "bagCode": "EMO_TEAR_POUCH", "anchor": { "x": 6, "y": 2 }, "rotation": 0 },
+      { "bagCode": "LEATHER_POUCH", "anchor": { "x": 2, "y": 0 }, "rotation": 0 }
+    ],
+    "items": [
+      { "itemCode": "BANANA_CAT", "anchor": { "x": 6, "y": 2 }, "rotation": 0 },
+      { "itemCode": "MEDICAL_MASK", "anchor": { "x": 7, "y": 2 }, "rotation": 0 },
+      { "itemCode": "DRIED_FISH", "anchor": { "x": 7, "y": 3 }, "rotation": 0 },
+      { "itemCode": "HONEYCOMB_SANDAL", "anchor": { "x": 4, "y": 2 }, "rotation": 0 },
+      { "itemCode": "VENOM_KING_BANANA_CAT", "anchor": { "x": 5, "y": 2 }, "rotation": 0 },
+      { "itemCode": "EMERALD_GEM", "anchor": { "x": 5, "y": 4 }, "rotation": 0 },
+      { "itemCode": "POT_LID_SHIELD", "anchor": { "x": 2, "y": 2 }, "rotation": 0 },
+      { "itemCode": "NIGHT_OWL", "anchor": { "x": 4, "y": 4 }, "rotation": 0 }
+    ]
+  },
+  {
+    "code": "EMO_LATE",
+    "classCode": "EMO",
+    "tier": "LATE",
+    "bags": [
+      { "bagCode": "STARTER_BACKPACK", "anchor": { "x": 2, "y": 2 }, "rotation": 0 },
+      { "bagCode": "EMO_TEAR_POUCH", "anchor": { "x": 6, "y": 2 }, "rotation": 0 },
+      { "bagCode": "LEATHER_POUCH", "anchor": { "x": 2, "y": 0 }, "rotation": 0 },
+      { "bagCode": "LEATHER_POUCH", "anchor": { "x": 4, "y": 0 }, "rotation": 0 },
+      { "bagCode": "BELT_POUCH", "anchor": { "x": 8, "y": 2 }, "rotation": 0 }
+    ],
+    "items": [
+      { "itemCode": "BANANA_CAT", "anchor": { "x": 6, "y": 2 }, "rotation": 0 },
+      { "itemCode": "MEDICAL_MASK", "anchor": { "x": 7, "y": 2 }, "rotation": 0 },
+      { "itemCode": "DRIED_FISH", "anchor": { "x": 7, "y": 3 }, "rotation": 0 },
+      { "itemCode": "HONEYCOMB_SANDAL", "anchor": { "x": 4, "y": 2 }, "rotation": 0 },
+      { "itemCode": "KEYBOARD_WARRIOR", "anchor": { "x": 5, "y": 2 }, "rotation": 90 },
+      { "itemCode": "EMERALD_GEM", "anchor": { "x": 5, "y": 4 }, "rotation": 0 },
+      { "itemCode": "POT_LID_SHIELD", "anchor": { "x": 2, "y": 2 }, "rotation": 0 },
+      { "itemCode": "VENOM_KING_BANANA_CAT", "anchor": { "x": 2, "y": 0 }, "rotation": 0 },
+      { "itemCode": "BUBBLE_MILK_TEA", "anchor": { "x": 8, "y": 2 }, "rotation": 0 },
+      { "itemCode": "CARDBOARD_ARMOR", "anchor": { "x": 4, "y": 0 }, "rotation": 0 },
+      { "itemCode": "FATIGUE_MONARCH", "anchor": { "x": 4, "y": 4 }, "rotation": 0 }
+    ]
+  },
+  {
+    "code": "TECH_EARLY",
+    "classCode": "TECH",
+    "tier": "EARLY",
+    "bags": [
+      { "bagCode": "STARTER_BACKPACK", "anchor": { "x": 2, "y": 2 }, "rotation": 0 },
+      { "bagCode": "TECH_CHARGER_BACKPACK", "anchor": { "x": 6, "y": 2 }, "rotation": 0 }
+    ],
+    "items": [
+      { "itemCode": "FEATHER_DUSTER", "anchor": { "x": 6, "y": 2 }, "rotation": 0 },
+      { "itemCode": "HUH_CAT", "anchor": { "x": 7, "y": 2 }, "rotation": 0 },
+      { "itemCode": "DRIED_FISH", "anchor": { "x": 7, "y": 3 }, "rotation": 0 },
+      { "itemCode": "POT_LID_SHIELD", "anchor": { "x": 2, "y": 2 }, "rotation": 0 }
+    ]
+  },
+  {
+    "code": "TECH_MID",
+    "classCode": "TECH",
+    "tier": "MID",
+    "bags": [
+      { "bagCode": "STARTER_BACKPACK", "anchor": { "x": 2, "y": 2 }, "rotation": 0 },
+      { "bagCode": "TECH_CHARGER_BACKPACK", "anchor": { "x": 6, "y": 2 }, "rotation": 0 },
+      { "bagCode": "LEATHER_POUCH", "anchor": { "x": 2, "y": 0 }, "rotation": 0 }
+    ],
+    "items": [
+      { "itemCode": "FEATHER_DUSTER", "anchor": { "x": 6, "y": 2 }, "rotation": 0 },
+      { "itemCode": "MEDICAL_MASK", "anchor": { "x": 7, "y": 2 }, "rotation": 0 },
+      { "itemCode": "DRIED_FISH", "anchor": { "x": 7, "y": 3 }, "rotation": 0 },
+      { "itemCode": "POT_LID_SHIELD", "anchor": { "x": 2, "y": 2 }, "rotation": 0 },
+      { "itemCode": "FROST_POT_LID_SHIELD", "anchor": { "x": 4, "y": 2 }, "rotation": 0 },
+      { "itemCode": "RUBY_GEM", "anchor": { "x": 5, "y": 4 }, "rotation": 0 },
+      { "itemCode": "BUBBLE_MILK_TEA", "anchor": { "x": 2, "y": 0 }, "rotation": 0 },
+      { "itemCode": "ZERO_DAY_CAT", "anchor": { "x": 4, "y": 4 }, "rotation": 0 }
+    ]
+  },
+  {
+    "code": "TECH_LATE",
+    "classCode": "TECH",
+    "tier": "LATE",
+    "bags": [
+      { "bagCode": "STARTER_BACKPACK", "anchor": { "x": 2, "y": 2 }, "rotation": 0 },
+      { "bagCode": "TECH_CHARGER_BACKPACK", "anchor": { "x": 6, "y": 2 }, "rotation": 0 },
+      { "bagCode": "LEATHER_POUCH", "anchor": { "x": 2, "y": 0 }, "rotation": 0 },
+      { "bagCode": "LEATHER_POUCH", "anchor": { "x": 4, "y": 0 }, "rotation": 0 },
+      { "bagCode": "BELT_POUCH", "anchor": { "x": 8, "y": 2 }, "rotation": 0 }
+    ],
+    "items": [
+      { "itemCode": "FEATHER_DUSTER", "anchor": { "x": 6, "y": 2 }, "rotation": 0 },
+      { "itemCode": "HUH_CAT", "anchor": { "x": 7, "y": 2 }, "rotation": 0 },
+      { "itemCode": "DRIED_FISH", "anchor": { "x": 7, "y": 3 }, "rotation": 0 },
+      { "itemCode": "POT_LID_SHIELD", "anchor": { "x": 2, "y": 2 }, "rotation": 0 },
+      { "itemCode": "ELECTRIC_FEATHER_DUSTER", "anchor": { "x": 5, "y": 2 }, "rotation": 0 },
+      { "itemCode": "RUBY_GEM", "anchor": { "x": 5, "y": 4 }, "rotation": 0 },
+      { "itemCode": "MOTORBIKE_HELMET", "anchor": { "x": 2, "y": 0 }, "rotation": 0 },
+      { "itemCode": "ROYAL_PEARL_COFFEE", "anchor": { "x": 4, "y": 0 }, "rotation": 0 },
+      { "itemCode": "BUBBLE_MILK_TEA", "anchor": { "x": 8, "y": 2 }, "rotation": 0 },
+      { "itemCode": "EMERALD_GEM", "anchor": { "x": 4, "y": 2 }, "rotation": 0 },
+      { "itemCode": "MECHA_FORGER", "anchor": { "x": 4, "y": 4 }, "rotation": 0 }
+    ]
+  }
+]

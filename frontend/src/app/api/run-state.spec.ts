@@ -1,5 +1,5 @@
 import { ContractViolation } from './json-reader';
-import { parseRunState } from './run-state';
+import { parseRunState, rollPrice } from './run-state';
 
 function chaosRoundOne() {
   return {
@@ -9,6 +9,7 @@ function chaosRoundOne() {
     hearts: 5,
     trophies: 0,
     gold: 11,
+    economy: { winStreak: 0, lossStreak: 3, lastIncome: { base: 10, interest: 2, streak: 1 } },
     status: 'IN_PROGRESS',
     phase: 'SHOP',
     backpack: {
@@ -71,6 +72,7 @@ function chaosRoundOne() {
         },
       ],
       rollCost: 2,
+      freeRolls: 1,
     },
     buildStats: { dpsMilli: 2000, staminaUseMilliPerSec: 500, staminaRegenMilliPerSec: 1000 },
   };
@@ -102,6 +104,36 @@ describe('parseRunState', () => {
     expect(parseRunState(json).subclassCode).toBe('PYRO_POP');
   });
 
+  it('reads the 3 offered subclasses while the phase is SUBCLASS_SELECT', () => {
+    const offer = ['ABYSSAL_CRY', 'NIGHT_OWL', 'FATIGUE_MONARCH'];
+    const json = { ...chaosRoundOne(), round: 5, phase: 'SUBCLASS_SELECT', subclassOffer: offer };
+    const run = parseRunState(json);
+    expect(run.phase === 'SUBCLASS_SELECT' ? run.subclassOffer : undefined).toEqual(offer);
+  });
+  it('rejects SUBCLASS_SELECT without a subclassOffer of exactly 3 codes', () => {
+    expectViolationAt({ ...chaosRoundOne(), phase: 'SUBCLASS_SELECT' }, '$.subclassOffer');
+    expectViolationAt(
+      { ...chaosRoundOne(), phase: 'SUBCLASS_SELECT', subclassOffer: ['NIGHT_OWL'] },
+      '$.subclassOffer',
+    );
+    expectViolationAt(
+      { ...chaosRoundOne(), phase: 'SUBCLASS_SELECT', subclassOffer: ['A', 'B', 'night_owl'] },
+      '$.subclassOffer[2]',
+    );
+  });
+  it('rejects a subclassOffer outside SUBCLASS_SELECT', () => {
+    const subclassOffer = ['ABYSSAL_CRY', 'NIGHT_OWL', 'FATIGUE_MONARCH'];
+    expectViolationAt({ ...chaosRoundOne(), subclassOffer }, '$.subclassOffer');
+  });
+  it('rejects a subclassCode outside the SubclassCode pattern', () => {
+    expectViolationAt({ ...chaosRoundOne(), subclassCode: 'pyro-pop' }, '$.subclassCode');
+  });
+  it('reads the Victory choice and Survival phases', () => {
+    const choosing = { ...chaosRoundOne(), round: 10, trophies: 10, phase: 'VICTORY_CHOICE' };
+    expect(parseRunState(choosing).phase).toBe('VICTORY_CHOICE');
+    const survival = { ...chaosRoundOne(), round: 11, trophies: 10, status: 'SURVIVAL' };
+    expect(parseRunState(survival).status).toBe('SURVIVAL');
+  });
   it('rejects a rotation that is not a quarter turn', () => {
     const json = chaosRoundOne();
     json.backpack.items[0].rotation = 45;
@@ -153,7 +185,29 @@ describe('parseRunState', () => {
     expectViolationAt(json, '$.backpack.storage');
   });
 
+  it('rejects a missing economy', () => {
+    const json: Partial<ReturnType<typeof chaosRoundOne>> = chaosRoundOne();
+    delete json.economy;
+    expectViolationAt(json, '$.economy');
+  });
+  it('rejects a negative streak income', () => {
+    const json = chaosRoundOne();
+    json.economy.lastIncome.streak = -1;
+    expectViolationAt(json, '$.economy.lastIncome.streak');
+  });
+  it('rejects more than 1 free roll', () => {
+    const json = chaosRoundOne();
+    json.shop.freeRolls = 2;
+    expectViolationAt(json, '$.shop.freeRolls');
+  });
   it('rejects a non-integer gold amount', () => {
     expectViolationAt({ ...chaosRoundOne(), gold: 11.5 }, '$.gold');
+  });
+});
+describe('rollPrice', () => {
+  it('is 0 while a free roll is left, otherwise rollCost', () => {
+    const shop = parseRunState(chaosRoundOne()).shop;
+    expect(rollPrice(shop)).toBe(0);
+    expect(rollPrice({ ...shop, freeRolls: 0 })).toBe(2);
   });
 });

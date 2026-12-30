@@ -3,14 +3,12 @@ import type { InstanceId, ItemCode } from '../../api/contract';
 import type { GameCatalog } from '../../catalog/catalog-parser';
 import { spriteSrc, type SpriteSrc } from '../../shop/piece-style';
 import { itemName } from '../combat-log/combat-log-view';
+import { CRAFT_TEXT } from '../../i18n/strings.vi';
 
 export type CraftResult = BattleReplay['crafted'][number];
 export type PlacedIn = CraftResult['placedIn'];
 
-export const PLACED_IN_TEXT: Readonly<Record<PlacedIn, string>> = {
-  GRID: 'Balo',
-  STORAGE: 'Storage Box',
-};
+export const PLACED_IN_TEXT: Readonly<Record<PlacedIn, string>> = CRAFT_TEXT.placedIn;
 
 export interface CraftLine {
   readonly instanceId: InstanceId;

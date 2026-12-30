@@ -106,6 +106,9 @@ final class JsonObject {
         return construct(path, constructor);
     }
 
+    Set<String> fieldNames() {
+        return Set.copyOf(node.propertyNames());
+    }
     JsonNode required(String field) {
         JsonNode value = node.get(field);
         if (value == null) {

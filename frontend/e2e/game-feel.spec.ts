@@ -1,6 +1,20 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type Locator, type Page, type Response } from '@playwright/test';
+import { EVOLUTION } from '../src/app/shop/fx/craft-evolution/craft-evolution';
+import {
+  CHAOS_ROUND_1,
+  CHAOS_ROUND_1_FIRST_ROLL,
+  CHAOS_ROUND_1_SHOP,
+  pinnedSlot,
+} from './support/fixtures';
+import {
+  continueFromRoundResult,
+  openFixtureRun,
+  pullRope,
+  settleRoundResult,
+  startFight,
+} from './support/run-flow';
 
 const EVIDENCE_DIR = join(__dirname, '..', '..', '.verify', 'phase-4.5', 'T3b');
 const RUN_PATH = /\/api\/runs\/[0-9a-f-]{36}$/;
@@ -11,7 +25,9 @@ const INJECTED_CHILI = 'e2efeelchili';
 const CRAFTED_FLAME = 'e2efeelflame';
 const BATTLES_PATH = /\/api\/runs\/[0-9a-f-]{36}\/battles$/;
 const CRAFT_BUDGET_MS = 800;
+const FIRST_CRAFT_BUDGET_MS = 1200;
 const SMALLEST_PRICE_WITH_IN_BETWEEN_GOLD = 2;
+const CHAOS_ROUND_ONE_GOLD = 7;
 
 interface Point {
   readonly x: number;
@@ -47,6 +63,7 @@ interface FxLog {
   readonly longTasks: { readonly start: number; readonly duration: number }[];
   maxLive: number;
   craftGrid?: readonly string[];
+  banner?: { added: number; removed: number | null };
   live: number;
 }
 
@@ -66,6 +83,7 @@ declare global {
     fxLog: FxLog;
     samples: Sample[];
     goldCount: GoldCount | undefined;
+    addedLeaves: AddedLeaf[];
   }
 }
 
@@ -75,6 +93,8 @@ function installProbes(): void {
   const tracked = new Map<Node, { removed: number | null }>();
   const describe = (element: Element): string => {
     if (!(element instanceof HTMLElement)) return element.tagName;
+    const holder = element.classList.contains('skin') ? element.closest('[data-slot]') : null;
+    if (holder instanceof HTMLElement) return `slot:${holder.dataset['slot']}`;
     const { testid, fx, slot, anchor } = element.dataset;
     if (fx !== undefined) return `fx:${fx}`;
     if (slot !== undefined) return `slot:${slot}`;
@@ -108,7 +128,11 @@ function installProbes(): void {
     for (const record of records) {
       record.addedNodes.forEach((node) => {
         if (!(node instanceof HTMLElement) || node.dataset['fx'] === undefined) return;
-        if (node.dataset['fx'] === 'craft-ghost' && log.craftGrid === undefined) {
+        if (node.dataset['testid'] === 'evolution-banner') {
+          log.banner = { added: now, removed: null };
+          return;
+        }
+        if (node.dataset['fx'] === 'evolution-ghost' && log.craftGrid === undefined) {
           log.craftGrid = [...document.querySelectorAll('[data-testid="backpack-item"]')]
             .map(
               (item) =>
@@ -128,6 +152,10 @@ function installProbes(): void {
         log.maxLive = Math.max(log.maxLive, log.live);
       });
       record.removedNodes.forEach((node) => {
+        if (node instanceof HTMLElement && node.dataset['testid'] === 'evolution-banner') {
+          if (log.banner !== undefined) log.banner.removed = now;
+          return;
+        }
         const entry = tracked.get(node);
         if (entry === undefined) return;
         entry.removed = now;
@@ -156,6 +184,13 @@ async function startRun(page: Page): Promise<void> {
   await page.addInitScript(installProbes);
   await page.goto('/');
   await page.locator('button[data-class-code="CHAOS"]').click();
+  await page.getByTestId('play-now-button').click();
+  await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
+}
+
+async function startFixtureRun(page: Page): Promise<void> {
+  await page.addInitScript(installProbes);
+  await openFixtureRun(page, CHAOS_ROUND_1);
   await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
 }
 
@@ -223,22 +258,6 @@ async function shownGold(page: Page): Promise<{ value: number; shown: number }> 
       shown: Number(getComputedStyle(count).getPropertyValue('--gold')),
     };
   });
-}
-
-async function cheapestCard(page: Page, gold: number, minPrice = 1): Promise<Locator> {
-  const catalog: { bags: readonly { code: string }[] } = await (
-    await page.request.get('/api/catalog')
-  ).json();
-  const notBag = catalog.bags.map(({ code }) => `:not([data-item-code="${code}"])`).join('');
-  const cards = page.getByTestId('shop-dock').locator(`article[data-item-code]${notBag}`);
-  let best: { card: Locator; price: number } | undefined;
-  for (const card of await cards.all()) {
-    const price = Number((await card.getByTestId('slot-price').innerText()).replace(/\D/g, ''));
-    if (price < minPrice || price > gold) continue;
-    if (best === undefined || price < best.price) best = { card, price };
-  }
-  if (best === undefined) throw new Error(`no offer costs ${minPrice}g to ${gold}g`);
-  return best.card;
 }
 
 async function buyIntoStorage(page: Page, card: Locator): Promise<Response> {
@@ -393,6 +412,69 @@ async function expectGoldCountsTo(page: Page, before: number, gold: number): Pro
   }
 }
 
+interface AddedLeaf {
+  readonly what: string;
+  readonly box: readonly [number, number, number, number];
+}
+const UNDER_HUD_BAND = { widthPx: 400, belowHudPx: 96 };
+const LIFT_WATCH_MS = 500;
+async function watchAddedLeaves(page: Page): Promise<void> {
+  await page.evaluate((watchMs) => {
+    const added = new Set<Element>();
+    const seen = new Map<string, AddedLeaf>();
+    const observer = new MutationObserver((records) => {
+      for (const { addedNodes } of records) {
+        for (const node of addedNodes) {
+          if (!(node instanceof Element)) continue;
+          for (const element of [node, ...node.querySelectorAll('*')]) added.add(element);
+        }
+      }
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    const started = performance.now();
+    const sample = (): void => {
+      for (const element of added) {
+        if (!element.isConnected || element.childElementCount > 0) continue;
+        const { left, top, width, height } = element.getBoundingClientRect();
+        if (width === 0 || height === 0 || element.closest('header') !== null) continue;
+        const what =
+          element.closest<HTMLElement>('[data-fx]')?.dataset['fx'] ??
+          element.closest<HTMLElement>('[data-testid]')?.dataset['testid'] ??
+          element.tagName;
+        const box = [left, top, width, height].map(Math.round) as [number, number, number, number];
+        seen.set(`${what}@${box.join(',')}`, { what, box });
+      }
+      window.addedLeaves = [...seen.values()];
+      if (performance.now() - started < watchMs) requestAnimationFrame(sample);
+      else observer.disconnect();
+    };
+    window.addedLeaves = [];
+    requestAnimationFrame(sample);
+  }, LIFT_WATCH_MS);
+}
+async function addedLeaves(page: Page): Promise<AddedLeaf[]> {
+  await page.waitForTimeout(LIFT_WATCH_MS + 2 * FRAME_MS);
+  return page.evaluate(() => window.addedLeaves);
+}
+async function underHud(page: Page, leaves: readonly AddedLeaf[]): Promise<AddedLeaf[]> {
+  const hud = await page.locator('header').boundingBox();
+  if (hud === null) throw new Error('the HUD has no box');
+  const right = hud.x + UNDER_HUD_BAND.widthPx;
+  const bottom = hud.y + hud.height + UNDER_HUD_BAND.belowHudPx;
+  return leaves.filter(({ box: [left, top] }) => left < right && top < bottom);
+}
+async function footprintCentre(page: Page, anchor: Point): Promise<Point> {
+  return page
+    .locator(`[data-anchor="${anchor.x},${anchor.y}"] > [data-item-cell]`)
+    .evaluateAll((cells) => {
+      const rects = cells.map((cell) => cell.getBoundingClientRect());
+      const left = Math.min(...rects.map((rect) => rect.left));
+      const top = Math.min(...rects.map((rect) => rect.top));
+      const right = Math.max(...rects.map((rect) => rect.right));
+      const bottom = Math.max(...rects.map((rect) => rect.bottom));
+      return { x: Math.round((left + right) / 2), y: Math.round((top + bottom) / 2) };
+    });
+}
 async function snap(page: Page, name: string): Promise<void> {
   mkdirSync(EVIDENCE_DIR, { recursive: true });
   await page.screenshot({ path: join(EVIDENCE_DIR, `${name}.png`) });
@@ -424,7 +506,7 @@ async function injectChiliAndRecipeLine(page: Page): Promise<void> {
     return route.fulfill({ response, json: run });
   });
   await page.reload();
-  await expect(page.locator('[data-star="lit"]').first()).toBeVisible();
+  await expect(page.locator('line[data-link]').first()).toBeVisible();
 }
 
 async function craftAfterBattle(page: Page): Promise<string[]> {
@@ -469,39 +551,41 @@ async function craftAfterBattle(page: Page): Promise<string[]> {
       .sort();
     return route.fulfill({ response, json: run });
   });
-  await page.getByTestId('fight-button').click();
+  const read = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'GET' && RUN_PATH.test(new URL(response.url()).pathname),
+  );
+  await startFight(page);
   await page.getByTestId('skip-button').click();
-  await page.getByTestId('combat-log-close').click();
+  await read;
+  await continueFromRoundResult(page);
   await expect(page.getByTestId('craft-line')).toHaveAttribute(
     'data-item-code',
     'POP_CAT_FLAMETHROWER',
   );
   await resetLog(page);
-  const read = page.waitForResponse(
-    (response) =>
-      response.request().method() === 'GET' && RUN_PATH.test(new URL(response.url()).pathname),
-  );
   await page.getByTestId('craft-overlay-close').click();
-  await read;
   await expect(page.locator('[data-testid="fight-button"]:enabled')).toBeVisible();
   return served;
 }
 test.describe('with motion', () => {
   test.use({ reducedMotion: 'no-preference' });
 
-  test('a. Buy flies min(price, 5) coins from the HUD gold icon to the bought card and bumps the counter', async ({
+  test('a. Buy flies min(price, 5) coins from the HUD gold icon into the money tin and bumps the counter', async ({
     page,
   }) => {
     const errors = collectErrors(page);
-    await startRun(page);
-    const card = await cheapestCard(page, 11, SMALLEST_PRICE_WITH_IN_BETWEEN_GOLD);
+    await startFixtureRun(page);
+    const card = await pinnedSlot(page, CHAOS_ROUND_1_SHOP.driedFish);
     const price = Number((await card.getByTestId('slot-price').innerText()).replace(/\D/g, ''));
+    expect(price).toBeGreaterThanOrEqual(SMALLEST_PRICE_WITH_IN_BETWEEN_GOLD);
+    expect(price).toBeLessThanOrEqual(CHAOS_ROUND_ONE_GOLD);
     const icon = await centreOf(page.getByTestId('hud-gold-icon'));
-    const target = await centreOf(card);
+    const target = await centreOf(page.getByTestId('money-tin'));
     await resetLog(page);
     await captureGoldCount(page);
     const gold = await goldOf(await buyIntoStorage(page, card));
-    expect(gold).toBe(11 - price);
+    expect(gold).toBe(CHAOS_ROUND_ONE_GOLD - price);
     expect((await shownGold(page)).value).toBe(gold);
     await page.waitForTimeout(120);
     await snap(page, 'a-buy-coins');
@@ -512,18 +596,20 @@ test.describe('with motion', () => {
     expectNear(start, icon);
     expectNear(end, target);
     expectGoldBump(log);
-    await expectGoldCountsTo(page, 11, gold);
+    await expectGoldCountsTo(page, CHAOS_ROUND_ONE_GOLD, gold);
     expect(await shownGold(page)).toEqual({ value: gold, shown: gold });
     expect(errors).toEqual([]);
   });
 
-  test('a. Sell flies min(refund, 5) coins from the sell zone to the HUD, and a drag-buy during the flight succeeds', async ({
+  test('a. Sell flies min(refund, 5) coins from the money tin to the HUD, and a drag-buy during the flight succeeds', async ({
     page,
   }) => {
     const errors = collectErrors(page);
-    await startRun(page);
+    await startFixtureRun(page);
+    const fish = await pinnedSlot(page, CHAOS_ROUND_1_SHOP.driedFish);
     const before = (await shownGold(page)).value;
     const sellZone = await centreOf(page.getByTestId('sell-zone'));
+    const tin = await centreOf(page.getByTestId('money-tin'));
     const icon = await centreOf(page.getByTestId('hud-gold-icon'));
     await resetLog(page);
     await captureGoldCount(page);
@@ -536,7 +622,7 @@ test.describe('with motion', () => {
     const sellCoins = Math.min(refund, 5);
     await expect.poll(async () => coinsOf(await fxLog(page)).nodes.length).toBe(sellCoins);
     await snap(page, 'a-sell-coins');
-    const bought = await buyIntoStorage(page, await cheapestCard(page, gold));
+    const bought = await buyIntoStorage(page, fish);
     expect(bought.status()).toBe(200);
     await expect(page.getByTestId('stored-entry')).toHaveCount(1);
     await settleFx(page);
@@ -548,7 +634,7 @@ test.describe('with motion', () => {
       sellCoins,
     );
     const { start, end } = pathEnds(log);
-    expectNear(start, sellZone);
+    expectNear(start, tin);
     expectNear(end, icon);
     expectGoldBump(log);
     await expectGoldCountsTo(page, before, gold);
@@ -562,10 +648,11 @@ test.describe('with motion', () => {
     const errors = collectErrors(page);
     await startRun(page);
     const before = (await shownGold(page)).value;
-    await page.getByTestId('fight-button').click();
+    await startFight(page);
     await page.getByTestId('skip-button').click();
+    await settleRoundResult(page);
     await resetLog(page);
-    await page.getByTestId('combat-log-close').click();
+    await continueFromRoundResult(page);
     const craftClose = page.getByTestId('craft-overlay-close');
     const fight = page.locator('[data-testid="fight-button"]:enabled');
     await expect(craftClose.or(fight).first()).toBeVisible();
@@ -655,7 +742,9 @@ test.describe('with motion', () => {
       'scale(0.94, 1.06)',
       'scale(1, 1)',
     ]);
-    expect(await item.evaluate((element) => getComputedStyle(element).transform)).toBe('none');
+    await expect
+      .poll(() => item.evaluate((element) => getComputedStyle(element).transform))
+      .toBe('none');
     await resetLog(page);
     await startSampling(page, '[data-anchor="6,2"]', 'transform', 2_000);
     await drag(page, from, await centreOf(page.getByTestId('hud-round')));
@@ -677,6 +766,32 @@ test.describe('with motion', () => {
     expect(errors).toEqual([]);
   });
 
+  test('b. lifting a Balo item and putting it back paints nothing under the HUD: the item sign plays on the item cells', async ({
+    page,
+  }) => {
+    const errors = collectErrors(page);
+    await startFixtureRun(page);
+    const from = await cellCentre(page, POP_CAT_ANCHOR);
+    const centre = await footprintCentre(page, POP_CAT_ANCHOR);
+    await page.mouse.move(from.x, from.y);
+    await watchAddedLeaves(page);
+    await page.mouse.down();
+    const lifted = await addedLeaves(page);
+    expect(lifted.map(({ what }) => what)).toContain('held-sprite');
+    expect(await underHud(page, lifted)).toEqual([]);
+    await watchAddedLeaves(page);
+    await page.mouse.up();
+    const landed = await addedLeaves(page);
+    expect(await underHud(page, landed)).toEqual([]);
+    const signs = landed.filter(({ what }) => what === 'item-sign');
+    expect(signs.length).toBeGreaterThan(0);
+    for (const { box } of signs) {
+      const [left, top, width, height] = box;
+      expect(Math.abs(left + width / 2 - centre.x)).toBeLessThanOrEqual(1);
+      expect(Math.abs(top + height / 2 - centre.y)).toBeLessThanOrEqual(1);
+    }
+    expect(errors).toEqual([]);
+  });
   test('b. R and right click rotate the ghost and state at once, then tween 120ms with ≤ 6° overshoot', async ({
     page,
   }) => {
@@ -730,12 +845,23 @@ test.describe('with motion', () => {
     expect(errors).toEqual([]);
   });
 
-  test('b. lit ★ pulses on steps() over 600ms, a new recipe line draws in 200ms, a hovered card lifts 4px and tilts ≤ 4°', async ({
+  test('b. lit ★ pulses on steps() over 600ms, a new recipe line draws in 200ms, a hovered stall item lifts 4px and tilts ≤ 4° on its skin', async ({
     page,
   }) => {
     const errors = collectErrors(page);
-    await startRun(page);
+    await startFixtureRun(page);
     await injectChiliAndRecipeLine(page);
+    const matOffer = CHAOS_ROUND_1_SHOP.rareArmorOnSale;
+    const card = await pinnedSlot(page, matOffer);
+    const skin = card.locator('> .skin');
+    await expect(
+      page.getByTestId('market-mat').getByTestId(`shop-slot-${matOffer.slotIndex}`),
+    ).toHaveCount(1);
+    await expect(skin).not.toHaveAttribute('data-tilt', '3d');
+    await expect(page.locator('[data-star]')).toHaveCount(0);
+    const heldOrigin = await cellCentre(page, POP_CAT_ANCHOR);
+    await page.mouse.move(heldOrigin.x, heldOrigin.y);
+    await page.mouse.down();
     const star = await page
       .locator('[data-star="lit"]')
       .first()
@@ -747,6 +873,7 @@ test.describe('with motion', () => {
           timing: style.animationTimingFunction,
         };
       });
+    await page.mouse.up();
     expect(star).toEqual({
       name: 'star-pulse',
       duration: '0.6s',
@@ -765,53 +892,54 @@ test.describe('with motion', () => {
         };
       });
     expect(line).toEqual({ name: 'link-draw', duration: '0.2s', offset: '0px' });
-    const card = page.locator('article[data-slot="0"]');
     const box = await card.boundingBox();
-    if (box === null) throw new Error('slot 0 has no box');
+    if (box === null) throw new Error(`slot ${matOffer.slotIndex} has no box`);
     await page.mouse.move(box.x + box.width - 4, box.y + box.height / 2);
     await page.waitForTimeout(150);
-    const right = matrixOf(await card.evaluate((element) => getComputedStyle(element).transform));
+    expect(await card.evaluate((element) => getComputedStyle(element).transform)).toBe('none');
+    const right = matrixOf(await skin.evaluate((element) => getComputedStyle(element).transform));
     expect(right.ty).toBe(-4);
     expect(right.angle).toBeGreaterThan(0);
     expect(right.angle).toBeLessThanOrEqual(4 + 0.01);
     await snap(page, 'b-star-line-hover');
     await page.mouse.move(box.x + 4, box.y + box.height / 2, { steps: 4 });
     await page.waitForTimeout(150);
-    const left = matrixOf(await card.evaluate((element) => getComputedStyle(element).transform));
+    const left = matrixOf(await skin.evaluate((element) => getComputedStyle(element).transform));
     expect(left.angle).toBeLessThan(0);
     expect(left.angle).toBeGreaterThanOrEqual(-4 - 0.01);
     expect(errors).toEqual([]);
   });
 
-  test('c. Roll staggers 5 cards out and in, stays under 24 FX nodes and 50ms tasks, and a new card buys at once', async ({
+  test('c. Roll pops 5 items in left to right after the tarp covers, stays under 24 FX nodes and 50ms tasks, and a new item buys at once', async ({
     page,
   }) => {
     const errors = collectErrors(page);
-    await startRun(page);
+    await startFixtureRun(page);
     const start = await resetLog(page);
     const rolled = mutation(page, '/shop/roll');
-    await page.getByTestId('roll-button').click();
-    const gold = await goldOf(await rolled);
-    const bought = await buyIntoStorage(page, await cheapestCard(page, gold));
+    await pullRope(page);
+    await goldOf(await rolled);
+    const leftToRight = await page
+      .getByTestId('shop-dock')
+      .locator('article[data-slot]')
+      .evaluateAll((slots) =>
+        slots
+          .map((slot) => ({
+            slot: `slot:${slot.getAttribute('data-slot')}`,
+            left: slot.getBoundingClientRect().left,
+          }))
+          .sort((a, b) => a.left - b.left)
+          .map(({ slot }) => slot),
+      );
+    const rolledOffer = await pinnedSlot(page, CHAOS_ROUND_1_FIRST_ROLL.driedFish);
+    const bought = await buyIntoStorage(page, rolledOffer);
     expect(bought.status()).toBe(200);
     await expect(page.getByTestId('stored-entry')).toHaveCount(1);
     await settleFx(page);
     const log = await fxLog(page);
-    const outs = log.animations.filter(({ target }) => target === 'fx:roll-out');
-    expect(outs.map(({ delay }) => delay)).toEqual([0, 40, 80, 120, 160]);
-    for (const out of outs) {
-      expect(out.duration).toBe(120);
-      expect(out.frames.at(-1)).toMatchObject({ transform: 'translateY(24px)', opacity: '0' });
-    }
     const ins = log.animations.filter(({ target }) => target.startsWith('slot:'));
-    expect(ins.map(({ target }) => target)).toEqual([
-      'slot:0',
-      'slot:1',
-      'slot:2',
-      'slot:3',
-      'slot:4',
-    ]);
-    expect(ins.map(({ delay }) => delay)).toEqual([0, 40, 80, 120, 160]);
+    expect(ins.map(({ target }) => target)).toEqual(leftToRight);
+    expect(ins.map(({ delay }) => delay)).toEqual([140, 180, 220, 260, 300]);
     for (const pop of ins) {
       expect(pop.duration).toBe(180);
       expect(pop.frames[0]).toMatchObject({
@@ -820,7 +948,6 @@ test.describe('with motion', () => {
       });
       expect(pop.easing).toBe('cubic-bezier(0.34, 1.56, 0.64, 1)');
     }
-    expect(log.nodes.filter(({ kind }) => kind === 'roll-out')).toHaveLength(5);
     expect(log.nodes.every(({ pointerEvents }) => pointerEvents === 'none')).toBe(true);
     expect(log.maxLive).toBeLessThanOrEqual(FX_NODE_LIMIT);
     expect(log.live).toBe(0);
@@ -829,58 +956,58 @@ test.describe('with motion', () => {
     );
     expect(errors).toEqual([]);
   });
-
-  test('c. Auto-Craft flashes both ingredient ghosts twice, slides them 250ms, sparks and pops the result, all within 800ms', async ({
+  test('c. a first Auto-Craft evolves on the first-craft timeline: slide, flash, spin, colour, then the banner within 1200ms', async ({
     page,
   }) => {
     test.setTimeout(60_000);
     const errors = collectErrors(page);
     await startRun(page);
     const served = await craftAfterBattle(page);
-    await page.waitForTimeout(250);
-    await snap(page, 'c-auto-craft-burst');
+    await page.waitForTimeout(500);
+    await snap(page, 'c-auto-craft-evolution');
     await settleFx(page);
+    await expect(page.getByTestId('evolution-banner')).toHaveCount(0, { timeout: 2_000 });
     const log = await fxLog(page);
     expect(log.craftGrid).toEqual(served);
     expect(served).toContain(`POP_CAT_FLAMETHROWER@${POP_CAT_ANCHOR.x},${POP_CAT_ANCHOR.y}`);
-    const ghostNodes = log.nodes.filter(({ kind }) => kind === 'craft-ghost');
-    expect(ghostNodes).toHaveLength(2);
-    const ghosts = log.animations.filter(({ target }) => target === 'fx:craft-ghost');
-    const flashes = ghosts.filter(({ frames }) => frames[0]?.filter !== undefined);
-    const slides = ghosts.filter(({ frames }) => frames[0]?.filter === undefined);
-    expect(flashes).toHaveLength(2);
-    for (const flash of flashes) {
-      expect(flash.duration).toBe(180);
-      expect(flash.frames.map(({ filter }) => filter)).toEqual([
-        'brightness(0) invert(1)',
-        'none',
-        'brightness(0) invert(1)',
-        'brightness(0) invert(1)',
-      ]);
-    }
-    expect(slides).toHaveLength(2);
-    for (const slide of slides) expect([slide.delay, slide.duration]).toEqual([180, 250]);
-    const impact = log.animations.find(({ target }) => target === 'fx:craft-impact');
-    expect([impact?.delay, impact?.duration]).toEqual([430, 120]);
-    const pop = log.animations.find(
-      ({ target }) => target === `item:${POP_CAT_ANCHOR.x},${POP_CAT_ANCHOR.y}`,
+    const kinds = (kind: string) => log.nodes.filter((node) => node.kind === kind);
+    expect(kinds('evolution-ghost')).toHaveLength(2);
+    expect(kinds('evolution-flash')).toHaveLength(1);
+    expect(kinds('evolution-result')).toHaveLength(1);
+    const timed = (target: string) =>
+      log.animations
+        .filter((animation) => animation.target === target)
+        .map(({ delay, duration }) => [delay, duration]);
+    const { slide, flash, spin: spinPhase, colour } = EVOLUTION.FIRST_CRAFT;
+    const phase = ({ startMs, durationMs }: { startMs: number; durationMs: number }) => [
+      startMs,
+      durationMs,
+    ];
+    expect(timed('fx:evolution-ghost')).toEqual([phase(slide), phase(slide)]);
+    expect(timed('fx:evolution-flash')).toEqual([phase(flash)]);
+    expect(timed('fx:evolution-result')).toEqual([phase(spinPhase), phase(colour)]);
+    const spin = log.animations.find(
+      ({ target, delay }) => target === 'fx:evolution-result' && delay === spinPhase.startMs,
     );
-    expect(pop?.delay).toBe(430);
-    expect(pop?.duration).toBe(200);
-    expect(pop?.frames.map(({ transform }) => transform)).toEqual([
-      'scale(0)',
-      'scale(1.15)',
-      'scale(1)',
-    ]);
-    const craft = [...ghosts, ...(impact ? [impact] : []), ...(pop ? [pop] : [])];
-    const start = Math.min(...craft.map(({ at }) => at));
-    const end = Math.max(...craft.map(({ at, delay, duration }) => at + delay + duration));
+    expect(spin?.frames.map(({ transform }) => transform)).toEqual(
+      Array.from({ length: 13 }, (_, step) => expect.stringContaining(`rotateY(${step * 30}deg)`)),
+    );
+    for (const { frames } of log.animations.filter(({ target }) =>
+      target.startsWith('fx:evolution'),
+    )) {
+      for (const { filter } of frames) expect(filter ?? '').not.toMatch(/blur/);
+    }
+    const evolution = log.animations.filter(({ target }) => target.startsWith('fx:evolution'));
+    const start = Math.min(...evolution.map(({ at }) => at));
+    const end = Math.max(...evolution.map(({ at, delay, duration }) => at + delay + duration));
     expect(end - start).toBeLessThanOrEqual(CRAFT_BUDGET_MS);
-    for (const node of log.nodes.filter(({ kind }) => kind.startsWith('craft-'))) {
+    for (const node of log.nodes.filter(({ kind }) => kind.startsWith('evolution-'))) {
       expect(node.pointerEvents).toBe('none');
       expect(node.removed).not.toBeNull();
       expect((node.removed ?? 0) - node.added).toBeLessThanOrEqual(CRAFT_BUDGET_MS);
     }
+    expect(log.banner?.removed).not.toBeNull();
+    expect((log.banner?.removed ?? 0) - start).toBeLessThanOrEqual(FIRST_CRAFT_BUDGET_MS);
     expect(log.maxLive).toBeLessThanOrEqual(FX_NODE_LIMIT);
     expect(errors).toEqual([]);
   });
@@ -888,7 +1015,7 @@ test.describe('with motion', () => {
     const errors = collectErrors(page);
     await startRun(page);
     const rolled = mutation(page, '/shop/roll');
-    await page.getByTestId('roll-button').click();
+    await pullRope(page);
     await rolled;
     await page.waitForTimeout(90);
     await snap(page, 'c-roll-stagger');
@@ -902,12 +1029,12 @@ test.describe('with prefers-reduced-motion: reduce', () => {
     page,
   }) => {
     const errors = collectErrors(page);
-    await startRun(page);
+    await startFixtureRun(page);
     expect(await page.evaluate(() => matchMedia('(prefers-reduced-motion: reduce)').matches)).toBe(
       true,
     );
+    const card = await pinnedSlot(page, CHAOS_ROUND_1_SHOP.driedFish);
     await resetLog(page);
-    const card = await cheapestCard(page, 11);
     const gold = await goldOf(await buyIntoStorage(page, card));
     expect(await shownGold(page)).toEqual({ value: gold, shown: gold });
     const from = await cellCentre(page, POP_CAT_ANCHOR);
@@ -928,7 +1055,7 @@ test.describe('with prefers-reduced-motion: reduce', () => {
     await page.mouse.up();
     await drag(page, from, await centreOf(page.getByTestId('hud-round')));
     const rolled = mutation(page, '/shop/roll');
-    await page.getByTestId('roll-button').click();
+    await pullRope(page);
     const afterRoll = await goldOf(await rolled);
     expect(await shownGold(page)).toEqual({ value: afterRoll, shown: afterRoll });
     const slot = await page.locator('article[data-item-code]').first().boundingBox();
@@ -945,14 +1072,19 @@ test.describe('with prefers-reduced-motion: reduce', () => {
     expect(log.nodes).toEqual([]);
     expect(log.animations).toEqual([]);
     await injectChiliAndRecipeLine(page);
+    await expect(page.locator('[data-star]')).toHaveCount(0);
+    const heldOrigin = await cellCentre(page, POP_CAT_ANCHOR);
+    await page.mouse.move(heldOrigin.x, heldOrigin.y);
+    await page.mouse.down();
     const star = page.locator('[data-star="lit"]').first();
     await expect(star).toHaveClass(/fill-link-gold/);
     expect(await star.evaluate((element) => getComputedStyle(element).animationName)).toBe(
       'star-pulse',
     );
+    await page.mouse.up();
     expect(errors).toEqual([]);
   });
-  test('Auto-Craft shows the crafted result at once with no ghost, spark or pop', async ({
+  test('Auto-Craft shows the crafted result at once with no evolution, only a still new-recipe banner', async ({
     page,
   }) => {
     test.setTimeout(60_000);
@@ -969,6 +1101,10 @@ test.describe('with prefers-reduced-motion: reduce', () => {
           .sort(),
       );
     expect(grid).toEqual(served);
+    const banner = page.getByTestId('evolution-banner');
+    await expect(banner).toContainText('Công thức mới!');
+    expect(await banner.evaluate((element) => element.getAnimations().length)).toBe(0);
+    await expect(banner).toHaveCount(0, { timeout: 2_000 });
     const log = await fxLog(page);
     expect(log.nodes).toEqual([]);
     expect(log.animations).toEqual([]);

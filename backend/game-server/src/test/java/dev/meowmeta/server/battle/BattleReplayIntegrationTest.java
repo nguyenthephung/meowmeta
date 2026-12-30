@@ -2,15 +2,23 @@ package dev.meowmeta.server.battle;
 import static org.assertj.core.api.Assertions.assertThat;
 import dev.meowmeta.server.run.RunId;
 import dev.meowmeta.server.web.RunLock;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
 import java.net.http.HttpResponse;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.yaml.snakeyaml.Yaml;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 class BattleReplayIntegrationTest extends BattleIntegrationTest {
     @Autowired
     private RedissonClient redisson;
@@ -29,14 +37,22 @@ class BattleReplayIntegrationTest extends BattleIntegrationTest {
         assertThat(run(runId).get("round").asInt()).isEqualTo(2);
     }
     @Test
-    void t4_getReplayReturnsTheStoredReplayByteForByte() {
-        HttpResponse<String> fought = fight(createRun("TECH"), newKey());
-        assertThat(fought.statusCode()).as(fought.body()).isEqualTo(201);
-        HttpResponse<String> stored = get("/api/battles/" + json(fought).get("battleId").asString() + "/replay");
+    void t3_apiContract_getReplayReturnsExactlyThePublicReplayFieldsWithTheFightReplyValues() {
+        JsonNode fought = fightOk(createRun("TECH"));
+        HttpResponse<String> stored = get("/api/battles/" + fought.get("battleId").asString() + "/replay");
         assertThat(stored.statusCode()).as(stored.body()).isEqualTo(200);
         assertThat(stored.headers().firstValue("Content-Type")).hasValueSatisfying(
                 contentType -> assertThat(contentType).startsWith("application/json"));
-        assertThat(stored.body()).isEqualTo(fought.body());
+        JsonNode replay = json(stored);
+        assertThat(new ArrayList<>(replay.propertyNames())).containsExactlyInAnyOrderElementsOf(publicReplayContractFields())
+                .doesNotContain("runId", "crafted", "outcome", "trophyDelta", "heartsRemaining", "runStatus");
+        for (String field : publicReplayContractFields()) {
+            assertThat(replay.get(field)).as(field).isEqualTo(fought.get(field));
+        }
+    }
+    @Test
+    void t3_aMalformedBattleIdIs400ValidationFailed() {
+        assertProblem(get("/api/battles/not-a-uuid/replay"), 400, "VALIDATION_FAILED");
     }
     @Test
     void gdd62_storedReplayCarriesHeroFinalsThornsSplitAndStaminaAndRepeatsByteForByte() {
@@ -48,7 +64,7 @@ class BattleReplayIntegrationTest extends BattleIntegrationTest {
         HttpResponse<String> second = get(replayPath);
 
         assertThat(first.statusCode()).as(first.body()).isEqualTo(200);
-        assertThat(second.body()).isEqualTo(first.body()).isEqualTo(fought.body());
+        assertThat(second.body()).isEqualTo(first.body());
         JsonNode replay = json(first);
         JsonNode ended = battleEnded(replay);
         for (String hero : List.of("leftFinal", "rightFinal")) {
@@ -67,6 +83,14 @@ class BattleReplayIntegrationTest extends BattleIntegrationTest {
                 });
     }
 
+    private static Set<String> publicReplayContractFields() {
+        try (InputStream contract = Files.newInputStream(Path.of("../../docs/API_CONTRACT.yaml"))) {
+            JsonNode document = JsonMapper.builder().build().valueToTree(new Yaml().load(contract));
+            return Set.copyOf(document.at("/components/schemas/PublicReplay/properties").propertyNames());
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
     @Test
     void t4_anUnknownBattleReplayIs404NotFound() {
         assertProblem(get("/api/battles/" + UUID.randomUUID() + "/replay"), 404, "NOT_FOUND");

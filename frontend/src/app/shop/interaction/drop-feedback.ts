@@ -1,9 +1,9 @@
 import type { GridPoint } from '../../grid-geometry/polyomino';
-import type { DragEffect, DragState, HeldOrigin } from './drag-machine';
+import type { DragEffect, DragState, HeldOrigin, SnapBackReason } from './drag-machine';
 
 export type DropFeedback =
   | { readonly kind: 'LANDED'; readonly anchor: GridPoint }
-  | { readonly kind: 'RETURNED'; readonly origin: HeldOrigin };
+  | { readonly kind: 'RETURNED'; readonly origin: HeldOrigin; readonly reason: SnapBackReason };
 
 export function dropFeedback(
   held: DragState,
@@ -15,7 +15,7 @@ export function dropFeedback(
     case 'AUTO_SWAP':
       return held.hover.zone === 'GRID' ? { kind: 'LANDED', anchor: held.hover.anchor } : undefined;
     case 'SNAP_BACK':
-      return { kind: 'RETURNED', origin: held.held.origin };
+      return { kind: 'RETURNED', origin: held.held.origin, reason: effect.reason };
     case 'SOLD':
     case 'STORED':
     case 'ROLLED_BACK':

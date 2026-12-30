@@ -89,6 +89,8 @@ const contract = (path: string, keyword: string) =>
 const common = (path: string, keyword: string) => bound(COMMON, ['$defs'], path, keyword);
 const item = (path: string, keyword: string) => bound(ITEM, ['$defs', 'Item'], path, keyword);
 const effect = (path: string, keyword: string) => bound(EFFECT, ['$defs'], path, keyword);
+const fxVoice = (property: string, keyword: string) =>
+  bound(ITEM, ['$defs', 'FxVoice'], `properties.${property}`, keyword);
 
 const SCHEMA_BOUNDS: Readonly<Record<Exclude<LimitName, 'TROPHY_GOAL'>, () => readonly number[]>> =
   {
@@ -105,8 +107,13 @@ const SCHEMA_BOUNDS: Readonly<Record<Exclude<LimitName, 'TROPHY_GOAL'>, () => re
       contract('BattleReplay.properties.heartsRemaining', 'maximum'),
     ],
     MAX_TROPHIES: () => [contract('RunState.properties.trophies', 'maximum')],
-    MAX_ROUND: () => [contract('Round', 'maximum')],
+    MAX_ROUND: () => [
+      contract('Round', 'maximum'),
+      contract('RunEconomy.properties.winStreak', 'maximum'),
+      contract('RunEconomy.properties.lossStreak', 'maximum'),
+    ],
     MAX_GOLD: () => [contract('Gold', 'maximum')],
+    MAX_FREE_ROLLS: () => [contract('ShopState.properties.freeRolls', 'maximum')],
     SUBCLASS_OFFER_SIZE: () => [
       contract('RunState.properties.subclassOffer', 'minItems'),
       contract('RunState.properties.subclassOffer', 'maxItems'),
@@ -124,6 +131,10 @@ const SCHEMA_BOUNDS: Readonly<Record<Exclude<LimitName, 'TROPHY_GOAL'>, () => re
     MAX_STAR_SLOTS: () => [common('StarSlots', 'maxItems')],
     PERMILLE: () => [item('properties.sellRefundPermille', 'maximum'), common('Chance', 'maximum')],
     DEFAULT_SELL_REFUND_PERMILLE: () => [item('properties.sellRefundPermille', 'default')],
+    MIN_FX_PITCH_HZ: () => [fxVoice('pitchHz', 'minimum')],
+    MAX_FX_PITCH_HZ: () => [fxVoice('pitchHz', 'maximum')],
+    MIN_FX_DURATION_MS: () => [fxVoice('durationMs', 'minimum')],
+    MAX_FX_DURATION_MS: () => [fxVoice('durationMs', 'maximum')],
     MIN_MILLIS: () => [item('properties.cooldownMs', 'minimum'), common('Millis', 'minimum')],
     MAX_MILLIS: () => [item('properties.cooldownMs', 'maximum'), common('Millis', 'maximum')],
     MIN_QUANTITY: () => [

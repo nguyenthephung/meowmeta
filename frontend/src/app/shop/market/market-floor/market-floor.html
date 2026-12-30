@@ -1,0 +1,200 @@
+<section
+  #dock
+  class="absolute top-0 select-none"
+  [attr.aria-label]="text.stall"
+  data-testid="shop-dock"
+  [style.left.px]="stall().left"
+  [style.width.px]="stall().width"
+  [style.height.px]="stall().height"
+>
+  <div
+    class="market-mat absolute"
+    role="group"
+    [attr.aria-label]="text.mat"
+    data-testid="market-mat"
+    [style.left.px]="mat().left"
+    [style.top.px]="mat().top"
+    [style.width.px]="mat().width"
+    [style.height.px]="mat().height"
+  >
+    @for (slot of matSlots(); track slot.slotIndex) {
+      <ng-container *ngTemplateOutlet="stallSlot; context: { $implicit: slot }" />
+    }
+  </div>
+  <mm-market-cage [rect]="cage()" [empty]="cageSlots().length === 0" [doorOpen]="cageDoorOpen()">
+    @for (slot of cageSlots(); track slot.slotIndex) {
+      <ng-container *ngTemplateOutlet="stallSlot; context: { $implicit: slot }" />
+    }
+  </mm-market-cage>
+  @if (tooltip(); as tooltip) {
+    <mm-item-tooltip [view]="tooltip.view" [anchor]="tooltip.anchor" />
+  }
+</section>
+<mm-roll-tarp [rect]="tarp()" [sweeps]="sweeps()" />
+<ng-template #stallSlot let-slot>
+  <article
+    #card
+    class="absolute h-[160px] w-[128px] font-display text-parchment"
+    [class.z-20]="slot.reserved"
+    [class.cursor-pixel-grab]="slot.offer !== undefined"
+    [class.touch-none]="slot.offer !== undefined"
+    [style.left.px]="slot.left"
+    [style.top.px]="slot.top"
+    [attr.aria-label]="slot.offer?.name ?? text.soldSlot"
+    [attr.data-testid]="'shop-slot-' + slot.slotIndex"
+    [attr.data-slot]="slot.slotIndex"
+    [attr.data-item-code]="slot.offer?.code ?? null"
+    [attr.data-reserved]="slot.reserved"
+    [attr.data-held]="slot.held || null"
+    (pointerdown)="onPointerDown(slot, $event)"
+    (pointerenter)="onHover(slot, card, dock, $event)"
+    (pointermove)="onTilt(slot.slotIndex, card, $event)"
+    (pointerleave)="onLeave()"
+  >
+    <div
+      class="skin stall-rest pointer-events-none absolute inset-0"
+      [class.card-lift]="!slot.tilts3d"
+      [attr.data-stall-rest]="slot.offer?.stallRest"
+      [style.--stall-halo]="slot.offer?.halo"
+      [class.opacity-40]="slot.held"
+      [style.transform]="slot.lift"
+      [attr.data-tilt]="slot.tilts3d ? '3d' : null"
+      aria-hidden="true"
+    >
+      @if (slot.offer; as offer) {
+        <img
+          class="pixelated absolute top-[112px] left-0 max-w-none"
+          [src]="offer.cloth"
+          alt=""
+          width="128"
+          height="24"
+          data-testid="slot-cloth"
+          [attr.data-rarity]="offer.rarity"
+        />
+        <span
+          class="absolute top-0 left-0 flex h-[128px] w-[128px] items-end justify-center"
+          [class.cat-bob]="slot.area === 'CAGE'"
+          [style.animation-delay]="slot.bobDelay"
+          data-testid="slot-figure"
+        >
+          <mm-sprite-leaf
+            class="relative shrink-0"
+            [src]="offer.sprite.src"
+            [width]="offer.sprite.width"
+            [height]="offer.sprite.height"
+            [rest]="offer.rest"
+            [live]="true"
+            data-testid="slot-sprite"
+          />
+        </span>
+        <span
+          class="absolute top-8 right-1 grid gap-px bg-night p-px"
+          [style.grid-template-columns]="'repeat(' + offer.footprint.columns + ', 8px)'"
+          data-testid="slot-footprint"
+          [attr.data-columns]="offer.footprint.columns"
+          [attr.data-rows]="offer.footprint.rows"
+        >
+          @for (taken of offer.footprint.occupied; track $index) {
+            <span class="h-2 w-2" [class.bg-parchment]="taken" [attr.data-occupied]="taken"></span>
+          }
+        </span>
+        @if (offer.listPrice !== undefined && !slot.held) {
+          <span
+            class="sale-sign absolute top-0 right-0 flex h-7 w-12 items-center justify-center text-ui"
+            data-testid="slot-sale"
+            >-50%</span
+          >
+        }
+        @if (slot.meowing) {
+          <span
+            class="shopkeeper-bubble absolute top-1 left-1 px-1 text-body leading-none text-plum"
+            data-testid="cat-meow"
+            >{{ text.meow }}</span
+          >
+        }
+        @if (slot.reserved) {
+          <span
+            class="absolute top-0 left-0 flex items-center gap-0.5 text-body text-blush"
+            data-testid="slot-reserved"
+            ><img
+              class="pixelated"
+              src="assets/ui/market/reserve-string.png"
+              alt=""
+              width="24"
+              height="24"
+            />{{ text.reserved }}</span
+          >
+        }
+        @if (slot.lid; as lid) {
+          <span
+            class="absolute top-0 left-0 h-[136px] w-[128px]"
+            data-testid="crate-lid"
+            [attr.data-rarity]="lid.rarity"
+          >
+            <img
+              class="crate-lid pixelated absolute top-0 left-0 max-w-none"
+              [src]="lid.src"
+              alt=""
+              width="128"
+              height="136"
+              [style.animation-delay.ms]="lid.delayMs"
+              [style.animation-duration.ms]="lid.durationMs"
+              (animationstart)="lidOpening()"
+              (animationend)="dropLid(slot.slotIndex)"
+            />
+            <span
+              class="crate-glint absolute inset-0"
+              [style.--glint]="lid.glint"
+              [style.animation-delay.ms]="lid.delayMs"
+              [style.animation-duration.ms]="lid.durationMs"
+            ></span>
+          </span>
+        }
+      } @else {
+        <span
+          class="sold-out-sign absolute top-11 left-4 flex h-10 w-24 items-center justify-center text-ui text-plum"
+          data-testid="slot-sold"
+          >{{ slot.area === cageArea ? text.soldCage : text.soldMat }}</span
+        >
+      }
+    </div>
+    @if (slot.offer; as offer) {
+      <span class="absolute top-[128px] left-0 flex h-8 w-[128px] items-end justify-between">
+        <span class="price-tag flex h-6 items-center gap-0.5 text-ui leading-none text-plum">
+          <img
+            class="pixelated -ml-1.5 max-w-none shrink-0"
+            [src]="offer.symbol.src"
+            [alt]="offer.symbol.label"
+            width="24"
+            height="24"
+            data-testid="slot-rarity"
+            [attr.data-rarity]="offer.rarity"
+          />
+          @if (offer.listPrice !== undefined) {
+            <s class="text-plum" data-testid="slot-list-price">{{ offer.listPrice }}g</s>
+          }
+          <strong class="font-normal" data-testid="slot-price">{{ offer.price }}g</strong>
+        </span>
+        <button
+          type="button"
+          class="btn-pixel size-8 shrink-0 px-0"
+          [class.btn-blue]="slot.reserved"
+          [attr.aria-pressed]="slot.reserved"
+          [attr.aria-label]="text.reserveLabel(slot.reserved, slot.slotIndex)"
+          [attr.title]="slot.reserved ? text.unreserve : text.reserve"
+          data-testid="reserve-button"
+          (pointerdown)="$event.stopPropagation()"
+          (click)="reserve.emit({ slotIndex: slot.slotIndex, reserved: !slot.reserved })"
+        >
+          <img
+            class="pixelated max-w-none"
+            src="assets/ui/market/reserve-string.png"
+            alt=""
+            width="24"
+            height="24"
+          />
+        </button>
+      </span>
+    }
+  </article>
+</ng-template>

@@ -3,6 +3,7 @@
     "code": "POP_CAT",
     "name": { "vi": "Pop Cat", "en": "Pop Cat" },
     "tags": ["CAT", "WEAPON"],
+    "material": "CAT",
     "rarity": "COMMON",
     "classPool": "CHAOS",
     "price": 4,
@@ -25,12 +26,14 @@
         "trigger": { "type": "PASSIVE" },
         "actions": [{ "type": "SPEED_MODIFIER", "target": "THIS_ITEM", "permille": 100, "perStarMatch": true }]
       }
-    ]
+    ],
+    "fx": { "style": "BUBBLE", "color": "#ead4aa", "size": "SMALL", "voice": { "wave": "SINE", "pitchHz": 880, "durationMs": 60 } }
   },
   {
     "code": "RUBY_GEM",
     "name": { "vi": "Đá Ruby Cháy", "en": "Burning Ruby" },
     "tags": ["GEM"],
+    "material": "GLASS",
     "rarity": "RARE",
     "classPool": "ALL",
     "price": 5,
@@ -53,12 +56,14 @@
         "trigger": { "type": "EVERY_MS", "intervalMs": 4000 },
         "actions": [{ "type": "HEAL", "amount": 3 }]
       }
-    ]
+    ],
+    "fx": { "style": "BURST", "color": "#a22633", "size": "SMALL", "voice": { "wave": "TRIANGLE", "pitchHz": 1245, "durationMs": 120 } }
   },
   {
     "code": "EMERALD_GEM",
     "name": { "vi": "Đá Emerald Độc", "en": "Venom Emerald" },
     "tags": ["GEM"],
+    "material": "GLASS",
     "rarity": "RARE",
     "classPool": "ALL",
     "price": 5,
@@ -81,12 +86,14 @@
         "trigger": { "type": "PASSIVE" },
         "actions": [{ "type": "REDUCE_INCOMING_STATUS", "statuses": ["POISON"], "permille": 200 }]
       }
-    ]
+    ],
+    "fx": { "style": "RAIN", "color": "#3e8948", "size": "SMALL", "voice": { "wave": "TRIANGLE", "pitchHz": 1109, "durationMs": 120 } }
   },
   {
     "code": "HONEYCOMB_SANDAL",
     "name": { "vi": "Dép Tổ Ong", "en": "Honeycomb Sandal" },
     "tags": ["WEAPON"],
+    "material": "LEATHER",
     "rarity": "COMMON",
     "classPool": "ALL",
     "price": 4,
@@ -104,6 +111,7 @@
         "conditions": [{ "type": "CHANCE", "permille": 200 }],
         "actions": [{ "type": "APPLY_STATUS", "status": "BLIND", "stacks": 1 }]
       }
-    ]
+    ],
+    "fx": { "style": "SLAM", "color": "#0099db", "size": "MEDIUM", "voice": { "wave": "NOISE", "pitchHz": 220, "durationMs": 90 } }
   }
 ]

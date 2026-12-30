@@ -15,6 +15,7 @@ import dev.meowmeta.engine.event.Tick;
 import dev.meowmeta.engine.layout.PlacedItem;
 import dev.meowmeta.engine.rng.SeededRng;
 import java.util.Optional;
+import java.util.function.IntSupplier;
 import org.junit.jupiter.api.Test;
 
 class AttackResolverTest {
@@ -278,8 +279,8 @@ class AttackResolverTest {
     void gdd63_damageBonusAddsToRawDamageOfAnyItemWhileEmpowerNeedsWeaponOrCat() {
         HeroState attacker = hero(50);
         attacker.statuses().add(StatusType.EMPOWER, 3);
-        AttackResolved food = strike(new AttackResolver.Swing(FOOD, melee(4), 2, NEVER, () -> 0), attacker, hero(50)).event();
-        AttackResolved cat = strike(new AttackResolver.Swing(CAT, melee(4), 2, NEVER, () -> 0), attacker, hero(50)).event();
+        AttackResolved food = strike(swing(FOOD, melee(4), 2, NEVER, () -> 0), attacker, hero(50)).event();
+        AttackResolved cat = strike(swing(CAT, melee(4), 2, NEVER, () -> 0), attacker, hero(50)).event();
         assertThat(food.rawDamage()).isEqualTo(6);
         assertThat(cat.rawDamage()).isEqualTo(9);
     }
@@ -297,7 +298,7 @@ class AttackResolverTest {
         HeroState defender = hero(50);
         defender.statuses().add(StatusType.BLOCK, 5);
         Action.Damage piercing = new Action.Damage(8, 8, Delivery.MELEE, Optional.of(new Permille(500)), false);
-        AttackResolved attack = strike(new AttackResolver.Swing(WEAPON, piercing, 0, NEVER, () -> 0), hero(50), defender).event();
+        AttackResolved attack = strike(swing(WEAPON, piercing, 0, NEVER, () -> 0), hero(50), defender).event();
         assertThat(attack.blockAbsorbed()).isEqualTo(2);
         assertThat(attack.hpLost()).isEqualTo(6);
         assertThat(defender.statuses().stacks(StatusType.BLOCK)).isEqualTo(3);
@@ -307,8 +308,8 @@ class AttackResolverTest {
     void gdd63_onHitTakenReductionAppliesAfterCritAndBeforeBlockAndFloorsAtZero() {
         HeroState defender = hero(50);
         defender.statuses().add(StatusType.BLOCK, 1);
-        AttackResolver.Strike reduced = strike(new AttackResolver.Swing(WEAPON, melee(7), 0, NEVER, () -> 5), hero(50), defender);
-        AttackResolver.Strike absorbed = strike(new AttackResolver.Swing(WEAPON, melee(3), 0, NEVER, () -> 5), hero(50), hero(50));
+        AttackResolver.Strike reduced = strike(swing(WEAPON, melee(7), 0, NEVER, () -> 5), hero(50), defender);
+        AttackResolver.Strike absorbed = strike(swing(WEAPON, melee(3), 0, NEVER, () -> 5), hero(50), hero(50));
         assertThat(reduced.event().blockAbsorbed()).isEqualTo(1);
         assertThat(reduced.event().hpLost()).isEqualTo(1);
         assertThat(reduced.defenderBlockDepleted()).isTrue();
@@ -325,7 +326,7 @@ class AttackResolverTest {
         int missed = 0;
         for (int attempt = 0; attempt < 20; attempt++) {
             AttackResolved attack = AttackResolver.resolve(TICK, Side.LEFT,
-                    new AttackResolver.Swing(WEAPON, melee(4), 0, NEVER, () -> {
+                    swing(WEAPON, melee(4), 0, NEVER, () -> {
                         onHitTakenCalls[0]++;
                         return 0;
                     }), blinded, hero(50), rng).event();
@@ -345,13 +346,19 @@ class AttackResolverTest {
         attacker.statuses().add(StatusType.BLOCK, 2);
         HeroState defender = hero(50);
         defender.statuses().add(StatusType.THORNS, 4);
-        AttackResolver.Strike strike = strike(new AttackResolver.Swing(WEAPON, melee(7), 0, NEVER, () -> 0), attacker, defender);
+        AttackResolver.Strike strike = strike(swing(WEAPON, melee(7), 0, NEVER, () -> 0), attacker, defender);
         assertThat(strike.attackerBlockDepleted()).isTrue();
         assertThat(strike.defenderBlockDepleted()).isFalse();
     }
 
     private static AttackResolved strike(PlacedItem source, Action.Damage damage, HeroState attacker, HeroState defender) {
-        return strike(new AttackResolver.Swing(source, damage, 0, NEVER, () -> 0), attacker, defender).event();
+        return strike(swing(source, damage, 0, NEVER, () -> 0), attacker, defender).event();
+    }
+
+    private static AttackResolver.Swing swing(PlacedItem source, Action.Damage damage, int damageBonus, Permille critReduction,
+            IntSupplier incomingReduction) {
+        ItemRuntime item = new ItemRuntime(source, 0, new Permille(0));
+        return new AttackResolver.Swing(source.id(), item.isWeaponOrCat(), damage, damageBonus, new Permille(0), item.critBonus(), critReduction, incomingReduction);
     }
 
     private static AttackResolver.Strike strike(AttackResolver.Swing swing, HeroState attacker, HeroState defender) {

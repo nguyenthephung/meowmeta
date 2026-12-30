@@ -9,12 +9,15 @@ export type Brand<T, Name extends string> = T & { readonly [brand]: Name };
 export type ItemCode = Brand<Schemas['ItemCode'], 'ItemCode'>;
 export type InstanceId = Brand<Schemas['InstanceId'], 'InstanceId'>;
 export type RunId = Brand<Schemas['RunId'], 'RunId'>;
+export type SubclassCode = Brand<Schemas['SubclassCode'], 'SubclassCode'>;
 export type Tick = Brand<Schemas['Tick'], 'Tick'>;
 
 export type ClassCode = Schemas['ClassCode'];
 export type ClassPool = Schemas['ClassPool'];
 export type Rarity = Schemas['Rarity'];
 export type Tag = Schemas['Tag'];
+export type Material = Schemas['Material'];
+export type BagMaterial = Schemas['Bag']['material'];
 export type Rotation = Schemas['Rotation'];
 export type ErrorCode = Schemas['ErrorCode'];
 export type GridPoint = Readonly<Schemas['GridPoint']>;
@@ -23,6 +26,7 @@ export type Side = Schemas['Side'];
 
 interface BrandedFields {
   readonly runId: RunId;
+  readonly subclassCode: SubclassCode;
   readonly itemCode: ItemCode;
   readonly bagCode: ItemCode;
   readonly instanceId: InstanceId;
@@ -51,6 +55,9 @@ export function isItemCode(value: string): value is ItemCode {
   return ITEM_CODE.test(value) && value.length <= ITEM_CODE_MAX_LENGTH;
 }
 
+export function isSubclassCode(value: string): value is SubclassCode {
+  return ITEM_CODE.test(value) && value.length <= ITEM_CODE_MAX_LENGTH;
+}
 export function isInstanceId(value: string): value is InstanceId {
   return INSTANCE_ID.test(value);
 }
@@ -83,6 +90,18 @@ export const CLASS_CODES = allOf<ClassCode>()(['CHAOS', 'RICH', 'EMO', 'TECH']);
 export const CLASS_POOLS = allOf<ClassPool>()(['ALL', ...CLASS_CODES]);
 export const RARITIES = allOf<Rarity>()(['COMMON', 'RARE', 'EPIC', 'LEGENDARY', 'GODLY', 'UNIQUE']);
 export const TAGS = allOf<Tag>()(['CAT', 'WEAPON', 'FOOD', 'ARMOR', 'GEM', 'ACCESSORY', 'BAG']);
+export const MATERIALS = allOf<Material>()([
+  'METAL',
+  'CLOTH',
+  'LEATHER',
+  'PAPER',
+  'WOOD',
+  'GLASS',
+  'CERAMIC',
+  'FOOD',
+  'CAT',
+]);
+export const BAG_MATERIALS = allOf<BagMaterial>()(['CLOTH', 'LEATHER']);
 export const ROTATIONS = allOf<Rotation>()([0, 90, 180, 270]);
 export const RUN_STATUSES = allOf<Schemas['RunStatus']>()([
   'IN_PROGRESS',
@@ -110,6 +129,28 @@ export const STATUS_TYPES = allOf<StatusType>()([
   'COLD',
 ]);
 export const SIDES = allOf<Side>()(['LEFT', 'RIGHT']);
+export const FX_STYLES = allOf<Schemas['Fx']['style']>()([
+  'SWING',
+  'STAB',
+  'SLAM',
+  'THROW',
+  'SHOT',
+  'BEAM',
+  'WAVE',
+  'BURST',
+  'RAIN',
+  'BUBBLE',
+  'SPARKLE',
+  'SHIELD',
+]);
+export const FX_SIZES = allOf<Schemas['Fx']['size']>()(['SMALL', 'MEDIUM', 'LARGE']);
+export const FX_WAVES = allOf<Schemas['FxVoice']['wave']>()([
+  'SINE',
+  'SQUARE',
+  'SAWTOOTH',
+  'TRIANGLE',
+  'NOISE',
+]);
 export const LINK_COLORS = allOf<Schemas['RecipeLink']['color']>()(['GOLD', 'BLUE']);
 export const ERROR_CODES = allOf<ErrorCode>()([
   'VALIDATION_FAILED',

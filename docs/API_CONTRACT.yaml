@@ -4,7 +4,7 @@ info:
   version: 0.1.0
   summary: REST and battle replay contract between game-server and the Angular client.
   description: |
-    Single source of truth for Angular DTOs. Shared enums (StatusType, Rarity, Tag, ClassCode, ItemCode)
+    Single source of truth for Angular DTOs. Shared enums (StatusType, Rarity, Tag, ClassCode, ItemCode, Material)
     are referenced from `catalog/schema/common.schema.json`.
 
     Conventions:
@@ -33,6 +33,8 @@ tags:
     description: Ghost matchmaking, deterministic battle simulation and replays.
   - name: Catalog
     description: Read-only catalog data loaded by game-server.
+  - name: TestFixtures
+    description: End-to-end test setup. Registered only when the Spring profile `e2e` is active; under every other profile the routes do not exist and answer 404.
 
 paths:
   /api/catalog:
@@ -149,7 +151,8 @@ paths:
     post:
       tags: [Shop]
       operationId: rollShop
-      summary: Re-roll every unreserved shop slot for 2 gold.
+      summary: Re-roll every unreserved shop slot, free while shop.freeRolls > 0, otherwise for shop.rollCost gold.
+      description: While shop.freeRolls > 0 a roll costs 0 gold and decrements freeRolls; at freeRolls 0 it costs rollCost (2) and returns 422 NOT_ENOUGH_GOLD when gold < rollCost. The k-th roll of the Round (k from 1, free and paid rolls counted together) uses subSeed(1, round, k) (GDD 1.2, 2.5).
       parameters:
         - $ref: '#/components/parameters/RunIdPath'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -325,7 +328,10 @@ paths:
     post:
       tags: [Runs]
       operationId: chooseSubclass
-      summary: Pick 1 of the 3 offered Subclass Relics at Round 8.
+      summary: Pick 1 of the 3 offered Subclass Relics at Round 5 (catalog/rules.json subclassPickRound).
+      description: |
+        Accepted only while phase is SUBCLASS_SELECT, else 422 WRONG_PHASE. A subclassCode outside subclassOffer returns 422 SUBCLASS_NOT_OFFERED. Both leave the state unchanged.
+        On success, in this order (GDD 1.2, 2.1): subclassCode is set and subclassOffer removed; a new relic item of that code is placed at 0 degrees on the free cell with the smallest (y, x) of the class bag, else of STARTER_BACKPACK, else in the Storage Box when it holds fewer than 12 entries, else no relic is created; then SHOP_START runs and the Round's shop opens with subSeed(1, round, 0); phase becomes SHOP. Round and income do not change here.
       parameters:
         - $ref: '#/components/parameters/RunIdPath'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -352,6 +358,9 @@ paths:
       tags: [Runs]
       operationId: chooseVictoryPath
       summary: After 10 trophies, stop and celebrate or continue into Survival (Rounds 11-18).
+      description: |
+        Accepted only while phase is VICTORY_CHOICE, else 422 WRONG_PHASE with the state unchanged (GDD 1.1).
+        STOP sets status VICTORY and phase ENDED. SURVIVAL sets status SURVIVAL, enters the next Round (round += 1, round income credited as in GDD 1.2), runs SHOP_START, opens the shop and sets phase SHOP. Survival ends in VICTORY after Round 18 or at 0 hearts, never GAME_OVER (N2).
       parameters:
         - $ref: '#/components/parameters/RunIdPath'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -399,7 +408,8 @@ paths:
     get:
       tags: [Battles]
       operationId: getBattleReplay
-      summary: Fetch a stored replay (re-watch or share link).
+      summary: Fetch a stored replay for a share link, without any run reference.
+      description: Public and read-only. Anyone holding the link may call it, so the reply omits runId, crafted and every run-progress field; a runId would let the link holder send mutations to that run (GDD 7.1 "Chia sẻ replay").
       parameters:
         - name: battleId
           in: path
@@ -412,9 +422,44 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/BattleReplay'
+                $ref: '#/components/schemas/PublicReplay'
+        '400':
+          $ref: '#/components/responses/BadRequest'
         '404':
           $ref: '#/components/responses/NotFound'
+
+  /api/test-fixtures/runs:
+    post:
+      tags: [TestFixtures]
+      operationId: createFixtureRun
+      summary: Create a run already in the Shop Phase of a later Round (Spring profile e2e only).
+      description: |
+        Exists only under the Spring profile `e2e` (Q8 of docs/tickets/phase-5.md): without it no bean serves this route and it returns 404. Same lock and Idempotency-Key rules as createRun.
+        The run is the state a run would have on entering `round` with no streaks: status IN_PROGRESS, phase SHOP, the given hearts and trophies, a fresh runSeed, gold = base income of `round` (economy.lastIncome = { base, interest 0, streak 0 }), streaks 0, freeRolls 0, no previous BOT template, the class starter layout (GDD 2.1), and when `round >= subclassPickRound` the relic of `subclassCode` placed by the relic rule (GDD 2.1). Then SHOP_START runs and the shop opens with subSeed(1, round, 0).
+        400 VALIDATION_FAILED when trophies + (5 - hearts) > round - 1 (more results than battles fought), when subclassCode is missing with round >= subclassPickRound, or present with round < subclassPickRound. 422 SUBCLASS_NOT_OFFERED when subclassCode belongs to another class.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateFixtureRunRequest'
+      responses:
+        '201':
+          description: Fixture run created in the Shop Phase of `round`.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RunState'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/RuleViolation'
 
 components:
   parameters:
@@ -461,7 +506,7 @@ components:
           schema:
             $ref: '#/components/schemas/Problem'
     RuleViolation:
-      description: Well-formed request that breaks a game rule (not enough gold, overlap, wrong phase...).
+      description: Well-formed request that breaks a game rule (not enough gold, overlap, wrong phase...). Every Shop, Grid, Crafting and Battle mutation sent while phase is SUBCLASS_SELECT, VICTORY_CHOICE or ENDED returns code WRONG_PHASE with the state unchanged.
       content:
         application/problem+json:
           schema:
@@ -480,6 +525,9 @@ components:
       $ref: '../catalog/schema/common.schema.json#/$defs/StatusType'
     Rarity:
       $ref: '../catalog/schema/common.schema.json#/$defs/Rarity'
+    Material:
+      description: Foley material of a catalog item or bag (GDD 7.1.1 "Âm thanh"). Carried by `Catalog.items[].material` and `Catalog.bags[].material` only; run, shop and replay payloads name items by `ItemCode` and the client looks the material up in the catalog.
+      $ref: '../catalog/schema/common.schema.json#/$defs/Material'
     Gold:
       $ref: '../catalog/schema/common.schema.json#/$defs/Gold'
 
@@ -509,23 +557,9 @@ components:
       type: string
       enum: [WIN, LOSS, DRAW]
     Rotation:
-      description: Clockwise degrees (D3).
-      type: integer
-      enum: [0, 90, 180, 270]
+      $ref: '../catalog/schema/common.schema.json#/$defs/Rotation'
     GridPoint:
-      description: Grid cell; x is the column (0-8), y is the row (0-6).
-      type: object
-      required: [x, y]
-      properties:
-        x:
-          type: integer
-          minimum: 0
-          maximum: 8
-        y:
-          type: integer
-          minimum: 0
-          maximum: 6
-      additionalProperties: false
+      $ref: '../catalog/schema/common.schema.json#/$defs/GridPoint'
     Round:
       type: integer
       minimum: 1
@@ -729,10 +763,32 @@ components:
           type: string
           enum: [STOP, SURVIVAL]
       additionalProperties: false
+    CreateFixtureRunRequest:
+      description: e2e profile only (createFixtureRun). Cross-field rules are listed on the operation.
+      type: object
+      required: [classCode, round, trophies, hearts]
+      properties:
+        classCode:
+          $ref: '#/components/schemas/ClassCode'
+        round:
+          $ref: '#/components/schemas/Round'
+        trophies:
+          description: 0-9 creates the run in the Shop Phase of `round`. 10 creates it in phase VICTORY_CHOICE of `round` (status IN_PROGRESS), as if its 10th trophy came in that Round's battle (GDD 1.1); the shop and gold are still built as the operation describes, `round` must be below 18, and since the battle of `round` was fought the results bound is trophies + (5 - hearts) <= round instead of round - 1.
+          type: integer
+          minimum: 0
+          maximum: 10
+        hearts:
+          type: integer
+          minimum: 1
+          maximum: 5
+        subclassCode:
+          description: Required when round >= subclassPickRound, forbidden below it.
+          $ref: '#/components/schemas/SubclassCode'
+      additionalProperties: false
 
     RunState:
       type: object
-      required: [runId, classCode, round, hearts, trophies, gold, status, phase, backpack, shop, buildStats]
+      required: [runId, classCode, round, hearts, trophies, gold, economy, status, phase, backpack, shop, buildStats]
       properties:
         runId:
           $ref: '#/components/schemas/RunId'
@@ -752,12 +808,14 @@ components:
           maximum: 18
         gold:
           $ref: '#/components/schemas/Gold'
+        economy:
+          $ref: '#/components/schemas/RunEconomy'
         status:
           $ref: '#/components/schemas/RunStatus'
         phase:
           $ref: '#/components/schemas/RunPhase'
         subclassOffer:
-          description: Present only while phase is SUBCLASS_SELECT.
+          description: Present exactly while phase is SUBCLASS_SELECT. The 3 subclasses whose classCode is the run's class, in catalog/subclasses.json order (GDD 1.2).
           type: array
           minItems: 3
           maxItems: 3
@@ -766,9 +824,41 @@ components:
         backpack:
           $ref: '#/components/schemas/Backpack'
         shop:
+          description: While phase is SUBCLASS_SELECT the Round's shop is not open yet, so this is the previous Round's shop as left at FIGHT; it is opened by chooseSubclass (GDD 1.2).
           $ref: '#/components/schemas/ShopState'
         buildStats:
           $ref: '#/components/schemas/BuildStats'
+      additionalProperties: false
+    RunEconomy:
+      description: GDD 1.2 streaks and round income. A WIN adds 1 to winStreak and sets lossStreak to 0, a LOSS does the reverse, a DRAW sets both to 0, so at most one is non-zero.
+      type: object
+      required: [winStreak, lossStreak, lastIncome]
+      properties:
+        winStreak:
+          type: integer
+          minimum: 0
+          maximum: 18
+        lossStreak:
+          type: integer
+          minimum: 0
+          maximum: 18
+        lastIncome:
+          $ref: '#/components/schemas/RoundIncome'
+      additionalProperties: false
+    RoundIncome:
+      description: Gold credited when the run entered its current Round, before SHOP_START. Round 1 is base 7, interest 0, streak 0. SHOP_START gold (for example RICH_CASH_SUITCASE) is not part of it.
+      type: object
+      required: [base, interest, streak]
+      properties:
+        base:
+          description: 6 + min(round, 5) (catalog/rules.json economy.roundGold).
+          $ref: '#/components/schemas/Gold'
+        interest:
+          description: min(floor(G / 5), 3), cap 5 for RICH, where G is the gold held once the previous Round's battle result was applied (economy.interest).
+          $ref: '#/components/schemas/Gold'
+        streak:
+          description: 1 for a win or loss streak of 2-3, 2 for 4 or more, else 0 (economy.streakGold).
+          $ref: '#/components/schemas/Gold'
       additionalProperties: false
     BuildStats:
       description: GDD 7.1 Live Build Stats Bar. Computed by battle-engine from the grid layout only (stars, bags, food combo), ignoring statuses, crit and accuracy. The client only displays these values and shows the stamina bar red when staminaUseMilliPerSec > staminaRegenMilliPerSec.
@@ -872,7 +962,7 @@ components:
       maximum: 4
     ShopState:
       type: object
-      required: [slots, rollCost]
+      required: [slots, rollCost, freeRolls]
       properties:
         slots:
           type: array
@@ -881,7 +971,13 @@ components:
           items:
             $ref: '#/components/schemas/ShopSlot'
         rollCost:
+          description: Gold a roll costs when freeRolls is 0.
           $ref: '#/components/schemas/Gold'
+        freeRolls:
+          description: Free rolls left this Round. Set to 1 on entering a Round when economy.lossStreak >= 3, otherwise 0; never carried over (GDD 1.2).
+          type: integer
+          minimum: 0
+          maximum: 1
       additionalProperties: false
     ShopSlot:
       type: object
@@ -948,6 +1044,27 @@ components:
           maximum: 5
         runStatus:
           $ref: '#/components/schemas/RunStatus'
+      additionalProperties: false
+    PublicReplay:
+      description: The share-link view of a stored BattleReplay (getBattleReplay). Same battleId, round, seed, opponent, events and summary; runId, crafted, outcome, trophyDelta, heartsRemaining and runStatus are left out so the reply names no run. The result is read from BattleEnded.winner (LEFT is the player who fought).
+      type: object
+      required: [battleId, round, seed, opponent, events, summary]
+      properties:
+        battleId:
+          $ref: '#/components/schemas/BattleId'
+        round:
+          $ref: '#/components/schemas/Round'
+        seed:
+          $ref: '#/components/schemas/Seed'
+        opponent:
+          $ref: '#/components/schemas/Opponent'
+        events:
+          type: array
+          minItems: 2
+          items:
+            $ref: '#/components/schemas/BattleEvent'
+        summary:
+          $ref: '#/components/schemas/CombatStatsSummary'
       additionalProperties: false
     Opponent:
       type: object

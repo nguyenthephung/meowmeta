@@ -2,7 +2,7 @@
   class="relative block select-none"
   [style.width.px]="view().width"
   [style.height.px]="view().height"
-  [attr.aria-label]="side() === 'LEFT' ? 'Balo của bạn' : 'Balo đối thủ'"
+  [attr.aria-label]="backpackLabel()"
   data-testid="arena-backpack"
   [attr.data-side]="side()"
   [attr.data-cell-px]="cellPx()"
@@ -10,8 +10,10 @@
   @for (bag of view().bags; track bag.id) {
     @for (cell of bag.cells; track $index) {
       <div
-        class="pocket-tile absolute border-dashed border-sand/60"
+        class="pocket-patch absolute border-night"
         [style.background-image]="'url(' + bag.pocket + ')'"
+        [style.background-position]="cell.patch"
+        [style.background-size]="view().pocketAtlasPx + 'px ' + view().pocketAtlasPx + 'px'"
         [style.left.px]="cell.x * cellPx()"
         [style.top.px]="cell.y * cellPx()"
         [style.width.px]="cellPx()"
@@ -20,16 +22,21 @@
         [class.border-r-2]="cell.edges.right"
         [class.border-b-2]="cell.edges.bottom"
         [class.border-l-2]="cell.edges.left"
+        [class.rounded-tl-[8px]]="cell.edges.top && cell.edges.left"
+        [class.rounded-tr-[8px]]="cell.edges.top && cell.edges.right"
+        [class.rounded-bl-[8px]]="cell.edges.bottom && cell.edges.left"
+        [class.rounded-br-[8px]]="cell.edges.bottom && cell.edges.right"
         [attr.data-bag-code]="bag.code"
+        [attr.data-bag-id]="bag.id"
         data-testid="arena-pocket"
       ></div>
     }
   }
-  @for (entry of items(); track entry.item.id) {
+  @for (entry of items(); track entry.item.id; let order = $index) {
     @let item = entry.item;
+    @let rest = rests()[order];
     <div
       class="pointer-events-none absolute inset-0"
-      [style.translate]="entry.translate"
       role="img"
       [attr.aria-label]="item.name"
       data-testid="arena-item"
@@ -37,39 +44,47 @@
       [attr.data-instance-id]="item.id"
       [attr.data-rotation]="item.rotation"
       [attr.data-cooldown]="entry.ringPermille"
-      [attr.data-bounce]="entry.bouncing"
+      [attr.data-frozen]="entry.frozen"
       [attr.data-strike]="entry.strike"
-      [attr.data-lunge-px]="entry.lunge"
+      [attr.data-strike-age]="entry.strikeAge"
       [attr.data-flash]="entry.flashing"
       [attr.data-out-of-stamina]="entry.outOfStamina"
     >
-      <img
-        class="pixelated placed-shadow absolute max-w-none"
+      <mm-sprite-leaf
+        class="absolute"
         [src]="item.sprite.src"
-        alt=""
         [width]="item.sprite.width"
         [height]="item.sprite.height"
+        [rest]="rest?.look"
+        [style.--rest-shine]="rest?.shine"
+        [style.--rest-dot]="rest?.dot"
+        [attr.data-rest-step]="rest?.label"
         [style.left.px]="item.sprite.left"
         [style.top.px]="item.sprite.top"
         [style.transform]="item.sprite.transform"
+        [style.translate]="entry.pose.translate"
+        [style.scale]="entry.pose.scale"
+        [style.filter]="entry.pose.filter"
         data-testid="arena-item-sprite"
       />
       @for (cell of item.cells; track $index) {
         @if (entry.shades[$index]; as shade) {
           <div
-            class="absolute bg-wood/70"
-            [class.border-b-2]="shade.holdsChargeEdge"
-            [class.border-butter]="shade.holdsChargeEdge"
+            class="absolute bg-night/35"
+            [class.cooldown-edge]="shade.holdsChargeEdge"
+            [class.cooldown-edge-frozen]="shade.holdsChargeEdge && entry.frozen"
+            [style.--edge-px.px]="edgePx()"
             [style.left.px]="cell.x * cellPx()"
             [style.top.px]="cell.y * cellPx()"
             [style.width.px]="cellPx()"
             [style.height.px]="shade.heightPx"
             data-testid="cooldown-shade"
+            [attr.data-charge-edge]="shade.holdsChargeEdge"
           ></div>
         }
         @if (entry.flashing) {
           <div
-            class="absolute border-butter"
+            class="absolute border-white"
             data-testid="item-flash"
             [style.left.px]="cell.x * cellPx() + (cell.edges.left ? gap : 0)"
             [style.top.px]="cell.y * cellPx() + (cell.edges.top ? gap : 0)"
@@ -86,11 +101,11 @@
       }
       @if (entry.outOfStamina) {
         <span
-          class="absolute -translate-x-1/2 border-2 border-plum bg-crimson px-0.5 font-display text-sm leading-3 whitespace-nowrap text-parchment"
+          class="absolute -translate-x-1/2 border-2 border-plum bg-crimson px-0.5 font-display text-body leading-4 whitespace-nowrap text-parchment"
           [style.left.px]="(item.box.x + item.box.width / 2) * cellPx()"
           [style.top.px]="item.box.y * cellPx() + 2"
           data-testid="out-of-stamina"
-          >Hết STA</span
+          >{{ text.outOfStamina }}</span
         >
       }
     </div>

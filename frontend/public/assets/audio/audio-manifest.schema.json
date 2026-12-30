@@ -1,0 +1,219 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Audio manifest",
+  "description": "GDD 7.1.1 \"Âm thanh\": every cue id the client plays and the file or temporary synth sequence behind it. tools/tests/fixtures/audio-manifest/ holds one valid or invalid manifest per rule, for every parser of this file.",
+  "type": "object",
+  "required": ["version", "cues"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "const": 1 },
+    "cues": {
+      "description": "The fixed cue id set. Each foley (material, group) pair has variant 0 and 1 and may have variant 2 (QV6).",
+      "type": "object",
+      "required": [
+        "music.menu", "music.shop", "music.battle", "music.win", "music.lose", "sfx.coin", "sfx.misplace", "voice.cageMeow",
+        "foley.METAL.HANDLE.0", "foley.METAL.HANDLE.1", "foley.METAL.IMPACT.0", "foley.METAL.IMPACT.1",
+        "foley.CLOTH.HANDLE.0", "foley.CLOTH.HANDLE.1", "foley.CLOTH.IMPACT.0", "foley.CLOTH.IMPACT.1",
+        "foley.LEATHER.HANDLE.0", "foley.LEATHER.HANDLE.1", "foley.LEATHER.IMPACT.0", "foley.LEATHER.IMPACT.1",
+        "foley.PAPER.HANDLE.0", "foley.PAPER.HANDLE.1", "foley.PAPER.IMPACT.0", "foley.PAPER.IMPACT.1",
+        "foley.WOOD.HANDLE.0", "foley.WOOD.HANDLE.1", "foley.WOOD.IMPACT.0", "foley.WOOD.IMPACT.1",
+        "foley.GLASS.HANDLE.0", "foley.GLASS.HANDLE.1", "foley.GLASS.IMPACT.0", "foley.GLASS.IMPACT.1",
+        "foley.CERAMIC.HANDLE.0", "foley.CERAMIC.HANDLE.1", "foley.CERAMIC.IMPACT.0", "foley.CERAMIC.IMPACT.1",
+        "foley.FOOD.HANDLE.0", "foley.FOOD.HANDLE.1", "foley.FOOD.IMPACT.0", "foley.FOOD.IMPACT.1",
+        "foley.CAT.HANDLE.0", "foley.CAT.HANDLE.1", "foley.CAT.IMPACT.0", "foley.CAT.IMPACT.1"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "music.menu": { "$ref": "#/$defs/MusicLoopCue" },
+        "music.shop": { "$ref": "#/$defs/MusicLoopCue" },
+        "music.battle": { "$ref": "#/$defs/MusicLoopCue" },
+        "music.win": { "$ref": "#/$defs/MusicStingerCue" },
+        "music.lose": { "$ref": "#/$defs/MusicStingerCue" },
+        "sfx.coin": { "$ref": "#/$defs/SfxCue" },
+        "sfx.misplace": { "$ref": "#/$defs/SfxCue" },
+        "voice.cageMeow": { "$ref": "#/$defs/VoiceCue" },
+        "foley.METAL.HANDLE.0": { "$ref": "#/$defs/SfxCue" },
+        "foley.METAL.HANDLE.1": { "$ref": "#/$defs/SfxCue" },
+        "foley.METAL.HANDLE.2": { "$ref": "#/$defs/SfxCue" },
+        "foley.METAL.IMPACT.0": { "$ref": "#/$defs/SfxCue" },
+        "foley.METAL.IMPACT.1": { "$ref": "#/$defs/SfxCue" },
+        "foley.METAL.IMPACT.2": { "$ref": "#/$defs/SfxCue" },
+        "foley.CLOTH.HANDLE.0": { "$ref": "#/$defs/SfxCue" },
+        "foley.CLOTH.HANDLE.1": { "$ref": "#/$defs/SfxCue" },
+        "foley.CLOTH.HANDLE.2": { "$ref": "#/$defs/SfxCue" },
+        "foley.CLOTH.IMPACT.0": { "$ref": "#/$defs/SfxCue" },
+        "foley.CLOTH.IMPACT.1": { "$ref": "#/$defs/SfxCue" },
+        "foley.CLOTH.IMPACT.2": { "$ref": "#/$defs/SfxCue" },
+        "foley.LEATHER.HANDLE.0": { "$ref": "#/$defs/SfxCue" },
+        "foley.LEATHER.HANDLE.1": { "$ref": "#/$defs/SfxCue" },
+        "foley.LEATHER.HANDLE.2": { "$ref": "#/$defs/SfxCue" },
+        "foley.LEATHER.IMPACT.0": { "$ref": "#/$defs/SfxCue" },
+        "foley.LEATHER.IMPACT.1": { "$ref": "#/$defs/SfxCue" },
+        "foley.LEATHER.IMPACT.2": { "$ref": "#/$defs/SfxCue" },
+        "foley.PAPER.HANDLE.0": { "$ref": "#/$defs/SfxCue" },
+        "foley.PAPER.HANDLE.1": { "$ref": "#/$defs/SfxCue" },
+        "foley.PAPER.HANDLE.2": { "$ref": "#/$defs/SfxCue" },
+        "foley.PAPER.IMPACT.0": { "$ref": "#/$defs/SfxCue" },
+        "foley.PAPER.IMPACT.1": { "$ref": "#/$defs/SfxCue" },
+        "foley.PAPER.IMPACT.2": { "$ref": "#/$defs/SfxCue" },
+        "foley.WOOD.HANDLE.0": { "$ref": "#/$defs/SfxCue" },
+        "foley.WOOD.HANDLE.1": { "$ref": "#/$defs/SfxCue" },
+        "foley.WOOD.HANDLE.2": { "$ref": "#/$defs/SfxCue" },
+        "foley.WOOD.IMPACT.0": { "$ref": "#/$defs/SfxCue" },
+        "foley.WOOD.IMPACT.1": { "$ref": "#/$defs/SfxCue" },
+        "foley.WOOD.IMPACT.2": { "$ref": "#/$defs/SfxCue" },
+        "foley.GLASS.HANDLE.0": { "$ref": "#/$defs/SfxCue" },
+        "foley.GLASS.HANDLE.1": { "$ref": "#/$defs/SfxCue" },
+        "foley.GLASS.HANDLE.2": { "$ref": "#/$defs/SfxCue" },
+        "foley.GLASS.IMPACT.0": { "$ref": "#/$defs/SfxCue" },
+        "foley.GLASS.IMPACT.1": { "$ref": "#/$defs/SfxCue" },
+        "foley.GLASS.IMPACT.2": { "$ref": "#/$defs/SfxCue" },
+        "foley.CERAMIC.HANDLE.0": { "$ref": "#/$defs/SfxCue" },
+        "foley.CERAMIC.HANDLE.1": { "$ref": "#/$defs/SfxCue" },
+        "foley.CERAMIC.HANDLE.2": { "$ref": "#/$defs/SfxCue" },
+        "foley.CERAMIC.IMPACT.0": { "$ref": "#/$defs/SfxCue" },
+        "foley.CERAMIC.IMPACT.1": { "$ref": "#/$defs/SfxCue" },
+        "foley.CERAMIC.IMPACT.2": { "$ref": "#/$defs/SfxCue" },
+        "foley.FOOD.HANDLE.0": { "$ref": "#/$defs/SfxCue" },
+        "foley.FOOD.HANDLE.1": { "$ref": "#/$defs/SfxCue" },
+        "foley.FOOD.HANDLE.2": { "$ref": "#/$defs/SfxCue" },
+        "foley.FOOD.IMPACT.0": { "$ref": "#/$defs/SfxCue" },
+        "foley.FOOD.IMPACT.1": { "$ref": "#/$defs/SfxCue" },
+        "foley.FOOD.IMPACT.2": { "$ref": "#/$defs/SfxCue" },
+        "foley.CAT.HANDLE.0": { "$ref": "#/$defs/SfxCue" },
+        "foley.CAT.HANDLE.1": { "$ref": "#/$defs/SfxCue" },
+        "foley.CAT.HANDLE.2": { "$ref": "#/$defs/SfxCue" },
+        "foley.CAT.IMPACT.0": { "$ref": "#/$defs/SfxCue" },
+        "foley.CAT.IMPACT.1": { "$ref": "#/$defs/SfxCue" },
+        "foley.CAT.IMPACT.2": { "$ref": "#/$defs/SfxCue" }
+      }
+    }
+  },
+  "$defs": {
+    "MusicLoopCue": {
+      "description": "A BGM loop on the music channel. From a file it declares both loop points; loopStartMs < loopEndMs <= file length is checked by tools/tests/test_audio_manifest.py.",
+      "allOf": [
+        { "$ref": "#/$defs/Cue" },
+        { "properties": { "channel": { "const": "music" }, "path": { "$ref": "#/$defs/MusicPath" } } },
+        {
+          "if": { "required": ["source"], "properties": { "source": { "const": "FILE" } } },
+          "then": { "required": ["loopStartMs", "loopEndMs"] }
+        }
+      ]
+    },
+    "MusicStingerCue": {
+      "description": "A one-shot stinger on the music channel. It has no loop points.",
+      "allOf": [
+        { "$ref": "#/$defs/Cue" },
+        { "$ref": "#/$defs/NoLoopPoints" },
+        { "properties": { "channel": { "const": "music" }, "path": { "$ref": "#/$defs/MusicPath" } } }
+      ]
+    },
+    "SfxCue": {
+      "description": "A short cue on the sfx channel: .ogg only (QV5), CC0 only (QV4), no loop points.",
+      "allOf": [
+        { "$ref": "#/$defs/Cue" },
+        { "$ref": "#/$defs/NoLoopPoints" },
+        {
+          "properties": {
+            "channel": { "const": "sfx" },
+            "path": { "pattern": "^sfx/[a-z0-9/-]+\\.ogg$" },
+            "license": { "const": "CC0" }
+          }
+        }
+      ]
+    },
+    "VoiceCue": {
+      "description": "A short cue on the voice channel: .ogg only (QV5), CC0 only (QV4), no loop points.",
+      "allOf": [
+        { "$ref": "#/$defs/Cue" },
+        { "$ref": "#/$defs/NoLoopPoints" },
+        {
+          "properties": {
+            "channel": { "const": "voice" },
+            "path": { "pattern": "^voice/[a-z0-9/-]+\\.ogg$" },
+            "license": { "const": "CC0" }
+          }
+        }
+      ]
+    },
+    "NoLoopPoints": { "propertyNames": { "not": { "enum": ["loopStartMs", "loopEndMs"] } } },
+    "MusicPath": {
+      "description": ".mp3 is allowed only here, for a source that has no .ogg (QV5).",
+      "pattern": "^music/[a-z0-9/-]+\\.(ogg|mp3)$"
+    },
+    "Cue": {
+      "type": "object",
+      "required": ["source"],
+      "properties": { "source": { "enum": ["FILE", "SYNTH_PLACEHOLDER"] } },
+      "allOf": [
+        {
+          "if": { "required": ["source"], "properties": { "source": { "const": "FILE" } } },
+          "then": { "$ref": "#/$defs/FileCue" }
+        },
+        {
+          "if": { "required": ["source"], "properties": { "source": { "const": "SYNTH_PLACEHOLDER" } } },
+          "then": { "$ref": "#/$defs/SynthPlaceholderCue" }
+        }
+      ]
+    },
+    "FileCue": {
+      "description": "A cue played from a file under assets/audio/. Each file also needs one row in assets/ui/LICENSES.md.",
+      "type": "object",
+      "required": ["source", "channel", "path", "gainPermille", "license", "sourceUrl"],
+      "additionalProperties": false,
+      "properties": {
+        "source": { "const": "FILE" },
+        "channel": { "$ref": "#/$defs/Channel" },
+        "path": {
+          "description": "Relative to assets/audio/, inside the directory of the cue's channel; lowercase letters, digits, '-' and '/'.",
+          "type": "string"
+        },
+        "gainPermille": { "$ref": "#/$defs/GainPermille" },
+        "license": {
+          "description": "CC-BY-4.0 is valid only on the music channel and needs attribution (QV4).",
+          "enum": ["CC0", "CC-BY-4.0"]
+        },
+        "sourceUrl": { "description": "The page the file was downloaded from.", "type": "string", "pattern": "^https://" },
+        "attribution": { "type": "string", "minLength": 1 },
+        "loopStartMs": { "type": "integer", "minimum": 0 },
+        "loopEndMs": { "type": "integer", "minimum": 1 }
+      },
+      "if": { "required": ["license"], "properties": { "license": { "const": "CC-BY-4.0" } } },
+      "then": { "required": ["attribution"] }
+    },
+    "SynthPlaceholderCue": {
+      "description": "A temporary cue the client synthesizes until a licensed file exists. It has no path.",
+      "type": "object",
+      "required": ["source", "channel", "gainPermille", "synth", "reason"],
+      "additionalProperties": false,
+      "properties": {
+        "source": { "const": "SYNTH_PLACEHOLDER" },
+        "channel": { "$ref": "#/$defs/Channel" },
+        "gainPermille": { "$ref": "#/$defs/GainPermille" },
+        "synth": { "$ref": "#/$defs/Synth" },
+        "reason": { "description": "Why there is no file yet.", "type": "string", "minLength": 1 }
+      }
+    },
+    "Synth": {
+      "description": "A note sequence; a BGM loop repeats it.",
+      "type": "object",
+      "required": ["wave", "stepMs", "notesHz"],
+      "additionalProperties": false,
+      "properties": {
+        "wave": { "enum": ["SINE", "SQUARE", "SAWTOOTH", "TRIANGLE", "NOISE"] },
+        "stepMs": { "type": "integer", "minimum": 40, "maximum": 2000 },
+        "notesHz": {
+          "description": "Each note is 0 (rest) or 40 to 2000.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 32,
+          "items": { "type": "integer", "anyOf": [{ "const": 0 }, { "minimum": 40, "maximum": 2000 }] }
+        }
+      }
+    },
+    "Channel": { "enum": ["music", "sfx", "voice"] },
+    "GainPermille": { "type": "integer", "minimum": 0, "maximum": 1000 }
+  }
+}

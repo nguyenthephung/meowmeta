@@ -1,6 +1,6 @@
 package dev.meowmeta.engine.craft;
 
-import static dev.meowmeta.engine.layout.LayoutFixtures.MVP;
+import static dev.meowmeta.engine.layout.LayoutFixtures.CATALOG;
 import static dev.meowmeta.engine.layout.LayoutFixtures.item;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -32,9 +32,9 @@ import net.jqwik.api.Provide;
 import net.jqwik.api.statistics.Statistics;
 
 class CraftProperties {
-    private static final RecipeCrafter CRAFTER = new RecipeCrafter(MVP);
+    private static final RecipeCrafter CRAFTER = new RecipeCrafter(CATALOG);
     private static final Map<RecipeCode, Recipe> RECIPES =
-            MVP.recipes().stream().collect(Collectors.toMap(Recipe::code, Function.identity()));
+            CATALOG.recipes().stream().collect(Collectors.toMap(Recipe::code, Function.identity()));
 
     @Property
     void p6_eachGoldLineConsumesExactlyTwoAndProducesExactlyOne(
@@ -102,7 +102,7 @@ class CraftProperties {
     @Provide
     Arbitrary<Layout> craftLayouts() {
         List<Item> pool = new ArrayList<>();
-        for (Recipe recipe : MVP.recipes()) {
+        for (Recipe recipe : CATALOG.recipes()) {
             pool.add(item(recipe.primary().value()));
             pool.add(item(recipe.secondary().value()));
         }

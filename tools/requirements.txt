@@ -4,3 +4,4 @@ referencing==0.36.2
 PyYAML==6.0.3
 Pillow==11.3.0
 rembg[cpu]==2.0.67
+soundfile==0.14.0

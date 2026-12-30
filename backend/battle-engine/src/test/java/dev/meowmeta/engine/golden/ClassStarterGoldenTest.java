@@ -1,8 +1,9 @@
 package dev.meowmeta.engine.golden;
 
-import static dev.meowmeta.engine.layout.LayoutFixtures.MVP;
+import static dev.meowmeta.engine.layout.LayoutFixtures.CATALOG;
 import static org.assertj.core.api.Assertions.assertThat;
 
+import dev.meowmeta.engine.battle.BattleRules;
 import dev.meowmeta.engine.battle.BattleSimulator;
 import dev.meowmeta.engine.battle.Loadout;
 import dev.meowmeta.engine.catalog.Bag;
@@ -32,12 +33,12 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 class ClassStarterGoldenTest {
-    private static final Hp ROUND_ONE_MAX_HP = new Hp(25);
+    private static final Hp ROUND_ONE_MAX_HP = CATALOG.rules().heroHp().maxHp(1);
     private static final Cell STARTER_BACKPACK_ANCHOR = new Cell(2, 2);
     private static final Cell CLASS_BAG_ANCHOR = new Cell(6, 2);
     private static final Map<ClassCode, List<Cell>> STARTER_ITEM_ANCHORS = Map.of(
             ClassCode.CHAOS, List.of(new Cell(6, 2), new Cell(7, 2)),
-            ClassCode.RICH, List.of(new Cell(2, 2), new Cell(6, 2)),
+            ClassCode.RICH, List.of(new Cell(6, 2), new Cell(7, 2)),
             ClassCode.EMO, List.of(new Cell(6, 2), new Cell(7, 2)),
             ClassCode.TECH, List.of(new Cell(6, 2), new Cell(7, 2), new Cell(2, 2)));
 
@@ -62,7 +63,7 @@ class ClassStarterGoldenTest {
         }
 
         byte[] replay() {
-            return BattleEventJson.write(BattleSimulator.simulate(MVP.rules(), seed, starter(left), starter(right)))
+            return BattleEventJson.write(BattleSimulator.simulate(BattleRules.of(CATALOG), seed, starter(left), starter(right)))
                     .getBytes(StandardCharsets.UTF_8);
         }
     }
@@ -92,7 +93,7 @@ class ClassStarterGoldenTest {
     }
 
     static Loadout starter(ClassCode code) {
-        HeroClass heroClass = MVP.classes().stream().filter(candidate -> candidate.code() == code).findFirst().orElseThrow();
+        HeroClass heroClass = CATALOG.classes().stream().filter(candidate -> candidate.code() == code).findFirst().orElseThrow();
         String prefix = code.name().toLowerCase(Locale.ROOT);
         List<PlacedBag> bags = List.of(
                 new PlacedBag(new InstanceId(prefix + "starter"), bag(new ItemCode("STARTER_BACKPACK")), Rotation.R0, STARTER_BACKPACK_ANCHOR),
@@ -107,10 +108,10 @@ class ClassStarterGoldenTest {
     }
 
     private static Bag bag(ItemCode code) {
-        return MVP.bags().stream().filter(bag -> bag.code().equals(code)).findFirst().orElseThrow();
+        return CATALOG.bags().stream().filter(bag -> bag.code().equals(code)).findFirst().orElseThrow();
     }
 
     private static Item item(ItemCode code) {
-        return MVP.items().stream().filter(item -> item.code().equals(code)).findFirst().orElseThrow();
+        return CATALOG.items().stream().filter(item -> item.code().equals(code)).findFirst().orElseThrow();
     }
 }

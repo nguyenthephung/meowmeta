@@ -1,13 +1,34 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+} from '@angular/core';
+import { REDUCED_MOTION } from '../../motion/reduced-motion';
+import { restLook } from '../rarity-rest';
+import { SpriteLeaf } from '../sprite-leaf/sprite-leaf';
 import type { InstanceId } from '../../api/contract';
 import { STORAGE_CAPACITY } from '../../api/contract-limits';
 import type { StoredItem } from '../../api/run-state';
 import type { GameCatalog } from '../../catalog/catalog-parser';
+import type { StorageGhost } from '../interaction/drag-scene';
 import { PRIMARY_BUTTON } from '../interaction/pointer-drag';
 import { pieceDef } from '../board';
-import { pieceThumbnail, STORAGE_SLOT_FRAME } from '../piece-style';
+import type { RecipeCode } from '../discovered-recipes';
+import {
+  CELL_PX,
+  LONE_POCKET_PATCH,
+  pieceThumbnail,
+  pocketPatchPosition,
+  pocketPatchSrc,
+  STORAGE_SLOT_FRAME,
+} from '../piece-style';
 import { ItemTooltip } from '../tooltip/item-tooltip';
 import { anchorOf, tooltipView, type TooltipAnchor } from '../tooltip/tooltip-view';
+import { STORAGE_TEXT } from '../../i18n/strings.vi';
 
 export interface StoredGrab {
   readonly instanceId: InstanceId;
@@ -16,14 +37,18 @@ export interface StoredGrab {
 
 @Component({
   selector: 'mm-storage-box',
-  imports: [ItemTooltip],
+  imports: [ItemTooltip, SpriteLeaf],
   templateUrl: './storage-box.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class StorageBox {
+  protected readonly text = STORAGE_TEXT;
+  private readonly still = inject(REDUCED_MOTION);
   readonly storage = input.required<readonly StoredItem[]>();
   readonly catalog = input.required<GameCatalog>();
+  readonly discovered = input.required<ReadonlySet<RecipeCode>>();
   readonly holding = input(false);
+  readonly ghost = input<StorageGhost>();
   readonly grab = output<StoredGrab>();
 
   private readonly hover = signal<{ id: InstanceId; anchor: TooltipAnchor } | undefined>(undefined);
@@ -34,21 +59,35 @@ export class StorageBox {
     if (stored === undefined) return undefined;
     const catalog = this.catalog();
     return {
-      view: tooltipView(pieceDef(catalog, stored.itemCode), catalog.recipes),
+      view: tooltipView(pieceDef(catalog, stored.itemCode), catalog.recipes, this.discovered()),
       anchor: hover.anchor,
     };
   });
   protected readonly capacity = STORAGE_CAPACITY;
   protected readonly frame = STORAGE_SLOT_FRAME;
+  protected readonly pocketPatch = `url(${pocketPatchSrc('ALL')})`;
+  protected readonly lonePatch = pocketPatchPosition(LONE_POCKET_PATCH, CELL_PX);
   protected readonly entries = computed(() =>
-    this.storage().map((stored) => ({
-      id: stored.instanceId,
-      ...pieceThumbnail(this.catalog(), stored.itemCode, STORAGE_SLOT_FRAME),
-    })),
+    this.storage().map((stored, index) => {
+      const thumbnail = pieceThumbnail(this.catalog(), stored.itemCode, STORAGE_SLOT_FRAME);
+      const piece = pieceDef(this.catalog(), stored.itemCode);
+      const fxColor = piece.kind === 'ITEM' ? piece.fx?.color : undefined;
+      return {
+        id: stored.instanceId,
+        ...thumbnail,
+        rest: this.still() ? undefined : restLook(piece.rarity, fxColor, index, thumbnail.sprite),
+      };
+    }),
   );
-  protected readonly emptySlots = computed(() =>
-    Array.from({ length: STORAGE_CAPACITY - this.storage().length }, (_, index) => index),
-  );
+  protected readonly emptySlots = computed(() => {
+    const filled = this.storage().length;
+    const ghost = this.ghost();
+    return Array.from({ length: STORAGE_CAPACITY - filled }, (_, index) => ({
+      index,
+      ghost: ghost?.kind === 'SLOT' && ghost.slot === filled + index ? ghost : undefined,
+    }));
+  });
+  protected readonly full = computed(() => this.ghost()?.kind === 'FULL');
 
   protected onPointerDown(instanceId: InstanceId, event: PointerEvent): void {
     if (event.button === PRIMARY_BUTTON) this.grab.emit({ instanceId, event });

@@ -3,6 +3,7 @@
     "code": "POP_CAT",
     "name": { "vi": "Pop Cat", "en": "Pop Cat" },
     "tags": ["CAT", "WEAPON"],
+    "material": "CAT",
     "rarity": "COMMON",
     "classPool": "CHAOS",
     "price": 4,
@@ -25,12 +26,14 @@
         "trigger": { "type": "PASSIVE" },
         "actions": [{ "type": "SPEED_MODIFIER", "target": "THIS_ITEM", "permille": 100, "perStarMatch": true }]
       }
-    ]
+    ],
+    "fx": { "style": "BUBBLE", "color": "#ead4aa", "size": "SMALL", "voice": { "wave": "SINE", "pitchHz": 880, "durationMs": 60 } }
   },
   {
     "code": "BIRD_EYE_CHILI",
     "name": { "vi": "Ớt Chỉ Thiên", "en": "Bird's Eye Chili" },
     "tags": ["FOOD"],
+    "material": "FOOD",
     "rarity": "COMMON",
     "classPool": "CHAOS",
     "price": 4,
@@ -45,12 +48,14 @@
           { "type": "GAIN_STATUS", "status": "HASTE", "stacks": 1 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "BURST", "color": "#e43b44", "size": "SMALL", "voice": { "wave": "NOISE", "pitchHz": 1400, "durationMs": 90 } }
   },
   {
     "code": "HONEYCOMB_SANDAL",
     "name": { "vi": "Dép Tổ Ong", "en": "Honeycomb Sandal" },
     "tags": ["WEAPON"],
+    "material": "LEATHER",
     "rarity": "COMMON",
     "classPool": "ALL",
     "price": 4,
@@ -68,12 +73,14 @@
         "conditions": [{ "type": "CHANCE", "permille": 200 }],
         "actions": [{ "type": "APPLY_STATUS", "status": "BLIND", "stacks": 1 }]
       }
-    ]
+    ],
+    "fx": { "style": "SLAM", "color": "#0099db", "size": "MEDIUM", "voice": { "wave": "NOISE", "pitchHz": 220, "durationMs": 90 } }
   },
   {
     "code": "RUBY_GEM",
     "name": { "vi": "Đá Ruby Cháy", "en": "Burning Ruby" },
     "tags": ["GEM"],
+    "material": "GLASS",
     "rarity": "RARE",
     "classPool": "ALL",
     "price": 5,
@@ -96,12 +103,14 @@
         "trigger": { "type": "EVERY_MS", "intervalMs": 4000 },
         "actions": [{ "type": "HEAL", "amount": 3 }]
       }
-    ]
+    ],
+    "fx": { "style": "BURST", "color": "#a22633", "size": "SMALL", "voice": { "wave": "TRIANGLE", "pitchHz": 1245, "durationMs": 120 } }
   },
   {
     "code": "BELUGA",
     "name": { "vi": "Beluga", "en": "Beluga" },
-    "tags": ["CAT"],
+    "tags": ["CAT", "WEAPON"],
+    "material": "CAT",
     "rarity": "COMMON",
     "classPool": "RICH",
     "price": 5,
@@ -116,20 +125,24 @@
       {
         "trigger": { "type": "ON_COOLDOWN" },
         "actions": [
+          { "type": "DAMAGE", "min": 10, "max": 13, "delivery": "MELEE" },
           { "type": "GAIN_STATUS", "status": "LUCK", "stacks": 2 },
           { "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 3 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "SLAM", "color": "#ffffff", "size": "MEDIUM", "voice": { "wave": "SINE", "pitchHz": 110, "durationMs": 180 } }
   },
   {
     "code": "PIGGY_BANK",
     "name": { "vi": "Heo Đất Tiết Kiệm", "en": "Piggy Bank" },
     "tags": ["ACCESSORY"],
+    "material": "CERAMIC",
     "rarity": "COMMON",
     "classPool": "RICH",
     "price": 4,
     "shopEligible": true,
+    "onSaleEligible": false,
     "sellRefundPermille": 1000,
     "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }],
     "starSlots": [
@@ -148,12 +161,36 @@
         "conditions": [{ "type": "STAR_TARGET_COUNT_AT_LEAST", "count": 2 }],
         "actions": [{ "type": "GOLD", "amount": 1 }]
       }
-    ]
+    ],
+    "fx": { "style": "RAIN", "color": "#e8b796", "size": "SMALL", "voice": { "wave": "SINE", "pitchHz": 1568, "durationMs": 80 } }
+  },
+  {
+    "code": "FOUR_LEAF_CLOVER",
+    "name": { "vi": "Cỏ 4 Lá", "en": "Four-Leaf Clover" },
+    "tags": ["ACCESSORY"],
+    "material": "PAPER",
+    "rarity": "COMMON",
+    "classPool": "RICH",
+    "price": 4,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "effects": [
+      {
+        "trigger": { "type": "BATTLE_START" },
+        "actions": [{ "type": "GAIN_STATUS", "status": "LUCK", "stacks": 2 }]
+      },
+      {
+        "trigger": { "type": "SHOP_ROLL" },
+        "actions": [{ "type": "ON_SALE_CHANCE_BONUS", "permille": 100 }]
+      }
+    ],
+    "fx": { "style": "SPARKLE", "color": "#63c74d", "size": "SMALL", "voice": { "wave": "SINE", "pitchHz": 1319, "durationMs": 100 } }
   },
   {
     "code": "MOTORBIKE_HELMET",
     "name": { "vi": "Mũ Bảo Hiểm", "en": "Motorbike Helmet" },
     "tags": ["ARMOR"],
+    "material": "WOOD",
     "rarity": "COMMON",
     "classPool": "ALL",
     "price": 5,
@@ -168,12 +205,14 @@
         "trigger": { "type": "PASSIVE" },
         "actions": [{ "type": "INCOMING_CRIT_REDUCTION", "permille": 200 }]
       }
-    ]
+    ],
+    "fx": { "style": "SHIELD", "color": "#be4a2f", "size": "SMALL", "voice": { "wave": "SQUARE", "pitchHz": 262, "durationMs": 80 } }
   },
   {
     "code": "CARDBOARD_ARMOR",
     "name": { "vi": "Áo Giáp Bìa Carton", "en": "Cardboard Armor" },
     "tags": ["ARMOR"],
+    "material": "PAPER",
     "rarity": "RARE",
     "classPool": "ALL",
     "price": 6,
@@ -188,12 +227,14 @@
         "trigger": { "type": "ON_BLOCK_DEPLETED_FIRST" },
         "actions": [{ "type": "GAIN_STATUS", "status": "THORNS", "stacks": 3 }]
       }
-    ]
+    ],
+    "fx": { "style": "SHIELD", "color": "#c28569", "size": "MEDIUM", "voice": { "wave": "NOISE", "pitchHz": 180, "durationMs": 110 } }
   },
   {
     "code": "BANANA_CAT",
     "name": { "vi": "Banana Cat", "en": "Banana Cat" },
     "tags": ["CAT"],
+    "material": "CAT",
     "rarity": "COMMON",
     "classPool": "EMO",
     "price": 4,
@@ -205,15 +246,17 @@
         "trigger": { "type": "ON_COOLDOWN" },
         "actions": [
           { "type": "HEAL", "amount": 3 },
-          { "type": "APPLY_STATUS", "status": "POISON", "stacks": 2 }
+          { "type": "APPLY_STATUS", "status": "POISON", "stacks": 1 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "RAIN", "color": "#fee761", "size": "SMALL", "voice": { "wave": "TRIANGLE", "pitchHz": 494, "durationMs": 160 } }
   },
   {
     "code": "EMERALD_GEM",
     "name": { "vi": "Đá Emerald Độc", "en": "Venom Emerald" },
     "tags": ["GEM"],
+    "material": "GLASS",
     "rarity": "RARE",
     "classPool": "ALL",
     "price": 5,
@@ -236,12 +279,14 @@
         "trigger": { "type": "PASSIVE" },
         "actions": [{ "type": "REDUCE_INCOMING_STATUS", "statuses": ["POISON"], "permille": 200 }]
       }
-    ]
+    ],
+    "fx": { "style": "RAIN", "color": "#3e8948", "size": "SMALL", "voice": { "wave": "TRIANGLE", "pitchHz": 1109, "durationMs": 120 } }
   },
   {
     "code": "FEATHER_DUSTER",
     "name": { "vi": "Chổi Lông Gà", "en": "Feather Duster" },
     "tags": ["WEAPON"],
+    "material": "WOOD",
     "rarity": "COMMON",
     "classPool": "ALL",
     "price": 4,
@@ -259,12 +304,14 @@
         "conditions": [{ "type": "EVERY_NTH_TRIGGER", "n": 2 }],
         "actions": [{ "type": "GAIN_STATUS", "status": "HASTE", "stacks": 1 }]
       }
-    ]
+    ],
+    "fx": { "style": "SWING", "color": "#f6757a", "size": "SMALL", "voice": { "wave": "TRIANGLE", "pitchHz": 523, "durationMs": 70 } }
   },
   {
     "code": "POWER_BANK",
     "name": { "vi": "Pin Dự Phòng 20000mAh", "en": "Power Bank 20000mAh" },
     "tags": ["ACCESSORY"],
+    "material": "METAL",
     "rarity": "RARE",
     "classPool": "TECH",
     "price": 6,
@@ -284,14 +331,16 @@
           { "type": "DAMAGE_BONUS", "target": "STAR_TARGETS", "amount": 1 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "SPARKLE", "color": "#2ce8f5", "size": "SMALL", "voice": { "wave": "SQUARE", "pitchHz": 1047, "durationMs": 90 } }
   },
   {
     "code": "MEDICAL_MASK",
     "name": { "vi": "Khẩu Trang Y Tế", "en": "Medical Mask" },
     "tags": ["ARMOR"],
+    "material": "CLOTH",
     "rarity": "COMMON",
-    "classPool": "EMO",
+    "classPool": "ALL",
     "price": 3,
     "shopEligible": true,
     "cells": [{ "dx": 0, "dy": 0 }],
@@ -304,12 +353,14 @@
         "trigger": { "type": "PASSIVE" },
         "actions": [{ "type": "NEGATE_INCOMING_STATUS", "statuses": ["POISON", "BLIND"], "stacks": 2 }]
       }
-    ]
+    ],
+    "fx": { "style": "SHIELD", "color": "#0099db", "size": "SMALL", "voice": { "wave": "SINE", "pitchHz": 698, "durationMs": 90 } }
   },
   {
     "code": "HUH_CAT",
     "name": { "vi": "Huh Cat", "en": "Huh Cat" },
     "tags": ["CAT"],
+    "material": "CAT",
     "rarity": "COMMON",
     "classPool": "TECH",
     "price": 4,
@@ -325,18 +376,20 @@
           { "type": "CLEANSE", "from": "ENEMY", "kind": "BUFF", "count": 1 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "WAVE", "color": "#f6757a", "size": "SMALL", "voice": { "wave": "SINE", "pitchHz": 622, "durationMs": 110 } }
   },
   {
     "code": "DRIED_FISH",
     "name": { "vi": "Cá Khô", "en": "Dried Fish" },
     "tags": ["FOOD"],
+    "material": "FOOD",
     "rarity": "COMMON",
     "classPool": "ALL",
     "price": 3,
     "shopEligible": true,
     "cells": [{ "dx": 0, "dy": 0 }],
-    "cooldownMs": 3500,
+    "cooldownMs": 5000,
     "effects": [
       {
         "trigger": { "type": "ON_COOLDOWN" },
@@ -345,12 +398,14 @@
           { "type": "HEAL", "amount": 2 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "SPARKLE", "color": "#c28569", "size": "SMALL", "voice": { "wave": "TRIANGLE", "pitchHz": 587, "durationMs": 80 } }
   },
   {
     "code": "EL_GATO",
     "name": { "vi": "El Gato", "en": "El Gato" },
     "tags": ["CAT", "WEAPON"],
+    "material": "CAT",
     "rarity": "EPIC",
     "classPool": "ALL",
     "price": 8,
@@ -370,12 +425,14 @@
           { "type": "GAIN_STATUS", "status": "LUCK", "stacks": 1 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "SWING", "color": "#c0cbdc", "size": "MEDIUM", "voice": { "wave": "SAWTOOTH", "pitchHz": 440, "durationMs": 100 } }
   },
   {
     "code": "BUBBLE_MILK_TEA",
     "name": { "vi": "Trà Sữa Full Topping", "en": "Full Topping Milk Tea" },
     "tags": ["FOOD"],
+    "material": "FOOD",
     "rarity": "COMMON",
     "classPool": "ALL",
     "price": 5,
@@ -391,12 +448,14 @@
           { "type": "STAMINA", "milliStamina": 600 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "BUBBLE", "color": "#b86f50", "size": "SMALL", "voice": { "wave": "SINE", "pitchHz": 392, "durationMs": 120 } }
   },
   {
     "code": "POT_LID_SHIELD",
     "name": { "vi": "Khiên Nắp Nồi", "en": "Pot Lid Shield" },
     "tags": ["ARMOR"],
+    "material": "METAL",
     "rarity": "COMMON",
     "classPool": "ALL",
     "price": 6,
@@ -411,12 +470,14 @@
           { "type": "DRAIN_ENEMY_STAMINA", "milliStamina": 400 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "SHIELD", "color": "#c0cbdc", "size": "MEDIUM", "voice": { "wave": "SQUARE", "pitchHz": 784, "durationMs": 70 } }
   },
   {
     "code": "BONGO_CAT",
     "name": { "vi": "Bongo Cat", "en": "Bongo Cat" },
     "tags": ["CAT"],
+    "material": "CAT",
     "rarity": "RARE",
     "classPool": "CHAOS",
     "price": 6,
@@ -436,12 +497,14 @@
           { "type": "SPEED_MODIFIER", "target": "STAR_TARGETS", "permille": 100 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "SPARKLE", "color": "#e8b796", "size": "SMALL", "voice": { "wave": "TRIANGLE", "pitchHz": 330, "durationMs": 60 } }
   },
   {
     "code": "PIXEL_PIG_SPEAR",
     "name": { "vi": "Phóng Lợn Pixel", "en": "Pixel Pig Spear" },
     "tags": ["WEAPON"],
+    "material": "METAL",
     "rarity": "RARE",
     "classPool": "CHAOS",
     "price": 7,
@@ -454,12 +517,14 @@
         "trigger": { "type": "ON_COOLDOWN" },
         "actions": [{ "type": "DAMAGE", "min": 8, "max": 11, "delivery": "MELEE", "ignoreBlockPermille": 500 }]
       }
-    ]
+    ],
+    "fx": { "style": "STAB", "color": "#c0cbdc", "size": "MEDIUM", "voice": { "wave": "SQUARE", "pitchHz": 349, "durationMs": 110 } }
   },
   {
     "code": "POP_CAT_FLAMETHROWER",
     "name": { "vi": "Pop Cat Phun Lửa", "en": "Flamethrower Pop Cat" },
     "tags": ["CAT", "WEAPON"],
+    "material": "CAT",
     "rarity": "EPIC",
     "classPool": "CHAOS",
     "price": 8,
@@ -488,12 +553,14 @@
         "trigger": { "type": "PASSIVE" },
         "actions": [{ "type": "SPEED_MODIFIER", "target": "THIS_ITEM", "permille": 150, "perStarMatch": true }]
       }
-    ]
+    ],
+    "fx": { "style": "BEAM", "color": "#f77622", "size": "MEDIUM", "voice": { "wave": "NOISE", "pitchHz": 700, "durationMs": 220 } }
   },
   {
     "code": "SACRED_FLAME_SANDAL",
     "name": { "vi": "Dép Tổ Ong Lửa Thiêng", "en": "Sacred Flame Sandal" },
     "tags": ["WEAPON"],
+    "material": "LEATHER",
     "rarity": "EPIC",
     "classPool": "ALL",
     "price": 9,
@@ -515,12 +582,14 @@
           { "type": "DESTROY_ENEMY_BLOCK", "amount": 2 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "SLAM", "color": "#f77622", "size": "LARGE", "voice": { "wave": "NOISE", "pitchHz": 196, "durationMs": 120 } }
   },
   {
     "code": "TYCOON_BELUGA",
     "name": { "vi": "Beluga Tỉ Phú", "en": "Tycoon Beluga" },
     "tags": ["CAT"],
+    "material": "CAT",
     "rarity": "EPIC",
     "classPool": "RICH",
     "price": 9,
@@ -538,12 +607,14 @@
           { "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 10 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "RAIN", "color": "#feae34", "size": "LARGE", "voice": { "wave": "SINE", "pitchHz": 1661, "durationMs": 140 } }
   },
   {
     "code": "SPIKED_HELMET",
     "name": { "vi": "Mũ Bảo Hiểm Gai Nhọn", "en": "Spiked Helmet" },
     "tags": ["ARMOR"],
+    "material": "METAL",
     "rarity": "EPIC",
     "classPool": "ALL",
     "price": 11,
@@ -561,12 +632,14 @@
         "trigger": { "type": "PASSIVE" },
         "actions": [{ "type": "INCOMING_CRIT_REDUCTION", "permille": 350 }]
       }
-    ]
+    ],
+    "fx": { "style": "SHIELD", "color": "#8b9bb4", "size": "LARGE", "voice": { "wave": "SAWTOOTH", "pitchHz": 277, "durationMs": 120 } }
   },
   {
     "code": "VENOM_KING_BANANA_CAT",
     "name": { "vi": "Banana Cat Độc Hoàng", "en": "Venom King Banana Cat" },
     "tags": ["CAT"],
+    "material": "CAT",
     "rarity": "EPIC",
     "classPool": "EMO",
     "price": 9,
@@ -582,12 +655,14 @@
           { "type": "GAIN_STATUS", "status": "REGEN", "stacks": 1 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "RAIN", "color": "#63c74d", "size": "MEDIUM", "voice": { "wave": "TRIANGLE", "pitchHz": 466, "durationMs": 170 } }
   },
   {
     "code": "ELECTRIC_FEATHER_DUSTER",
     "name": { "vi": "Chổi Lông Gà Điện Quang", "en": "Electric Feather Duster" },
     "tags": ["WEAPON"],
+    "material": "WOOD",
     "rarity": "EPIC",
     "classPool": "ALL",
     "price": 10,
@@ -599,10 +674,1534 @@
       {
         "trigger": { "type": "ON_COOLDOWN" },
         "actions": [
-          { "type": "DAMAGE", "min": 5, "max": 6, "delivery": "MELEE" },
+          { "type": "DAMAGE", "min": 5, "max": 6, "delivery": "MELEE", "visual": "LIGHTNING" },
           { "type": "GAIN_STATUS", "status": "HASTE", "stacks": 1 }
         ]
       }
-    ]
+    ],
+    "fx": { "style": "SWING", "color": "#2ce8f5", "size": "MEDIUM", "voice": { "wave": "SAWTOOTH", "pitchHz": 659, "durationMs": 90 } }
+  },
+  {
+    "code": "THUMBS_UP_CAT",
+    "name": { "vi": "Thumbs Up Cat", "en": "Thumbs Up Cat" },
+    "tags": ["CAT"],
+    "material": "CAT",
+    "rarity": "RARE",
+    "classPool": "EMO",
+    "price": 6,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "cooldownMs": 3000,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [
+          { "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 5 },
+          { "type": "GAIN_STATUS", "status": "REGEN", "stacks": 2 }
+        ]
+      },
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "conditions": [{ "type": "HP_BELOW", "permille": 500 }],
+        "actions": [
+          { "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 5 },
+          { "type": "GAIN_STATUS", "status": "REGEN", "stacks": 2 }
+        ]
+      }
+    ],
+    "fx": { "style": "SHIELD", "color": "#e4a672", "size": "MEDIUM", "voice": { "wave": "TRIANGLE", "pitchHz": 415, "durationMs": 140 } }
+  },
+  {
+    "code": "DEV_CAT",
+    "name": { "vi": "Dev Cat", "en": "Dev Cat" },
+    "tags": ["CAT"],
+    "material": "CAT",
+    "rarity": "RARE",
+    "classPool": "TECH",
+    "price": 7,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }],
+    "starSlots": [
+      { "dx": 0, "dy": -1, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": 1, "dy": -1, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": 0, "dy": 1, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": 1, "dy": 1, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] }
+    ],
+    "cooldownMs": 3000,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [{ "type": "RETRIGGER", "count": 1 }]
+      }
+    ],
+    "fx": { "style": "SPARKLE", "color": "#0099db", "size": "SMALL", "voice": { "wave": "SQUARE", "pitchHz": 932, "durationMs": 60 } }
+  },
+  {
+    "code": "CRYING_CAT",
+    "name": { "vi": "Crying Cat", "en": "Crying Cat" },
+    "tags": ["CAT", "WEAPON"],
+    "material": "CAT",
+    "rarity": "RARE",
+    "classPool": "EMO",
+    "price": 5,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "cooldownMs": 2400,
+    "staminaCostMilli": 500,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [{ "type": "DAMAGE", "min": 3, "max": 4, "delivery": "RANGED" }]
+      },
+      {
+        "trigger": { "type": "ON_HIT" },
+        "actions": [
+          { "type": "APPLY_STATUS", "status": "POISON", "stacks": 1 },
+          { "type": "APPLY_STATUS", "status": "BLIND", "stacks": 1 }
+        ]
+      }
+    ],
+    "fx": { "style": "THROW", "color": "#0099db", "size": "SMALL", "voice": { "wave": "TRIANGLE", "pitchHz": 554, "durationMs": 120 } }
+  },
+  {
+    "code": "SMUDGE_CAT",
+    "name": { "vi": "Smudge Cat", "en": "Smudge Cat" },
+    "tags": ["CAT", "WEAPON"],
+    "material": "CAT",
+    "rarity": "RARE",
+    "classPool": "RICH",
+    "price": 6,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 0, "dy": 1 }],
+    "cooldownMs": 2600,
+    "staminaCostMilli": 800,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [{ "type": "DAMAGE", "min": 5, "max": 7, "delivery": "RANGED" }]
+      },
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "conditions": [{ "type": "ENEMY_DEBUFF_COUNT_AT_LEAST", "count": 5 }],
+        "actions": [{ "type": "GAIN_STATUS", "status": "THORNS", "stacks": 2 }]
+      }
+    ],
+    "fx": { "style": "WAVE", "color": "#c0cbdc", "size": "MEDIUM", "voice": { "wave": "SAWTOOTH", "pitchHz": 370, "durationMs": 150 } }
+  },
+  {
+    "code": "MAFIA_CAT",
+    "name": { "vi": "Mafia Cat", "en": "Mafia Cat" },
+    "tags": ["CAT", "WEAPON"],
+    "material": "CAT",
+    "rarity": "EPIC",
+    "classPool": "RICH",
+    "price": 9,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "cooldownMs": 3200,
+    "staminaCostMilli": 1000,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [{ "type": "DAMAGE", "min": 7, "max": 10, "delivery": "RANGED" }]
+      },
+      {
+        "trigger": { "type": "BATTLE_START" },
+        "actions": [{ "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 14 }]
+      },
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "DAMAGE_BONUS", "target": "THIS_ITEM", "amount": 2, "perGoldHeld": 10 }]
+      }
+    ],
+    "fx": { "style": "SHOT", "color": "#5a6988", "size": "MEDIUM", "voice": { "wave": "SQUARE", "pitchHz": 233, "durationMs": 70 } }
+  },
+  {
+    "code": "MAXWELL_CAT",
+    "name": { "vi": "Maxwell Cat", "en": "Maxwell Cat" },
+    "tags": ["CAT"],
+    "material": "CAT",
+    "rarity": "EPIC",
+    "classPool": "CHAOS",
+    "price": 9,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "starSlots": [
+      { "dx": 0, "dy": -1, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": 1, "dy": -1, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": 2, "dy": 0, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": 2, "dy": 1, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": 0, "dy": 2, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": 1, "dy": 2, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": -1, "dy": 0, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": -1, "dy": 1, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] }
+    ],
+    "cooldownMs": 2800,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [{ "type": "APPLY_STATUS", "status": "BURN", "stacks": 3 }]
+      },
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "SPEED_MODIFIER", "target": "STAR_TARGETS", "permille": 150 }]
+      }
+    ],
+    "fx": { "style": "BURST", "color": "#d77643", "size": "MEDIUM", "voice": { "wave": "NOISE", "pitchHz": 300, "durationMs": 130 } }
+  },
+  {
+    "code": "NYAN_CAT",
+    "name": { "vi": "Nyan Cat", "en": "Nyan Cat" },
+    "tags": ["CAT", "WEAPON"],
+    "material": "CAT",
+    "rarity": "LEGENDARY",
+    "classPool": "TECH",
+    "price": 11,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }],
+    "cooldownMs": 2200,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [
+          { "type": "DAMAGE", "min": 5, "max": 5, "delivery": "RANGED", "visual": "LASER" },
+          { "type": "GAIN_STATUS", "status": "HASTE", "stacks": 2 },
+          { "type": "GAIN_STATUS", "status": "LUCK", "stacks": 2 },
+          { "type": "GAIN_STATUS", "status": "REGEN", "stacks": 2 }
+        ]
+      }
+    ],
+    "fx": { "style": "BEAM", "color": "#b55088", "size": "MEDIUM", "voice": { "wave": "SQUARE", "pitchHz": 1175, "durationMs": 160 } }
+  },
+  {
+    "code": "KEYBOARD_CAT",
+    "name": { "vi": "Keyboard Cat", "en": "Keyboard Cat" },
+    "tags": ["CAT"],
+    "material": "CAT",
+    "rarity": "LEGENDARY",
+    "classPool": "TECH",
+    "price": 12,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "cooldownMs": 3000,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [
+          { "type": "HEAL", "amount": 6 },
+          { "type": "GAIN_STATUS", "status": "EMPOWER", "stacks": 2 },
+          { "type": "GAIN_STATUS", "status": "HASTE", "stacks": 2 }
+        ]
+      },
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "REVIVE", "hpPermille": 200 }]
+      }
+    ],
+    "fx": { "style": "SPARKLE", "color": "#fee761", "size": "MEDIUM", "voice": { "wave": "SQUARE", "pitchHz": 740, "durationMs": 120 } }
+  },
+  {
+    "code": "GIGACHAD_CAT",
+    "name": { "vi": "Gigachad Cat", "en": "Gigachad Cat" },
+    "tags": ["CAT", "WEAPON"],
+    "material": "CAT",
+    "rarity": "GODLY",
+    "classPool": "ALL",
+    "price": 14,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "cooldownMs": 2500,
+    "staminaCostMilli": 1500,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [{ "type": "DAMAGE", "min": 14, "max": 18, "delivery": "MELEE" }]
+      },
+      {
+        "trigger": { "type": "BATTLE_START" },
+        "actions": [
+          { "type": "GAIN_STATUS", "status": "EMPOWER", "stacks": 4 },
+          { "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 12 }
+        ]
+      },
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "REDUCE_INCOMING_STATUS", "statuses": ["BLIND"], "permille": 1000 }]
+      }
+    ],
+    "fx": { "style": "SLAM", "color": "#e8b796", "size": "LARGE", "voice": { "wave": "SQUARE", "pitchHz": 98, "durationMs": 180 } }
+  },
+  {
+    "code": "INSTANT_NOODLES",
+    "name": { "vi": "Mì Tôm Hảo Hảo", "en": "Hao Hao Instant Noodles" },
+    "tags": ["FOOD"],
+    "material": "FOOD",
+    "rarity": "COMMON",
+    "classPool": "EMO",
+    "price": 3,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "cooldownMs": 3200,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [{ "type": "HEAL", "amount": 3 }]
+      },
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "conditions": [{ "type": "ENEMY_HAS_STATUS", "status": "POISON", "atLeast": 1 }],
+        "actions": [{ "type": "APPLY_STATUS", "status": "POISON", "stacks": 1 }]
+      }
+    ],
+    "fx": { "style": "BUBBLE", "color": "#f77622", "size": "SMALL", "voice": { "wave": "TRIANGLE", "pitchHz": 311, "durationMs": 120 } }
+  },
+  {
+    "code": "ICED_MILK_COFFEE",
+    "name": { "vi": "Cà Phê Sữa Đá", "en": "Iced Milk Coffee" },
+    "tags": ["FOOD"],
+    "material": "FOOD",
+    "rarity": "RARE",
+    "classPool": "TECH",
+    "price": 6,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 0, "dy": 1 }],
+    "cooldownMs": 3500,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [
+          { "type": "STAMINA", "milliStamina": 1200 },
+          { "type": "GAIN_STATUS", "status": "HASTE", "stacks": 2 }
+        ]
+      }
+    ],
+    "fx": { "style": "BUBBLE", "color": "#c28569", "size": "SMALL", "voice": { "wave": "SINE", "pitchHz": 294, "durationMs": 100 } }
+  },
+  {
+    "code": "SIZZLING_BANH_MI",
+    "name": { "vi": "Bánh Mì Chảo", "en": "Sizzling Pan Banh Mi" },
+    "tags": ["FOOD"],
+    "material": "FOOD",
+    "rarity": "RARE",
+    "classPool": "ALL",
+    "price": 6,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }],
+    "cooldownMs": 4200,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [
+          { "type": "GAIN_STATUS", "status": "EMPOWER", "stacks": 2 },
+          { "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 4 },
+          { "type": "HEAL", "amount": 3 }
+        ]
+      }
+    ],
+    "fx": { "style": "BURST", "color": "#feae34", "size": "MEDIUM", "voice": { "wave": "NOISE", "pitchHz": 1600, "durationMs": 140 } }
+  },
+  {
+    "code": "BANANA_ICE_CREAM",
+    "name": { "vi": "Kem Chuối", "en": "Banana Ice Cream" },
+    "tags": ["FOOD"],
+    "material": "FOOD",
+    "rarity": "RARE",
+    "classPool": "ALL",
+    "price": 4,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "cooldownMs": 3200,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [
+          { "type": "APPLY_STATUS", "status": "COLD", "stacks": 3 },
+          { "type": "HEAL", "amount": 2 }
+        ]
+      }
+    ],
+    "fx": { "style": "RAIN", "color": "#ffffff", "size": "SMALL", "voice": { "wave": "SINE", "pitchHz": 1480, "durationMs": 110 } }
+  },
+  {
+    "code": "ENERGY_DRINK",
+    "name": { "vi": "Nước Tăng Lực Bò Húc", "en": "Bull Energy Drink" },
+    "tags": ["FOOD"],
+    "material": "FOOD",
+    "rarity": "RARE",
+    "classPool": "CHAOS",
+    "price": 5,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "cooldownMs": 3800,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [
+          { "type": "STAMINA", "milliStamina": 1000 },
+          { "type": "GAIN_STATUS", "status": "HASTE", "stacks": 2 },
+          { "type": "GAIN_STATUS", "status": "EMPOWER", "stacks": 1 }
+        ]
+      }
+    ],
+    "fx": { "style": "BUBBLE", "color": "#e43b44", "size": "MEDIUM", "voice": { "wave": "SAWTOOTH", "pitchHz": 831, "durationMs": 100 } }
+  },
+  {
+    "code": "PEARL_YOGURT",
+    "name": { "vi": "Sữa Chua Trân Châu", "en": "Pearl Yogurt" },
+    "tags": ["FOOD"],
+    "material": "FOOD",
+    "rarity": "EPIC",
+    "classPool": "EMO",
+    "price": 5,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "cooldownMs": 3500,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [
+          { "type": "CLEANSE", "from": "SELF", "kind": "DEBUFF", "count": 2 },
+          { "type": "GAIN_STATUS", "status": "REGEN", "stacks": 2 }
+        ]
+      }
+    ],
+    "fx": { "style": "BUBBLE", "color": "#c0cbdc", "size": "MEDIUM", "voice": { "wave": "TRIANGLE", "pitchHz": 988, "durationMs": 100 } }
+  },
+  {
+    "code": "BEEF_PHO",
+    "name": { "vi": "Phở Bò Tái Lăn", "en": "Seared Beef Pho" },
+    "tags": ["FOOD"],
+    "material": "FOOD",
+    "rarity": "EPIC",
+    "classPool": "ALL",
+    "price": 9,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "cooldownMs": 4500,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [
+          { "type": "HEAL", "amount": 8 },
+          { "type": "STAMINA", "milliStamina": 1200 },
+          { "type": "GAIN_STATUS", "status": "EMPOWER", "stacks": 2 },
+          { "type": "GAIN_STATUS", "status": "REGEN", "stacks": 2 },
+          { "type": "GAIN_STATUS", "status": "LUCK", "stacks": 2 }
+        ]
+      }
+    ],
+    "fx": { "style": "SPARKLE", "color": "#be4a2f", "size": "MEDIUM", "voice": { "wave": "SINE", "pitchHz": 247, "durationMs": 160 } }
+  },
+  {
+    "code": "COOL_SUNGLASSES",
+    "name": { "vi": "Kính Râm Ngầu Lòi", "en": "Cool Sunglasses" },
+    "tags": ["ARMOR"],
+    "material": "GLASS",
+    "rarity": "RARE",
+    "classPool": "RICH",
+    "price": 6,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }],
+    "effects": [
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "REDUCE_INCOMING_STATUS", "statuses": ["BLIND"], "permille": 500 }]
+      },
+      {
+        "trigger": { "type": "BATTLE_START" },
+        "actions": [{ "type": "GAIN_STATUS", "status": "LUCK", "stacks": 3 }]
+      }
+    ],
+    "fx": { "style": "SPARKLE", "color": "#ffffff", "size": "SMALL", "voice": { "wave": "TRIANGLE", "pitchHz": 1760, "durationMs": 60 } }
+  },
+  {
+    "code": "BODY_PILLOW",
+    "name": { "vi": "Gối Ôm Chống Sốc", "en": "Shockproof Body Pillow" },
+    "tags": ["ARMOR"],
+    "material": "CLOTH",
+    "rarity": "RARE",
+    "classPool": "EMO",
+    "price": 5,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 0, "dy": 1 }],
+    "effects": [
+      {
+        "trigger": { "type": "BATTLE_START" },
+        "actions": [
+          { "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 8 },
+          { "type": "GAIN_STATUS", "status": "REGEN", "stacks": 2 }
+        ]
+      },
+      {
+        "trigger": { "type": "EVERY_MS", "intervalMs": 4000 },
+        "actions": [{ "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 3 }]
+      }
+    ],
+    "fx": { "style": "SHIELD", "color": "#f6757a", "size": "MEDIUM", "voice": { "wave": "SINE", "pitchHz": 165, "durationMs": 150 } }
+  },
+  {
+    "code": "GRAB_JACKET",
+    "name": { "vi": "Áo Khoác Grab", "en": "Grab Jacket" },
+    "tags": ["ARMOR"],
+    "material": "CLOTH",
+    "rarity": "EPIC",
+    "classPool": "CHAOS",
+    "price": 8,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "effects": [
+      {
+        "trigger": { "type": "BATTLE_START" },
+        "actions": [
+          { "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 14 },
+          { "type": "GAIN_STATUS", "status": "HASTE", "stacks": 3 }
+        ]
+      },
+      {
+        "trigger": { "type": "EVERY_MS", "intervalMs": 3500 },
+        "actions": [{ "type": "GAIN_STATUS", "status": "HASTE", "stacks": 1 }]
+      }
+    ],
+    "fx": { "style": "SHIELD", "color": "#63c74d", "size": "MEDIUM", "voice": { "wave": "TRIANGLE", "pitchHz": 600, "durationMs": 100 } }
+  },
+  {
+    "code": "HOLY_CONICAL_HAT",
+    "name": { "vi": "Nón Lá Thần Thánh", "en": "Holy Conical Hat" },
+    "tags": ["ARMOR"],
+    "material": "PAPER",
+    "rarity": "LEGENDARY",
+    "classPool": "ALL",
+    "price": 11,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "effects": [
+      {
+        "trigger": { "type": "BATTLE_START" },
+        "actions": [
+          { "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 20 },
+          { "type": "DIVINE_SHIELD", "charges": 1, "minDamage": 8 }
+        ]
+      },
+      {
+        "trigger": { "type": "ON_HP_BELOW", "permille": 500 },
+        "actions": [{ "type": "CLEANSE", "from": "SELF", "kind": "DEBUFF", "count": 3 }]
+      }
+    ],
+    "fx": { "style": "SHIELD", "color": "#fee761", "size": "LARGE", "voice": { "wave": "TRIANGLE", "pitchHz": 1397, "durationMs": 200 } }
+  },
+  {
+    "code": "MECHANICAL_KEYBOARD",
+    "name": { "vi": "Bàn Phím Cơ", "en": "Mechanical Keyboard" },
+    "tags": ["ACCESSORY"],
+    "material": "WOOD",
+    "rarity": "RARE",
+    "classPool": "ALL",
+    "price": 6,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }],
+    "starSlots": [
+      { "dx": 0, "dy": -1, "accepts": ["WEAPON", "CAT"] },
+      { "dx": 1, "dy": -1, "accepts": ["WEAPON", "CAT"] },
+      { "dx": 0, "dy": 1, "accepts": ["WEAPON", "CAT"] },
+      { "dx": 1, "dy": 1, "accepts": ["WEAPON", "CAT"] }
+    ],
+    "effects": [
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "DAMAGE_BONUS", "target": "STAR_TARGETS", "amount": 2 }]
+      },
+      {
+        "trigger": { "type": "ON_HIT_TAKEN" },
+        "conditions": [{ "type": "EVERY_NTH_TRIGGER", "n": 4 }],
+        "actions": [{ "type": "DAMAGE", "min": 5, "max": 5, "delivery": "RANGED", "cannotMiss": true, "visual": "LIGHTNING" }]
+      }
+    ],
+    "fx": { "style": "SHOT", "color": "#2ce8f5", "size": "SMALL", "voice": { "wave": "SQUARE", "pitchHz": 1200, "durationMs": 40 } }
+  },
+  {
+    "code": "RGB_GAMING_MOUSE",
+    "name": { "vi": "Chuột Gaming RGB", "en": "RGB Gaming Mouse" },
+    "tags": ["ACCESSORY"],
+    "material": "WOOD",
+    "rarity": "RARE",
+    "classPool": "TECH",
+    "price": 5,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "starSlots": [
+      { "dx": 0, "dy": -1, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": 1, "dy": 0, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": 0, "dy": 1, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": -1, "dy": 0, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] }
+    ],
+    "effects": [
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [
+          { "type": "CRIT_BONUS", "target": "STAR_TARGETS", "permille": 150 },
+          { "type": "SPEED_MODIFIER", "target": "STAR_TARGETS", "permille": 100 }
+        ]
+      }
+    ],
+    "fx": { "style": "SPARKLE", "color": "#ff0044", "size": "SMALL", "voice": { "wave": "SQUARE", "pitchHz": 1500, "durationMs": 50 } }
+  },
+  {
+    "code": "KARAOKE_SPEAKER",
+    "name": { "vi": "Loa Kẹo Kéo", "en": "Karaoke Speaker" },
+    "tags": ["ACCESSORY"],
+    "material": "WOOD",
+    "rarity": "EPIC",
+    "classPool": "CHAOS",
+    "price": 8,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "cooldownMs": 3500,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [{ "type": "DAMAGE", "min": 3, "max": 3, "delivery": "RANGED", "ignoreBlockPermille": 1000 }]
+      },
+      {
+        "trigger": { "type": "ON_HIT" },
+        "actions": [{ "type": "APPLY_STATUS", "status": "BLIND", "stacks": 2 }]
+      }
+    ],
+    "fx": { "style": "WAVE", "color": "#fee761", "size": "MEDIUM", "voice": { "wave": "SAWTOOTH", "pitchHz": 147, "durationMs": 160 } }
+  },
+  {
+    "code": "SAPPHIRE_GEM",
+    "name": { "vi": "Đá Sapphire Lạnh", "en": "Frost Sapphire" },
+    "tags": ["GEM"],
+    "material": "GLASS",
+    "rarity": "RARE",
+    "classPool": "ALL",
+    "price": 5,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "starSlots": [
+      { "dx": 0, "dy": -1, "accepts": ["WEAPON", "ARMOR"] },
+      { "dx": 1, "dy": 0, "accepts": ["WEAPON", "ARMOR"] },
+      { "dx": 0, "dy": 1, "accepts": ["WEAPON", "ARMOR"] },
+      { "dx": -1, "dy": 0, "accepts": ["WEAPON", "ARMOR"] }
+    ],
+    "effects": [
+      {
+        "starTag": "WEAPON",
+        "trigger": { "type": "ON_HIT" },
+        "actions": [{ "type": "APPLY_STATUS", "status": "COLD", "stacks": 2 }]
+      },
+      {
+        "starTag": "ARMOR",
+        "trigger": { "type": "EVERY_MS", "intervalMs": 3500 },
+        "actions": [{ "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 4 }]
+      }
+    ],
+    "fx": { "style": "SPARKLE", "color": "#124e89", "size": "SMALL", "voice": { "wave": "SINE", "pitchHz": 1300, "durationMs": 120 } }
+  },
+  {
+    "code": "TOPAZ_GEM",
+    "name": { "vi": "Đá Topaz Tốc Độ", "en": "Swift Topaz" },
+    "tags": ["GEM"],
+    "material": "GLASS",
+    "rarity": "RARE",
+    "classPool": "ALL",
+    "price": 5,
+    "shopEligible": true,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "starSlots": [
+      { "dx": 0, "dy": -1, "accepts": ["WEAPON", "ARMOR"] },
+      { "dx": 1, "dy": 0, "accepts": ["WEAPON", "ARMOR"] },
+      { "dx": 0, "dy": 1, "accepts": ["WEAPON", "ARMOR"] },
+      { "dx": -1, "dy": 0, "accepts": ["WEAPON", "ARMOR"] }
+    ],
+    "effects": [
+      {
+        "starTag": "WEAPON",
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "SPEED_MODIFIER", "target": "STAR_TARGETS", "permille": 150 }]
+      },
+      {
+        "starTag": "ARMOR",
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "INCOMING_CRIT_REDUCTION", "permille": 200 }]
+      }
+    ],
+    "fx": { "style": "SPARKLE", "color": "#feae34", "size": "SMALL", "voice": { "wave": "TRIANGLE", "pitchHz": 1700, "durationMs": 70 } }
+  },
+  {
+    "code": "FROST_POP_CAT",
+    "name": { "vi": "Pop Cat Băng Giá", "en": "Frost Pop Cat" },
+    "tags": ["CAT", "WEAPON"],
+    "material": "CAT",
+    "rarity": "EPIC",
+    "classPool": "CHAOS",
+    "price": 8,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 0, "dy": 1 }],
+    "cooldownMs": 1900,
+    "staminaCostMilli": 800,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [{ "type": "DAMAGE", "min": 5, "max": 7, "delivery": "RANGED" }]
+      },
+      {
+        "trigger": { "type": "ON_HIT" },
+        "actions": [
+          { "type": "APPLY_STATUS", "status": "COLD", "stacks": 4 },
+          { "type": "FREEZE_STAMINA", "durationMs": 500 }
+        ]
+      }
+    ],
+    "fx": { "style": "BUBBLE", "color": "#2ce8f5", "size": "MEDIUM", "voice": { "wave": "SINE", "pitchHz": 1000, "durationMs": 80 } }
+  },
+  {
+    "code": "LEGENDARY_SANDAL",
+    "name": { "vi": "Dép Tổ Ong Huyền Thoại", "en": "Legendary Honeycomb Sandal" },
+    "tags": ["WEAPON"],
+    "material": "LEATHER",
+    "rarity": "EPIC",
+    "classPool": "ALL",
+    "price": 9,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 0, "dy": 1 }],
+    "cooldownMs": 1400,
+    "staminaCostMilli": 700,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [{ "type": "DAMAGE", "min": 6, "max": 9, "delivery": "MELEE", "cannotMiss": true }]
+      },
+      {
+        "trigger": { "type": "ON_HIT" },
+        "actions": [{ "type": "APPLY_STATUS", "status": "BLIND", "stacks": 2 }]
+      }
+    ],
+    "fx": { "style": "SLAM", "color": "#fee761", "size": "LARGE", "voice": { "wave": "SQUARE", "pitchHz": 250, "durationMs": 80 } }
+  },
+  {
+    "code": "KEYBOARD_WARRIOR",
+    "name": { "vi": "Anh Hùng Bàn Phím", "en": "Keyboard Warrior" },
+    "tags": ["CAT", "WEAPON"],
+    "material": "CAT",
+    "rarity": "LEGENDARY",
+    "classPool": "EMO",
+    "price": 11,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }],
+    "cooldownMs": 2000,
+    "staminaCostMilli": 600,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [{ "type": "DAMAGE", "min": 7, "max": 10, "delivery": "RANGED" }]
+      },
+      {
+        "trigger": { "type": "ON_HIT" },
+        "actions": [
+          { "type": "APPLY_STATUS", "status": "POISON", "stacks": 2 },
+          { "type": "APPLY_STATUS", "status": "BLIND", "stacks": 2 }
+        ]
+      },
+      {
+        "trigger": { "type": "ON_HIT_TAKEN" },
+        "actions": [{ "type": "DAMAGE", "min": 6, "max": 6, "delivery": "RANGED", "cannotMiss": true }]
+      }
+    ],
+    "fx": { "style": "THROW", "color": "#8b9bb4", "size": "MEDIUM", "voice": { "wave": "SQUARE", "pitchHz": 1100, "durationMs": 60 } }
+  },
+  {
+    "code": "FULLSTACK_DEV_CAT",
+    "name": { "vi": "Dev Cat Full-Stack", "en": "Full-Stack Dev Cat" },
+    "tags": ["CAT"],
+    "material": "CAT",
+    "rarity": "LEGENDARY",
+    "classPool": "TECH",
+    "price": 13,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }],
+    "starSlots": [
+      { "dx": 0, "dy": -1, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": 1, "dy": -1, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": 0, "dy": 1, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": 1, "dy": 1, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] }
+    ],
+    "cooldownMs": 2400,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [
+          { "type": "RETRIGGER", "count": 2 },
+          { "type": "STAMINA", "milliStamina": 1200 },
+          { "type": "GAIN_STATUS", "status": "HASTE", "stacks": 2 }
+        ]
+      }
+    ],
+    "fx": { "style": "SPARKLE", "color": "#3e8948", "size": "MEDIUM", "voice": { "wave": "SQUARE", "pitchHz": 860, "durationMs": 80 } }
+  },
+  {
+    "code": "INVINCIBLE_THUMBS_UP_CAT",
+    "name": { "vi": "Thumbs Up Bất Bại", "en": "Invincible Thumbs Up Cat" },
+    "tags": ["CAT"],
+    "material": "CAT",
+    "rarity": "LEGENDARY",
+    "classPool": "EMO",
+    "price": 11,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "cooldownMs": 2600,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [
+          { "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 9 },
+          { "type": "GAIN_STATUS", "status": "REGEN", "stacks": 3 },
+          { "type": "CLEANSE", "from": "SELF", "kind": "DEBUFF", "count": 2 }
+        ]
+      },
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "conditions": [{ "type": "HP_BELOW", "permille": 500 }],
+        "actions": [
+          { "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 9 },
+          { "type": "GAIN_STATUS", "status": "REGEN", "stacks": 3 },
+          { "type": "CLEANSE", "from": "SELF", "kind": "DEBUFF", "count": 2 }
+        ]
+      }
+    ],
+    "fx": { "style": "SHIELD", "color": "#feae34", "size": "LARGE", "voice": { "wave": "TRIANGLE", "pitchHz": 208, "durationMs": 180 } }
+  },
+  {
+    "code": "DJ_BONGO_CAT",
+    "name": { "vi": "Bongo Cat DJ Quẩy", "en": "DJ Bongo Cat" },
+    "tags": ["CAT", "WEAPON"],
+    "material": "CAT",
+    "rarity": "LEGENDARY",
+    "classPool": "CHAOS",
+    "price": 14,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "starSlots": [
+      { "dx": 0, "dy": -1, "accepts": ["WEAPON", "CAT"] },
+      { "dx": 1, "dy": -1, "accepts": ["WEAPON", "CAT"] },
+      { "dx": 2, "dy": 0, "accepts": ["WEAPON", "CAT"] },
+      { "dx": 2, "dy": 1, "accepts": ["WEAPON", "CAT"] },
+      { "dx": 0, "dy": 2, "accepts": ["WEAPON", "CAT"] },
+      { "dx": 1, "dy": 2, "accepts": ["WEAPON", "CAT"] },
+      { "dx": -1, "dy": 0, "accepts": ["WEAPON", "CAT"] },
+      { "dx": -1, "dy": 1, "accepts": ["WEAPON", "CAT"] }
+    ],
+    "cooldownMs": 2200,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [
+          { "type": "DAMAGE", "min": 5, "max": 5, "delivery": "RANGED" },
+          { "type": "GAIN_STATUS", "status": "EMPOWER", "stacks": 2 }
+        ]
+      },
+      {
+        "trigger": { "type": "ON_HIT" },
+        "actions": [{ "type": "APPLY_STATUS", "status": "BLIND", "stacks": 2 }]
+      },
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "SPEED_MODIFIER", "target": "STAR_TARGETS", "permille": 200 }]
+      }
+    ],
+    "fx": { "style": "WAVE", "color": "#ff0044", "size": "LARGE", "voice": { "wave": "SQUARE", "pitchHz": 131, "durationMs": 180 } }
+  },
+  {
+    "code": "GODFATHER_MAFIA_CAT",
+    "name": { "vi": "Mafia Bố Già", "en": "Godfather Mafia Cat" },
+    "tags": ["CAT", "WEAPON"],
+    "material": "CAT",
+    "rarity": "GODLY",
+    "classPool": "RICH",
+    "price": 15,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "cooldownMs": 2800,
+    "staminaCostMilli": 1000,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [{ "type": "DAMAGE", "min": 12, "max": 16, "delivery": "RANGED" }]
+      },
+      {
+        "trigger": { "type": "BATTLE_START" },
+        "actions": [
+          { "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 24 },
+          { "type": "GAIN_STATUS", "status": "LUCK", "stacks": 5 }
+        ]
+      },
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "REDUCE_INCOMING_STATUS", "statuses": ["BLIND"], "permille": 1000 }]
+      }
+    ],
+    "fx": { "style": "SHOT", "color": "#c0cbdc", "size": "LARGE", "voice": { "wave": "SQUARE", "pitchHz": 185, "durationMs": 90 } }
+  },
+  {
+    "code": "COSMIC_MAXWELL_CAT",
+    "name": { "vi": "Maxwell Nổ Vũ Trụ", "en": "Cosmic Maxwell Cat" },
+    "tags": ["CAT", "WEAPON"],
+    "material": "CAT",
+    "rarity": "GODLY",
+    "classPool": "CHAOS",
+    "price": 14,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "starSlots": [
+      { "dx": 0, "dy": -1, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": 1, "dy": -1, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": 2, "dy": 0, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": 2, "dy": 1, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": 0, "dy": 2, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": 1, "dy": 2, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": -1, "dy": 0, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": -1, "dy": 1, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] }
+    ],
+    "cooldownMs": 2200,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [{ "type": "APPLY_STATUS", "status": "BURN", "stacks": 5 }]
+      },
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "SPEED_MODIFIER", "target": "STAR_TARGETS", "permille": 250 }]
+      },
+      {
+        "trigger": { "type": "AT_MS", "atMs": 12000 },
+        "actions": [{ "type": "DAMAGE", "min": 20, "max": 20, "delivery": "RANGED" }]
+      }
+    ],
+    "fx": { "style": "BURST", "color": "#b55088", "size": "LARGE", "voice": { "wave": "NOISE", "pitchHz": 65, "durationMs": 400 } }
+  },
+  {
+    "code": "VAMPIRE_EL_GATO",
+    "name": { "vi": "El Gato Ma Cà Rồng", "en": "Vampire El Gato" },
+    "tags": ["CAT", "WEAPON"],
+    "material": "CAT",
+    "rarity": "LEGENDARY",
+    "classPool": "ALL",
+    "price": 13,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 0, "dy": 1 }],
+    "cooldownMs": 1900,
+    "staminaCostMilli": 900,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [
+          { "type": "DAMAGE", "min": 10, "max": 13, "delivery": "MELEE" },
+          { "type": "GAIN_STATUS", "status": "VAMPIRISM", "stacks": 3 }
+        ]
+      },
+      {
+        "trigger": { "type": "ON_HIT" },
+        "actions": [{ "type": "APPLY_STATUS", "status": "BURN", "stacks": 2 }]
+      }
+    ],
+    "fx": { "style": "SWING", "color": "#a22633", "size": "LARGE", "voice": { "wave": "SAWTOOTH", "pitchHz": 400, "durationMs": 130 } }
+  },
+  {
+    "code": "VENOM_PIG_SPEAR",
+    "name": { "vi": "Phóng Lợn Độc Dược", "en": "Venom Pig Spear" },
+    "tags": ["WEAPON"],
+    "material": "METAL",
+    "rarity": "LEGENDARY",
+    "classPool": "CHAOS",
+    "price": 12,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 0, "dy": 2 }],
+    "cooldownMs": 2200,
+    "staminaCostMilli": 1300,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [{ "type": "DAMAGE", "min": 12, "max": 16, "delivery": "MELEE", "ignoreBlockPermille": 600 }]
+      },
+      {
+        "trigger": { "type": "ON_HIT" },
+        "actions": [{ "type": "APPLY_STATUS", "status": "POISON", "stacks": 4 }]
+      }
+    ],
+    "fx": { "style": "STAB", "color": "#63c74d", "size": "LARGE", "voice": { "wave": "SAWTOOTH", "pitchHz": 320, "durationMs": 140 } }
+  },
+  {
+    "code": "ROYAL_PEARL_COFFEE",
+    "name": { "vi": "Cà Phê Trân Châu Hoàng Gia", "en": "Royal Pearl Coffee" },
+    "tags": ["FOOD"],
+    "material": "FOOD",
+    "rarity": "LEGENDARY",
+    "classPool": "TECH",
+    "price": 11,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 0, "dy": 1 }],
+    "cooldownMs": 3000,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [
+          { "type": "STAMINA", "milliStamina": 2000 },
+          { "type": "HEAL", "amount": 4 },
+          { "type": "GAIN_STATUS", "status": "HASTE", "stacks": 3 },
+          { "type": "GAIN_STATUS", "status": "REGEN", "stacks": 1 }
+        ]
+      }
+    ],
+    "fx": { "style": "BUBBLE", "color": "#feae34", "size": "LARGE", "voice": { "wave": "SINE", "pitchHz": 450, "durationMs": 140 } }
+  },
+  {
+    "code": "SPICY_BANH_MI",
+    "name": { "vi": "Bánh Mì Siêu Cay", "en": "Extra Spicy Banh Mi" },
+    "tags": ["FOOD"],
+    "material": "FOOD",
+    "rarity": "EPIC",
+    "classPool": "ALL",
+    "price": 10,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }],
+    "cooldownMs": 3500,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [
+          { "type": "GAIN_STATUS", "status": "EMPOWER", "stacks": 3 },
+          { "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 6 },
+          { "type": "APPLY_STATUS", "status": "BURN", "stacks": 3 }
+        ]
+      }
+    ],
+    "fx": { "style": "BURST", "color": "#ff0044", "size": "MEDIUM", "voice": { "wave": "NOISE", "pitchHz": 1800, "durationMs": 120 } }
+  },
+  {
+    "code": "SPECIAL_NOODLE_PHO",
+    "name": { "vi": "Mì Tôm Phở Đặc Biệt", "en": "Special Noodle Pho" },
+    "tags": ["FOOD"],
+    "material": "FOOD",
+    "rarity": "GODLY",
+    "classPool": "EMO",
+    "price": 12,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "cooldownMs": 3800,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [
+          { "type": "HEAL", "amount": 14 },
+          { "type": "STAMINA", "milliStamina": 1800 },
+          { "type": "GAIN_STATUS", "status": "EMPOWER", "stacks": 3 },
+          { "type": "GAIN_STATUS", "status": "REGEN", "stacks": 3 },
+          { "type": "GAIN_STATUS", "status": "LUCK", "stacks": 3 },
+          { "type": "APPLY_STATUS", "status": "POISON", "stacks": 2 }
+        ]
+      }
+    ],
+    "fx": { "style": "SPARKLE", "color": "#f77622", "size": "LARGE", "voice": { "wave": "SINE", "pitchHz": 230, "durationMs": 200 } }
+  },
+  {
+    "code": "FROST_POT_LID_SHIELD",
+    "name": { "vi": "Khiên Nắp Nồi Băng Giá", "en": "Frost Pot Lid Shield" },
+    "tags": ["ARMOR"],
+    "material": "METAL",
+    "rarity": "EPIC",
+    "classPool": "ALL",
+    "price": 11,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "effects": [
+      {
+        "trigger": { "type": "ON_HIT_TAKEN" },
+        "conditions": [{ "type": "CHANCE", "permille": 450 }],
+        "actions": [
+          { "type": "REDUCE_INCOMING_DAMAGE", "amount": 8 },
+          { "type": "APPLY_STATUS", "status": "COLD", "stacks": 3 },
+          { "type": "DRAIN_ENEMY_STAMINA", "milliStamina": 600 }
+        ]
+      }
+    ],
+    "fx": { "style": "SHIELD", "color": "#2ce8f5", "size": "LARGE", "voice": { "wave": "SQUARE", "pitchHz": 1150, "durationMs": 90 } }
+  },
+  {
+    "code": "TURBO_GRAB_JACKET",
+    "name": { "vi": "Áo Khoác Grab Siêu Tốc", "en": "Turbo Grab Jacket" },
+    "tags": ["ARMOR"],
+    "material": "CLOTH",
+    "rarity": "LEGENDARY",
+    "classPool": "CHAOS",
+    "price": 13,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "effects": [
+      {
+        "trigger": { "type": "BATTLE_START" },
+        "actions": [
+          { "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 22 },
+          { "type": "GAIN_STATUS", "status": "HASTE", "stacks": 6 }
+        ]
+      },
+      {
+        "trigger": { "type": "EVERY_MS", "intervalMs": 3000 },
+        "actions": [{ "type": "GAIN_STATUS", "status": "HASTE", "stacks": 2 }]
+      }
+    ],
+    "fx": { "style": "SHIELD", "color": "#3e8948", "size": "LARGE", "voice": { "wave": "SAWTOOTH", "pitchHz": 500, "durationMs": 120 } }
+  },
+  {
+    "code": "IMMORTAL_CONICAL_HAT",
+    "name": { "vi": "Nón Lá Bất Tử", "en": "Immortal Conical Hat" },
+    "tags": ["ARMOR"],
+    "material": "PAPER",
+    "rarity": "GODLY",
+    "classPool": "ALL",
+    "price": 15,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "effects": [
+      {
+        "trigger": { "type": "BATTLE_START" },
+        "actions": [
+          { "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 30 },
+          { "type": "GAIN_STATUS", "status": "LUCK", "stacks": 5 },
+          { "type": "DIVINE_SHIELD", "charges": 2, "minDamage": 8 }
+        ]
+      },
+      {
+        "trigger": { "type": "ON_HP_BELOW", "permille": 500 },
+        "actions": [
+          { "type": "HEAL", "amount": 15 },
+          { "type": "CLEANSE", "from": "SELF", "kind": "DEBUFF", "count": "ALL" }
+        ]
+      }
+    ],
+    "fx": { "style": "SHIELD", "color": "#ffffff", "size": "LARGE", "voice": { "wave": "SINE", "pitchHz": 1900, "durationMs": 240 } }
+  },
+  {
+    "code": "GODLY_GAMING_GEAR",
+    "name": { "vi": "Gaming Gear Thần Thánh", "en": "Godly Gaming Gear" },
+    "tags": ["ACCESSORY"],
+    "material": "WOOD",
+    "rarity": "LEGENDARY",
+    "classPool": "ALL",
+    "price": 11,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }],
+    "starSlots": [
+      { "dx": 0, "dy": -1, "accepts": ["WEAPON", "CAT"] },
+      { "dx": 1, "dy": -1, "accepts": ["WEAPON", "CAT"] },
+      { "dx": 2, "dy": 0, "accepts": ["WEAPON", "CAT"] },
+      { "dx": 0, "dy": 1, "accepts": ["WEAPON", "CAT"] },
+      { "dx": 1, "dy": 1, "accepts": ["WEAPON", "CAT"] },
+      { "dx": -1, "dy": 0, "accepts": ["WEAPON", "CAT"] }
+    ],
+    "effects": [
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [
+          { "type": "DAMAGE_BONUS", "target": "STAR_TARGETS", "amount": 4 },
+          { "type": "CRIT_BONUS", "target": "STAR_TARGETS", "permille": 250 },
+          { "type": "SPEED_MODIFIER", "target": "STAR_TARGETS", "permille": 200 }
+        ]
+      },
+      {
+        "trigger": { "type": "ON_HIT_TAKEN" },
+        "conditions": [{ "type": "EVERY_NTH_TRIGGER", "n": 3 }],
+        "actions": [{ "type": "DAMAGE", "min": 8, "max": 8, "delivery": "RANGED", "cannotMiss": true, "visual": "LIGHTNING" }]
+      }
+    ],
+    "fx": { "style": "SHOT", "color": "#ff0044", "size": "MEDIUM", "voice": { "wave": "SQUARE", "pitchHz": 1350, "durationMs": 50 } }
+  },
+  {
+    "code": "MIND_HACK_HUH_CAT",
+    "name": { "vi": "Huh Cat Hack Não", "en": "Mind Hack Huh Cat" },
+    "tags": ["CAT"],
+    "material": "CAT",
+    "rarity": "EPIC",
+    "classPool": "TECH",
+    "price": 7,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "cooldownMs": 2600,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [
+          { "type": "APPLY_STATUS", "status": "BLIND", "stacks": 4 },
+          { "type": "APPLY_STATUS", "status": "COLD", "stacks": 3 },
+          { "type": "CLEANSE", "from": "ENEMY", "kind": "BUFF", "count": 2 },
+          { "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 6 }
+        ]
+      }
+    ],
+    "fx": { "style": "WAVE", "color": "#2ce8f5", "size": "MEDIUM", "voice": { "wave": "SINE", "pitchHz": 900, "durationMs": 130 } }
+  },
+  {
+    "code": "GALAXY_NYAN_CAT",
+    "name": { "vi": "Nyan Cat Thiên Hà", "en": "Galaxy Nyan Cat" },
+    "tags": ["CAT", "WEAPON"],
+    "material": "CAT",
+    "rarity": "GODLY",
+    "classPool": "TECH",
+    "price": 20,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "cooldownMs": 2000,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [
+          { "type": "DAMAGE", "min": 10, "max": 10, "delivery": "RANGED", "visual": "LASER" },
+          { "type": "GAIN_STATUS", "status": "HASTE", "stacks": 3 },
+          { "type": "GAIN_STATUS", "status": "LUCK", "stacks": 3 },
+          { "type": "GAIN_STATUS", "status": "REGEN", "stacks": 3 },
+          { "type": "GAIN_STATUS", "status": "EMPOWER", "stacks": 2 },
+          { "type": "HEAL", "amount": 6 }
+        ]
+      }
+    ],
+    "fx": { "style": "BEAM", "color": "#68386c", "size": "LARGE", "voice": { "wave": "SQUARE", "pitchHz": 1260, "durationMs": 200 } }
+  },
+  {
+    "code": "SUPREME_GIGACHAD_CAT",
+    "name": { "vi": "Gigachad Tối Thượng", "en": "Supreme Gigachad Cat" },
+    "tags": ["CAT", "WEAPON"],
+    "material": "CAT",
+    "rarity": "UNIQUE",
+    "classPool": "ALL",
+    "price": 26,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }, { "dx": 1, "dy": 0 }, { "dx": 0, "dy": 1 }, { "dx": 1, "dy": 1 }],
+    "cooldownMs": 2200,
+    "staminaCostMilli": 1200,
+    "effects": [
+      {
+        "trigger": { "type": "ON_COOLDOWN" },
+        "actions": [{ "type": "DAMAGE", "min": 22, "max": 28, "delivery": "MELEE", "cannotMiss": true }]
+      },
+      {
+        "trigger": { "type": "BATTLE_START" },
+        "actions": [
+          { "type": "GAIN_STATUS", "status": "EMPOWER", "stacks": 6 },
+          { "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 20 }
+        ]
+      },
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "REVIVE", "hpPermille": 350 }]
+      }
+    ],
+    "fx": { "style": "SLAM", "color": "#feae34", "size": "LARGE", "voice": { "wave": "SQUARE", "pitchHz": 82, "durationMs": 220 } }
+  },
+  {
+    "code": "DRIFT_KING",
+    "name": { "vi": "Vua Bão Đêm", "en": "Drift King" },
+    "tags": ["ACCESSORY"],
+    "material": "METAL",
+    "rarity": "UNIQUE",
+    "classPool": "CHAOS",
+    "price": 0,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "starSlots": [
+      { "dx": 0, "dy": -1, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": 1, "dy": 0, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": 0, "dy": 1, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] },
+      { "dx": -1, "dy": 0, "accepts": ["CAT", "WEAPON", "FOOD", "ARMOR", "GEM", "ACCESSORY"] }
+    ],
+    "effects": [
+      {
+        "trigger": { "type": "EVERY_MS", "intervalMs": 3000 },
+        "actions": [{ "type": "GAIN_STATUS", "status": "HASTE", "stacks": 2 }]
+      },
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "SPEED_MODIFIER", "target": "STAR_TARGETS", "permille": 150 }]
+      },
+      {
+        "trigger": { "type": "ON_OWN_ITEM_TRIGGERED", "scope": "STAR_TARGETS" },
+        "actions": [{ "type": "DAMAGE", "min": 3, "max": 3, "delivery": "RANGED", "visual": "LIGHTNING" }]
+      }
+    ],
+    "fx": { "style": "BEAM", "color": "#2ce8f5", "size": "LARGE", "voice": { "wave": "SAWTOOTH", "pitchHz": 560, "durationMs": 180 } }
+  },
+  {
+    "code": "PYRO_CAT",
+    "name": { "vi": "Pháo Thủ Đường Phố", "en": "Pyro Cat" },
+    "tags": ["ACCESSORY"],
+    "material": "PAPER",
+    "rarity": "UNIQUE",
+    "classPool": "CHAOS",
+    "price": 0,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "effects": [
+      {
+        "trigger": { "type": "ON_CRIT" },
+        "actions": [{ "type": "APPLY_STATUS", "status": "BURN", "stacks": 2 }]
+      },
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [
+          {
+            "type": "DAMAGE_AMPLIFY",
+            "target": "OWN_ITEMS",
+            "targetTags": ["WEAPON", "CAT"],
+            "permille": 180,
+            "perStatusStacks": { "hero": "ENEMY", "status": "BURN", "stacks": 5 }
+          }
+        ]
+      }
+    ],
+    "fx": { "style": "BURST", "color": "#f77622", "size": "LARGE", "voice": { "wave": "SAWTOOTH", "pitchHz": 175, "durationMs": 160 } }
+  },
+  {
+    "code": "NITRO_CHAOS",
+    "name": { "vi": "Xăng Pha Nhớt", "en": "Nitro Chaos" },
+    "tags": ["ACCESSORY"],
+    "material": "GLASS",
+    "rarity": "UNIQUE",
+    "classPool": "CHAOS",
+    "price": 0,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "starSlots": [
+      { "dx": 0, "dy": -1, "accepts": ["WEAPON"] },
+      { "dx": 1, "dy": 0, "accepts": ["WEAPON"] },
+      { "dx": 0, "dy": 1, "accepts": ["WEAPON"] },
+      { "dx": -1, "dy": 0, "accepts": ["WEAPON"] }
+    ],
+    "effects": [
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "STAMINA_COST_REDUCTION", "target": "STAR_TARGETS", "permille": 250 }]
+      },
+      {
+        "trigger": { "type": "EVERY_MS", "intervalMs": 4000 },
+        "actions": [{ "type": "SPEED_MODIFIER", "target": "RANDOM_OWN_ITEM", "permille": 400, "durationMs": 3000 }]
+      }
+    ],
+    "fx": { "style": "BURST", "color": "#be4a2f", "size": "MEDIUM", "voice": { "wave": "NOISE", "pitchHz": 140, "durationMs": 200 } }
+  },
+  {
+    "code": "SHARK_TYCOON",
+    "name": { "vi": "Cá Mập Phố Wall", "en": "Shark Tycoon" },
+    "tags": ["ACCESSORY"],
+    "material": "LEATHER",
+    "rarity": "UNIQUE",
+    "classPool": "RICH",
+    "price": 0,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "effects": [
+      {
+        "trigger": { "type": "BATTLE_START" },
+        "actions": [{ "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 3, "perGoldHeld": 2, "maxStacks": 45 }]
+      },
+      {
+        "trigger": { "type": "EVERY_MS", "intervalMs": 4000 },
+        "actions": [{ "type": "GAIN_STATUS", "status": "LUCK", "stacks": 2 }]
+      }
+    ],
+    "fx": { "style": "WAVE", "color": "#124e89", "size": "LARGE", "voice": { "wave": "SINE", "pitchHz": 73, "durationMs": 300 } }
+  },
+  {
+    "code": "GODFATHER",
+    "name": { "vi": "Ông Trùm Bảo Kê", "en": "Godfather" },
+    "tags": ["ACCESSORY"],
+    "material": "METAL",
+    "rarity": "UNIQUE",
+    "classPool": "RICH",
+    "price": 0,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "effects": [
+      {
+        "trigger": { "type": "ON_BLOCK_GAINED", "per": 10 },
+        "actions": [
+          { "type": "GAIN_STATUS", "status": "THORNS", "stacks": 1 },
+          { "type": "DAMAGE", "min": 3, "max": 3, "delivery": "RANGED" }
+        ]
+      }
+    ],
+    "fx": { "style": "SHOT", "color": "#feae34", "size": "MEDIUM", "voice": { "wave": "SQUARE", "pitchHz": 155, "durationMs": 90 } }
+  },
+  {
+    "code": "GEM_MOGUL",
+    "name": { "vi": "Tỉ Phú Kim Cương", "en": "Gem Mogul" },
+    "tags": ["ACCESSORY"],
+    "material": "GLASS",
+    "rarity": "UNIQUE",
+    "classPool": "RICH",
+    "price": 0,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "starSlots": [
+      { "dx": 0, "dy": -1, "accepts": ["GEM", "ACCESSORY"] },
+      { "dx": 1, "dy": 0, "accepts": ["GEM", "ACCESSORY"] },
+      { "dx": 0, "dy": 1, "accepts": ["GEM", "ACCESSORY"] },
+      { "dx": -1, "dy": 0, "accepts": ["GEM", "ACCESSORY"] }
+    ],
+    "effects": [
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "EFFECT_AMPLIFY", "target": "STAR_TARGETS", "permille": 1000 }]
+      },
+      {
+        "trigger": { "type": "AFTER_BATTLE_START" },
+        "actions": [{ "type": "STEAL_BLOCK", "permille": 300 }]
+      }
+    ],
+    "fx": { "style": "SPARKLE", "color": "#b55088", "size": "LARGE", "voice": { "wave": "TRIANGLE", "pitchHz": 1950, "durationMs": 140 } }
+  },
+  {
+    "code": "ABYSSAL_CRY",
+    "name": { "vi": "Chúa Tể Ưu Tư", "en": "Abyssal Cry" },
+    "tags": ["ACCESSORY"],
+    "material": "GLASS",
+    "rarity": "UNIQUE",
+    "classPool": "EMO",
+    "price": 0,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "effects": [
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "ENEMY_STATUS_TICK_INTERVAL", "status": "POISON", "intervalMs": 1700 }]
+      },
+      {
+        "trigger": { "type": "ON_ENEMY_STATUS_AT_LEAST", "status": "POISON", "atLeast": 15 },
+        "actions": [{ "type": "APPLY_STATUS", "status": "BLIND", "stacks": 3 }]
+      }
+    ],
+    "fx": { "style": "RAIN", "color": "#68386c", "size": "LARGE", "voice": { "wave": "SAWTOOTH", "pitchHz": 120, "durationMs": 300 } }
+  },
+  {
+    "code": "NIGHT_OWL",
+    "name": { "vi": "Ma Cà Rồng Khuya", "en": "Night Owl" },
+    "tags": ["ACCESSORY"],
+    "material": "CLOTH",
+    "rarity": "UNIQUE",
+    "classPool": "EMO",
+    "price": 0,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "effects": [
+      {
+        "trigger": { "type": "BATTLE_START" },
+        "actions": [{ "type": "GAIN_STATUS", "status": "VAMPIRISM", "stacks": 4 }]
+      },
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [
+          {
+            "type": "DAMAGE_BONUS",
+            "target": "OWN_ITEMS",
+            "targetTags": ["WEAPON", "CAT"],
+            "amount": 1,
+            "perStatusStacks": { "hero": "SELF", "status": "VAMPIRISM", "stacks": 3 }
+          }
+        ]
+      }
+    ],
+    "fx": { "style": "SPARKLE", "color": "#a22633", "size": "MEDIUM", "voice": { "wave": "SAWTOOTH", "pitchHz": 210, "durationMs": 160 } }
+  },
+  {
+    "code": "FATIGUE_MONARCH",
+    "name": { "vi": "Bất Tử Trầm Luân", "en": "Fatigue Monarch" },
+    "tags": ["ACCESSORY"],
+    "material": "METAL",
+    "rarity": "UNIQUE",
+    "classPool": "EMO",
+    "price": 0,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "effects": [
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "FATIGUE_DAMAGE_REDUCTION", "permille": 500 }]
+      },
+      {
+        "trigger": { "type": "ON_FATIGUE_START" },
+        "actions": [
+          { "type": "GAIN_STATUS", "status": "REGEN", "stacks": 6 },
+          { "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 18 }
+        ]
+      }
+    ],
+    "fx": { "style": "SHIELD", "color": "#5a6988", "size": "LARGE", "voice": { "wave": "NOISE", "pitchHz": 90, "durationMs": 260 } }
+  },
+  {
+    "code": "OVERCLOCKER",
+    "name": { "vi": "Kiến Trúc Sư Quá Xung", "en": "Overclocker" },
+    "tags": ["ACCESSORY"],
+    "material": "METAL",
+    "rarity": "UNIQUE",
+    "classPool": "TECH",
+    "price": 0,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "effects": [
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [{ "type": "SPEED_MODIFIER", "target": "OWN_ITEMS", "targetTags": ["FOOD", "CAT"], "permille": 200 }]
+      },
+      {
+        "trigger": { "type": "ON_OWN_ITEM_TRIGGERED", "scope": "OWN_ITEMS" },
+        "conditions": [{ "type": "EVERY_NTH_TRIGGER", "n": 10 }],
+        "actions": [{ "type": "DAMAGE", "min": 12, "max": 12, "delivery": "RANGED", "visual": "LASER" }]
+      }
+    ],
+    "fx": { "style": "BEAM", "color": "#ff0044", "size": "MEDIUM", "voice": { "wave": "SQUARE", "pitchHz": 1450, "durationMs": 120 } }
+  },
+  {
+    "code": "ZERO_DAY_CAT",
+    "name": { "vi": "Hacker Mũ Mèo", "en": "Zero-Day Cat" },
+    "tags": ["ACCESSORY"],
+    "material": "CLOTH",
+    "rarity": "UNIQUE",
+    "classPool": "TECH",
+    "price": 0,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "effects": [
+      {
+        "trigger": { "type": "BATTLE_START" },
+        "actions": [{ "type": "FREEZE_ITEM", "selector": "MOST_EXPENSIVE_ENEMY_ITEM", "durationMs": 2000 }]
+      },
+      {
+        "trigger": { "type": "EVERY_MS", "intervalMs": 4500 },
+        "actions": [{ "type": "STEAL_STATUS", "kind": "BUFF", "stacks": 1 }]
+      }
+    ],
+    "fx": { "style": "WAVE", "color": "#63c74d", "size": "MEDIUM", "voice": { "wave": "SQUARE", "pitchHz": 960, "durationMs": 80 } }
+  },
+  {
+    "code": "MECHA_FORGER",
+    "name": { "vi": "Kỹ Sư Cơ Khí", "en": "Mecha Forger" },
+    "tags": ["ACCESSORY"],
+    "material": "METAL",
+    "rarity": "UNIQUE",
+    "classPool": "TECH",
+    "price": 0,
+    "shopEligible": false,
+    "cells": [{ "dx": 0, "dy": 0 }],
+    "effects": [
+      {
+        "trigger": { "type": "PASSIVE" },
+        "actions": [
+          { "type": "DAMAGE_AMPLIFY", "target": "OWN_CRAFTED_ITEMS", "permille": 350 },
+          { "type": "STATUS_GAIN_AMPLIFY", "target": "OWN_CRAFTED_ITEMS", "statuses": ["BLOCK"], "permille": 350 }
+        ]
+      },
+      {
+        "trigger": { "type": "BATTLE_START" },
+        "actions": [{ "type": "GAIN_STATUS", "status": "BLOCK", "stacks": 20 }]
+      }
+    ],
+    "fx": { "style": "SLAM", "color": "#8b9bb4", "size": "MEDIUM", "voice": { "wave": "SQUARE", "pitchHz": 125, "durationMs": 120 } }
   }
 ]

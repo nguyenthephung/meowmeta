@@ -50,12 +50,11 @@ class ShopGoldEffectsTest {
         assertThat(ShopGoldEffects.shopStart(loadout)).isEqualTo(1);
     }
     @Test
-    void gdd6_3_bagItemCountAtLeast_cashSuitcaseHoldingThreeItemsEarnsOneGoldAtShopStart() {
+    void gdd6_3_bagItemCountAtLeast_cashSuitcaseHoldingTwoItemsEarnsOneGoldAtShopStart() {
         PlacedBag suitcase = bag("bag00002", "RICH_CASH_SUITCASE", 0, 0);
         PlacedItem first = placed("fish0001", "DRIED_FISH", 0, 0);
-        PlacedItem second = placed("fish0002", "DRIED_FISH", 1, 0);
-        assertThat(ShopGoldEffects.shopStart(loadout(List.of(suitcase), first, second))).isZero();
-        assertThat(ShopGoldEffects.shopStart(loadout(List.of(suitcase), first, second, placed("fish0003", "DRIED_FISH", 0, 1))))
+        assertThat(ShopGoldEffects.shopStart(loadout(List.of(suitcase), first))).isZero();
+        assertThat(ShopGoldEffects.shopStart(loadout(List.of(suitcase), first, placed("fish0002", "DRIED_FISH", 1, 0))))
                 .isEqualTo(1);
     }
     @Test
@@ -63,13 +62,12 @@ class ShopGoldEffectsTest {
         List<PlacedBag> bags = List.of(STARTER_AT_ORIGIN, bag("bag00002", "RICH_CASH_SUITCASE", 4, 0));
         PlacedItem piggyAnchoredInTheStarterReachingIntoTheSuitcase = placed("piggy001", "PIGGY_BANK", 3, 1);
         PlacedItem first = placed("fish0001", "DRIED_FISH", 5, 0);
-        PlacedItem second = placed("fish0002", "DRIED_FISH", 5, 1);
-        assertThat(ShopGoldEffects.shopStart(loadout(bags, piggyAnchoredInTheStarterReachingIntoTheSuitcase, first, second)))
-                .as("piggy +1 only; the suitcase holds 2 items")
+        assertThat(ShopGoldEffects.shopStart(loadout(bags, piggyAnchoredInTheStarterReachingIntoTheSuitcase, first)))
+                .as("piggy +1 only; the suitcase holds 1 item")
                 .isEqualTo(1);
-        assertThat(ShopGoldEffects.shopStart(loadout(bags, piggyAnchoredInTheStarterReachingIntoTheSuitcase, first, second,
-                placed("fish0003", "DRIED_FISH", 4, 0))))
-                .as("piggy +1, suitcase +1 with 3 items")
+        assertThat(ShopGoldEffects.shopStart(loadout(bags, piggyAnchoredInTheStarterReachingIntoTheSuitcase, first,
+                placed("fish0002", "DRIED_FISH", 5, 1))))
+                .as("piggy +1, suitcase +1 with 2 items")
                 .isEqualTo(2);
     }
     @Test
@@ -77,6 +75,23 @@ class ShopGoldEffectsTest {
         Loadout loadout = loadout(List.of(STARTER_AT_ORIGIN), placed("tycoon01", "TYCOON_BELUGA", 0, 0));
         assertThat(ShopGoldEffects.shopStart(loadout)).isEqualTo(3);
         assertThat(ShopGoldEffects.shopEnd(loadout)).isZero();
+    }
+    @Test
+    void gdd2_5_shopRoll_eachFourLeafCloverInTheGridAddsOneHundredPermilleToTheOnSaleBonus() {
+        assertThat(ShopGoldEffects.onSaleBonus(loadout(List.of(STARTER_AT_ORIGIN)))).isEqualTo(new Permille(0));
+        assertThat(ShopGoldEffects.onSaleBonus(loadout(List.of(STARTER_AT_ORIGIN), placed("clover01", "FOUR_LEAF_CLOVER", 0, 0))))
+                .isEqualTo(new Permille(100));
+        assertThat(ShopGoldEffects.onSaleBonus(loadout(List.of(STARTER_AT_ORIGIN),
+                placed("clover01", "FOUR_LEAF_CLOVER", 0, 0), placed("clover02", "FOUR_LEAF_CLOVER", 1, 0))))
+                .isEqualTo(new Permille(200));
+    }
+    @Test
+    void gdd2_5_shopRoll_aCloverEarnsNoGoldAndGoldItemsGiveNoOnSaleBonus() {
+        Loadout loadout = loadout(List.of(STARTER_AT_ORIGIN), placed("clover01", "FOUR_LEAF_CLOVER", 2, 0),
+                placed("beluga01", "BELUGA", 2, 2), placed("piggy001", "PIGGY_BANK", 0, 1));
+        assertThat(ShopGoldEffects.shopStart(loadout)).isEqualTo(1);
+        assertThat(ShopGoldEffects.shopEnd(loadout)).isEqualTo(1);
+        assertThat(ShopGoldEffects.onSaleBonus(loadout)).isEqualTo(new Permille(100));
     }
     @Test
     void gdd2_5_anEmptyBackpackEarnsNoShopGold() {
@@ -90,7 +105,7 @@ class ShopGoldEffectsTest {
         Effect chanceGold = new Effect(new Trigger.ShopStart(), List.of(new Condition.Chance(new Permille(500))), Optional.empty(),
                 List.of(new Action.Gold(1)));
         Item gambler = new Item(piggy.code(), piggy.name(), piggy.tags(), piggy.rarity(), piggy.classPool(), piggy.price(),
-                piggy.shopEligible(), piggy.sellRefund(), piggy.cells(), piggy.starSlots(), piggy.cooldown(), piggy.staminaCost(),
+                piggy.shopEligible(), piggy.onSaleEligible(), piggy.sellRefund(), piggy.cells(), piggy.starSlots(), piggy.cooldown(), piggy.staminaCost(),
                 piggy.critBonus(), List.of(chanceGold));
         Loadout loadout = loadout(List.of(STARTER_AT_ORIGIN), new PlacedItem(new InstanceId("gambler1"), gambler, Rotation.R0, new Cell(0, 0)));
         assertThatThrownBy(() -> ShopGoldEffects.shopStart(loadout)).isInstanceOf(UnsupportedOperationException.class);

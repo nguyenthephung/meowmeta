@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import dev.meowmeta.engine.catalog.MilliStamina;
 import dev.meowmeta.engine.catalog.StatusType;
 import dev.meowmeta.engine.event.Hp;
+import dev.meowmeta.engine.event.Tick;
 import org.junit.jupiter.api.Test;
 
 class HeroStateTest {
@@ -72,7 +73,7 @@ class HeroStateTest {
         hero.pay(new MilliStamina(1_000));
         hero.statuses().add(StatusType.HASTE, 5);
 
-        hero.regenerateStamina();
+        hero.regenerateStamina(new Tick(1));
 
         assertThat(hero.milliStamina()).isEqualTo(new MilliStamina(4_000 + 110));
     }
@@ -83,7 +84,7 @@ class HeroStateTest {
         hero.pay(new MilliStamina(1_000));
         hero.statuses().add(StatusType.COLD, 10);
 
-        hero.regenerateStamina();
+        hero.regenerateStamina(new Tick(1));
 
         assertThat(hero.milliStamina()).isEqualTo(new MilliStamina(4_000 + 80));
     }

@@ -1,15 +1,69 @@
-<section
-  class="sell-zone flex w-36 flex-col items-center justify-center gap-1 px-1 text-center font-display text-parchment select-none"
-  [class.sell-zone-active]="active()"
-  aria-label="Bán đồ"
-  data-testid="sell-zone"
-  data-drop-zone="SELL"
-  [attr.data-sell]="preview().kind"
->
-  <span class="flex items-center gap-1 text-2xl"
-    ><img class="pixelated" src="assets/ui/icon-gold.png" alt="" width="16" height="16" /> Bán</span
+<div class="relative flex w-28 flex-col items-center gap-1">
+  <span
+    class="bg-night px-1 font-display text-body leading-5 text-parchment"
+    data-testid="sell-chalkboard-label"
+    >{{ text.boardTitle }}</span
   >
-  <span class="font-body text-xs leading-tight" [class]="tone()" data-testid="sell-label">
-    {{ label() }}
-  </span>
-</section>
+  <p
+    class="chalkboard flex h-16 w-28 items-center justify-center text-center font-display text-ui leading-none text-parchment"
+    aria-live="polite"
+    aria-describedby="sell-chalkboard-hint"
+    data-testid="sell-chalkboard"
+    [attr.data-refund]="refund() ?? null"
+    (pointerenter)="hovered.set(true)"
+    (pointerleave)="hovered.set(false)"
+  >
+    @let refundGold = refund();
+    @if (refundGold !== undefined) {
+      {{ text.refund(refundGold) }}
+    } @else if (!holding()) {
+      <span class="text-body leading-4" data-testid="sell-refund-rate">{{
+        text.refundRate(refundPercent)
+      }}</span>
+    }
+  </p>
+  @if (hint()) {
+    <p
+      id="sell-chalkboard-hint"
+      role="tooltip"
+      class="panel-parchment pointer-events-none absolute bottom-full left-0 z-40 mb-1 w-60 text-body leading-5"
+      data-testid="sell-chalkboard-tooltip"
+    >
+      {{ text.hint(refundPercent) }}
+    </p>
+  }
+</div>
+<div class="relative">
+  <div
+    class="ground-shadow pointer-events-none absolute -bottom-1 left-[18px] h-3.5 w-[140px]"
+    aria-hidden="true"
+  ></div>
+  <section
+    class="sell-basket relative flex h-24 w-44 flex-col items-center justify-center gap-0.5 px-3 pt-3 text-center font-display text-parchment select-none"
+    [class.sell-basket-active]="active()"
+    [attr.aria-label]="text.basket"
+    data-testid="sell-zone"
+    data-drop-zone="SELL"
+    [attr.data-sell]="preview().kind"
+  >
+    <span class="text-ui leading-none text-night" data-testid="sell-title">{{
+      text.basketTitle
+    }}</span>
+    @let sellingGold = selling();
+    @if (sellingGold !== undefined) {
+      <span
+        class="bg-night px-1 font-display text-body leading-5 text-ember"
+        data-testid="sell-preview"
+        >{{ text.preview(sellingGold) }}</span
+      >
+    } @else {
+      <span
+        class="bg-night px-1 font-display text-body leading-5"
+        [class]="tone()"
+        data-testid="sell-label"
+      >
+        {{ label() }}
+      </span>
+    }
+  </section>
+</div>

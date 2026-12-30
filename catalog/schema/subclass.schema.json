@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "catalog/subclasses.json",
-  "description": "Round 8 picks. Parser invariants: exactly 3 subclasses per ClassCode; relic references a 1x1 UNIQUE item with price 0 and shopEligible false.",
+  "description": "Round 5 picks (subclassPickRound, GDD 1.2). Parser invariants: exactly 3 subclasses per ClassCode; relic references a 1x1 UNIQUE item with price 0 and shopEligible false.",
   "type": "array",
   "items": { "$ref": "#/$defs/Subclass" },
   "$defs": {

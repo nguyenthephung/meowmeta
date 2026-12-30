@@ -57,26 +57,28 @@ class BattleResultIntegrationTest extends BattleIntegrationTest {
         assertThat(replay.get("round").asInt()).isEqualTo(round);
     }
     @Test
-    void t4_stm1_tenTrophiesBeforePhase5EndTheRunInVictoryWithoutAdvancingTheRound() {
+    void t3_gdd1_1_stm1_tenTrophiesBeforeRound18OpenTheVictoryChoiceWithoutAdvancingTheRound() {
         int round = 6;
         noGhostsInRound(round);
         ghostFightsIn(round, "CHAOS", RunRows::withoutItems);
         String runId = createRun("CHAOS");
         rows(runId).round(round).trophies(9);
-        int goldBefore = run(runId).get("gold").asInt();
+        JsonNode before = run(runId);
         JsonNode replay = fightOk(runId);
         assertThat(replay.get("opponent").get("kind").asString()).isEqualTo("GHOST");
         assertThat(battleEnded(replay).get("winner").asString()).isEqualTo("LEFT");
         assertThat(replay.get("outcome").asString()).isEqualTo("WIN");
         assertThat(replay.get("trophyDelta").asInt()).isEqualTo(1);
         assertThat(replay.get("heartsRemaining").asInt()).isEqualTo(5);
-        assertThat(replay.get("runStatus").asString()).isEqualTo("VICTORY");
+        assertThat(replay.get("runStatus").asString()).isEqualTo("IN_PROGRESS");
         JsonNode after = run(runId);
         assertThat(after.get("trophies").asInt()).isEqualTo(10);
-        assertThat(after.get("status").asString()).isEqualTo("VICTORY");
-        assertThat(after.get("phase").asString()).isEqualTo("ENDED");
+        assertThat(after.get("status").asString()).isEqualTo("IN_PROGRESS");
+        assertThat(after.get("phase").asString()).isEqualTo("VICTORY_CHOICE");
         assertThat(after.get("round").asInt()).isEqualTo(round);
-        assertThat(after.get("gold").asInt()).isEqualTo(goldBefore);
+        assertThat(after.get("gold").asInt()).isEqualTo(before.get("gold").asInt());
+        assertThat(after.get("economy").get("lastIncome")).isEqualTo(before.get("economy").get("lastIncome"));
+        assertThat(after.get("shop")).isEqualTo(before.get("shop"));
     }
     @Test
     void t4_stm1_heartsReachingZeroEndTheRunInGameOverWithoutAdvancingTheRound() {

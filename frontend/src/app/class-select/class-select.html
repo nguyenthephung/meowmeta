@@ -1,41 +1,246 @@
-<main class="flex min-h-screen min-w-[1280px] flex-col items-center justify-center gap-8">
-  <header class="flex flex-col items-center gap-2">
-    <h1 class="pixel-title font-display text-6xl font-bold tracking-wide text-ember">MeowMeta</h1>
-    <p class="font-body text-lg text-peach">Backpack Battles 2D Edition</p>
-  </header>
-  <section
-    class="pixel-panel flex flex-col items-center gap-4 px-8 pt-5 pb-7"
-    aria-labelledby="class-select-title"
+<div class="flex min-h-screen items-center justify-center">
+  <main
+    class="relative isolate h-[720px] w-[1280px] shrink-0 overflow-hidden"
+    data-testid="title-screen"
+    mmAudioScreen="CLASS_SELECT"
   >
-    <h2 id="class-select-title" class="font-display text-2xl font-semibold text-parchment">
-      Chọn 1 trong 4 Class
-    </h2>
-    <div class="flex gap-4">
-      @for (classCode of classCodes; track classCode) {
-        <button
-          type="button"
-          class="btn-pixel w-48 flex-col gap-2 py-3 text-2xl tracking-wide enabled:hover:text-ember"
-          [disabled]="state().kind === 'CREATING'"
-          [attr.data-class-code]="classCode"
-          (click)="choose(classCode)"
-        >
+    <div class="title-bg pointer-events-none absolute inset-0 -z-20" aria-hidden="true"></div>
+    <div class="title-dim pointer-events-none absolute inset-0 -z-20" aria-hidden="true"></div>
+    <div
+      class="ambient-vignette pointer-events-none absolute inset-0 -z-10"
+      aria-hidden="true"
+    ></div>
+    <div class="string-lights pointer-events-none absolute top-0 left-0 -z-10" aria-hidden="true">
+      <div class="string-lights-on absolute inset-0"></div>
+    </div>
+    @for (lamp of lamps; track $index) {
+      <div
+        class="ambient-lamp pointer-events-none absolute -z-10"
+        [style.left.px]="lamp.left"
+        [style.top.px]="lamp.top"
+        aria-hidden="true"
+      ></div>
+    }
+    @for (mote of motes; track $index) {
+      <div
+        class="ambient-mote pointer-events-none absolute -z-10"
+        [style.left.px]="mote.left"
+        [style.top.px]="mote.top"
+        [style.--mote-dx]="mote.driftPx + 'px'"
+        [style.animation-duration.ms]="mote.durationMs"
+        [style.animation-delay.ms]="mote.delayMs"
+        aria-hidden="true"
+      ></div>
+    }
+
+    <header
+      class="pointer-events-none absolute inset-x-0 top-[16px] z-10 flex flex-col items-center"
+    >
+      <img
+        class="pixelated -mb-2 block max-w-none"
+        src="assets/ui/title/logo-crown.png"
+        alt=""
+        width="160"
+        height="44"
+      />
+      <h1 class="title-logo font-display font-bold text-butter">MeowMeta</h1>
+      <p class="ribbon-banner mt-0.5 w-[340px] text-ui tracking-wider">{{ text.tagline }}</p>
+      <p
+        class="mt-1 font-display text-body text-parchment [text-shadow:var(--text-outline-night)]"
+        data-testid="title-stats"
+      >
+        {{ text.stats }}
+      </p>
+    </header>
+
+    @let hero = active();
+    @if (hero !== undefined) {
+      <aside
+        class="panel-parchment absolute bottom-[22px] left-[22px] z-20 flex w-[264px] flex-col gap-1.5 px-3 py-2.5 font-display text-plum"
+        [attr.aria-label]="text.starterKit"
+        data-testid="starter-kit"
+        [attr.data-class-code]="hero.code"
+      >
+        <div class="flex items-baseline justify-between border-b-2 border-tan pb-1">
+          <span class="text-title leading-none">{{ text.starterKit }}</span>
+          <span class="text-ui leading-none" data-testid="starter-kit-class">{{ hero.name }}</span>
+        </div>
+        <p class="flex items-center gap-1 text-body leading-5" data-testid="starter-kit-hp">
           <img
-            class="pixelated"
-            [src]="iconSrc(classCode)"
+            class="pixelated block"
+            src="assets/ui/icon-heart.png"
             alt=""
-            [width]="iconPx"
-            [height]="iconPx"
-            data-testid="class-icon"
+            width="16"
+            height="16"
           />
-          {{ classCode }}
-        </button>
+          {{ text.hpHearts(hero.hp, hero.hearts) }}
+        </p>
+        <p class="flex items-center gap-1 text-body leading-5" data-testid="starter-kit-gold">
+          <img
+            class="pixelated block"
+            src="assets/ui/icon-gold.png"
+            alt=""
+            width="16"
+            height="16"
+          />
+          {{ text.goldNote(hero.roundOneGold, hero.interestCap) }}
+        </p>
+        <ul class="flex flex-col gap-1 border-t-2 border-tan pt-1.5">
+          @for (piece of starterKit(); track piece.code) {
+            <li
+              class="flex items-center gap-2"
+              data-testid="starter-kit-piece"
+              [attr.data-item-code]="piece.code"
+            >
+              <img
+                class="pixelated size-10 shrink-0 object-contain"
+                [src]="iconSrc(piece.code)"
+                alt=""
+                width="40"
+                height="40"
+                data-testid="starter-kit-sprite"
+              />
+              <span class="flex flex-col text-body">
+                <span class="leading-5" data-testid="starter-kit-name">{{ piece.name }}</span>
+                @if ($first) {
+                  <span class="leading-4" data-testid="starter-kit-passive">{{
+                    hero.bagPassive
+                  }}</span>
+                }
+              </span>
+            </li>
+          }
+        </ul>
+      </aside>
+    }
+
+    <div
+      class="pointer-events-none absolute top-[452px] left-[298px] z-20 h-[222px] w-[148px]"
+      aria-hidden="true"
+    >
+      <div
+        class="ground-shadow absolute bottom-0 left-[10px] h-5 w-[128px]"
+        aria-hidden="true"
+      ></div>
+      <img
+        class="pixelated animate-hero-breathe title-hero-breathe relative block h-[222px] w-[148px] max-w-none origin-bottom"
+        [src]="heroSprite(preview())"
+        alt=""
+        width="148"
+        height="222"
+        data-testid="title-hero"
+      />
+    </div>
+
+    <section
+      class="absolute inset-x-0 top-[200px] z-20 flex flex-col items-center gap-2"
+      aria-labelledby="class-select-title"
+    >
+      <h2
+        id="class-select-title"
+        class="pixel-well px-3 py-0.5 font-display text-ui leading-6 text-parchment"
+      >
+        {{ text.title }}
+      </h2>
+      <div class="mt-7 flex items-start gap-3">
+        @for (item of heroes(); track item.code) {
+          @let viewed = preview() === item.code;
+          <button
+            type="button"
+            class="title-banner relative flex flex-col items-center justify-start gap-1 pt-[18px] font-display text-parchment"
+            [style.background-image]="bannerBackground(item.code)"
+            [disabled]="state().kind === 'CREATING'"
+            [attr.data-class-code]="item.code"
+            [attr.data-viewed]="viewed || null"
+            [attr.aria-pressed]="viewed"
+            (click)="viewHero(item.code)"
+          >
+            @if (viewed) {
+              <img
+                class="pixelated absolute -top-6 left-1/2 -ml-2 block max-w-none"
+                src="assets/ui/select-arrow.png"
+                alt=""
+                width="16"
+                height="16"
+                data-testid="class-select-arrow"
+              />
+            }
+            <img
+              class="pixelated block max-w-none"
+              [src]="iconSrc(item.code)"
+              alt=""
+              [width]="iconPx"
+              [height]="iconPx"
+              data-testid="class-icon"
+            />
+            <span class="pixel-title text-ui leading-5 font-bold text-butter">{{ item.name }}</span>
+            <span
+              class="bg-night/80 px-1.5 py-0.5 text-body leading-none tracking-wider text-parchment"
+              >{{ item.code }}</span
+            >
+          </button>
+        }
+      </div>
+    </section>
+
+    <div
+      class="absolute inset-x-0 top-[480px] z-20 mx-auto flex w-[368px] flex-col items-center gap-2.5"
+    >
+      <button
+        type="button"
+        class="btn-pixel btn-fight h-[60px] w-full text-title tracking-wider"
+        [disabled]="state().kind === 'CREATING'"
+        data-testid="play-now-button"
+        (click)="startRun()"
+      >
+        {{ text.playNow }}
+      </button>
+      <button
+        type="button"
+        class="title-sign-arrow mt-1 flex items-center justify-center pr-6 font-display text-ui leading-none text-plum"
+        [disabled]="state().kind === 'CREATING'"
+        data-testid="switch-hero-button"
+        (click)="stepHero(1)"
+      >
+        {{ text.switchHero }}
+      </button>
+      @let current = state();
+      @if (current.kind === 'CREATING') {
+        <p class="pixel-well px-3 py-1 text-ui text-butter" role="status">
+          {{ text.creating(current.classCode) }}
+        </p>
+      } @else if (current.kind === 'FAILED') {
+        <p class="pixel-well px-3 py-1 text-ui text-danger" role="alert">
+          {{ current.message }}
+        </p>
+      } @else if (catalogFailed()) {
+        <p class="pixel-well px-3 py-1 text-ui text-danger" role="alert">
+          {{ text.catalogFailed }}
+        </p>
       }
     </div>
-    @let current = state();
-    @if (current.kind === 'CREATING') {
-      <p class="font-body text-tan" role="status">Đang tạo Run {{ current.classCode }}…</p>
-    } @else if (current.kind === 'FAILED') {
-      <p class="font-body text-danger" role="alert">{{ current.message }}</p>
-    }
-  </section>
-</main>
+
+    <aside
+      class="pixel-panel absolute top-[22px] right-[22px] z-20 flex w-[212px] flex-col items-center gap-2 px-3 py-3 text-center"
+      [attr.aria-label]="text.authorTag"
+    >
+      <span
+        class="bg-night px-2 py-0.5 font-display text-body leading-none tracking-wider text-ember uppercase"
+        >{{ text.authorTag }}</span
+      >
+      <p class="font-display text-title leading-none text-butter">{{ text.authorName }}</p>
+      <p class="font-display text-body leading-4 text-peach">{{ text.authorRole }}</p>
+      <a
+        [href]="portfolioUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="btn-pixel btn-ember mt-1 w-full gap-1.5 py-2 text-ui tracking-wide"
+        data-testid="author-portfolio-link"
+      >
+        <span>{{ text.authorPortfolio }}</span>
+        <span aria-hidden="true">↗</span>
+      </a>
+      <span class="font-display text-body leading-none text-tan">{{ text.authorDomain }}</span>
+    </aside>
+  </main>
+</div>

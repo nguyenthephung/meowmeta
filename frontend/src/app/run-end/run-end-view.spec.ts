@@ -1,24 +1,44 @@
-import type { RunState } from '../api/run-state';
 import { realCatalog } from '../../testing/catalog-fixture';
-import { chaosRun } from '../../testing/run-fixture';
-import { gameOverReason, runEndView, runEnding } from './run-end-view';
-function ended(patch: Partial<Pick<RunState, 'round' | 'hearts' | 'trophies' | 'status'>>) {
-  return { ...chaosRun(), phase: 'ENDED', ...patch } satisfies RunState;
+import { chaosRun, type RunDocumentPatch } from '../../testing/run-fixture';
+import { gameOverReason, runCheck, runEndView } from './run-end-view';
+function ended(patch: Pick<RunDocumentPatch, 'round' | 'hearts' | 'trophies' | 'status'>) {
+  return chaosRun({ phase: 'ENDED', ...patch });
 }
-describe('runEnding', () => {
-  it('keeps a run in phase SHOP going', () => {
-    expect(runEnding(chaosRun())).toBeUndefined();
+describe('runCheck (STATECHART 5 RunCheck)', () => {
+  it('keeps a run in phase SHOP in the Shop', () => {
+    expect(runCheck(chaosRun())).toEqual({ kind: 'SHOP' });
   });
+
+  it('opens the Subclass pick with the offer of phase SUBCLASS_SELECT', () => {
+    const run = chaosRun({
+      round: 5,
+      phase: 'SUBCLASS_SELECT',
+      subclassOffer: ['DRIFT_KING', 'PYRO_CAT', 'NITRO_CHAOS'],
+    });
+    expect(runCheck(run)).toEqual({
+      kind: 'SUBCLASS_SELECT',
+      offer: ['DRIFT_KING', 'PYRO_CAT', 'NITRO_CHAOS'],
+    });
+  });
+
+  it('opens the Victory choice in phase VICTORY_CHOICE', () => {
+    expect(runCheck(chaosRun({ round: 10, trophies: 10, phase: 'VICTORY_CHOICE' }))).toEqual({
+      kind: 'VICTORY_CHOICE',
+    });
+  });
+
   it('opens the screen of the status of an ended run', () => {
-    expect(runEnding(ended({ status: 'VICTORY' }))).toBe('VICTORY');
-    expect(runEnding(ended({ status: 'GAME_OVER' }))).toBe('GAME_OVER');
+    expect(runCheck(ended({ status: 'VICTORY' }))).toEqual({ kind: 'VICTORY' });
+    expect(runCheck(ended({ status: 'GAME_OVER' }))).toEqual({ kind: 'GAME_OVER' });
   });
+
   it('refuses an ended run that is still in progress', () => {
-    expect(() => runEnding(ended({ status: 'IN_PROGRESS' }))).toThrow(/IN_PROGRESS/);
+    expect(() => runCheck(ended({ status: 'IN_PROGRESS' }))).toThrow(/IN_PROGRESS/);
   });
 });
+
 describe('runEndView', () => {
-  it('shows Round, trophies and hearts out of their caps and the class name with its code', () => {
+  it('keeps Round apart from the trophies and hearts tally, each out of its cap, and names the class with its code', () => {
     const chaos = realCatalog.classes.get('CHAOS');
     if (chaos === undefined) throw new Error('CHAOS is not in the catalog');
     const view = runEndView(
@@ -27,15 +47,11 @@ describe('runEndView', () => {
     );
     expect(view.className).toBe('Tổ Lái · CHAOS');
     expect(view.icon).toBe('assets/sprites/CHAOS.png');
-    expect(view.stats.map(({ key, value, text }) => [key, value, text])).toEqual([
-      ['round', 12, '12'],
-      ['trophies', 10, '10/10'],
-      ['hearts', 3, '3/5'],
-    ]);
-    expect(view.stats.map(({ key, icon }) => [key, icon])).toEqual([
-      ['round', undefined],
-      ['trophies', 'assets/ui/icon-trophy.png'],
-      ['hearts', 'assets/ui/icon-heart.png'],
+    expect(view.round).toMatchObject({ key: 'round', value: 12, text: '12' });
+    expect(view.round.icon).toBeUndefined();
+    expect(view.tally.map(({ key, value, text, icon }) => [key, value, text, icon])).toEqual([
+      ['trophies', 10, '10/10', 'assets/ui/icon-trophy.png'],
+      ['hearts', 3, '3/5', 'assets/ui/icon-heart.png'],
     ]);
   });
 });

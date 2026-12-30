@@ -108,7 +108,8 @@ class StatusTickerTest {
 
     private static List<BattleEvent> tick(Tick tick, Side side, HeroState hero) {
         List<BattleEvent> events = new ArrayList<>();
-        StatusTicker.tick(tick, side, hero, events, () -> {
+        StatusTicker.tick(tick, side, hero, status -> Optional.empty(), events, () -> {
+        }, () -> {
         });
         return events;
     }

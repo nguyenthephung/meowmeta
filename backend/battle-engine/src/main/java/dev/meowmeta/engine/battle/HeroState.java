@@ -6,6 +6,9 @@ import dev.meowmeta.engine.catalog.Permille;
 import dev.meowmeta.engine.catalog.StatusType;
 import dev.meowmeta.engine.event.HeroFinalState;
 import dev.meowmeta.engine.event.Hp;
+import dev.meowmeta.engine.event.Tick;
+import java.util.ArrayList;
+import java.util.List;
 
 final class HeroState {
     private static final MilliStamina STAMINA_CAP = new MilliStamina(EngineLimits.STAMINA_CAP_MILLI);
@@ -24,6 +27,8 @@ final class HeroState {
     private final StatusBook statuses = new StatusBook();
     private Hp hp;
     private MilliStamina milliStamina = STAMINA_CAP;
+    private final List<Integer> divineShieldMinDamages = new ArrayList<>();
+    private int staminaFrozenUntilTick;
 
     HeroState(Hp maxHp) {
         this.maxHp = maxHp;
@@ -46,7 +51,10 @@ final class HeroState {
         return milliStamina;
     }
 
-    void regenerateStamina() {
+    void regenerateStamina(Tick tick) {
+        if (tick.value() < staminaFrozenUntilTick) {
+            return;
+        }
         MilliStamina regenerated = milliStamina.plus(Speed.staminaPerTick(Speed.of(statuses)));
         milliStamina = regenerated.value() < STAMINA_CAP.value() ? regenerated : STAMINA_CAP;
     }
@@ -103,6 +111,44 @@ final class HeroState {
     HeroFinalState finalState() {
         return new HeroFinalState(hp, statuses.stacks(StatusType.BLOCK), milliStamina);
     }
+    boolean hpBelow(Permille threshold) {
+        return (long) hp.value() * PERMILLE_SCALE < (long) maxHp.value() * threshold.value();
+    }
+
+    int addDivineShield(int charges, int minDamage) {
+        for (int charge = 0; charge < charges; charge++) {
+            divineShieldMinDamages.add(minDamage);
+        }
+        return divineShieldMinDamages.size();
+    }
+
+    boolean breakDivineShield(int damage) {
+        for (int index = 0; index < divineShieldMinDamages.size(); index++) {
+            if (divineShieldMinDamages.get(index) <= damage) {
+                divineShieldMinDamages.remove(index);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    int divineShieldCharges() {
+        return divineShieldMinDamages.size();
+    }
+
+    int freezeStaminaUntil(int untilTick) {
+        staminaFrozenUntilTick = Math.max(staminaFrozenUntilTick, untilTick);
+        return staminaFrozenUntilTick;
+    }
+
+    Hp revive(Permille hpPermille) {
+        if (!isDown()) {
+            throw new IllegalStateException("only a hero at 0 HP revives, not one at " + hp.value());
+        }
+        hp = new Hp((int) Math.max(1, (long) maxHp.value() * hpPermille.value() / PERMILLE_SCALE));
+        return hp;
+    }
+
     boolean isDown() {
         return hp.value() == 0;
     }

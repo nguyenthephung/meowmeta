@@ -2,19 +2,24 @@
 <div class="flex min-h-screen items-center justify-center">
   <main
     class="pixelated relative h-[720px] w-[1280px] shrink-0 overflow-hidden bg-[url('/assets/ui/arena-bg.png')] bg-[length:1280px_720px] bg-top-left bg-no-repeat font-display"
-    aria-label="Kết thúc Run"
+    [attr.aria-label]="text.label"
     data-testid="run-end"
+    mmAudioScreen="GAME_OVER"
     data-status="GAME_OVER"
+    [attr.data-trophies]="run().trophies"
+    [attr.data-hearts]="run().hearts"
   >
     <div class="absolute inset-0 flex items-center justify-center bg-wood/80">
       <section
-        class="panel-parchment flex w-[520px] flex-col items-center gap-3 px-4 pb-4"
+        class="panel-parchment flex w-[680px] flex-col items-center gap-3 px-4 pb-4"
         role="dialog"
         aria-modal="true"
         aria-labelledby="game-over-title"
         data-testid="game-over-summary"
       >
-        <h2 id="game-over-title" class="ribbon-banner w-72 text-2xl tracking-wider">Game Over</h2>
+        <h2 id="game-over-title" class="ribbon-banner w-72 text-title tracking-wider">
+          {{ text.gameOver }}
+        </h2>
         <img
           class="pixelated grayscale-[60%]"
           [src]="end.icon"
@@ -23,36 +28,26 @@
           height="128"
           data-testid="run-end-class-icon"
         />
-        <p class="text-3xl" data-testid="run-end-class" [attr.data-class-code]="end.classCode">
+        <p class="text-ui" data-testid="run-end-class" [attr.data-class-code]="end.classCode">
           {{ end.className }}
         </p>
-        <p class="font-body text-sm font-medium text-crimson" data-testid="run-end-reason">
+        <p class="text-body font-medium text-crimson" data-testid="run-end-reason">
           {{ reason() }}
         </p>
-        <dl class="grid w-full grid-cols-3 gap-2">
-          @for (stat of end.stats; track stat.key) {
-            <div
-              class="pixel-well flex h-16 flex-col items-center justify-center gap-1 text-parchment"
-              [attr.data-testid]="'run-end-' + stat.key"
-              [attr.data-value]="stat.value"
-            >
-              <dt class="text-base tracking-wide text-tan uppercase">
-                {{ stat.label }}
-              </dt>
-              <dd class="flex items-center gap-1 text-3xl leading-none">
-                @if (stat.icon; as icon) {
-                  <img class="pixelated" [src]="icon" alt="" width="16" height="16" />
-                }
-                {{ stat.text }}
-              </dd>
-            </div>
-          }
-        </dl>
+        <p
+          class="pixel-well flex h-10 items-center gap-2 px-3 text-ui text-parchment"
+          data-testid="run-end-round"
+          [attr.data-value]="end.round.value"
+        >
+          <span class="text-peach">{{ end.round.label }}</span>
+          {{ end.round.text }}
+        </p>
+        <mm-round-tally [trophies]="run().trophies" [hearts]="run().hearts" />
         <a
-          class="btn-pixel btn-ember mt-1 h-10 px-8 text-2xl"
+          class="btn-pixel btn-ember mt-1 h-12 min-w-[200px] text-ui"
           routerLink="/"
           data-testid="new-run-button"
-          >Run mới</a
+          >{{ common.newRun }}</a
         >
       </section>
     </div>

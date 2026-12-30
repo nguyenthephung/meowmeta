@@ -58,16 +58,58 @@ def test_decimal_cooldown_is_rejected(tmp_path: Path) -> None:
     assert any("is not of type 'integer'" in finding.message for finding in findings)
 
 
-def test_mvp_rules_declare_a3_food_combo_of_100_permille() -> None:
+@pytest.mark.parametrize(("per_star_match", "rejected"), [(True, True), (False, False)])
+def test_t1_damage_bonus_per_gold_held_excludes_per_star_match(tmp_path: Path, per_star_match: bool, rejected: bool) -> None:
+    items = json.loads((FIXTURES / "valid" / "items.json").read_text(encoding="utf-8"))
+    bonus = {"type": "DAMAGE_BONUS", "target": "THIS_ITEM", "amount": 2, "perGoldHeld": 10, "perStarMatch": per_star_match}
+    items[0]["effects"].append({"trigger": {"type": "PASSIVE"}, "actions": [bonus]})
+    (tmp_path / "items.json").write_text(json.dumps(items), encoding="utf-8")
+    _, findings = validate_catalog.validate([tmp_path])
+    assert bool(findings) is rejected
+
+
+def test_rules_declare_a3_food_combo_of_100_permille_plus_hero_hp_fatigue_subclass_pick_round_5_and_economy() -> None:
     rules = validate_catalog.load_json(validate_catalog.CATALOG_DIR / "rules.json")
-    assert rules == {"foodCombo": {"speedBonusPermille": 100}}
+    assert rules["foodCombo"] == {"speedBonusPermille": 100}
+    assert rules["subclassPickRound"] == 5
+    assert set(rules) == {"foodCombo", "heroHp", "fatigue", "subclassPickRound", "economy"}
+
+
+@pytest.mark.parametrize("missing_key", ["economy", "subclassPickRound"])
+def test_rules_without_required_key_are_rejected(tmp_path: Path, missing_key: str) -> None:
+    rules = validate_catalog.load_json(validate_catalog.CATALOG_DIR / "rules.json")
+    del rules[missing_key]
+    (tmp_path / "rules.json").write_text(json.dumps(rules), encoding="utf-8")
+    _, findings = validate_catalog.validate([tmp_path])
+    assert [(finding.location, finding.message) for finding in findings] == [("$", f"'{missing_key}' is a required property")]
 
 
 @pytest.mark.parametrize("bonus", [0, 100.5])
 def test_food_combo_bonus_must_be_positive_integer_permille(tmp_path: Path, bonus: float) -> None:
-    (tmp_path / "rules.json").write_text(json.dumps({"foodCombo": {"speedBonusPermille": bonus}}), encoding="utf-8")
+    rules = validate_catalog.load_json(validate_catalog.CATALOG_DIR / "rules.json") | {"foodCombo": {"speedBonusPermille": bonus}}
+    (tmp_path / "rules.json").write_text(json.dumps(rules), encoding="utf-8")
     _, findings = validate_catalog.validate([tmp_path])
     assert [finding.location for finding in findings] == ["$.foodCombo.speedBonusPermille"]
+
+
+@pytest.mark.parametrize(
+    ("field", "value", "location"),
+    [("heroHp", {"base": 35, "perRound": 501}, "$.heroHp.perRound"), ("fatigue", {"startTick": 0}, "$.fatigue.startTick")],
+)
+def test_hero_hp_and_fatigue_out_of_range_are_rejected(tmp_path: Path, field: str, value: dict, location: str) -> None:
+    rules = validate_catalog.load_json(validate_catalog.CATALOG_DIR / "rules.json") | {field: value}
+    (tmp_path / "rules.json").write_text(json.dumps(rules), encoding="utf-8")
+    _, findings = validate_catalog.validate([tmp_path])
+    assert [finding.location for finding in findings] == [location]
+
+
+def test_bots_json_is_checked_against_bot_schema(tmp_path: Path) -> None:
+    bots = validate_catalog.load_json(validate_catalog.CATALOG_DIR / "bots.json")
+    bots[0]["bags"][0]["rotation"] = 45
+    (tmp_path / "bots.json").write_text(json.dumps(bots), encoding="utf-8")
+    checked, findings = validate_catalog.validate([tmp_path])
+    assert [path.name for path in checked] == ["bots.json"]
+    assert [finding.location for finding in findings] == ["$[0].bags[0].rotation"]
 
 
 def test_dangling_ref_is_reported_not_raised(tmp_path: Path) -> None:
@@ -87,3 +129,70 @@ def test_dangling_ref_is_reported_not_raised(tmp_path: Path) -> None:
 def test_cli_reports_zero_data_files_for_empty_catalog(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert validate_catalog.main([str(tmp_path)]) == 0
     assert "0 data file(s) valid" in capsys.readouterr().out
+def _fx(style: str, color: str, size: str, wave: str, pitch_hz: int, duration_ms: int = 100) -> dict:
+    return {"style": style, "color": color, "size": size, "voice": {"wave": wave, "pitchHz": pitch_hz, "durationMs": duration_ms}}
+def _items_with_fx(tmp_path: Path, *fxs: dict | None) -> Path:
+    items = json.loads((FIXTURES / "valid" / "items.json").read_text(encoding="utf-8"))[: len(fxs)]
+    for item, fx in zip(items, fxs):
+        item.pop("fx", None)
+        if fx is not None:
+            item["fx"] = fx
+    (tmp_path / "items.json").write_text(json.dumps(items), encoding="utf-8")
+    return tmp_path
+def test_t6b_item_without_fx_is_rejected(tmp_path: Path) -> None:
+    _, findings = validate_catalog.validate([_items_with_fx(tmp_path, _fx("BUBBLE", "#ead4aa", "SMALL", "SINE", 880), None)])
+    assert [(f.location, f.message) for f in findings] == [("$[1]", "'fx' is required on every item (GDD Phụ lục D)")]
+def test_t6b_items_sharing_all_four_fx_parts_are_rejected(tmp_path: Path) -> None:
+    same = _fx("BUBBLE", "#ead4aa", "SMALL", "SINE", 880)
+    _, findings = validate_catalog.validate([_items_with_fx(tmp_path, same, same)])
+    assert [(f.location, f.message) for f in findings] == [("$[1].fx", "same style, color, size and voice as $[0].fx")]
+@pytest.mark.parametrize(
+    ("second", "rejected"),
+    [
+        (_fx("BUBBLE", "#e43b44", "SMALL", "SINE", 880), True),
+        (_fx("BUBBLE", "#ead4aa", "MEDIUM", "SINE", 880), True),
+        (_fx("BUBBLE", "#ead4aa", "SMALL", "SINE", 881), True),
+        (_fx("BUBBLE", "#e43b44", "MEDIUM", "SINE", 880), False),
+        (_fx("BUBBLE", "#e43b44", "SMALL", "SINE", 881), False),
+        (_fx("BURST", "#ead4aa", "SMALL", "SINE", 881), False),
+    ],
+)
+def test_t6b_items_with_same_style_differ_in_at_least_two_of_color_size_voice(tmp_path: Path, second: dict, rejected: bool) -> None:
+    first = _fx("BUBBLE", "#ead4aa", "SMALL", "SINE", 880)
+    _, findings = validate_catalog.validate([_items_with_fx(tmp_path, first, second)])
+    expected = [("$[1].fx", "same style as $[0].fx and differs in only 1 of color, size, voice")] if rejected else []
+    assert [(f.location, f.message) for f in findings] == expected
+def test_t6b_every_catalog_item_has_a_distinct_fx() -> None:
+    checked, findings = validate_catalog.validate([validate_catalog.CATALOG_DIR])
+    items = validate_catalog.load_json(validate_catalog.CATALOG_DIR / "items.json")
+    assert findings == []
+    assert sum("fx" in item for item in items) == len(items) == 84
+def _fixture_with(tmp_path: Path, file: str, index: int, material: str | None) -> Path:
+    entries = json.loads((FIXTURES / "valid" / file).read_text(encoding="utf-8"))
+    if material is None:
+        del entries[index]["material"]
+    else:
+        entries[index]["material"] = material
+    (tmp_path / file).write_text(json.dumps(entries), encoding="utf-8")
+    return tmp_path
+def test_v3_item_without_material_is_rejected(tmp_path: Path) -> None:
+    _, findings = validate_catalog.validate([_fixture_with(tmp_path, "items.json", 1, None)])
+    assert [(f.location, f.message) for f in findings] == [("$[1]", "'material' is a required property")]
+def test_v3_item_tagged_cat_must_have_material_cat(tmp_path: Path) -> None:
+    _, findings = validate_catalog.validate([_fixture_with(tmp_path, "items.json", 0, "METAL")])
+    assert [(f.location, f.message) for f in findings] == [
+        ("$[0].material", "'METAL' on an item tagged CAT; expected 'CAT' (GDD 7.1.1 Foley)")
+    ]
+def test_v3_item_tagged_food_must_have_material_food(tmp_path: Path) -> None:
+    items = json.loads((FIXTURES / "valid" / "items.json").read_text(encoding="utf-8"))
+    items[1]["tags"] = ["FOOD"]
+    items[1]["material"] = "CAT"
+    (tmp_path / "items.json").write_text(json.dumps(items), encoding="utf-8")
+    _, findings = validate_catalog.validate([tmp_path])
+    assert [(f.location, f.message) for f in findings] == [
+        ("$[1].material", "'CAT' on an item tagged FOOD; expected 'FOOD' (GDD 7.1.1 Foley)")
+    ]
+def test_v3_bag_material_outside_cloth_and_leather_is_rejected(tmp_path: Path) -> None:
+    _, findings = validate_catalog.validate([_fixture_with(tmp_path, "bags.json", 0, "METAL")])
+    assert [f.location for f in findings] == ["$[0].material"]
+    assert "'METAL' is not one of ['CLOTH', 'LEATHER']" in findings[0].message

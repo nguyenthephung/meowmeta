@@ -1,57 +1,60 @@
 <section
-  class="panel-parchment flex flex-col gap-1 px-1 pb-1"
+  class="panel-parchment flex h-full flex-col gap-1 px-1"
   [attr.aria-label]="name()"
   data-testid="hero-panel"
   [attr.data-side]="side()"
+  [attr.data-debuff-flash]="statusFx().debuffFlash"
+  [attr.data-rarity-rim]="rarityRim()"
+  [style.outline]="flashOutline()"
+  [style.outline-offset.px]="flashOutline() === null ? null : -14"
 >
-  <h2 class="ribbon-banner w-[352px] gap-1.5 self-center text-xl">
+  <h2 class="ribbon-banner w-[352px] gap-1.5 self-center text-ui">
     <img class="pixelated" src="assets/ui/icon-crossed-swords.png" alt="" width="32" height="32" />
     <span class="truncate" data-testid="hero-name">{{ name() }}</span>
   </h2>
-  <p class="flex items-center gap-2 font-display text-base">
-    <span class="border-2 border-plum px-1 leading-4" data-testid="hero-kind">{{ kind() }}</span>
-    <span data-testid="hero-class">{{ classCode() }}</span>
-  </p>
   <div class="flex items-center gap-2">
     <span
       class="flex w-16 shrink-0 items-center gap-0.5"
       role="img"
-      [attr.aria-label]="'Block ' + hero().block"
+      [attr.aria-label]="text.block(hero().block)"
     >
       <img class="pixelated" src="assets/ui/status/BLOCK.png" alt="" width="32" height="32" />
-      <span class="font-display text-2xl" data-testid="hero-block">{{ hero().block }}</span>
+      <span class="font-display text-ui" data-testid="hero-block">{{ hero().block }}</span>
     </span>
     <div
       class="pixel-well relative h-7 flex-1 overflow-hidden"
+      [style.translate]="health().shiftPx === 0 ? null : '0px ' + health().shiftPx + 'px'"
       role="meter"
-      aria-label="Health"
+      [attr.aria-label]="text.health"
       aria-valuemin="0"
       [attr.aria-valuemax]="hero().maxHp"
       [attr.aria-valuenow]="hero().hp"
     >
       <div
-        class="absolute inset-y-0 left-0 bg-blush"
+        class="absolute inset-y-0 left-0"
+        [class.bg-white]="health().fresh"
+        [class.bg-butter]="!health().fresh"
         [style.width.%]="drainPercent()"
         data-testid="hero-hp-drain"
-        [attr.data-value]="drainHp()"
+        [attr.data-value]="health().drainHp"
       ></div>
       <div
         class="relative h-full bg-danger shadow-[inset_0_3px_0_0_var(--color-blush),inset_0_-3px_0_0_var(--color-crimson)]"
         [style.width.%]="hpPercent()"
       ></div>
       <span
-        class="absolute inset-0 flex items-center justify-center font-display text-lg text-parchment [text-shadow:1px_1px_0_var(--color-plum)]"
+        class="absolute inset-0 flex items-center justify-center font-display text-ui text-parchment [text-shadow:var(--text-outline-night)]"
         data-testid="hero-hp"
         >{{ hero().hp }}/{{ hero().maxHp }}</span
       >
     </div>
   </div>
   <div class="flex items-center gap-2">
-    <span class="w-16 shrink-0 font-display text-base uppercase">Stamina</span>
+    <span class="w-16 shrink-0 font-display text-body">{{ text.stamina }}</span>
     <div
       class="pixel-well relative h-5 flex-1 overflow-hidden"
       role="meter"
-      aria-label="Stamina"
+      [attr.aria-label]="text.stamina"
       aria-valuemin="0"
       [attr.aria-valuemax]="maxStamina"
       [attr.aria-valuenow]="hero().milliStamina"
@@ -62,12 +65,30 @@
         data-testid="hero-stamina-fill"
       ></div>
       <span
-        class="absolute inset-0 flex items-center justify-center font-display text-base text-parchment [text-shadow:1px_1px_0_var(--color-plum)]"
+        class="absolute inset-0 flex items-center justify-center font-display text-body text-parchment [text-shadow:var(--text-outline-night)]"
         data-testid="hero-stamina"
         >{{ stamina() }}</span
       >
     </div>
+    <span
+      class="shrink-0 border-2 border-plum px-1 font-display text-body leading-4"
+      data-testid="hero-kind"
+      >{{ kind() }}</span
+    >
+    <span class="shrink-0 font-display text-body" data-testid="hero-class">{{ classCode() }}</span>
   </div>
-  <mm-status-row label="Buffs" [types]="buffs" [stacks]="hero().statuses" />
-  <mm-status-row label="Debuffs" [types]="debuffs" [stacks]="hero().statuses" />
+  <mm-status-row
+    [side]="side()"
+    group="Buffs"
+    [types]="buffs"
+    [stacks]="hero().statuses"
+    [fx]="statusFx()"
+  />
+  <mm-status-row
+    [side]="side()"
+    group="Debuffs"
+    [types]="debuffs"
+    [stacks]="hero().statuses"
+    [fx]="statusFx()"
+  />
 </section>

@@ -9,20 +9,40 @@ import dev.meowmeta.server.run.Round;
 import dev.meowmeta.server.run.RunId;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 @Repository
 class GhostRepository {
-    private static final String CANDIDATES = "FROM ghosts WHERE round = ? AND run_id <> ?";
+    /** Ghosts of {@code round} from other runs, optionally only those within {@code maxGap} trophies of {@code trophies}. */
+    record Candidates(Round round, RunId fighter, Optional<TrophyBand> band) {
+        record TrophyBand(int trophies, int maxGap) {
+        }
+        static Candidates sameRound(Round round, RunId fighter) {
+            return new Candidates(round, fighter, Optional.empty());
+        }
+        static Candidates nearTrophies(Round round, RunId fighter, int trophies, int maxGap) {
+            return new Candidates(round, fighter, Optional.of(new TrophyBand(trophies, maxGap)));
+        }
+        private String from() {
+            return "FROM ghosts WHERE round = ? AND run_id <> ?" + band.map(near -> " AND abs(trophies - ?) <= ?").orElse("");
+        }
+        private List<Object> params() {
+            List<Object> params = new ArrayList<>(List.of(round.value(), fighter.value()));
+            band.ifPresent(near -> params.addAll(List.of(near.trophies(), near.maxGap())));
+            return params;
+        }
+    }
     private final JdbcClient jdbc;
     GhostRepository(JdbcClient jdbc) {
         this.jdbc = jdbc;
     }
     void insert(GhostSnapshot ghost) {
-        long ghostId = jdbc.sql("INSERT INTO ghosts (run_id, round, class_code) VALUES (?, ?, ?) RETURNING ghost_id")
-                .params(ghost.runId().value(), ghost.round().value(), ghost.classCode().name())
+        long ghostId = jdbc.sql("INSERT INTO ghosts (run_id, round, class_code, trophies, gold) VALUES (?, ?, ?, ?, ?) RETURNING ghost_id")
+                .params(ghost.runId().value(), ghost.round().value(), ghost.classCode().name(), ghost.trophies(), ghost.gold())
                 .query(Long.class)
                 .single();
         List<OwnedPiece> pieces = ghost.pieces();
@@ -37,16 +57,18 @@ class GhostRepository {
                     .update();
         }
     }
-    int countCandidates(Round round, RunId fighter) {
-        return jdbc.sql("SELECT count(*) " + CANDIDATES).params(round.value(), fighter.value()).query(Integer.class).single();
+    int count(Candidates candidates) {
+        return jdbc.sql("SELECT count(*) " + candidates.from()).params(candidates.params()).query(Integer.class).single();
     }
-    GhostSnapshot candidate(Round round, RunId fighter, int index) {
-        record Stored(long ghostId, RunId runId, ClassCode classCode) {
+    GhostSnapshot candidate(Candidates candidates, int index) {
+        record Stored(long ghostId, RunId runId, ClassCode classCode, int trophies, int gold) {
         }
-        Stored stored = jdbc.sql("SELECT ghost_id, run_id, class_code " + CANDIDATES + " ORDER BY ghost_id OFFSET ? LIMIT 1")
-                .params(round.value(), fighter.value(), index)
-                .query((row, rowNumber) -> new Stored(
-                        row.getLong("ghost_id"), new RunId(row.getObject("run_id", UUID.class)), ClassCode.valueOf(row.getString("class_code"))))
+        List<Object> params = new ArrayList<>(candidates.params());
+        params.add(index);
+        Stored stored = jdbc.sql("SELECT ghost_id, run_id, class_code, trophies, gold " + candidates.from() + " ORDER BY ghost_id OFFSET ? LIMIT 1")
+                .params(params)
+                .query((row, rowNumber) -> new Stored(row.getLong("ghost_id"), new RunId(row.getObject("run_id", UUID.class)),
+                        ClassCode.valueOf(row.getString("class_code")), row.getInt("trophies"), row.getInt("gold")))
                 .single();
         List<OwnedPiece> pieces = jdbc.sql("""
                         SELECT instance_id, kind, code, anchor_x, anchor_y, rotation
@@ -54,7 +76,7 @@ class GhostRepository {
                 .param(stored.ghostId())
                 .query((row, rowNumber) -> piece(row))
                 .list();
-        return new GhostSnapshot(stored.runId(), stored.classCode(), round, pieces);
+        return new GhostSnapshot(stored.runId(), stored.classCode(), candidates.round(), stored.trophies(), stored.gold(), pieces);
     }
     private static OwnedPiece piece(ResultSet row) throws SQLException {
         return new OwnedPiece(

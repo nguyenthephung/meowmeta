@@ -25,12 +25,20 @@ record SourceEffects(List<PassiveEffect> passives, List<TriggeredEffect> trigger
                 case Trigger.OnHit hit -> triggered.add(triggered(source, index, effect));
                 case Trigger.OnHitTaken taken -> triggered.add(triggered(source, index, effect));
                 case Trigger.OnBlockDepletedFirst depleted -> triggered.add(triggered(source, index, effect));
+                case Trigger.OnHpBelow below -> triggered.add(triggered(source, index, effect));
+                case Trigger.OnFatigueStart fatigue -> triggered.add(triggered(source, index, effect));
+                case Trigger.AfterBattleStart start -> triggered.add(triggered(source, index, effect));
+                case Trigger.AtMs at -> triggered.add(triggered(source, index, effect));
+                case Trigger.OnCrit crit -> triggered.add(triggered(source, index, effect));
+                case Trigger.OnOwnItemTriggered own -> triggered.add(triggered(source, index, effect));
+                case Trigger.OnBlockGained gained -> triggered.add(triggered(source, index, effect));
+                case Trigger.OnEnemyStatusAtLeast reached -> triggered.add(triggered(source, index, effect));
                 case Trigger.ShopStart shop -> {
                 }
                 case Trigger.ShopEnd shop -> {
                 }
-                case Trigger.OnHpBelow below -> throw EffectInterpreter.outsideMvp(below);
-                case Trigger.OnFatigueStart fatigue -> throw EffectInterpreter.outsideMvp(fatigue);
+                case Trigger.ShopRoll shop -> {
+                }
             }
         }
         return new SourceEffects(passives, triggered);
@@ -40,6 +48,6 @@ record SourceEffects(List<PassiveEffect> passives, List<TriggeredEffect> trigger
         return new TriggeredEffect(index, effect.trigger(), effect.starTag(),
                 effect.actions().stream().anyMatch(TriggerDispatcher::targetsEnemy),
                 effect.conditions().stream().map(condition -> EffectInterpreter.condition(source, condition)).toList(),
-                effect.actions().stream().map(action -> ActionHandlers.step(source, action)).toList());
+                effect.actions().stream().map(action -> ActionHandlers.step(action)).toList());
     }
 }

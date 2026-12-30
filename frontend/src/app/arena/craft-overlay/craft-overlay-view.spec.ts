@@ -39,7 +39,7 @@ describe('craftLines', () => {
         name: 'Pop Cat Phun Lửa',
         sprite: 'assets/sprites/POP_CAT_FLAMETHROWER.png',
         placedIn: 'STORAGE',
-        placedInText: 'Storage Box',
+        placedInText: 'Sọt cất đồ',
       },
     ]);
   });

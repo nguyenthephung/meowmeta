@@ -10,7 +10,7 @@ record TriggeredEffect(int index, Trigger trigger, Optional<Tag> starTag, boolea
         implements BattleEffect {
     @FunctionalInterface
     interface Check {
-        boolean holds(SeededRng rng, SideRuntime side, EffectInstance.Key key);
+        boolean holds(SeededRng rng, SideRuntime side, SideRuntime enemy, EffectInstance.Key key);
     }
 
     @FunctionalInterface

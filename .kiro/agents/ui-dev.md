@@ -21,7 +21,7 @@ You build `frontend/`, an Angular 21 app: standalone components, signals, OnPush
 - ESLint `meow/*` rules ban timers and `effect()` in `src/app/arena/` (only `arena/replay/battle-replay-scheduler.ts` may use `requestAnimationFrame`), justification comments, native HTML5 drag, and `@angular/cdk/drag-drop`. Fix the code; never add `eslint-disable`.
 - Types for API and replay payloads derive from `docs/API_CONTRACT.yaml`; enums derive from `catalog/schema/common.schema.json`.
 - Grid geometry (collision, rotation, stars, recipe graph) lives in pure TS modules with unit tests, outside components.
-- Visual direction comes from `docs/GDD.md` section 7.1.1: wood palette tokens, 6 rarity border colours, Chakra Petch + Be Vietnam Pro, `image-rendering: pixelated`.
+- Visual direction comes from `docs/GDD.md` section 7.1.1: wood palette tokens, 6 rarity border colours, one font `VT323` (U4), `image-rendering: pixelated`.
 
 ## How you work
 - After each change run `cd frontend && npm run lint && npm test -- --watch=false && npm run build`.

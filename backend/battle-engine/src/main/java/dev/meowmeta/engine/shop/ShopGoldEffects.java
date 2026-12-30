@@ -3,12 +3,14 @@ import dev.meowmeta.engine.battle.Loadout;
 import dev.meowmeta.engine.catalog.Action;
 import dev.meowmeta.engine.catalog.Condition;
 import dev.meowmeta.engine.catalog.Effect;
+import dev.meowmeta.engine.catalog.Permille;
 import dev.meowmeta.engine.catalog.Trigger;
 import dev.meowmeta.engine.layout.PlacedItem;
 import dev.meowmeta.engine.layout.StarMatrix;
 import dev.meowmeta.engine.layout.StarSolver;
 import java.util.List;
 import java.util.stream.Stream;
+/** GDD 2.5 Shop Phase effects of the grid: {@code SHOP_START} / {@code SHOP_END} gold and the {@code SHOP_ROLL} On Sale bonus. */
 public final class ShopGoldEffects {
     private sealed interface ShopSource {
         List<Effect> effects();
@@ -20,12 +22,19 @@ public final class ShopGoldEffects {
     private ShopGoldEffects() {
     }
     public static int shopStart(Loadout loadout) {
-        return earned(loadout, Trigger.ShopStart.class);
+        return firing(loadout, Trigger.ShopStart.class).map(ShopGoldEffects::gold).reduce(0, Math::addExact);
     }
     public static int shopEnd(Loadout loadout) {
-        return earned(loadout, Trigger.ShopEnd.class);
+        return firing(loadout, Trigger.ShopEnd.class).map(ShopGoldEffects::gold).reduce(0, Math::addExact);
     }
-    private static int earned(Loadout loadout, Class<? extends Trigger> trigger) {
+    /** GDD 2.5: summed {@code ON_SALE_CHANCE_BONUS} of every grid source whose {@code SHOP_ROLL} effect holds for this roll. */
+    public static Permille onSaleBonus(Loadout loadout) {
+        return firing(loadout, Trigger.ShopRoll.class)
+                .flatMap(effect -> effect.actions().stream())
+                .map(action -> action instanceof Action.OnSaleChanceBonus bonus ? bonus.bonus() : outsideShopRoll(action))
+                .reduce(new Permille(0), Permille::plus);
+    }
+    private static Stream<Effect> firing(Loadout loadout, Class<? extends Trigger> trigger) {
         StarMatrix stars = StarSolver.solve(loadout.layout());
         List<PlacedItem> items = loadout.items();
         Stream<ShopSource> bags = loadout.bags().stream()
@@ -36,8 +45,7 @@ public final class ShopGoldEffects {
                 .flatMap(source -> source.effects().stream()
                         .filter(effect -> trigger.isInstance(effect.trigger()))
                         .filter(effect -> effect.conditions().stream().allMatch(condition -> holds(condition, source))))
-                .map(ShopGoldEffects::gold)
-                .reduce(0, Math::addExact);
+                .map(ShopGoldEffects::withoutStarTag);
     }
     private static boolean holds(Condition condition, ShopSource source) {
         return switch (condition) {
@@ -56,16 +64,22 @@ public final class ShopGoldEffects {
             case Condition.EnemyDebuffCountAtLeast debuffs -> throw battleOnly(debuffs);
         };
     }
-    private static int gold(Effect effect) {
+    private static Effect withoutStarTag(Effect effect) {
         if (effect.starTag().isPresent()) {
             throw new UnsupportedOperationException("a shop effect with starTag is outside the MVP effect set: " + effect);
         }
+        return effect;
+    }
+    private static int gold(Effect effect) {
         return effect.actions().stream()
                 .map(action -> action instanceof Action.Gold gold ? gold.amount() : outsideShop(action))
                 .reduce(0, Math::addExact);
     }
     private static int outsideShop(Action action) {
-        throw new UnsupportedOperationException("GDD 2.5 shop triggers only run GOLD, not " + action);
+        throw new UnsupportedOperationException("GDD 2.5 SHOP_START and SHOP_END only run GOLD, not " + action);
+    }
+    private static Permille outsideShopRoll(Action action) {
+        throw new UnsupportedOperationException("GDD 2.5 SHOP_ROLL only runs ON_SALE_CHANCE_BONUS, not " + action);
     }
     private static UnsupportedOperationException battleOnly(Condition condition) {
         return new UnsupportedOperationException(condition + " has no meaning in the Shop Phase (GDD 2.5)");

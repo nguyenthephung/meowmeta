@@ -1,10 +1,18 @@
+<div
+  class="grid-dim pointer-events-none absolute top-0.5 left-0.5"
+  aria-hidden="true"
+  data-layer="grid-dim"
+  data-testid="grid-dim"
+  [style.width.px]="widthPx"
+  [style.height.px]="heightPx"
+></div>
 <section
   #grid
   class="pixel-well-hollow relative box-content block touch-none select-none"
   [class.cursor-pixel-grab]="holding()"
   [style.width.px]="widthPx"
   [style.height.px]="heightPx"
-  aria-label="Balo 7×9"
+  [attr.aria-label]="text.backpackGrid"
   data-testid="backpack-grid"
   data-drop-zone="GRID"
   [attr.data-bag-mode]="bagMode()"
@@ -40,12 +48,21 @@
           data-testid="bag-sprite"
         />
       }
+      @if (!bagMode() && bag.code === 'STARTER_BACKPACK') {
+        <div
+          class="bag-flap pointer-events-none absolute z-[1]"
+          aria-hidden="true"
+          [style.left.px]="bag.sprite.left + (bag.sprite.width - 128) / 2"
+          [style.top.px]="bag.sprite.top - 16"
+        ></div>
+      }
       @for (cell of bag.cells; track $index) {
         <div
-          class="absolute border-dashed"
-          [class.pocket-tile]="!bagMode()"
-          [class]="bagMode() ? 'border-butter' : 'border-sand/60'"
+          class="absolute"
+          [class.pocket-patch]="!bagMode()"
+          [class]="bagMode() ? 'border-dashed border-butter' : 'border-night'"
           [style.background-image]="bagMode() ? null : 'url(' + bag.pocket + ')'"
+          [style.background-position]="bagMode() ? null : cell.patch"
           [style.left.px]="cell.x * cellPx"
           [style.top.px]="cell.y * cellPx"
           [style.width.px]="cellPx"
@@ -54,6 +71,10 @@
           [class.border-r-2]="cell.edges.right"
           [class.border-b-2]="cell.edges.bottom"
           [class.border-l-2]="cell.edges.left"
+          [class.rounded-tl-[10px]]="!bagMode() && cell.edges.top && cell.edges.left"
+          [class.rounded-tr-[10px]]="!bagMode() && cell.edges.top && cell.edges.right"
+          [class.rounded-bl-[10px]]="!bagMode() && cell.edges.bottom && cell.edges.left"
+          [class.rounded-br-[10px]]="!bagMode() && cell.edges.bottom && cell.edges.right"
           [attr.data-bag-code]="bag.code"
           [attr.data-testid]="bagMode() ? null : 'pocket-tile'"
         ></div>
@@ -71,12 +92,13 @@
         [attr.data-rotation]="item.rotation"
         [style.transform-origin]="pivotOf(item.box)"
       >
-        <img
-          class="pixelated placed-shadow pointer-events-none absolute max-w-none"
+        <mm-sprite-leaf
+          class="item-outline pointer-events-none absolute"
           [src]="item.sprite.src"
-          alt=""
           [width]="item.sprite.width"
           [height]="item.sprite.height"
+          [rest]="still() ? undefined : item.rest"
+          [live]="true"
           [style.left.px]="item.sprite.left"
           [style.top.px]="item.sprite.top"
           [style.transform]="item.sprite.transform"
@@ -90,6 +112,7 @@
             [style.top.px]="cell.y * cellPx"
             [style.width.px]="cellPx"
             [style.height.px]="cellPx"
+            data-item-cell
           ></div>
         }
       </div>
@@ -104,26 +127,44 @@
     aria-hidden="true"
     data-layer="L3"
   >
-    @for (star of view().stars; track star.key) {
-      <text
-        [attr.x]="(star.x + 1) * cellPx - 9"
-        [attr.y]="star.y * cellPx + 15"
-        text-anchor="middle"
-        font-size="14"
-        [class.fill-star-idle]="!star.lit"
-        [class.fill-link-gold]="star.lit"
-        [class.star-pulse]="star.lit"
-        [attr.data-star]="star.lit ? 'lit' : 'idle'"
-        [attr.data-cell]="star.x + ',' + star.y"
-      >
-        ★
-      </text>
+    @if (holding()) {
+      @for (star of view().stars; track star.key) {
+        <g
+          [attr.transform]="
+            'translate(' +
+            (star.x * cellPx + cellPx / 2) +
+            ',' +
+            (star.y * cellPx + cellPx / 2) +
+            ')'
+          "
+          [class.star-lit-glow]="star.lit"
+        >
+          @if (!star.lit) {
+            <polygon
+              points="0,-18 5.2,-6.8 17.5,-5.7 8.2,2.8 10.8,14.8 0,8.5 -10.8,14.8 -8.2,2.8 -17.5,-5.7 -5.2,-6.8"
+              class="star-idle-halo"
+            />
+          }
+          <polygon
+            points="0,-18 5.2,-6.8 17.5,-5.7 8.2,2.8 10.8,14.8 0,8.5 -10.8,14.8 -8.2,2.8 -17.5,-5.7 -5.2,-6.8"
+            [class.star-outline]="star.lit"
+            [class.star-idle-dash]="!star.lit"
+            [class.fill-star-idle]="!star.lit"
+            [class.fill-link-gold]="star.lit"
+            [class.star-pulse]="star.lit"
+            [attr.data-star]="star.lit ? 'lit' : 'idle'"
+            [attr.data-cell]="star.x + ',' + star.y"
+          />
+        </g>
+      }
     }
   </svg>
 
   <mm-recipe-lines
     class="pointer-events-none absolute inset-0"
     [links]="view().links"
+    [recipes]="catalog().recipes"
+    [discovered]="discovered()"
     [interactive]="!holding()"
     (toggleLock)="toggleLock.emit($event)"
   />

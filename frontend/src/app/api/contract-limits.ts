@@ -7,6 +7,7 @@ export const MAX_TROPHIES = 18;
 export const TROPHY_GOAL = 10;
 export const MAX_ROUND = 18;
 export const MAX_GOLD = 999;
+export const MAX_FREE_ROLLS = 1;
 export const SUBCLASS_OFFER_SIZE = 3;
 
 export const MAX_CELL_DX = 8;
@@ -31,3 +32,7 @@ export const MAX_HP = 9999;
 export const MAX_MILLI_STAMINA = 5000;
 export const MAX_TRIGGERED_STARS = 8;
 export const MAX_DISPLAY_NAME_LENGTH = 32;
+export const MIN_FX_PITCH_HZ = 40;
+export const MAX_FX_PITCH_HZ = 2000;
+export const MIN_FX_DURATION_MS = 40;
+export const MAX_FX_DURATION_MS = 500;

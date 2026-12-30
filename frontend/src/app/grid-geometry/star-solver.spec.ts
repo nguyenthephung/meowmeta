@@ -59,19 +59,19 @@ describe('solveStars', () => {
 
   it('matches a star by any accepted tag the neighbour carries (A1)', () => {
     const bongo = item('bongocat1', 'BONGO_CAT', { x: 2, y: 3 });
-    const beluga = item('beluga001', 'BELUGA', { x: 2, y: 2 });
+    const huhCat = item('huhcat001', 'HUH_CAT', { x: 2, y: 2 });
     const fish = item('driedfish1', 'DRIED_FISH', { x: 3, y: 4 });
     const solution = solveStars(
-      buildGridLayout({ bags: starterBags, items: [bongo, beluga, fish] }),
+      buildGridLayout({ bags: starterBags, items: [bongo, huhCat, fish] }),
     );
 
     expect(starsOf(solution.cells, bongo)).toEqual([
-      { position: { x: 2, y: 2 }, state: { kind: 'LIT', target: beluga.id } },
+      { position: { x: 2, y: 2 }, state: { kind: 'LIT', target: huhCat.id } },
       { position: { x: 3, y: 2 }, state: { kind: 'IDLE' } },
       { position: { x: 2, y: 4 }, state: { kind: 'IDLE' } },
       { position: { x: 3, y: 4 }, state: { kind: 'IDLE' } },
     ]);
-    expect(solution.links).toEqual([{ source: bongo.id, target: beluga.id, matchedTags: ['CAT'] }]);
+    expect(solution.links).toEqual([{ source: bongo.id, target: huhCat.id, matchedTags: ['CAT'] }]);
   });
 
   it('counts a 2x2 touching 2 stars of the same item as 1 link', () => {

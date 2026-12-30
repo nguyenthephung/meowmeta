@@ -7,7 +7,7 @@
   "$defs": {
     "Item": {
       "type": "object",
-      "required": ["code", "name", "tags", "rarity", "classPool", "price", "shopEligible", "cells", "effects"],
+      "required": ["code", "name", "tags", "material", "rarity", "classPool", "price", "shopEligible", "cells", "effects"],
       "properties": {
         "code": { "$ref": "common.schema.json#/$defs/ItemCode" },
         "name": { "$ref": "common.schema.json#/$defs/LocalizedName" },
@@ -18,12 +18,21 @@
           "items": { "$ref": "common.schema.json#/$defs/Tag" },
           "not": { "contains": { "const": "BAG" } }
         },
+        "material": {
+          "description": "Foley material (GDD 7.1.1 \"Âm thanh\", GDD Phụ lục D). tools/validate_catalog.py enforces: an item tagged CAT has material CAT; an item tagged FOOD has material FOOD.",
+          "$ref": "common.schema.json#/$defs/Material"
+        },
         "rarity": { "$ref": "common.schema.json#/$defs/Rarity" },
         "classPool": { "$ref": "common.schema.json#/$defs/ClassPool" },
         "price": { "$ref": "common.schema.json#/$defs/Gold" },
         "shopEligible": {
           "description": "false for crafted results and relics, which never roll in the shop.",
           "type": "boolean"
+        },
+        "onSaleEligible": {
+          "description": "false: every shop offer of this item has onSale false. The slot still makes its On Sale draw, so the SeededRng order is unchanged (GDD 2.5). Default true.",
+          "type": "boolean",
+          "default": true
         },
         "sellRefundPermille": {
           "description": "Share of price refunded on sale, rounded down. Default 500 (50%).",
@@ -42,9 +51,48 @@
           "default": 0
         },
         "critBonusPermille": { "$ref": "common.schema.json#/$defs/Chance" },
-        "effects": { "$ref": "effect.schema.json#/$defs/Effects" }
+        "effects": { "$ref": "effect.schema.json#/$defs/Effects" },
+        "fx": { "$ref": "#/$defs/Fx" }
       },
       "additionalProperties": false
+    },
+    "Fx": {
+      "description": "Client-only look and sound of the item (GDD 7.1 \"fx theo từng món\", values per item in GDD Phụ lục D). battle-engine and game-server ignore it. Optional in the schema; tools/validate_catalog.py requires it on every item from Phase 5 T6b and enforces: no two items share all of style, color, size and voice; two items with the same style differ in at least 2 of color, size, voice.",
+      "type": "object",
+      "required": ["style", "color", "size", "voice"],
+      "properties": {
+        "style": {
+          "description": "Preset painter. SWING arc, STAB thrust, SLAM overhead smash, THROW lobbed object, SHOT straight projectile, BEAM continuous ray, WAVE expanding rings, BURST radial blast, RAIN drops falling from above, BUBBLE rising bubbles that pop, SPARKLE glints on the owner's panel, SHIELD plates gathering on the owner's panel.",
+          "enum": ["SWING", "STAB", "SLAM", "THROW", "SHOT", "BEAM", "WAVE", "BURST", "RAIN", "BUBBLE", "SPARKLE", "SHIELD"]
+        },
+        "color": { "$ref": "#/$defs/EndesgaColor" },
+        "size": {
+          "description": "Particle budget and scale of the preset: SMALL up to 8 particles at scale 1, MEDIUM up to 16 at scale 2, LARGE up to 24 at scale 3 (integer pixels).",
+          "enum": ["SMALL", "MEDIUM", "LARGE"]
+        },
+        "voice": { "$ref": "#/$defs/FxVoice" }
+      },
+      "additionalProperties": false
+    },
+    "FxVoice": {
+      "description": "One synthesized Web Audio voice. NOISE uses pitchHz as the band-pass centre of a noise buffer. durationMs is real time and does not scale with replay speed.",
+      "type": "object",
+      "required": ["wave", "pitchHz", "durationMs"],
+      "properties": {
+        "wave": { "enum": ["SINE", "SQUARE", "SAWTOOTH", "TRIANGLE", "NOISE"] },
+        "pitchHz": { "type": "integer", "minimum": 40, "maximum": 2000 },
+        "durationMs": { "type": "integer", "minimum": 40, "maximum": 500 }
+      },
+      "additionalProperties": false
+    },
+    "EndesgaColor": {
+      "description": "One of the 32 Endesga 32 colours, lowercase #rrggbb, in the order of ENDESGA_32 in tools/pixelize.py.",
+      "enum": [
+        "#be4a2f", "#d77643", "#ead4aa", "#e4a672", "#b86f50", "#733e39", "#3e2731", "#a22633",
+        "#e43b44", "#f77622", "#feae34", "#fee761", "#63c74d", "#3e8948", "#265c42", "#193c3e",
+        "#124e89", "#0099db", "#2ce8f5", "#ffffff", "#c0cbdc", "#8b9bb4", "#5a6988", "#3a4466",
+        "#262b44", "#181425", "#ff0044", "#68386c", "#b55088", "#f6757a", "#e8b796", "#c28569"
+      ]
     }
   }
 }

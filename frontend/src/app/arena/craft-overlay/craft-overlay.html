@@ -8,10 +8,10 @@
   >
     <h2
       id="craft-overlay-title"
-      class="ribbon-banner w-72 gap-2 self-center text-2xl tracking-wider"
+      class="ribbon-banner w-72 gap-2 self-center text-title tracking-wider"
     >
       <img class="pixelated" src="assets/ui/icon-craft.png" alt="" width="32" height="32" />
-      Auto-Craft
+      {{ text.title }}
     </h2>
     <ol class="min-h-0 flex-1 overflow-y-auto pr-1">
       @for (line of lines(); track line.instanceId) {
@@ -28,13 +28,13 @@
             width="64"
             height="64"
           />
-          <span class="flex-1 truncate font-display text-2xl" data-testid="craft-name">{{
+          <span class="flex-1 truncate font-display text-ui" data-testid="craft-name">{{
             line.name
           }}</span>
           <span
-            class="pixel-well flex h-8 shrink-0 items-center px-3 font-display text-lg text-parchment"
+            class="pixel-well flex h-8 shrink-0 items-center px-3 font-display text-ui text-parchment"
             data-testid="craft-placed-in"
-            >→ {{ line.placedInText }}</span
+            >{{ text.destination(line.placedInText) }}</span
           >
         </li>
       }
@@ -42,11 +42,11 @@
     <footer class="flex justify-center">
       <button
         type="button"
-        class="btn-pixel h-9 px-6 text-lg"
+        class="btn-pixel h-9 px-6 text-ui"
         data-testid="craft-overlay-close"
         (click)="closed.emit()"
       >
-        Đóng
+        {{ common.close }}
       </button>
     </footer>
   </section>

@@ -5,7 +5,17 @@ sealed interface Occasion {
     }
 
     final class Activation implements Occasion {
+        private final boolean retriggered;
         private boolean landed;
+
+        Activation(boolean retriggered) {
+            this.retriggered = retriggered;
+        }
+
+        boolean retriggered() {
+            return retriggered;
+        }
+
 
         boolean landed() {
             return landed;

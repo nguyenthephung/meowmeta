@@ -57,7 +57,7 @@ class StarProperties {
 
     @Provide
     Arbitrary<Layout> layouts() {
-        return LayoutArbitraries.layouts(LayoutFixtures.MVP.items(), 24);
+        return LayoutArbitraries.layouts(LayoutFixtures.CATALOG.items(), 24);
     }
 
     private static List<ExpectedLink> bruteForceLinks(Layout layout) {

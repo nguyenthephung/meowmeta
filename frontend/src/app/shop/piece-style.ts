@@ -1,4 +1,5 @@
 import type { ClassCode, ClassPool, ItemCode, Rarity } from '../api/contract';
+import { RARITY_NAMES } from '../i18n/strings.vi';
 import type { GameCatalog } from '../catalog/catalog-parser';
 import type { GridPoint, Rotation, Shape } from '../grid-geometry/polyomino';
 import { pieceDef } from './board';
@@ -10,34 +11,87 @@ export const RARITY_BORDER: Readonly<Record<Rarity, string>> = {
   GODLY: 'border-rarity-godly',
   UNIQUE: 'border-rarity-unique',
 };
-export const RARITY_BADGE: Readonly<Record<Rarity, string>> = {
-  COMMON: 'bg-rarity-common',
-  RARE: 'bg-rarity-rare',
-  EPIC: 'bg-rarity-epic',
-  LEGENDARY: 'bg-rarity-legendary',
-  GODLY: 'bg-rarity-godly',
-  UNIQUE: 'bg-rarity-unique',
+export type RarityClothSrc = `assets/ui/market/cloth-${Lowercase<Rarity>}.png`;
+export const RARITY_CLOTH: Readonly<Record<Rarity, RarityClothSrc>> = {
+  COMMON: 'assets/ui/market/cloth-common.png',
+  RARE: 'assets/ui/market/cloth-rare.png',
+  EPIC: 'assets/ui/market/cloth-epic.png',
+  LEGENDARY: 'assets/ui/market/cloth-legendary.png',
+  GODLY: 'assets/ui/market/cloth-godly.png',
+  UNIQUE: 'assets/ui/market/cloth-unique.png',
 };
-export type RarityCardFrame = `url('/assets/ui/card-${Lowercase<Rarity>}.png')`;
-export const RARITY_CARD: Readonly<Record<Rarity, RarityCardFrame>> = {
-  COMMON: "url('/assets/ui/card-common.png')",
-  RARE: "url('/assets/ui/card-rare.png')",
-  EPIC: "url('/assets/ui/card-epic.png')",
-  LEGENDARY: "url('/assets/ui/card-legendary.png')",
-  GODLY: "url('/assets/ui/card-godly.png')",
-  UNIQUE: "url('/assets/ui/card-unique.png')",
+export type RaritySymbolSrc = `assets/ui/rarity-${Lowercase<Rarity>}.png`;
+export interface RaritySymbol {
+  readonly src: RaritySymbolSrc;
+  readonly label: string;
+}
+const RARITY_SYMBOLS: Readonly<Record<Rarity, RaritySymbol>> = {
+  COMMON: { src: 'assets/ui/rarity-common.png', label: RARITY_NAMES.COMMON },
+  RARE: { src: 'assets/ui/rarity-rare.png', label: RARITY_NAMES.RARE },
+  EPIC: { src: 'assets/ui/rarity-epic.png', label: RARITY_NAMES.EPIC },
+  LEGENDARY: { src: 'assets/ui/rarity-legendary.png', label: RARITY_NAMES.LEGENDARY },
+  GODLY: { src: 'assets/ui/rarity-godly.png', label: RARITY_NAMES.GODLY },
+  UNIQUE: { src: 'assets/ui/rarity-unique.png', label: RARITY_NAMES.UNIQUE },
 };
+export function raritySymbol(rarity: Rarity): RaritySymbol {
+  return RARITY_SYMBOLS[rarity];
+}
+export type PriceTagSymbolSrc = `assets/ui/rarity-${Lowercase<Rarity>}-24.png`;
+export interface PriceTagSymbol {
+  readonly src: PriceTagSymbolSrc;
+  readonly label: string;
+}
+const PRICE_TAG_SYMBOLS: Readonly<Record<Rarity, PriceTagSymbol>> = {
+  COMMON: { src: 'assets/ui/rarity-common-24.png', label: RARITY_NAMES.COMMON },
+  RARE: { src: 'assets/ui/rarity-rare-24.png', label: RARITY_NAMES.RARE },
+  EPIC: { src: 'assets/ui/rarity-epic-24.png', label: RARITY_NAMES.EPIC },
+  LEGENDARY: { src: 'assets/ui/rarity-legendary-24.png', label: RARITY_NAMES.LEGENDARY },
+  GODLY: { src: 'assets/ui/rarity-godly-24.png', label: RARITY_NAMES.GODLY },
+  UNIQUE: { src: 'assets/ui/rarity-unique-24.png', label: RARITY_NAMES.UNIQUE },
+};
+export function priceTagSymbol(rarity: Rarity): PriceTagSymbol {
+  return PRICE_TAG_SYMBOLS[rarity];
+}
 export const CELL_PX = 64;
 const THUMBNAIL_CELL_PX = [CELL_PX, CELL_PX / 2, CELL_PX / 4] as const;
 export type SpriteSrc = `assets/sprites/${string}.png`;
 export function spriteSrc(code: ItemCode | ClassCode): SpriteSrc {
   return `assets/sprites/${code}.png`;
 }
-export type PocketTileSrc = `assets/ui/pocket-tile${'' | `-${ClassCode}`}.png`;
-export function pocketTileSrc(classPool: ClassPool): PocketTileSrc {
-  return classPool === 'ALL'
-    ? 'assets/ui/pocket-tile.png'
-    : `assets/ui/pocket-tile-${classPool}.png`;
+const POCKET_PATCH_FILE = {
+  ALL: 'all',
+  CHAOS: 'chaos',
+  RICH: 'rich',
+  EMO: 'emo',
+  TECH: 'tech',
+} as const satisfies Readonly<Record<ClassPool, string>>;
+export type PocketPatchSrc = `assets/ui/pocket-patch-${(typeof POCKET_PATCH_FILE)[ClassPool]}.png`;
+export function pocketPatchSrc(classPool: ClassPool): PocketPatchSrc {
+  return `assets/ui/pocket-patch-${POCKET_PATCH_FILE[classPool]}.png`;
+}
+const SAME_BAG_NORTH = 1;
+const SAME_BAG_EAST = 2;
+const SAME_BAG_SOUTH = 4;
+const SAME_BAG_WEST = 8;
+const POCKET_PATCH_COLUMNS = 4;
+export const LONE_POCKET_PATCH = 0;
+export function pocketPatchMask(bagCells: readonly GridPoint[], cell: GridPoint): number {
+  const sameBag = (dx: number, dy: number, bit: number) =>
+    bagCells.some(({ x, y }) => x === cell.x + dx && y === cell.y + dy) ? bit : 0;
+  return (
+    sameBag(0, -1, SAME_BAG_NORTH) +
+    sameBag(1, 0, SAME_BAG_EAST) +
+    sameBag(0, 1, SAME_BAG_SOUTH) +
+    sameBag(-1, 0, SAME_BAG_WEST)
+  );
+}
+export function pocketPatchPosition(mask: number, cellPx: number): string {
+  const column = mask % POCKET_PATCH_COLUMNS;
+  const row = Math.floor(mask / POCKET_PATCH_COLUMNS);
+  return `${-column * cellPx}px ${-row * cellPx}px`;
+}
+export function pocketPatchAtlasPx(cellPx: number): number {
+  return POCKET_PATCH_COLUMNS * cellPx;
 }
 export interface Footprint {
   readonly columns: number;
@@ -47,6 +101,18 @@ export function footprint(cells: Shape): Footprint {
   return {
     columns: Math.max(...cells.map((cell) => cell.dx)) + 1,
     rows: Math.max(...cells.map((cell) => cell.dy)) + 1,
+  };
+}
+export interface FootprintMap extends Footprint {
+  readonly occupied: readonly boolean[];
+}
+export function footprintMap(cells: Shape): FootprintMap {
+  const { columns, rows } = footprint(cells);
+  const taken = new Set(cells.map(({ dx, dy }) => dy * columns + dx));
+  return {
+    columns,
+    rows,
+    occupied: Array.from({ length: columns * rows }, (_, index) => taken.has(index)),
   };
 }
 function isQuarterTurned(rotation: Rotation): boolean {
@@ -96,8 +162,8 @@ export interface Frame {
   readonly width: number;
   readonly height: number;
 }
-export const SHOP_SLOT_FRAME: Frame = { width: 2 * CELL_PX, height: CELL_PX };
-export const STORAGE_SLOT_FRAME: Frame = { width: 96, height: 96 };
+export const MARKET_SLOT_FRAME: Frame = { width: 2 * CELL_PX, height: 2 * CELL_PX };
+export const STORAGE_SLOT_FRAME: Frame = { width: CELL_PX, height: CELL_PX };
 export function thumbnailCellPx(cells: Shape, frame: Frame): number {
   const { columns, rows } = footprint(cells);
   const fit = THUMBNAIL_CELL_PX.find(

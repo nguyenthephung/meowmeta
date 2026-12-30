@@ -1,0 +1,67 @@
+<button
+  type="button"
+  class="btn-pixel btn-wood h-8 shrink-0 text-body"
+  aria-haspopup="dialog"
+  [attr.aria-expanded]="open()"
+  [disabled]="audio.brokenReason() !== undefined"
+  [attr.title]="title()"
+  data-testid="audio-settings-open"
+  (click)="open.set(!open())"
+>
+  {{ text.volume }}
+</button>
+@if (open()) {
+  <section
+    class="panel-parchment absolute top-full right-0 z-50 mt-1 flex w-80 flex-col gap-2 font-display text-plum"
+    role="dialog"
+    [attr.aria-label]="text.settings"
+    data-testid="audio-settings"
+  >
+    <h2 class="text-ui leading-none">{{ text.settings }}</h2>
+    @for (row of rows(); track row.channel) {
+      <div class="flex items-center gap-2">
+        <label
+          class="w-20 shrink-0 text-body leading-none"
+          [attr.for]="'audio-volume-' + row.channel"
+          >{{ row.name }}</label
+        >
+        <input
+          type="range"
+          class="min-w-0 flex-1 accent-plum"
+          min="0"
+          step="1"
+          [max]="maxVolume"
+          [id]="'audio-volume-' + row.channel"
+          [value]="row.volume"
+          [attr.aria-label]="text.channelVolume(row.name)"
+          [attr.data-testid]="'audio-volume-' + row.channel"
+          (input)="setVolume(row.channel, slider)"
+          #slider
+        />
+        <output
+          class="w-8 shrink-0 text-right text-body leading-none"
+          [attr.for]="'audio-volume-' + row.channel"
+          >{{ row.volume }}</output
+        >
+        <button
+          type="button"
+          class="btn-pixel h-8 w-12 shrink-0 px-0 text-body"
+          [attr.aria-pressed]="row.muted"
+          [attr.aria-label]="text.channelMute(row.name)"
+          [attr.data-testid]="'audio-mute-' + row.channel"
+          (click)="audio.toggleChannel(row.channel)"
+        >
+          {{ row.muted ? text.muteOn : text.muteOff }}
+        </button>
+      </div>
+    }
+    <button
+      type="button"
+      class="btn-pixel h-8 self-end text-body"
+      data-testid="audio-settings-close"
+      (click)="open.set(false)"
+    >
+      {{ common.close }}
+    </button>
+  </section>
+}

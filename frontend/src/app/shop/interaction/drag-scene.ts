@@ -1,27 +1,31 @@
 import { asInstanceId } from '../../api/contract';
+import { STORAGE_CAPACITY } from '../../api/contract-limits';
 import type { ShopSlotIndex } from '../../api/run-command';
 import type { Backpack } from '../../api/run-state';
 import { sellRefund, type CatalogPiece } from '../../catalog/catalog-parser';
-import {
-  isOnGrid,
-  placeShape,
-  rotateShape,
-  type GridPoint,
-  type Rotation,
-  type Shape,
-} from '../../grid-geometry/polyomino';
+import { isOnGrid, placeShape, type GridPoint, type Rotation } from '../../grid-geometry/polyomino';
 import type { StarPreview } from '../backpack-grid/backpack-view';
 import { boardItem, withoutInstance, type Board } from '../board';
-import { reevaluate, type DragState, type Grip, type Held } from './drag-machine';
+import {
+  reevaluate,
+  storageRefusal,
+  type DragState,
+  type Grip,
+  type Held,
+  type PointerTarget,
+} from './drag-machine';
 
 export interface Ghost {
   readonly cells: readonly GridPoint[];
   readonly valid: boolean;
 }
 
+export type StorageGhost =
+  | { readonly kind: 'SLOT'; readonly slot: number; readonly valid: boolean }
+  | { readonly kind: 'FULL' };
+
 export interface FloatingPiece {
   readonly piece: CatalogPiece;
-  readonly cells: Shape;
   readonly rotation: Rotation;
   readonly grip: Grip;
 }
@@ -38,6 +42,8 @@ export interface DragScene {
   readonly sell: SellPreview;
   readonly preview?: StarPreview;
   readonly ghost?: Ghost;
+  readonly storageGhost?: StorageGhost;
+  readonly selling?: number;
   readonly floating?: FloatingPiece;
   readonly heldSlot?: ShopSlotIndex;
 }
@@ -59,14 +65,25 @@ function withoutLinksOf(backpack: Backpack, displaced: StarPreview['displaced'])
   return { ...backpack, recipeLinks };
 }
 
-function heldScene(backpack: Backpack, held: Held): DragScene {
+function storageGhostOf(shown: Backpack, held: Held, board: Board): StorageGhost {
+  const slot = shown.storage.length;
+  if (slot >= STORAGE_CAPACITY) return { kind: 'FULL' };
+  return { kind: 'SLOT', slot, valid: storageRefusal(held, board) === undefined };
+}
+
+function heldScene(board: Board, held: Held, zone: PointerTarget['zone']): DragScene {
+  const { backpack } = board.run;
   const { origin, piece, rotation, grip } = held;
+  const shown = origin.from === 'SHOP' ? backpack : withoutInstance(backpack, origin.instanceId);
+  const sell = sellPreview(held);
   return {
-    backpack: origin.from === 'SHOP' ? backpack : withoutInstance(backpack, origin.instanceId),
+    backpack: shown,
     bagMode: piece.kind === 'BAG',
-    sell: sellPreview(held),
-    floating: { piece, cells: rotateShape(piece.cells, rotation), rotation, grip },
+    sell,
+    floating: { piece, rotation, grip },
     ...(origin.from === 'SHOP' ? { heldSlot: origin.slotIndex } : {}),
+    ...(zone === 'STORAGE' ? { storageGhost: storageGhostOf(shown, held, board) } : {}),
+    ...(zone === 'SELL' && sell.kind === 'REFUND' ? { selling: sell.gold } : {}),
   };
 }
 
@@ -83,14 +100,14 @@ export function dragScene(board: Board, drag: DragState): DragScene {
       return { backpack: run.backpack, bagMode: judged.kind === 'BAG_MODE', sell: NOT_SELLING };
     case 'HOLDING_BAG': {
       const { held, hover } = judged;
-      const scene = heldScene(run.backpack, held);
+      const scene = heldScene(board, held, hover.zone);
       return hover.zone === 'GRID'
         ? { ...scene, ghost: ghostOf(held, hover.anchor, hover.verdict.kind === 'PLACE') }
         : scene;
     }
     case 'HOLDING_ITEM': {
       const { held, hover } = judged;
-      const scene = heldScene(run.backpack, held);
+      const scene = heldScene(board, held, hover.zone);
       if (hover.zone !== 'GRID') return scene;
       const { anchor, verdict } = hover;
       if (verdict.kind === 'SNAP_BACK') return { ...scene, ghost: ghostOf(held, anchor, false) };

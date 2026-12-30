@@ -1,19 +1,12 @@
-import { ROLL_IN, ROLL_OUT, rollDelays } from './roll-stagger';
-
+import { ROLL_IN, TARP_COVER_MS, TARP_YANK_MS, rollDelays } from './roll-stagger';
 describe('roll stagger', () => {
-  it('delays the 5 cards 0, 40, 80, 120, 160ms from left to right', () => {
-    expect(rollDelays(5)).toEqual([0, 40, 80, 120, 160]);
+  it('covers the stall with the tarp in 140ms and yanks it away in 160ms', () => {
+    expect([TARP_COVER_MS, TARP_YANK_MS]).toEqual([140, 160]);
   });
-
-  it('drops an old card 24px while fading it out over 120ms', () => {
-    expect(ROLL_OUT.durationMs).toBe(120);
-    expect(ROLL_OUT.keyframes).toEqual([
-      { transform: 'translateY(0px)', opacity: 1 },
-      { transform: 'translateY(24px)', opacity: 0 },
-    ]);
+  it('pops the 5 new items in 40ms apart from left to right once the tarp covers the stall', () => {
+    expect(rollDelays(5)).toEqual([140, 180, 220, 260, 300]);
   });
-
-  it('pops a new card in from 16px below, scale 0.9 → 1 with overshoot, over 180ms', () => {
+  it('pops a new item in from 16px below, scale 0.9 → 1 with overshoot, over 180ms', () => {
     expect(ROLL_IN.durationMs).toBe(180);
     expect(ROLL_IN.keyframes).toEqual([
       { transform: 'translateY(16px) scale(0.9)', opacity: 0 },

@@ -1,9 +1,17 @@
 import { catalogBag, catalogItem, realCatalog } from '../../../testing/catalog-fixture';
-import { placeTooltip, tooltipView, TOOLTIP_WIDTH_PX } from './tooltip-view';
+import {
+  effectSpans,
+  placeAt,
+  placeTooltip,
+  placeTooltipAbove,
+  tooltipView,
+  TOOLTIP_WIDTH_PX,
+} from './tooltip-view';
 
+const ALL_KNOWN = new Set(realCatalog.recipes.map(({ code }) => code));
 describe('tooltipView', () => {
-  it('shows every catalog field of POP_CAT and the recipe it starts', () => {
-    expect(tooltipView(catalogItem('POP_CAT'), realCatalog.recipes)).toEqual({
+  it('shows every catalog field of POP_CAT and the recipes it starts', () => {
+    expect(tooltipView(catalogItem('POP_CAT'), realCatalog.recipes, ALL_KNOWN)).toEqual({
       code: 'POP_CAT',
       name: 'Pop Cat',
       rarity: 'COMMON',
@@ -11,38 +19,52 @@ describe('tooltipView', () => {
       price: '4g',
       footprint: '1×2',
       cooldown: '2.0 giây',
-      stamina: '0.8 Stamina',
+      stamina: '0.8 Thể lực',
       starSlots: '4 ô ★ nhận FOOD',
       effects: [
         'Khi hồi chiêu xong: 3–5 sát thương tầm xa',
         'Bị động: +10% tốc độ món này mỗi ô ★ khớp',
       ],
-      recipes: ['Ghép với Ớt Chỉ Thiên → Pop Cat Phun Lửa'],
+      recipes: [
+        'Ghép với Ớt Chỉ Thiên → Pop Cat Phun Lửa',
+        'Ghép với Kem Chuối → Pop Cat Băng Giá',
+      ],
+      fx: { text: 'Hiệu ứng: Bong bóng', color: '#ead4aa' },
     });
   });
 
   it('omits stamina and star slots an item does not declare', () => {
-    const view = tooltipView(catalogItem('BIRD_EYE_CHILI'), realCatalog.recipes);
+    const view = tooltipView(catalogItem('BIRD_EYE_CHILI'), realCatalog.recipes, ALL_KNOWN);
     expect(view.cooldown).toBe('3.0 giây');
     expect(view.stamina).toBeUndefined();
     expect(view.starSlots).toBeUndefined();
-    expect(view.recipes).toEqual(['Ghép với Pop Cat → Pop Cat Phun Lửa']);
+    expect(view.recipes).toEqual([
+      'Ghép với Pop Cat → Pop Cat Phun Lửa',
+      'Ghép với Bánh Mì Chảo → Bánh Mì Siêu Cay',
+    ]);
   });
 
   it('lists each accepted star tag once', () => {
-    expect(tooltipView(catalogItem('RUBY_GEM'), realCatalog.recipes).starSlots).toBe(
+    expect(tooltipView(catalogItem('RUBY_GEM'), realCatalog.recipes, ALL_KNOWN).starSlots).toBe(
       '4 ô ★ nhận WEAPON, ARMOR',
     );
   });
 
   it('names both ingredients of a crafted result', () => {
-    expect(tooltipView(catalogItem('POP_CAT_FLAMETHROWER'), realCatalog.recipes).recipes).toEqual([
-      'Ghép từ Pop Cat + Ớt Chỉ Thiên',
-    ]);
+    expect(
+      tooltipView(catalogItem('POP_CAT_FLAMETHROWER'), realCatalog.recipes, ALL_KNOWN).recipes,
+    ).toEqual(['Ghép từ Pop Cat + Ớt Chỉ Thiên']);
   });
 
+  it('hides the result of an undiscovered recipe behind ???, keeping the partner name', () => {
+    const known = new Set(['FROST_POP_CAT']);
+    expect(tooltipView(catalogItem('POP_CAT'), realCatalog.recipes, known).recipes).toEqual([
+      'Ghép với Ớt Chỉ Thiên → ???',
+      'Ghép với Kem Chuối → Pop Cat Băng Giá',
+    ]);
+  });
   it('shows a bag with the BAG tag and no item-only fields', () => {
-    expect(tooltipView(catalogBag('LEATHER_POUCH'), realCatalog.recipes)).toMatchObject({
+    expect(tooltipView(catalogBag('LEATHER_POUCH'), realCatalog.recipes, ALL_KNOWN)).toMatchObject({
       tags: ['BAG'],
       cooldown: undefined,
       stamina: undefined,
@@ -70,5 +92,48 @@ describe('placeTooltip', () => {
       top: undefined,
       bottom: 720 - 712,
     });
+  });
+});
+
+describe('placeTooltipAbove', () => {
+  const viewport = { width: 1280, height: 720 };
+  const stall = { left: 8, top: 514, right: 796, bottom: 714 };
+
+  it('opens over the stall, centred on the slot, with its bottom 8px above the stall', () => {
+    const slot = { left: 300, top: 538, right: 428, bottom: 698 };
+    expect(placeTooltipAbove(slot, stall, viewport)).toEqual({
+      left: 364 - TOOLTIP_WIDTH_PX / 2,
+      top: undefined,
+      bottom: 720 - 514 + 8,
+    });
+  });
+  it('stays within the width of the stall at its first and last slot', () => {
+    const first = { left: 28, top: 538, right: 156, bottom: 698 };
+    const last = { left: 660, top: 538, right: 788, bottom: 698 };
+    expect(placeTooltipAbove(first, stall, viewport).left).toBe(stall.left);
+    expect(placeTooltipAbove(last, stall, viewport).left).toBe(stall.right - TOOLTIP_WIDTH_PX);
+  });
+  it('is used for an anchor that names the area to open above, and only for that', () => {
+    const rect = { left: 300, top: 538, right: 428, bottom: 698 };
+    expect(placeAt({ rect, viewport, opensAbove: stall })).toEqual(
+      placeTooltipAbove(rect, stall, viewport),
+    );
+    expect(placeAt({ rect, viewport })).toEqual(placeTooltip(rect, viewport));
+  });
+});
+
+describe('effectSpans', () => {
+  it('highlights the trigger prefix and numeric tokens while keeping text intact', () => {
+    const line = 'Khi hồi chiêu xong: 3–5 sát thương và +10% tốc độ';
+    const spans = effectSpans(line);
+    expect(spans).toEqual([
+      { kind: 'TRIGGER', text: 'Khi hồi chiêu xong:' },
+      { kind: 'TEXT', text: ' ' },
+      { kind: 'NUMBER', text: '3–5' },
+      { kind: 'TEXT', text: ' sát thương và ' },
+      { kind: 'NUMBER', text: '+10%' },
+      { kind: 'TEXT', text: ' tốc độ' },
+    ]);
+    expect(spans.map((span) => span.text).join('')).toBe(line);
   });
 });

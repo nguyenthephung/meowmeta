@@ -10,7 +10,10 @@ import {
   type ItemView,
 } from '../../shop/backpack-grid/backpack-view';
 import { boardBags } from '../../shop/board';
-import type { Frame } from '../../shop/piece-style';
+import { pocketPatchAtlasPx, type Frame } from '../../shop/piece-style';
+import type { Rotation, Side } from '../../api/contract';
+import { unsignedZero } from '../../motion/unsigned-zero';
+import { REST_SHADOW_PX, type StrikePose } from '../replay/fx-curves';
 
 export const BATTLE_CELL_PX = [64, 32] as const;
 export type BattleCellPx = (typeof BATTLE_CELL_PX)[number];
@@ -39,6 +42,7 @@ export function battleCellPx(left: Box, right: Box, half: Frame): BattleCellPx {
 export interface ArenaBackpackView {
   readonly width: number;
   readonly height: number;
+  readonly pocketAtlasPx: number;
   readonly bags: readonly BagView[];
   readonly items: readonly ItemView[];
 }
@@ -59,6 +63,7 @@ export function arenaBackpackView(
   return {
     width: box.width * cellPx,
     height: box.height * cellPx,
+    pocketAtlasPx: pocketPatchAtlasPx(cellPx),
     bags: view.bags.map((bag) => ({
       ...bag,
       cells: bag.cells.map((cell) => shifted(cell, box)),
@@ -101,8 +106,49 @@ export function ringShades(
     const cellBottomPx = cellTopPx + cellPx;
     return {
       heightPx: Math.min(cellPx, Math.max(0, chargeEdgeBelowTopPx - cellTopPx)),
-      holdsChargeEdge:
-        chargedPx > 0 && chargeEdgeBelowTopPx > cellTopPx && chargeEdgeBelowTopPx <= cellBottomPx,
+      holdsChargeEdge: chargeEdgeBelowTopPx > cellTopPx && chargeEdgeBelowTopPx <= cellBottomPx,
     };
   });
+}
+export const COOLDOWN_EDGE_PX: Readonly<Record<BattleCellPx, number>> = { 64: 5, 32: 4 };
+const TOWARD_ENEMY: Readonly<Record<Side, number>> = { LEFT: 1, RIGHT: -1 };
+const SHADOW_INK = '#181425';
+const WHITE_OUT = 'brightness(0) invert(1)';
+export interface SpritePose {
+  readonly translate: string | null;
+  readonly scale: string | null;
+  readonly filter: string;
+}
+function hardShadow(lengthPx: number, rotation: Rotation): string {
+  const [x, y] = (
+    {
+      0: [0, lengthPx],
+      90: [lengthPx, 0],
+      180: [0, -lengthPx],
+      270: [-lengthPx, 0],
+    } as const
+  )[rotation];
+  return `drop-shadow(${x}px ${y}px 0 ${SHADOW_INK})`;
+}
+export function spritePose(
+  pose: StrikePose | 'none',
+  side: Side,
+  { width, height }: Frame,
+  rotation: Rotation,
+): SpritePose {
+  if (pose === 'none') {
+    return { translate: null, scale: null, filter: hardShadow(REST_SHADOW_PX, rotation) };
+  }
+  const toward = TOWARD_ENEMY[side];
+  const [scaleX, scaleY] = pose.scale;
+  const fromFarEdge = pose.origin === 'FAR_EDGE' ? Math.round(((scaleX - 1) * width) / 2) : 0;
+  const fromBottom = pose.origin === 'BOTTOM' ? Math.round(((1 - scaleY) * height) / 2) : 0;
+  const x = unsignedZero(toward * (pose.towardEnemyPx + fromFarEdge));
+  const y = unsignedZero(fromBottom - pose.liftPx);
+  const castFilter = hardShadow(pose.shadowPx, rotation);
+  return {
+    translate: x === 0 && y === 0 ? null : `${x}px ${y}px`,
+    scale: scaleX === 1 && scaleY === 1 ? null : `${scaleX} ${scaleY}`,
+    filter: pose.white ? `${WHITE_OUT} ${castFilter}` : castFilter,
+  };
 }

@@ -37,6 +37,37 @@ public final class RunRows {
         jdbc.sql("UPDATE runs SET trophies = ? WHERE run_id = ?").params(trophies, runId).update();
         return this;
     }
+    public RunRows phase(String phase) {
+        jdbc.sql("UPDATE runs SET phase = ? WHERE run_id = ?").params(phase, runId).update();
+        return this;
+    }
+    public RunRows subclassSelect(int round) {
+        return round(round).phase("SUBCLASS_SELECT");
+    }
+    public RunRows victoryChoice(int round) {
+        jdbc.sql("UPDATE runs SET round = ?, trophies = 10, phase = 'VICTORY_CHOICE' WHERE run_id = ?").params(round, runId).update();
+        return this;
+    }
+    public RunRows survival(int round, int trophies) {
+        jdbc.sql("UPDATE runs SET round = ?, trophies = ?, status = 'SURVIVAL' WHERE run_id = ?").params(round, trophies, runId).update();
+        return this;
+    }
+    public RunRows subclass(String subclassCode) {
+        jdbc.sql("UPDATE runs SET subclass_code = ? WHERE run_id = ?").params(subclassCode, runId).update();
+        return this;
+    }
+    public RunRows freeRolls(int freeRolls) {
+        jdbc.sql("UPDATE runs SET free_rolls = ? WHERE run_id = ?").params(freeRolls, runId).update();
+        return this;
+    }
+    public RunRows streaks(int winStreak, int lossStreak) {
+        jdbc.sql("UPDATE runs SET win_streak = ?, loss_streak = ? WHERE run_id = ?").params(winStreak, lossStreak, runId).update();
+        return this;
+    }
+    public RunRows lastBot(String botCode) {
+        jdbc.sql("UPDATE runs SET last_bot_code = ? WHERE run_id = ?").params(botCode, runId).update();
+        return this;
+    }
     public RunRows seed(long seed) {
         jdbc.sql("UPDATE runs SET run_seed = ? WHERE run_id = ?").params(seed, runId).update();
         return this;

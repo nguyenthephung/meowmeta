@@ -49,6 +49,7 @@ public final class ReplayHeroFold {
             }
             case "StatusTicked" -> change(side, amount(event, "hpHealed") - amount(event, "hpLost"), -amount(event, "blockAbsorbed"));
             case "HeroHealed" -> change(side, amount(event, "hpHealed"), 0);
+            case "HeroRevived" -> heroes.put(side, new HpAndBlock(amount(event, "restoredHp"), heroes.get(side).block()));
             case "StatusChanged" -> {
                 if (event.path("statusType").asString().equals("BLOCK")) {
                     heroes.put(side, new HpAndBlock(heroes.get(side).hp(), amount(event, "newTotal")));

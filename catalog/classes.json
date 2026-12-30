@@ -9,7 +9,7 @@
     "code": "RICH",
     "name": { "vi": "Tư Bản", "en": "Rich" },
     "starterBag": "RICH_CASH_SUITCASE",
-    "starterItems": ["BELUGA", "MOTORBIKE_HELMET"]
+    "starterItems": ["BELUGA", "FOUR_LEAF_CLOVER"]
   },
   {
     "code": "EMO",

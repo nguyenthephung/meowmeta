@@ -16,7 +16,7 @@ class ShopBuyIntegrationTest extends GameServerIntegrationTest {
 
         JsonNode bought = mutateOk(runId, BUY, storage(0));
 
-        assertThat(bought.get("gold").asInt()).isEqualTo(11 - 3);
+        assertThat(bought.get("gold").asInt()).isEqualTo(7 - 3);
         assertThat(codes(bought.get("backpack").get("storage"))).containsExactly("DRIED_FISH");
         assertEmptySlot(bought, 0);
     }
@@ -28,7 +28,7 @@ class ShopBuyIntegrationTest extends GameServerIntegrationTest {
 
         JsonNode bought = mutateOk(runId, BUY, grid(1, 2, 2, 0));
 
-        assertThat(bought.get("gold").asInt()).isEqualTo(11 - 5 * 500 / 1_000);
+        assertThat(bought.get("gold").asInt()).isEqualTo(7 - 5 * 500 / 1_000);
         assertThat(bought.get("backpack").get("items")).anySatisfy(item -> {
             assertThat(item.get("itemCode").asString()).isEqualTo("MOTORBIKE_HELMET");
             assertThat(item.get("anchor").get("x").asInt()).isEqualTo(2);
@@ -53,7 +53,7 @@ class ShopBuyIntegrationTest extends GameServerIntegrationTest {
 
         JsonNode bought = mutateOk(runId, BUY, storage(0));
 
-        assertThat(bought.get("gold").asInt()).isEqualTo(11 - 4);
+        assertThat(bought.get("gold").asInt()).isEqualTo(7 - 4);
         assertThat(codes(bought.get("backpack").get("storage"))).containsExactly("LEATHER_POUCH");
     }
 
@@ -144,7 +144,7 @@ class ShopBuyIntegrationTest extends GameServerIntegrationTest {
         String once = post("/api/runs/" + runId + "/" + BUY, key, storage(0)).body();
 
         assertThat(post("/api/runs/" + runId + "/" + BUY, key, storage(0)).body()).isEqualTo(once);
-        assertThat(run(runId).get("gold").asInt()).isEqualTo(8);
+        assertThat(run(runId).get("gold").asInt()).isEqualTo(4);
         assertThat(run(runId).get("backpack").get("storage").size()).isEqualTo(1);
     }
 

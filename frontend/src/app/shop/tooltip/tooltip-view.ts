@@ -1,10 +1,36 @@
 import { TAGS, type ItemCode, type Rarity, type Tag } from '../../api/contract';
 import type { CatalogPiece, ItemDef, RecipeDef } from '../../catalog/catalog-parser';
 import { effectLines, oneDecimal } from '../../catalog/effect-text';
+import { COMMON_TEXT, FX_STYLE_NAMES, TOOLTIP_TEXT } from '../../i18n/strings.vi';
+import type { RecipeCode } from '../discovered-recipes';
 import { footprint } from '../piece-style';
 
-export const TOOLTIP_WIDTH_PX = 256;
+export const TOOLTIP_WIDTH_PX = 280;
 const TOOLTIP_GAP_PX = 8;
+export const SECRET_RESULT = '???';
+
+export interface EffectSpan {
+  readonly kind: 'TRIGGER' | 'NUMBER' | 'TEXT';
+  readonly text: string;
+}
+
+const NUMBER_TOKEN = /([+-]?\d+(?:[.,]\d+)?(?:–\d+(?:[.,]\d+)?)?%?)/g;
+
+export function effectSpans(line: string): readonly EffectSpan[] {
+  const spans: EffectSpan[] = [];
+  const colon = line.indexOf(':');
+  const body = colon >= 0 ? line.slice(colon + 1) : line;
+  if (colon >= 0) spans.push({ kind: 'TRIGGER', text: line.slice(0, colon + 1) });
+  let cursor = 0;
+  for (const match of body.matchAll(NUMBER_TOKEN)) {
+    const start = match.index;
+    if (start > cursor) spans.push({ kind: 'TEXT', text: body.slice(cursor, start) });
+    spans.push({ kind: 'NUMBER', text: match[0] });
+    cursor = start + match[0].length;
+  }
+  if (cursor < body.length) spans.push({ kind: 'TEXT', text: body.slice(cursor) });
+  return spans;
+}
 
 export interface TooltipView {
   readonly code: ItemCode;
@@ -18,6 +44,7 @@ export interface TooltipView {
   readonly starSlots: string | undefined;
   readonly effects: readonly string[];
   readonly recipes: readonly string[];
+  readonly fx: { readonly text: string; readonly color: string } | undefined;
 }
 
 export interface ClientRectLike {
@@ -41,31 +68,42 @@ export interface TooltipPlacement {
 export interface TooltipAnchor {
   readonly rect: ClientRectLike;
   readonly viewport: ViewportSize;
+  readonly opensAbove?: ClientRectLike;
 }
 
 function starSlotText(item: ItemDef): string | undefined {
   if (item.starSlots.length === 0) return undefined;
   const accepted = new Set(item.starSlots.flatMap((slot) => slot.accepts));
   const tags = TAGS.filter((tag) => accepted.has(tag));
-  return `${item.starSlots.length} ô ★ nhận ${tags.join(', ')}`;
+  return TOOLTIP_TEXT.starSlots(item.starSlots.length, tags.join(', '));
 }
 
-function recipeLines(code: ItemCode, recipes: readonly RecipeDef[]): string[] {
-  return recipes.flatMap(({ primary, secondary, result }) => {
-    if (result.code === code) return [`Ghép từ ${primary.name.vi} + ${secondary.name.vi}`];
+function recipeLines(
+  code: ItemCode,
+  recipes: readonly RecipeDef[],
+  discovered: ReadonlySet<RecipeCode>,
+): string[] {
+  return recipes.flatMap(({ code: recipeCode, primary, secondary, result }) => {
+    if (result.code === code) return [TOOLTIP_TEXT.craftedFrom(primary.name.vi, secondary.name.vi)];
     const partner =
       primary.code === code ? secondary : secondary.code === code ? primary : undefined;
-    return partner === undefined ? [] : [`Ghép với ${partner.name.vi} → ${result.name.vi}`];
+    if (partner === undefined) return [];
+    const made = discovered.has(recipeCode) ? result.name.vi : SECRET_RESULT;
+    return [TOOLTIP_TEXT.craftsWith(partner.name.vi, made)];
   });
 }
 
-export function tooltipView(piece: CatalogPiece, recipes: readonly RecipeDef[]): TooltipView {
+export function tooltipView(
+  piece: CatalogPiece,
+  recipes: readonly RecipeDef[],
+  discovered: ReadonlySet<RecipeCode>,
+): TooltipView {
   const { columns, rows } = footprint(piece.cells);
   const common = {
     code: piece.code,
     name: piece.name.vi,
     rarity: piece.rarity,
-    price: `${piece.price}g`,
+    price: COMMON_TEXT.gold(piece.price),
     footprint: `${columns}×${rows}`,
     effects: effectLines(piece.effects),
   };
@@ -77,18 +115,26 @@ export function tooltipView(piece: CatalogPiece, recipes: readonly RecipeDef[]):
       stamina: undefined,
       starSlots: undefined,
       recipes: [],
+      fx: undefined,
     };
   }
   return {
     ...common,
     tags: piece.tags,
-    cooldown: piece.cooldownMs === undefined ? undefined : `${oneDecimal(piece.cooldownMs)} giây`,
+    cooldown:
+      piece.cooldownMs === undefined
+        ? undefined
+        : TOOLTIP_TEXT.seconds(oneDecimal(piece.cooldownMs)),
     stamina:
       piece.staminaCostMilli === undefined
         ? undefined
-        : `${oneDecimal(piece.staminaCostMilli)} Stamina`,
+        : TOOLTIP_TEXT.staminaAmount(oneDecimal(piece.staminaCostMilli)),
     starSlots: starSlotText(piece),
-    recipes: recipeLines(piece.code, recipes),
+    recipes: recipeLines(piece.code, recipes, discovered),
+    fx:
+      piece.fx === undefined
+        ? undefined
+        : { text: TOOLTIP_TEXT.fx(FX_STYLE_NAMES[piece.fx.style]), color: piece.fx.color },
   };
 }
 
@@ -104,10 +150,31 @@ export function placeTooltip(anchor: ClientRectLike, viewport: ViewportSize): To
     : { left, top: undefined, bottom: viewport.height - anchor.bottom };
 }
 
-export function anchorOf(element: Element): TooltipAnchor {
+export function placeTooltipAbove(
+  anchor: ClientRectLike,
+  area: ClientRectLike,
+  viewport: ViewportSize,
+): TooltipPlacement {
+  const centred = (anchor.left + anchor.right - TOOLTIP_WIDTH_PX) / 2;
+  const rightmost = Math.max(area.left, area.right - TOOLTIP_WIDTH_PX);
+  return {
+    left: Math.round(Math.min(Math.max(centred, area.left), rightmost)),
+    top: undefined,
+    bottom: viewport.height - area.top + TOOLTIP_GAP_PX,
+  };
+}
+
+export function placeAt({ rect, viewport, opensAbove }: TooltipAnchor): TooltipPlacement {
+  return opensAbove === undefined
+    ? placeTooltip(rect, viewport)
+    : placeTooltipAbove(rect, opensAbove, viewport);
+}
+
+export function anchorOf(element: Element, opensAbove?: Element): TooltipAnchor {
   const root = element.ownerDocument.documentElement;
   return {
     rect: element.getBoundingClientRect(),
     viewport: { width: root.clientWidth, height: root.clientHeight },
+    ...(opensAbove === undefined ? {} : { opensAbove: opensAbove.getBoundingClientRect() }),
   };
 }
