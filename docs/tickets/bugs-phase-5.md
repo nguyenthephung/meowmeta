@@ -1,7 +1,7 @@
 # Sổ lỗi UI/UX Phase 5
-Nguồn: user đọc ảnh tĩnh màn Shop (đang kéo Mũ Bảo Hiểm) và màn Battle. U0 xác nhận nguyên nhân bằng ảnh "trước" (`raw-assets/review/U0/`, chụp bằng `frontend/e2e/review-capture.spec.ts`), đo DOM bằng Playwright và grep code. Trạng thái chỉ được ghi "đã sửa" sau khi test chống tái phát xanh.
+Nguồn: user đọc ảnh tĩnh màn Shop (đang kéo Mũ Bảo Hiểm) và màn Battle. U0 xác nhận nguyên nhân bằng ảnh "trước" (`raw-assets/review/U0/`, chụp bằng `frontend/e2e/review/review-capture.spec.ts`), đo DOM bằng Playwright và grep code. Trạng thái chỉ được ghi "đã sửa" sau khi test chống tái phát xanh.
 
-Cách chụp lại ảnh: `cd frontend && REVIEW_DIR="$PWD/../raw-assets/review/<ticket>" npx playwright test e2e/review-capture.spec.ts`. Fixture `CHAOS_ROUND_1` (Shop, kéo `CARDBOARD_ARMOR` từ `shop-slot-0` qua Balo rồi Storage Box, Battle ở tick `≥ 30`) và fixture Victory choice Round 10 (bấm "Dừng ăn mừng"). Tên ảnh: `shop`, `shop-drag-backpack`, `shop-drag-storage`, `battle`, `run-end`, mỗi tên ở `1280x720` và `1920x1080`. Lượt chụp U0: 4 test pass, `0` console/page error.
+Cách chụp lại ảnh: `cd frontend && REVIEW_DIR="$PWD/../raw-assets/review/<ticket>" npx playwright test --project=review e2e/review/review-capture.spec.ts`. Fixture `CHAOS_ROUND_1` (Shop, kéo `CARDBOARD_ARMOR` từ `shop-slot-0` qua Balo rồi Storage Box, Battle ở tick `≥ 30`) và fixture Victory choice Round 10 (bấm "Dừng ăn mừng"). Tên ảnh: `shop`, `shop-drag-backpack`, `shop-drag-storage`, `battle`, `run-end`, mỗi tên ở `1280x720` và `1920x1080`. Lượt chụp U0: 4 test pass, `0` console/page error.
 
 | ID | Vị trí | Triệu chứng | Mức | Ticket | Tái hiện | Nguyên nhân (`file:dòng`) | Cách sửa | Test chống tái phát | Trạng thái |
 |:--|:--|:--|:--|:--|:--|:--|:--|:--|:--|
