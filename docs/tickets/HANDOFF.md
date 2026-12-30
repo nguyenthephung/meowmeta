@@ -32,7 +32,7 @@
 - Stack:
   - `export MEOWMETA_PG_PORT=15432 MEOWMETA_REDIS_PORT=16379 && docker compose up -d`
   - backend: `(cd backend && ./gradlew :game-server:bootRun --args='--server.port=18181 [--spring.profiles.active=e2e]')`
-  - frontend: `(cd frontend && npx ng serve --port 4200 --proxy-config /tmp/play/proxy.json)`, với proxy `{"/api":{"target":"http://localhost:18181","secure":false}}`
+  - frontend: `(cd frontend && npx ng serve --port 4200 --proxy-config /tmp/play/proxy.json)`, với proxy `{"/api":{"target":"http://127.0.0.1:18181","secure":false}}` (không dùng `localhost`: proxy tra tên ở mỗi request và trên máy này lượt tra đôi khi chờ đúng `5s`, là nguyên nhân của lỗi chập chờn "Đang tải ván…"; bằng chứng ở `/tmp/e2e/flakeB-probe-evidence.log`, sửa ở `f20bced`. Sau khi đổi, `node /tmp/e2e/probe/proxy-check.mjs ::1 4200 2500` cho `5000` request, `0` lần kẹt, chậm nhất `10ms`)
 - e2e: `cd frontend && perl -e 'alarm 1200; exec @ARGV' npx playwright test --timeout=20000 --reporter=line` (cần backend chạy profile `e2e`; cả bộ hiện chạy `827s`, quá giới hạn `alarm 600` cũ)
 - Tắt stack chơi thử: `kill $(cat /tmp/play/ng.pid /tmp/play/boot.pid)`
 ## Vấn đề mở
