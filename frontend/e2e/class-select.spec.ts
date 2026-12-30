@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { CLASS_CODES, type ClassCode, type Schemas } from '../src/app/api/contract';
+import { MAX_HEARTS } from '../src/app/api/contract-limits';
 import { collectErrorsWithImages } from './support/page-errors';
 
 const VIEWED_LIFT_PX = 12;
@@ -165,6 +166,82 @@ test('one starter frame lists the class Bag and every starter item of the class 
   expect(errors).toEqual([]);
 });
 
+type Bag = Catalog['bags'][number];
+function ascending(numbers: readonly number[]): number[] {
+  return [...numbers].sort((a, b) => a - b);
+}
+function numbersWrittenIn(text: string): number[] {
+  return ascending((text.match(/\d+/g) ?? []).map(Number));
+}
+function passiveNumbersOf(bag: Bag): number[] {
+  const untold = (kind: string, type: string): never => {
+    throw new Error(
+      `${bag.code}: the class select test does not know how ${kind} ${type} is written`,
+    );
+  };
+  return ascending(
+    bag.effects.flatMap((effect) => {
+      const trigger = effect.trigger;
+      const condition = (effect.conditions ?? []).map((held) =>
+        held.type === 'BAG_ITEM_COUNT_AT_LEAST' ? held.count : untold('condition', held.type),
+      );
+      const actions = effect.actions.map((action) => {
+        switch (action.type) {
+          case 'SPEED_MODIFIER':
+          case 'STAR_EFFECT_AMPLIFY':
+            return action.permille / 10;
+          case 'GAIN_STATUS':
+          case 'APPLY_STATUS':
+            return action.stacks;
+          case 'GOLD':
+          case 'HEAL':
+            return action.amount;
+          default:
+            return untold('action', action.type);
+        }
+      });
+      switch (trigger.type) {
+        case 'PASSIVE':
+        case 'BATTLE_START':
+        case 'SHOP_START':
+          return [...condition, ...actions];
+        case 'EVERY_MS':
+          return [trigger.intervalMs / 1000, ...condition, ...actions];
+        default:
+          return untold('trigger', trigger.type);
+      }
+    }),
+  );
+}
+test('the starter frame writes the Máu, Tim, Round 1 gold, interest cap and Bag passive numbers that /api/catalog holds for the class in view', async ({
+  page,
+}) => {
+  const errors = collectErrorsWithImages(page);
+  const catalog: Catalog = await (await page.request.get('/api/catalog')).json();
+  const { heroHp, economy } = catalog.rules;
+  const roundOneGold = economy.roundGold.base + Math.min(1, economy.roundGold.roundCap);
+  await openClassSelect(page);
+  for (const classCode of CLASS_CODES) {
+    const heroClass = catalog.classes.find(({ code }) => code === classCode);
+    const bag = catalog.bags.find(({ code }) => code === heroClass?.starterBag);
+    if (bag === undefined) throw new Error(`${classCode} has no starter Bag in the catalog`);
+    const kit = page.getByTestId('starter-kit');
+    await expect(kit).toHaveAttribute('data-class-code', classCode);
+    await expect(kit.getByTestId('starter-kit-hp')).toHaveText(
+      `${heroHp.base} Máu · ${MAX_HEARTS} Tim`,
+    );
+    const interestCap = economy.interest.classCap[classCode] ?? economy.interest.cap;
+    await expect(kit.getByTestId('starter-kit-gold')).toHaveText(
+      `${roundOneGold}g đầu trận · Lãi tối đa ${interestCap}g`,
+    );
+    const passive = (await kit.getByTestId('starter-kit-passive').textContent()) ?? '';
+    const told = passiveNumbersOf(bag);
+    expect(told.length, bag.code).toBeGreaterThan(0);
+    expect(numbersWrittenIn(passive), `${bag.code}: "${passive.trim()}"`).toEqual(told);
+    await page.getByTestId('switch-hero-button').click();
+  }
+  expect(errors).toEqual([]);
+});
 test('the logo is 28px text scaled to at least 72px, and the screen uses exactly the three font sizes (W-21)', async ({
   page,
 }) => {
