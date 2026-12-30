@@ -18,6 +18,7 @@ import { Sfx } from '../../audio/sfx';
 import { CELL_PX } from '../piece-style';
 import { FIGHT_COUNTDOWN_MS } from '../fight-phase';
 import { ROPE_HOLD_MS } from '../market/rope-pull';
+import { SHOPKEEPER_MOODS } from '../market/shopkeeper';
 import { HALTED_TEXT, dragNoticeText } from '../shop-notice';
 
 const RUN_ID = '0b6d2c1e-8f3a-4e5b-9a7c-1d2e3f4a5b6c';
@@ -419,6 +420,13 @@ describe('ShopScreen', () => {
   describe('Dì Tư Mèo', () => {
     const mood = (root: HTMLElement) =>
       root.querySelector('[data-testid="shopkeeper"]')?.getAttribute('data-mood');
+    const sprites = (root: HTMLElement) => [
+      ...root.querySelectorAll<HTMLImageElement>('[data-testid="shopkeeper"] img[alt="Dì Tư Mèo"]'),
+    ];
+    const sources = (images: HTMLImageElement[]) =>
+      images.map((image) => image.getAttribute('src'));
+    const shownSprites = (root: HTMLElement) =>
+      sources(sprites(root).filter((image) => !image.hidden));
     const broke = { ...richRoundOne, gold: 1 };
     afterEach(() => {
       Reflect.deleteProperty(document, 'elementsFromPoint');
@@ -426,12 +434,24 @@ describe('ShopScreen', () => {
     it('greets a fresh Round with Hàng mới về nè! in a polite live bubble', async () => {
       const root = await openRun(richRoundOne);
       expect(mood(root)).toBe('idle');
-      expect(
-        root.querySelector('[data-testid="shopkeeper"] img[alt="Dì Tư Mèo"]')?.getAttribute('src'),
-      ).toBe('assets/ui/market/shopkeeper-idle.png');
+      expect(shownSprites(root)).toEqual(['assets/ui/market/shopkeeper-idle.png']);
       const bubble = root.querySelector('[data-testid="shopkeeper-bubble"]');
       expect(bubble?.getAttribute('aria-live')).toBe('polite');
       expect(text(root, 'shopkeeper-bubble')).toContain('Hàng mới về nè!');
+    });
+    it('keeps one image per mood in the DOM and only changes which one is shown', async () => {
+      const root = await openRun(broke);
+      const before = sprites(root);
+      expect(sources(before)).toEqual(
+        SHOPKEEPER_MOODS.map((name) => `assets/ui/market/shopkeeper-${name}.png`),
+      );
+      expect(shownSprites(root)).toEqual(['assets/ui/market/shopkeeper-sad.png']);
+      pullRope(root);
+      await settle();
+      expect(shownSprites(root)).toEqual(['assets/ui/market/shopkeeper-angry.png']);
+      const after = sprites(root);
+      expect(after).toHaveLength(before.length);
+      expect(after.every((image, index) => image === before[index])).toBe(true);
     });
     it('comforts a loss streak on opening the stall', async () => {
       const root = await openRun({

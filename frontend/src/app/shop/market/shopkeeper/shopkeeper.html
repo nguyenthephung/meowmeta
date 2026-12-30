@@ -18,10 +18,15 @@
   class="ground-shadow pointer-events-none absolute bottom-0 left-[44px] h-4 w-[132px]"
   aria-hidden="true"
 ></div>
-<img
-  class="shopkeeper-breathe pixelated relative block max-w-none origin-bottom"
-  [src]="src()"
-  [alt]="text.shopkeeper"
-  width="192"
-  height="192"
-/>
+<div class="shopkeeper-breathe relative h-48 w-48 origin-bottom" data-testid="shopkeeper-breath">
+  @for (sprite of sprites; track sprite.mood) {
+    <img
+      class="pixelated block max-w-none"
+      [src]="sprite.src"
+      [alt]="text.shopkeeper"
+      [hidden]="sprite.mood !== mood()"
+      width="192"
+      height="192"
+    />
+  }
+</div>

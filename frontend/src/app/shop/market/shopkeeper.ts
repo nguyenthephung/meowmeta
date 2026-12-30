@@ -4,8 +4,18 @@ import { rollPrice, type Backpack, type RunEconomy, type RunState } from '../../
 import { sellRefund } from '../../catalog/catalog-parser';
 import { pieceDef, type Board } from '../board';
 
-export type ShopkeeperMood =
-  'idle' | 'happy' | 'wow' | 'sweep' | 'whisper' | 'sad' | 'angry' | 'sleepy' | 'shrug';
+export const SHOPKEEPER_MOODS = [
+  'idle',
+  'happy',
+  'wow',
+  'sweep',
+  'whisper',
+  'sad',
+  'angry',
+  'sleepy',
+  'shrug',
+] as const;
+export type ShopkeeperMood = (typeof SHOPKEEPER_MOODS)[number];
 
 export type LineKey =
   | 'NOT_ENOUGH_GOLD'

@@ -11,6 +11,7 @@ import {
 import type { RunState } from '../../../api/run-state';
 import { AudioManager } from '../../../audio/audio-manager';
 import {
+  SHOPKEEPER_MOODS,
   greetingEvent,
   isBroke,
   shopkeeperReaction,
@@ -22,6 +23,14 @@ import { shopkeeperLine } from '../shopkeeper-lines';
 import { MARKET_TEXT } from '../../../i18n/strings.vi';
 
 export type ShopkeeperSrc = `assets/ui/market/shopkeeper-${ShopkeeperMood}.png`;
+interface MoodSprite {
+  readonly mood: ShopkeeperMood;
+  readonly src: ShopkeeperSrc;
+}
+const MOOD_SPRITES: readonly MoodSprite[] = SHOPKEEPER_MOODS.map((mood): MoodSprite => ({
+  mood,
+  src: `assets/ui/market/shopkeeper-${mood}.png`,
+}));
 
 interface Talk {
   readonly mood: ShopkeeperMood;
@@ -47,6 +56,7 @@ const IDLE_MS = 20_000;
 })
 export class Shopkeeper implements OnInit {
   protected readonly text = MARKET_TEXT;
+  protected readonly sprites = MOOD_SPRITES;
   readonly run = input.required<RunState>();
   private readonly audio = inject(AudioManager);
   private readonly talk = signal<Talk | undefined>(undefined);
@@ -57,9 +67,6 @@ export class Shopkeeper implements OnInit {
   private idleTimer: ReturnType<typeof setTimeout> | undefined;
   protected readonly mood = computed(
     (): ShopkeeperMood => this.talk()?.mood ?? (this.asleep() ? 'sleepy' : 'idle'),
-  );
-  protected readonly src = computed(
-    (): ShopkeeperSrc => `assets/ui/market/shopkeeper-${this.mood()}.png`,
   );
   protected readonly line = computed(() => this.talk()?.text);
 

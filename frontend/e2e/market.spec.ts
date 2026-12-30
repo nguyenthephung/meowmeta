@@ -60,6 +60,7 @@ const PRICE_FONT_SIZE = '20px';
 const PRICE_TAG_SYMBOL_PX = 24;
 const RESERVE_HIT_PX = 32;
 const IDLE_MS = 20_000;
+const SLEEPY_IMAGE_PATH = /\/assets\/ui\/market\/shopkeeper-sleepy\.png$/;
 const CENTRE_OF_STARTER_BACKPACK: GridPoint = { x: 3, y: 3 };
 const CHEAP_REFUND_GOLD = 2;
 const TECH_ROUND_1_FIRST_ROLL_BY_AREA: Record<Area, PinnedOffer> = {
@@ -897,6 +898,31 @@ test.describe('Dì Tư Mèo (T4b)', () => {
     await expectMood(page, 'idle');
     expect(errors).toEqual([]);
   });
+  test('a mood that comes and goes while its image is still loading fails no image request', async ({
+    page,
+  }) => {
+    const errors = collectErrorsWithImages(page);
+    const isSleepyImage = (request: Request) => SLEEPY_IMAGE_PATH.test(request.url());
+    const settled = Promise.race([
+      page.waitForEvent('requestfinished', isSleepyImage),
+      page.waitForEvent('requestfailed', isSleepyImage),
+    ]);
+    const held = Promise.withResolvers<void>();
+    await page.route(SLEEPY_IMAGE_PATH, async (route) => {
+      await held.promise;
+      await route.continue();
+    });
+    await page.clock.install();
+    await startRun(page);
+    await page.clock.fastForward(IDLE_MS);
+    await expectMood(page, 'sleepy');
+    await page.mouse.move(10, 10);
+    await expectMood(page, 'idle');
+    held.resolve();
+    const request = await settled;
+    expect(request.failure()).toBeNull();
+    expect(errors).toEqual([]);
+  });
   test('buying a cat leaves Đã có chủ in its cage compartment', async ({ page }) => {
     const errors = collectErrorsWithImages(page);
     await openRolledTechFixture(page);
@@ -928,7 +954,7 @@ test.describe('Dì Tư Mèo (T4b)', () => {
       });
       const breath = await page
         .getByTestId('shopkeeper')
-        .locator('img[alt="Dì Tư Mèo"]')
+        .getByTestId('shopkeeper-breath')
         .evaluate((sprite) => {
           const style = getComputedStyle(sprite);
           return { name: style.animationName, timing: style.animationTimingFunction };
@@ -982,7 +1008,7 @@ test.describe('Dì Tư Mèo (T4b)', () => {
     expect(
       await page
         .getByTestId('shopkeeper')
-        .locator('img[alt="Dì Tư Mèo"]')
+        .getByTestId('shopkeeper-breath')
         .evaluate((sprite) => getComputedStyle(sprite).animationName),
     ).toBe('none');
     const bobs = await page
