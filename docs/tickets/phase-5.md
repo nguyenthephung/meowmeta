@@ -978,7 +978,7 @@ Tiêu chí pass:
 - [ ] `e2e/ui-scan.spec.ts` thêm màn chọn Class và xanh ở `1280×720` và `1920×1080`.
 - [ ] Playwright F-01 xanh, `0` console/page error; có ảnh trước/sau ở `raw-assets/review/V8/` gửi user duyệt.
 ### Cổng lô V
-- [x] `./scripts/verify.sh --full < /dev/null` exit 0; cả bộ e2e xanh 3 lượt liên tiếp. (User chốt 30/12: e2e chạy lâu và tốn credit, 1 lượt xanh là đủ, không cần 3 lượt. Bằng chứng trên `2d3fbb2`: `verify.sh --full` exit `0`; cả bộ e2e `275` passed, `0` failed, `0` skipped trong `868s`, log `/tmp/e2e/gate-run1.log`. Lượt 2 có 1 lỗi không do code: máy vào `Clamshell Sleep` lúc `11:38:37`, trang mất kết nối dev server lúc `11:38:32` nên không gửi `POST /battles`.)
+- [x] `./scripts/verify.sh --full < /dev/null` exit 0; cả bộ e2e xanh 3 lượt liên tiếp. (User chốt 30/12: e2e chạy lâu và tốn credit, 1 lượt xanh là đủ, không cần 3 lượt. Bằng chứng trên `2d3fbb2`: `verify.sh --full` exit `0`; cả bộ e2e `275` passed, `0` failed, `0` skipped trong `868s`, log `/tmp/e2e/gate-run1.log` (trong `275` có 1 test `test.fail()` của QW9: lỗi đã biết, được đếm là pass). Lượt 2 có 1 lỗi không do code: máy vào `Clamshell Sleep` lúc `11:38:37`, trang mất kết nối dev server lúc `11:38:32` nên không gửi `POST /battles`.)
 - [x] Danh sách cue `SYNTH_PLACEHOLDER` còn lại (có thể rỗng) đã gửi user, kèm danh sách file user cần cấp và lời ghi rõ đó là âm tạm. (Còn `0` cue tạm: `55` cue đều là file CC0; user không phải cấp file nào.)
 - [x] Playwright F-13 xanh, `0` console/page error; `e2e/audio.spec.ts` và `e2e/sfx.spec.ts` xanh.
 - [ ] User duyệt các clip của V4, V5, V6 và nghe duyệt âm thanh ở `/dev/audio`. Ảnh của V8, V9 chờ các ticket để sau.
@@ -1157,7 +1157,7 @@ Tiêu chí pass:
 - [x] Test theo tầng của ticket xanh; Playwright F-01, F-08, F-12 xanh, `0` console/page error; ảnh trước / sau ở `raw-assets/review/W5/`.
 
 ### Cổng lô W
-- [x] `./scripts/verify.sh --full < /dev/null` exit 0; cả bộ e2e xanh 3 lượt liên tiếp. (User chốt 30/12: e2e chạy lâu và tốn credit, 1 lượt xanh là đủ, không cần 3 lượt. Bằng chứng trên `2d3fbb2`: `verify.sh --full` exit `0`; cả bộ e2e `275` passed, `0` failed, `0` skipped trong `868s`, log `/tmp/e2e/gate-run1.log`. Lượt 2 có 1 lỗi không do code: máy vào `Clamshell Sleep` lúc `11:38:37`, trang mất kết nối dev server lúc `11:38:32` nên không gửi `POST /battles`.)
+- [x] `./scripts/verify.sh --full < /dev/null` exit 0; cả bộ e2e xanh 3 lượt liên tiếp. (User chốt 30/12: e2e chạy lâu và tốn credit, 1 lượt xanh là đủ, không cần 3 lượt. Bằng chứng trên `2d3fbb2`: `verify.sh --full` exit `0`; cả bộ e2e `275` passed, `0` failed, `0` skipped trong `868s`, log `/tmp/e2e/gate-run1.log` (trong `275` có 1 test `test.fail()` của QW9: lỗi đã biết, được đếm là pass). Lượt 2 có 1 lỗi không do code: máy vào `Clamshell Sleep` lúc `11:38:37`, trang mất kết nối dev server lúc `11:38:32` nên không gửi `POST /battles`.)
 - [x] Playwright F-01, F-02, F-05, F-06, F-08, F-12 xanh với các bước "lô W", `0` console/page error.
 - [ ] 2 ô còn mở của V5 ("không frame nào quá `230 400`") và V6 ("Tiếp tục" đi đúng nhánh `RunCheck`) được tick cùng tiêu chí tương ứng của W1 và W5. (Ô của V6 đã tick cùng W5. Ô của V5 còn mở cùng ô trần pixel đục của W1, chờ QW9.)
 - [ ] User duyệt clip của W1, W2 và ảnh trước / sau của W3, W4, W5.
