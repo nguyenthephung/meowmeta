@@ -1,13 +1,13 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { PREVIEW_TRIGGER_TICK } from '../src/app/dev/fx-preview/fx-preview-replay';
-import { goldenBattle, goldenReplayTimeoutMs, type GoldenName } from './support/golden-battle';
-import { fightGolden, reachTick } from './support/golden-fight';
-import { saveStrip, type StripFrame } from './support/review-strip';
-import { collectErrors, openFixtureRun, type FixtureRun } from './support/run-flow';
-import type { Clip } from './support/screen-pixels';
-import { withWorkingTreeItems } from './support/working-tree-catalog';
-const REVIEW_DIR = process.env['REVIEW_DIR'];
+import { PREVIEW_TRIGGER_TICK } from '../../src/app/dev/fx-preview/fx-preview-replay';
+import { goldenBattle, goldenReplayTimeoutMs, type GoldenName } from '../support/golden-battle';
+import { fightGolden, reachTick } from '../support/golden-fight';
+import { saveStrip, type StripFrame } from '../support/review-strip';
+import { collectErrors, openFixtureRun, type FixtureRun } from '../support/run-flow';
+import type { Clip } from '../support/screen-pixels';
+import { withWorkingTreeItems } from '../support/working-tree-catalog';
+import { REVIEW_DIR } from './review-dir';
 const RAW_VIDEO_DIR = '/tmp/e2e/w2-raw-video';
 const VIEWPORT = { width: 1280, height: 720 };
 const RUN_PATH = /\/api\/runs\/[0-9a-f-]{36}$/;
@@ -77,9 +77,8 @@ async function previewTick(page: Page, tick: number): Promise<void> {
   );
 }
 test.describe('W2 review clips', () => {
-  test.skip(REVIEW_DIR === undefined, 'set REVIEW_DIR to record review clips');
   test.beforeAll(() => {
-    if (REVIEW_DIR !== undefined) mkdirSync(REVIEW_DIR, { recursive: true });
+    mkdirSync(REVIEW_DIR, { recursive: true });
   });
   for (const golden of GOLDENS) {
     test(`records ${golden} at 1x and 4x`, async ({ browser }) => {

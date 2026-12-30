@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test';
-import type { Schemas } from '../src/app/api/contract';
-import { goldenBattle, type GoldenName } from './support/golden-battle';
-import { fightGolden, reachTick } from './support/golden-fight';
-import { collectErrors } from './support/run-flow';
-import { withWorkingTreeItems } from './support/working-tree-catalog';
-const REVIEW_DIR = process.env['REVIEW_DIR'];
+import type { Schemas } from '../../src/app/api/contract';
+import { goldenBattle, type GoldenName } from '../support/golden-battle';
+import { fightGolden, reachTick } from '../support/golden-fight';
+import { collectErrors } from '../support/run-flow';
+import { withWorkingTreeItems } from '../support/working-tree-catalog';
+import { REVIEW_DIR } from './review-dir';
 const LEAD_IN_TICKS = 6;
 const CLIP_TICKS = 12;
 const FAST_FORWARD_FROM_TICK = 10;
@@ -77,7 +77,6 @@ function clipTicks({ golden, shows, system }: Clip): {
   return { from: event.tick, to: Math.min(event.tick + CLIP_TICKS, lastTick) };
 }
 test.describe('VFX review clips', () => {
-  test.skip(REVIEW_DIR === undefined, 'set REVIEW_DIR to record review clips');
   test.use({ reducedMotion: 'no-preference' });
   for (const clip of CLIPS) {
     test(`records ${clip.system}`, async ({ browser }) => {

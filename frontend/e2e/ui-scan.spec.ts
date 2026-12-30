@@ -25,8 +25,9 @@ const RULES = {
   minFontPx: 16,
   maxFontSizes: 3,
   coveringLayers: '[role="tooltip"], [data-testid="round-result"]',
-  contrastHeldBack: 'aside:has([data-testid="author-portfolio-link"])',
+  contrastHeldBackForQw6: '[data-testid="author-portfolio-link"] + span',
 } as const;
+const AUTHOR_DOMAIN_MISS = 'title-screen > span "thephung.io.vn": contrast 4.45:1';
 type Rules = typeof RULES;
 interface Box {
   readonly left: number;
@@ -46,9 +47,15 @@ interface TextSample {
   readonly fontSizePx: number;
   readonly layout: readonly string[];
 }
+interface ContrastMiss {
+  readonly label: string;
+  readonly ratio: string;
+  readonly heldBack: boolean;
+}
 interface Scan {
   readonly layout: readonly string[];
   readonly contrast: readonly string[];
+  readonly contrastHeldBack: readonly string[];
   readonly fonts: readonly string[];
 }
 
@@ -322,7 +329,7 @@ function collectTextSamples(rules: Rules): TextSample[] {
     samples.push({
       label,
       covered,
-      contrastHeldBack: element.closest(rules.contrastHeldBack) !== null,
+      contrastHeldBack: element.matches(rules.contrastHeldBackForQw6),
       box: textBox,
       color: element instanceof SVGElement ? style.fill : style.color,
       opacity: opacityOf(element),
@@ -343,7 +350,7 @@ function collectTextSamples(rules: Rules): TextSample[] {
   return samples;
 }
 
-async function contrastFailures({
+async function contrastMisses({
   samples,
   screenshot,
   minContrast,
@@ -351,7 +358,7 @@ async function contrastFailures({
   readonly samples: readonly TextSample[];
   readonly screenshot: string;
   readonly minContrast: number;
-}): Promise<string[]> {
+}): Promise<ContrastMiss[]> {
   const image = new Image();
   image.src = `data:image/png;base64,${screenshot}`;
   await image.decode();
@@ -384,7 +391,7 @@ async function contrastFailures({
   const luminance = (r: number, g: number, b: number) =>
     0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
   const ratio = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
-  const failures: string[] = [];
+  const misses: ContrastMiss[] = [];
   samples.forEach((sample, index) => {
     const { rgb, alpha } = fgOf[index];
     const outline = outlineOf[index];
@@ -404,9 +411,15 @@ async function contrastFailures({
     if (ratios.length === 0) return;
     ratios.sort((a, b) => a - b);
     const median = ratios[Math.floor(ratios.length / 2)];
-    if (median < minContrast) failures.push(`${sample.label}: contrast ${median.toFixed(2)}:1`);
+    if (median < minContrast) {
+      misses.push({
+        label: sample.label,
+        ratio: `${median.toFixed(2)}:1`,
+        heldBack: sample.contrastHeldBack,
+      });
+    }
   });
-  return failures;
+  return misses;
 }
 
 const HIDE_TEXT_CSS = `*, *::before, *::after {
@@ -427,16 +440,21 @@ async function scan(page: Page): Promise<Scan> {
   const screenshot = (await page.screenshot()).toString('base64');
   await hiddenText.evaluate((element: HTMLStyleElement) => element.remove());
   await heldPiece.evaluate((element: HTMLStyleElement) => element.remove());
-  const contrast = await page.evaluate(contrastFailures, {
-    samples: samples.filter(({ covered, contrastHeldBack }) => !covered && !contrastHeldBack),
+  const misses = await page.evaluate(contrastMisses, {
+    samples: samples.filter(({ covered }) => !covered),
     screenshot,
     minContrast: RULES.minContrast,
   });
+  const described = (heldBack: boolean) =>
+    misses
+      .filter((miss) => miss.heldBack === heldBack)
+      .map(({ label, ratio }) => `${label}: contrast ${ratio}`);
   const sizes = new Set(samples.map(({ fontSizePx }) => fontSizePx));
   const families = new Set(samples.map(({ fontFamily }) => fontFamily));
   return {
     layout: samples.flatMap(({ label, layout }) => layout.map((fault) => `${label}: ${fault}`)),
-    contrast,
+    contrast: described(false),
+    contrastHeldBack: described(true),
     fonts: [
       ...samples
         .filter(({ fontSizePx }) => fontSizePx < RULES.minFontPx)
@@ -462,7 +480,12 @@ for (const viewport of VIEWPORTS) {
       test(`${name}: every text reads at 4.5:1 on its real background`, async ({ page }) => {
         const errors = collectErrorsWithImages(page);
         await open(page);
-        expect((await scan(page)).contrast).toEqual([]);
+        const { contrast, contrastHeldBack } = await scan(page);
+        for (const description of contrastHeldBack) {
+          test.info().annotations.push({ type: 'below 4.5:1, held back for QW6', description });
+        }
+        expect(contrast).toEqual([]);
+        expect(contrastHeldBack).toEqual(name === 'class select' ? [AUTHOR_DOMAIN_MISS] : []);
         expect(errors).toEqual([]);
       });
       test(`${name}: one font, at least 16px, at most 3 sizes (U4)`, async ({ page }) => {

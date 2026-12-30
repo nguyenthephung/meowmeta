@@ -24,9 +24,11 @@ import type { FxNode } from '../vfx/vfx-frame';
 import {
   NO_STATUS_FX,
   type BattleFx,
+  type CritHit,
   type HitPop,
   type StatusFx,
   type StatusSource,
+  type TierFx,
 } from './battle-fx';
 
 const GLYPH_WIDTH_PX = 10;
@@ -224,6 +226,9 @@ function statusIconViews(scene: FxScene, { tick, tickProgress }: FxMoment): Stat
     };
     return [view];
   });
+}
+export function reservedFxNodes(crit: CritHit | undefined, tier: TierFx): number {
+  return (crit === undefined ? 0 : 1) + (tier.dim ? 1 : 0);
 }
 function byIndex(a: FxNode, b: FxNode): number {
   return a.index - b.index;

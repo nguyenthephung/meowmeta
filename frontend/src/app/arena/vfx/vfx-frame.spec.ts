@@ -39,7 +39,7 @@ import {
 } from './vfx-frame';
 import { FX_SIZES } from '../../api/contract';
 import { battleFx } from '../fx/battle-fx';
-import { fxNodePlan, type FxScene } from '../fx/fx-nodes';
+import { fxNodePlan, reservedFxNodes, type FxScene } from '../fx/fx-nodes';
 import { replayFrames } from '../replay/replay-frames';
 import { damageDelivery } from '../../catalog/catalog-parser';
 type SystemName =
@@ -503,6 +503,23 @@ describe('opaque-pixel bounds (GDD 7.1 "Ngân sách diện tích")', () => {
     expect(marks.length).toBeGreaterThan(100);
     for (const mark of marks) expect(markPx([mark])).toBeLessThanOrEqual(mark.maxOpaquePx);
   });
+  it('bounds every GODLY streak and every ripple of an item without DAMAGE by its maxOpaquePx', () => {
+    const marksOfKind = (kind: 'STREAK' | 'RIPPLE') =>
+      GOLDENS.flatMap((name) => eventsOf(name).filter((event) => event.kind === kind)).flatMap(
+        (event) =>
+          [0, 1, 2, 3, 4].flatMap((age) =>
+            [0, 50].flatMap((ms) => marksAt([event], asTick(event.tick + age), ms)),
+          ),
+      );
+    for (const kind of ['STREAK', 'RIPPLE'] as const) {
+      const marks = marksOfKind(kind);
+      expect(marks.length, kind).toBeGreaterThan(0);
+      for (const mark of marks) {
+        expect(markPx([mark]), kind).toBeGreaterThan(0);
+        expect(markPx([mark]), kind).toBeLessThanOrEqual(mark.maxOpaquePx);
+      }
+    }
+  });
   it('bounds every particle shape by the sum of its rectangles', () => {
     const sprite = {
       src: 'assets/sprites/POP_CAT.png',
@@ -511,13 +528,15 @@ describe('opaque-pixel bounds (GDD 7.1 "Ngân sách diện tích")', () => {
       height: 64,
     } as const;
     const shapes: Particle[] = [
-      ...(['DOT', 'PLUS', 'HEX', 'CRYSTAL', 'DASH'] as const).map((shape): Particle => ({
-        shape,
-        x: 100,
-        y: 100,
-        size: 3,
-        color: '#ffffff',
-      })),
+      ...(['DOT', 'PLUS', 'HEX', 'CRYSTAL', 'DASH', 'PAW', 'CRUMB'] as const).map(
+        (shape): Particle => ({
+          shape,
+          x: 100,
+          y: 100,
+          size: 3,
+          color: '#ffffff',
+        }),
+      ),
       { shape: 'COLUMN', x: 10, y: 10, width: 8, height: 120, color: '#ffffff' },
       { shape: 'SILHOUETTE', sprite, x: 40, y: 40, color: '#b55088' },
       { shape: 'SHARD', sprite, cut: 9, x: 40, y: 40 },
@@ -527,8 +546,10 @@ describe('opaque-pixel bounds (GDD 7.1 "Ngân sách diện tích")', () => {
         particleOpaquePx(particle),
       );
     }
-    expect(particleOpaquePx(shapes[6] as Particle)).toBe(128 * 64);
-    expect(particleOpaquePx(shapes[7] as Particle)).toBe(16);
+    const boundOf = (shape: Particle['shape']) =>
+      shapes.filter((particle) => particle.shape === shape).map(particleOpaquePx);
+    expect(boundOf('SILHOUETTE')).toEqual([128 * 64]);
+    expect(boundOf('SHARD')).toEqual([16]);
   });
   it('drops whatever would pass 230 400 opaque pixels, DOM nodes before marks before particles within an event', () => {
     const big = (key: string, index: number): FxNode => ({ key, index, maxOpaquePx: 100_000 });
@@ -554,6 +575,12 @@ describe('opaque-pixel bounds (GDD 7.1 "Ngân sách diện tích")', () => {
     const item = realCatalog.items.get(code);
     return item === undefined ? undefined : damageDelivery(item);
   };
+  const tierOf = (code: ItemCode) => {
+    const item = realCatalog.items.get(code);
+    return item?.fx === undefined
+      ? undefined
+      : { tier: RARITY_TIER[item.rarity], color: item.fx.color };
+  };
   it.each(['tech-vs-chaos', 'zero-day-vs-supreme-gigachad'] as const)(
     '%s: on every tick, at ms 0 and mid-tick, what is drawn sums to at most 230 400 opaque pixels and 256 particles',
     (name) => {
@@ -569,7 +596,7 @@ describe('opaque-pixel bounds (GDD 7.1 "Ngân sách diện tích")', () => {
       };
       const stage = vfxStage(layout, views, cellPx);
       const scene: FxScene = {
-        fx: battleFx(replay, { hasCooldown, deliveryOf, tierOf: () => undefined }),
+        fx: battleFx(replay, { hasCooldown, deliveryOf, tierOf }),
         frames: replayFrames(replay),
         layout,
         stage,
@@ -579,12 +606,16 @@ describe('opaque-pixel bounds (GDD 7.1 "Ngân sách diện tích")', () => {
       const events = vfxEvents(replay, stage, itemDefOf);
       let peak = 0;
       for (let tick = 0; tick <= replay.ended.tick; tick++) {
+        const reservedNodes = reservedFxNodes(
+          scene.fx.critAt(asTick(tick)),
+          scene.fx.tierAt(asTick(tick)),
+        );
         for (const ms of [0, 50]) {
           const plan = fxNodePlan(scene, {
             tick: asTick(tick),
             tickProgress: ms / 100,
             still: false,
-            reservedNodes: scene.fx.critAt(asTick(tick)) === undefined ? 0 : 1,
+            reservedNodes,
           });
           const frame = vfxFrameAt(events, plan.candidates, asTick(tick), ms);
           const drawn =
@@ -596,7 +627,7 @@ describe('opaque-pixel bounds (GDD 7.1 "Ngân sách diện tích")', () => {
             frame.particles.reduce((sum, particle) => sum + particleOpaquePx(particle), 0);
           expect(drawn, `tick ${tick} ms ${ms}`).toBeLessThanOrEqual(MAX_OPAQUE_PX);
           expect(frame.particles.length).toBeLessThanOrEqual(MAX_PARTICLES);
-          expect(plan.candidates.length).toBeLessThanOrEqual(24);
+          expect(plan.candidates.length + reservedNodes).toBeLessThanOrEqual(24);
           peak = Math.max(peak, drawn);
         }
       }

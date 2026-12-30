@@ -1,16 +1,15 @@
 import { expect, test, type Page } from '@playwright/test';
-import { CHAOS_ROUND_1, RICH_GODFATHER_ROUND_6 } from './support/fixtures';
-import { collectErrorsWithImages } from './support/page-errors';
-import { openFixtureRun } from './support/run-flow';
-import { settleFiniteAnimations } from './support/settle-animations';
+import { CHAOS_ROUND_1, RICH_GODFATHER_ROUND_6 } from '../support/fixtures';
+import { collectErrorsWithImages } from '../support/page-errors';
+import { openFixtureRun } from '../support/run-flow';
+import { settleFiniteAnimations } from '../support/settle-animations';
+import { REVIEW_DIR } from './review-dir';
 
-const REVIEW_DIR = process.env['REVIEW_DIR'];
 const REVIEW_STAGE = process.env['REVIEW_STAGE'] ?? 'after';
 const shot = (page: Page, scene: string) =>
   page.screenshot({ path: `${REVIEW_DIR}/${REVIEW_STAGE}-${scene}.png` });
 
 test.describe('W4 review capture (shop readability)', () => {
-  test.skip(REVIEW_DIR === undefined, 'set REVIEW_DIR to write review screenshots');
   test.use({ reducedMotion: 'no-preference', viewport: { width: 1280, height: 720 } });
 
   test('Shop at rest, slot tooltips, the recipe book and a held item', async ({ page }) => {

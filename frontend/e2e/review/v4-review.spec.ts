@@ -1,9 +1,9 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { FIGHT_COUNTDOWN_MS } from '../src/app/shop/fight-phase';
-import { ROPE_HINT_MS } from '../src/app/shop/market/rope-pull';
-import { CHAOS_ROUND_1 } from './support/fixtures';
-import { collectErrors, openFixtureRun, pullRope, startFight } from './support/run-flow';
-const REVIEW_DIR = process.env['REVIEW_DIR'];
+import { FIGHT_COUNTDOWN_MS } from '../../src/app/shop/fight-phase';
+import { ROPE_HINT_MS } from '../../src/app/shop/market/rope-pull';
+import { CHAOS_ROUND_1 } from '../support/fixtures';
+import { collectErrors, openFixtureRun, pullRope, startFight } from '../support/run-flow';
+import { REVIEW_DIR } from './review-dir';
 const RAW_VIDEO_DIR = '/tmp/e2e/v4-raw-video';
 const VIEWPORT = { width: 1280, height: 720 };
 const LEAD_IN_MS = 600;
@@ -32,7 +32,6 @@ async function record(
   expect(errors).toEqual([]);
 }
 test.describe('V4 review clips', () => {
-  test.skip(REVIEW_DIR === undefined, 'set REVIEW_DIR to record review clips');
   test('records the ĐÁNH! countdown, a cancel and a full count', async ({ browser }) => {
     test.setTimeout(45_000);
     await record(browser, 'fight-countdown', async (page) => {

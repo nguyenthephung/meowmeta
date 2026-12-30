@@ -5,8 +5,6 @@ import { parseRunState } from '../src/app/api/run-state';
 import { parseCatalog, type GameCatalog, type ItemDef } from '../src/app/catalog/catalog-parser';
 import { RARITY_NAMES } from '../src/app/i18n/strings.vi';
 import { footprint } from '../src/app/shop/piece-style';
-import { recipeBookRows } from '../src/app/shop/recipe-book/recipe-book-rows';
-
 const VIEWPORTS = [
   { width: 1280, height: 720 },
   { width: 1440, height: 900 },
@@ -201,14 +199,24 @@ test('the Công thức button lists every catalog recipe without touching the ru
     await expect(entries).toHaveCount(catalog.recipes.length);
     const { backpack } = parseRunState(before);
     const owned = new Set([...backpack.items, ...backpack.storage].map(({ itemCode }) => itemCode));
-    const everyRecipe = new Set(catalog.recipes.map(({ code }) => code));
-    for (const [index, row] of recipeBookRows(catalog.recipes, owned, everyRecipe).entries()) {
+    const usesOwnedItem = ({ primary, secondary }: (typeof catalog.recipes)[number]) =>
+      owned.has(primary.code) || owned.has(secondary.code);
+    const ownedFirst = [
+      ...catalog.recipes.filter(usesOwnedItem),
+      ...catalog.recipes.filter((recipe) => !usesOwnedItem(recipe)),
+    ];
+    expect(ownedFirst.map(({ code }) => code)).not.toEqual(catalog.recipes.map(({ code }) => code));
+    await expect(entries).toHaveCount(ownedFirst.length);
+    expect(
+      await entries.evaluateAll((rows) => rows.map((row) => row.getAttribute('data-recipe-code'))),
+    ).toEqual(ownedFirst.map(({ code }) => code));
+    for (const [index, { primary, secondary, result }] of ownedFirst.entries()) {
       const entry = entries.nth(index);
-      await expect(entry).toHaveAttribute('data-recipe-code', row.code);
-      await expect(entry.getByTestId('recipe-book-ingredient-name')).toHaveText(
-        row.ingredients.map(({ name }) => name),
-      );
-      await expect(entry.getByTestId('recipe-book-result')).toHaveText(row.result.name);
+      await expect(entry.getByTestId('recipe-book-ingredient-name')).toHaveText([
+        primary.name.vi,
+        secondary.name.vi,
+      ]);
+      await expect(entry.getByTestId('recipe-book-result')).toHaveText(result.name.vi);
     }
     await expect(book.getByTestId('recipe-book-progress')).toHaveText(
       `Đã khám phá ${catalog.recipes.length}/${catalog.recipes.length}`,

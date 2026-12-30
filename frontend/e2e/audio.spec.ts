@@ -27,7 +27,7 @@ import {
   type ProbeParam,
   type ProbeStart,
 } from './support/audio-probe';
-import { CHAOS_ROUND_1, CHAOS_VICTORY_CHOICE_ROUND_10 } from './support/fixtures';
+import { CHAOS_ROUND_1, CHAOS_VICTORY_CHOICE_ROUND_10, LAST_ROUND } from './support/fixtures';
 import {
   collectErrors,
   continueFromRoundResult,
@@ -48,13 +48,6 @@ const NOT_FOUND =
   'console: Failed to load resource: the server responded with a status of 404 (Not Found)';
 const cueFileError = (cueId: CueId, path: string) =>
   expect.stringContaining(`audio cue ${cueId}: assets/audio/${path} did not load or decode`);
-const LAST_ROUND: FixtureRun = {
-  classCode: 'CHAOS',
-  round: 18,
-  trophies: 0,
-  hearts: 5,
-  subclassCode: 'DRIFT_KING',
-};
 const WINNER_OF: Readonly<Record<BattleOutcome, string>> = {
   WIN: 'LEFT',
   LOSS: 'RIGHT',

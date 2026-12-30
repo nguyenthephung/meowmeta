@@ -41,7 +41,14 @@ import { CraftOverlay } from '../craft-overlay/craft-overlay';
 import { NO_TIER_FX, battleFx, type ItemFx, type TierFx } from '../fx/battle-fx';
 import { CritFlash } from '../fx/crit-flash/crit-flash';
 import { DamageNumbers } from '../fx/damage-numbers/damage-numbers';
-import { NO_FX_NODES, fxNodePlan, keptFxNodes, type FxNodes, type FxScene } from '../fx/fx-nodes';
+import {
+  NO_FX_NODES,
+  fxNodePlan,
+  keptFxNodes,
+  reservedFxNodes,
+  type FxNodes,
+  type FxScene,
+} from '../fx/fx-nodes';
 import { HeroPanel, type HealthLook } from '../hero-panel/hero-panel';
 import { HeroSprite } from '../hero-sprite/hero-sprite';
 import { BattleReplayScheduler } from '../replay/battle-replay-scheduler';
@@ -286,7 +293,7 @@ export class ArenaScreen implements OnInit {
       tick: this.scheduler.tick(),
       tickProgress: this.progress(),
       still: this.reducedMotion(),
-      reservedNodes: (this.crit() === undefined ? 0 : 1) + (this.tierFx().dim ? 1 : 0),
+      reservedNodes: reservedFxNodes(this.crit(), this.tierFx()),
     }),
   );
   protected readonly vfxFrame = computed((): VfxFrame => {

@@ -1,13 +1,11 @@
 import { writeFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { probeAudio, audioStarts } from './support/audio-probe';
-import { CHAOS_ROUND_1 } from './support/fixtures';
-import { collectErrors, openFixtureRun, startFight } from './support/run-flow';
-
-const REVIEW_DIR = process.env['REVIEW_DIR'];
+import { probeAudio, audioStarts } from '../support/audio-probe';
+import { CHAOS_ROUND_1 } from '../support/fixtures';
+import { collectErrors, openFixtureRun, startFight } from '../support/run-flow';
+import { REVIEW_DIR } from './review-dir';
 
 test.describe('V2 review shots with the committed audio manifest', () => {
-  test.skip(REVIEW_DIR === undefined, 'set REVIEW_DIR to take review shots');
   test.use({ viewport: { width: 1280, height: 720 }, reducedMotion: 'no-preference' });
 
   test('the audio settings panel in the Shop and in the Battle', async ({ page }) => {

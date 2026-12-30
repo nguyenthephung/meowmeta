@@ -1,8 +1,8 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { TECH_ROUND_1 } from './support/fixtures';
-import { fightGolden, reachTick } from './support/golden-fight';
-import { collectErrors, openFixtureRun, startFight } from './support/run-flow';
-const REVIEW_DIR = process.env['REVIEW_DIR'];
+import { TECH_ROUND_1 } from '../support/fixtures';
+import { fightGolden, reachTick } from '../support/golden-fight';
+import { collectErrors, openFixtureRun, startFight } from '../support/run-flow';
+import { REVIEW_DIR } from './review-dir';
 const RAW_VIDEO_DIR = '/tmp/e2e/v5-raw-video';
 const VIEWPORT = { width: 1280, height: 720 };
 const STRIKES_FROM_TICK = 12;
@@ -29,7 +29,6 @@ async function record(
   expect(errors).toEqual([]);
 }
 test.describe('V5 review clips', () => {
-  test.skip(REVIEW_DIR === undefined, 'set REVIEW_DIR to record review clips');
   test('records Chổi Lông Gà and Dép Tổ Ong hits and Buff rings at 1x', async ({ browser }) => {
     test.setTimeout(45_000);
     await record(browser, 'strikes-and-buffs', async (page) => {

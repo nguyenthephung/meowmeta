@@ -29,6 +29,14 @@ export const CHAOS_VICTORY_CHOICE_ROUND_10: FixtureRun = {
   hearts: 5,
   subclassCode: 'DRIFT_KING',
 };
+export const NINE_TROPHIES_ROUND_10: FixtureRun = { ...CHAOS_VICTORY_CHOICE_ROUND_10, trophies: 9 };
+export const LAST_ROUND: FixtureRun = {
+  classCode: 'CHAOS',
+  round: 18,
+  trophies: 0,
+  hearts: 5,
+  subclassCode: 'DRIFT_KING',
+};
 export const TECH_ROUND_1: FixtureRun = { classCode: 'TECH', round: 1, trophies: 0, hearts: 5 };
 export const TECH_ROUND_1_SHOP = {
   driedFish: { slotIndex: 1, itemCode: 'DRIED_FISH' },

@@ -1,31 +1,18 @@
 import { expect, test, type Page } from '@playwright/test';
-import { CHAOS_ROUND_1, CHAOS_VICTORY_CHOICE_ROUND_10 } from './support/fixtures';
-import { collectErrorsWithImages } from './support/page-errors';
-import {
-  fightToRoundResult,
-  openFixtureRun,
-  settleRoundResult,
-  type FixtureRun,
-} from './support/run-flow';
-import { settleFiniteAnimations } from './support/settle-animations';
+import { CHAOS_ROUND_1, CHAOS_VICTORY_CHOICE_ROUND_10, LAST_ROUND } from '../support/fixtures';
+import { collectErrorsWithImages } from '../support/page-errors';
+import { fightToRoundResult, openFixtureRun, settleRoundResult } from '../support/run-flow';
+import { settleFiniteAnimations } from '../support/settle-animations';
+import { REVIEW_DIR } from './review-dir';
 
-const REVIEW_DIR = process.env['REVIEW_DIR'];
 const REVIEW_STAGE = process.env['REVIEW_STAGE'] ?? 'after';
 const CLASS_ORDER = ['CHAOS', 'RICH', 'EMO', 'TECH'] as const;
-const LAST_ROUND: FixtureRun = {
-  classCode: 'CHAOS',
-  round: 18,
-  trophies: 0,
-  hearts: 5,
-  subclassCode: 'DRIFT_KING',
-};
 async function shot(page: Page, scene: string): Promise<void> {
   await settleFiniteAnimations(page);
   await page.screenshot({ path: `${REVIEW_DIR}/${REVIEW_STAGE}-${scene}.png` });
 }
 
 test.describe('W5 review capture (class select, round result, run end)', () => {
-  test.skip(REVIEW_DIR === undefined, 'set REVIEW_DIR to write review screenshots');
   test.use({ reducedMotion: 'no-preference', viewport: { width: 1280, height: 720 } });
 
   test('class select with each class in view', async ({ page }) => {

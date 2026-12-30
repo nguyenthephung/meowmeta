@@ -19,7 +19,7 @@ export interface SpriteCopy {
 const CHANNELS = 4;
 const ALPHA = 3;
 const OPAQUE = 255;
-const OPAQUE_FROM_ALPHA = 128;
+export const OPAQUE_FROM_ALPHA = 128;
 const OUTLINE_INK: EndesgaColor = '#181425';
 type Rgb = readonly [red: number, green: number, blue: number];
 function rgbOf(color: EndesgaColor): Rgb {

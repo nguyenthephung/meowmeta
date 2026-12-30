@@ -4,12 +4,12 @@ import {
   CHAOS_ROUND_1_SHOP,
   CHAOS_VICTORY_CHOICE_ROUND_10,
   pinnedSlot,
-} from './support/fixtures';
-import { collectErrorsWithImages } from './support/page-errors';
-import { openFixtureRun, startFight } from './support/run-flow';
-import { settleFiniteAnimations } from './support/settle-animations';
+} from '../support/fixtures';
+import { collectErrorsWithImages } from '../support/page-errors';
+import { openFixtureRun, startFight } from '../support/run-flow';
+import { settleFiniteAnimations } from '../support/settle-animations';
+import { REVIEW_DIR } from './review-dir';
 
-const REVIEW_DIR = process.env['REVIEW_DIR'];
 const VIEWPORTS = [
   { width: 1280, height: 720 },
   { width: 1920, height: 1080 },
@@ -33,7 +33,6 @@ async function capture(page: Page, screen: string): Promise<void> {
 }
 
 test.describe('review capture', () => {
-  test.skip(REVIEW_DIR === undefined, 'set REVIEW_DIR to write review screenshots');
   test.use({ reducedMotion: 'no-preference' });
 
   for (const viewport of VIEWPORTS) {

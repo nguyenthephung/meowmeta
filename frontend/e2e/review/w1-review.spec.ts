@@ -1,13 +1,13 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { battleLayout } from '../src/app/arena/battle-layout';
-import { goldenBattle, goldenReplayTimeoutMs, type GoldenName } from './support/golden-battle';
-import { fightGolden, reachTick } from './support/golden-fight';
-import { captureTicks, saveStrip } from './support/review-strip';
-import { collectErrors } from './support/run-flow';
-import type { Clip } from './support/screen-pixels';
-import { withWorkingTreeItems } from './support/working-tree-catalog';
-const REVIEW_DIR = process.env['REVIEW_DIR'];
+import { battleLayout } from '../../src/app/arena/battle-layout';
+import { goldenBattle, goldenReplayTimeoutMs, type GoldenName } from '../support/golden-battle';
+import { fightGolden, reachTick } from '../support/golden-fight';
+import { captureTicks, saveStrip } from '../support/review-strip';
+import { collectErrors } from '../support/run-flow';
+import type { Clip } from '../support/screen-pixels';
+import { withWorkingTreeItems } from '../support/working-tree-catalog';
+import { REVIEW_DIR } from './review-dir';
 const RAW_VIDEO_DIR = '/tmp/e2e/w1-raw-video';
 const VIEWPORT = { width: 1280, height: 720 };
 const ONE_CELL = { x: 0, y: 0, width: 1, height: 1 };
@@ -62,9 +62,8 @@ async function leadIn(page: Page, tick: number): Promise<void> {
   await page.getByTestId('speed-1x').click();
 }
 test.describe('W1 review clips', () => {
-  test.skip(REVIEW_DIR === undefined, 'set REVIEW_DIR to record review clips');
   test.beforeAll(() => {
-    if (REVIEW_DIR !== undefined) mkdirSync(REVIEW_DIR, { recursive: true });
+    mkdirSync(REVIEW_DIR, { recursive: true });
   });
   for (const golden of GOLDENS) {
     test(`records ${golden} at 1x`, async ({ browser }) => {

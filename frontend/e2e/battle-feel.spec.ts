@@ -46,6 +46,14 @@ const DEBUFF = { tick: 17, side: 'LEFT', status: 'BLIND' };
 const SOURCED_BUFF = { tick: 50, side: 'LEFT', status: 'EMPOWER', source: 'techitem2' };
 const STATUS_WATCH_UNTIL = 56;
 const FROZEN: GoldenName = 'zero-day-vs-supreme-gigachad';
+const GODLY_AND_UNIQUE: GoldenName = 'zero-day-vs-supreme-gigachad';
+const SMALL_CELLS = {
+  golden: 'zero-day-vs-supreme-gigachad',
+  side: 'LEFT',
+  id: 'techitm2',
+  chargingFrom: 3,
+  chargingUntil: 10,
+} as const;
 const FROZEN_ITEM = { side: 'RIGHT', id: 'chaositm1', from: 5, until: 19 };
 
 interface Point {
@@ -68,6 +76,8 @@ interface Snapshot {
       filter: string;
       flash: boolean;
       border: string;
+      borderWidths: string[];
+      borderScale: number;
     }
   >;
   readonly ghosts: { side: string; age: number; centre: Point; pointer: string }[];
@@ -106,6 +116,8 @@ interface FxProbe {
   live: number;
   added: number;
   ghosts: number;
+  dims: number;
+  maxLiveWithDim: number;
   blocked: number;
   longTasks: { startTime: number; duration: number }[];
 }
@@ -121,6 +133,8 @@ function installProbe(): void {
     live: 0,
     added: 0,
     ghosts: 0,
+    dims: 0,
+    maxLiveWithDim: 0,
     blocked: 0,
     longTasks: [],
   };
@@ -140,10 +154,14 @@ function installProbe(): void {
           liveNodes.add(element);
           probe.added += 1;
           if (element.dataset['fx'] === 'ghost') probe.ghosts += 1;
+          if (element.dataset['fx'] === 'rarity-dim') probe.dims += 1;
           if (getComputedStyle(element).pointerEvents !== 'none') probe.blocked += 1;
         }
         probe.live = liveNodes.size;
         probe.maxLive = Math.max(probe.maxLive, probe.live);
+        if ([...liveNodes].some((element) => element.dataset['fx'] === 'rarity-dim')) {
+          probe.maxLiveWithDim = Math.max(probe.maxLiveWithDim, probe.live);
+        }
       });
       record.removedNodes.forEach((node) => {
         for (const element of fxNodes(node)) {
@@ -172,7 +190,15 @@ function startSnapshots(): void {
     const stage = document.querySelector('[data-testid="arena-backpacks"]');
     const items: Snapshot['items'] = {};
     for (const item of document.querySelectorAll<HTMLElement>('[data-testid="arena-item"]')) {
-      const border = item.querySelector<HTMLElement>('[data-testid="item-flash"]');
+      const flashCells = [...item.querySelectorAll<HTMLElement>('[data-testid="item-flash"]')];
+      const [border] = flashCells;
+      const drawnSides = flashCells.flatMap((cell) => {
+        const { borderTopWidth, borderRightWidth, borderBottomWidth, borderLeftWidth } =
+          getComputedStyle(cell);
+        return [borderTopWidth, borderRightWidth, borderBottomWidth, borderLeftWidth].filter(
+          (width) => width !== '0px',
+        );
+      });
       const sprite = item.querySelector<HTMLElement>('[data-testid="arena-item-sprite"]');
       if (sprite === null) continue;
       const style = getComputedStyle(sprite);
@@ -183,7 +209,10 @@ function startSnapshots(): void {
         scale: style.scale,
         filter: style.filter,
         flash: item.dataset['flash'] === 'true',
-        border: border === null ? '' : getComputedStyle(border).borderTopColor,
+        border: border === undefined ? '' : getComputedStyle(border).borderTopColor,
+        borderWidths: [...new Set(drawnSides)],
+        borderScale:
+          border === undefined ? 1 : border.getBoundingClientRect().width / border.offsetWidth,
       };
     }
     const heroes: Snapshot['heroes'] = {};
@@ -661,6 +690,35 @@ test.describe('Battle game feel with motion', () => {
     expect(errors).toEqual([]);
   });
 
+  test('d. at 32px cells the charge edge is a 1px white, 2px butter, 1px night band', async ({
+    page,
+  }) => {
+    test.setTimeout(60_000);
+    const errors = collectErrors(page);
+    await fightGolden(page, SMALL_CELLS.golden);
+    await reachTick(page, SMALL_CELLS.chargingFrom);
+    for (const backpack of await page.getByTestId('arena-backpack').all()) {
+      await expect(backpack).toHaveAttribute('data-cell-px', '32');
+    }
+    const column = () => chargeEdgeColumn(page, SMALL_CELLS.side, SMALL_CELLS.id);
+    await expect.poll(async () => hasRun(await column(), chargeEdge(32, '#fee761'))).toBe(true);
+    const columns: string[][] = [];
+    while (
+      Number(await page.getByTestId('arena-screen').getAttribute('data-tick')) <
+      SMALL_CELLS.chargingUntil
+    ) {
+      columns.push(await column());
+    }
+    expect(columns.length).toBeGreaterThan(0);
+    for (const sampled of columns) {
+      expect(hasRun(sampled, chargeEdge(32, '#fee761'))).toBe(true);
+      expect(hasRun(sampled, chargeEdge(64, '#fee761'))).toBe(false);
+    }
+    await page.getByTestId('skip-button').click();
+    await expect(page.getByTestId('battle-ended')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
   test('d. a frozen item holds a cyan charge edge until it thaws', async ({ page }) => {
     test.setTimeout(60_000);
     const errors = collectErrors(page);
@@ -690,29 +748,43 @@ test.describe('Battle game feel with motion', () => {
     expect(errors).toEqual([]);
   });
 
-  test('d. a 4x replay keeps at most 24 live FX nodes that ignore the pointer, removes them all and has no task over 50ms', async ({
-    page,
-  }) => {
-    test.setTimeout(60_000);
-    const errors = collectErrors(page);
-    await fightGolden(page);
-    const replayStart = await page.evaluate(() => performance.now());
-    await page.getByTestId('speed-4x').click();
-    await expect(page.getByTestId('battle-ended')).toBeVisible({
-      timeout: goldenReplayTimeoutMs(),
+  for (const { golden, rarityDim } of [
+    { golden: 'chaos-vs-rich', rarityDim: false },
+    { golden: GODLY_AND_UNIQUE, rarityDim: true },
+  ] as const) {
+    test(`d. a 4x replay of ${golden} keeps at most 24 live FX nodes${rarityDim ? ', the rarity-dim layer of GODLY and UNIQUE triggers among them,' : ''} that ignore the pointer, removes them all and has no task over 50ms`, async ({
+      page,
+    }) => {
+      test.setTimeout(60_000);
+      const errors = collectErrors(page);
+      await fightGolden(page, golden);
+      const replayStart = await page.evaluate(() => performance.now());
+      await page.getByTestId('speed-4x').click();
+      await expect(page.getByTestId('battle-ended')).toBeVisible({
+        timeout: goldenReplayTimeoutMs(golden),
+      });
+      await expect(page.locator('[data-fx]')).toHaveCount(0);
+      const probe = await page.evaluate(() => window.fxProbe);
+      const replayLongTasks = probe.longTasks.filter(({ startTime }) => startTime >= replayStart);
+      test.info().annotations.push({
+        type: 'live FX nodes',
+        description: JSON.stringify({
+          maxLive: probe.maxLive,
+          maxLiveWithDim: probe.maxLiveWithDim,
+          dims: probe.dims,
+        }),
+      });
+      expect(probe.added).toBeGreaterThan(0);
+      expect(probe.ghosts).toBeGreaterThan(0);
+      expect(probe.dims > 0).toBe(rarityDim);
+      expect(probe.maxLiveWithDim > 0).toBe(rarityDim);
+      expect(probe.maxLive).toBeLessThanOrEqual(FX_NODE_LIMIT);
+      expect(probe.live).toBe(0);
+      expect(probe.blocked).toBe(0);
+      expect(replayLongTasks.filter(({ duration }) => duration > 50)).toEqual([]);
+      expect(errors).toEqual([]);
     });
-    await expect(page.locator('[data-fx]')).toHaveCount(0);
-    const probe = await page.evaluate(() => window.fxProbe);
-    const replayLongTasks = probe.longTasks.filter(({ startTime }) => startTime >= replayStart);
-    expect(probe.added).toBeGreaterThan(0);
-    expect(probe.ghosts).toBeGreaterThan(0);
-    expect(probe.maxLive).toBeLessThanOrEqual(FX_NODE_LIMIT);
-    expect(probe.live).toBe(0);
-    expect(probe.blocked).toBe(0);
-    expect(replayLongTasks.filter(({ duration }) => duration > 50)).toEqual([]);
-    expect(errors).toEqual([]);
-  });
-
+  }
   test('d. Skip clears every FX node and pose and settles the drain bar on the real HP', async ({
     page,
   }) => {
@@ -791,6 +863,17 @@ test.describe('Battle game feel with prefers-reduced-motion: reduce', () => {
       }
       for (const icon of statusIcons) expect(icon.pop).toBeNull();
     }
+    const borders = new Set(
+      snapshots.flatMap(({ items }) =>
+        Object.values(items).map(({ flash, borderWidths, borderScale }) =>
+          JSON.stringify({ flash, borderWidths, borderScale }),
+        ),
+      ),
+    );
+    expect([...borders].sort()).toEqual([
+      JSON.stringify({ flash: false, borderWidths: [], borderScale: 1 }),
+      JSON.stringify({ flash: true, borderWidths: ['2px'], borderScale: 1 }),
+    ]);
     const flashAt = (tick: number, item: string) =>
       new Set(at(snapshots, tick).map(({ items }) => items[item]?.flash));
     for (const [item, tick] of [

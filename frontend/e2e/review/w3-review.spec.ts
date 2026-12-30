@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { fightGolden, reachTick } from './support/golden-fight';
-import { collectErrorsWithImages } from './support/page-errors';
+import { fightGolden, reachTick } from '../support/golden-fight';
+import { collectErrorsWithImages } from '../support/page-errors';
+import { REVIEW_DIR } from './review-dir';
 
-const REVIEW_DIR = process.env['REVIEW_DIR'];
 const REVIEW_STAGE = process.env['REVIEW_STAGE'] ?? 'after';
 const SCENES = [
   { golden: 'tech-vs-chaos', tick: 30 },
@@ -10,7 +10,6 @@ const SCENES = [
 ] as const;
 
 test.describe('W3 review capture (battle readability)', () => {
-  test.skip(REVIEW_DIR === undefined, 'set REVIEW_DIR to write review screenshots');
   test.use({ reducedMotion: 'no-preference', viewport: { width: 1280, height: 720 } });
 
   for (const { golden, tick } of SCENES) {

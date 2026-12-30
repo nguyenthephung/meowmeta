@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test';
-import { collectErrors } from './support/run-flow';
-import { withWorkingTreeItems, workingTreeItems } from './support/working-tree-catalog';
+import { collectErrors } from '../support/run-flow';
+import { withWorkingTreeItems, workingTreeItems } from '../support/working-tree-catalog';
+import { REVIEW_DIR } from './review-dir';
 
-const REVIEW_DIR = process.env['REVIEW_DIR'];
 const RAW_VIDEO_DIR = '/tmp/e2e/t6b-raw-video';
 const SHOWN_MS = 900;
 const SAMPLES = [
@@ -17,7 +17,6 @@ const SAMPLES = [
 ] as const;
 
 test.describe('fx preview review clip', () => {
-  test.skip(REVIEW_DIR === undefined, 'set REVIEW_DIR to record the review clip');
   test('records a few items of /dev/fx', async ({ browser }) => {
     test.setTimeout(45_000);
     const context = await browser.newContext({

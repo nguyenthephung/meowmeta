@@ -81,6 +81,29 @@ function sourceFiles(dir: string): string[] {
     return /\.(html|css|ts)$/.test(entry) && !entry.endsWith('.spec.ts') ? [path] : [];
   });
 }
+const CLASS_STRINGS = [
+  /(?<![\w.[-])class\s*=\s*"([^"]*)"/g,
+  /(?<![\w.[-])class\s*=\s*'([^']*)'/g,
+  /\bclass:\s*'([^']*)'/g,
+  /\[class\.([^\]]+)\]/g,
+];
+const BOUND_CLASS_EXPRESSION = /\[(?:class|ngClass)\]\s*=\s*"([^"]*)"/g;
+const NAMED_SHADOW = /^(?:text-)?shadow(?:-(?:2xs|xs|sm|md|lg|xl|2xl|inner))?$/;
+function classTokensIn(text: string): string[] {
+  const literalsOfBoundExpressions = [...text.matchAll(BOUND_CLASS_EXPRESSION)].flatMap((match) =>
+    [...match[1].matchAll(/'([^']*)'/g)].map((literal) => literal[1]),
+  );
+  return [
+    ...CLASS_STRINGS.flatMap((pattern) => [...text.matchAll(pattern)].map((match) => match[1])),
+    ...literalsOfBoundExpressions,
+  ].flatMap((classes) => classes.split(/\s+/).filter((token) => token !== ''));
+}
+function namedShadowsIn(text: string): string[] {
+  return classTokensIn(text).filter((token) => {
+    const utility = token.slice(token.lastIndexOf(':') + 1).replace(/^!|!$/g, '');
+    return NAMED_SHADOW.test(utility);
+  });
+}
 function shadowsIn(path: string): Shadow[] {
   const text = readFileSync(path, 'utf8');
   const declared = [...text.matchAll(/(?:box|text)-shadow:\s*([^;\]]+)[;\]]/g)].map((match) =>
@@ -89,15 +112,10 @@ function shadowsIn(path: string): Shadow[] {
   const tailwindBox = [...text.matchAll(/\bshadow-\[([^\]]+)\]/g)].map((match) =>
     match[1].replaceAll('_', ' '),
   );
-  const named = [
-    ...text.matchAll(
-      /(?<![\w-[])(?:text-)?shadow(?:-(?:2xs|xs|sm|md|lg|xl|2xl|inner))?(?![\w[:-])/g,
-    ),
-  ];
   return [
     ...declared.map((value) => ({ source: path, value })),
     ...tailwindBox.map((value) => ({ source: path, value })),
-    ...named.map((match) => ({ source: path, value: `named utility ${match[0]}` })),
+    ...namedShadowsIn(text).map((token) => ({ source: path, value: `named utility ${token}` })),
   ];
 }
 function layersOf(value: string): string[] {
@@ -272,12 +290,41 @@ test('Battle buttons draw their sets and a disabled button uses btn-disabled', a
   await snap(page.getByTestId('arena-screen'), 'combat-log');
   expect(errors).toEqual([]);
 });
+test('the named shadow scan reads class strings and ignores the word shadow anywhere else', () => {
+  expect(
+    namedShadowsIn(`
+      const shadow = hardShadow(2);
+      const text = 'a shadow under the sprite';
+      filter: drop-shadow(0 2px 0 #181425);
+      <p class="p-1 shadow-[0_2px_0_#181425] text-shadow-none">shadow</p>
+    `),
+  ).toEqual([]);
+  expect(
+    namedShadowsIn(`
+      <p class="p-1 shadow-md">a</p>
+      <p class='hover:shadow'>b</p>
+      <p [class.text-shadow-sm]="lit">c</p>
+      <p [class]="lit ? 'shadow-inner p-1' : 'p-1'">d</p>
+      <p [ngClass]="{ '!shadow-lg': lit }">e</p>
+      host: { class: 'block shadow-2xl' },
+    `),
+  ).toEqual([
+    'shadow-md',
+    'hover:shadow',
+    'shadow-2xl',
+    'text-shadow-sm',
+    'shadow-inner',
+    '!shadow-lg',
+  ]);
+});
 test('app sources keep every shadow hard and drop the retired glyph icons', () => {
   const files = [...sourceFiles(join(SOURCE_ROOT, 'app')), join(SOURCE_ROOT, 'styles.css')];
   const blurred = files
     .flatMap(shadowsIn)
     .filter(({ value }) => layersOf(value).some((layer) => blurOf(layer) > 0));
   expect(blurred).toEqual([]);
+  const scannedClassTokens = files.flatMap((path) => classTokensIn(readFileSync(path, 'utf8')));
+  expect(scannedClassTokens.length).toBeGreaterThan(1000);
   const glyphs = files
     .filter((path) => path.endsWith('.html'))
     .filter((path) => RETIRED_GLYPHS.some((glyph) => readFileSync(path, 'utf8').includes(glyph)));
