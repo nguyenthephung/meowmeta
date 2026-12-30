@@ -18,7 +18,6 @@ interface RestCycle {
 }
 const SLOW = { shineEveryMs: 4800, keyframes: 'rest-shine-slow' } as const;
 const FAST = { shineEveryMs: 2400, keyframes: 'rest-shine-fast' } as const;
-/** Idle effect of each Rarity on a sprite leaf; COMMON has none (GDD 7.1.1 "Bậc Rarity lúc nghỉ"). */
 export const REST_CYCLE: Readonly<Record<Rarity, RestCycle | undefined>> = {
   COMMON: undefined,
   RARE: { ...SLOW, dots: 0 },
@@ -38,7 +37,6 @@ export interface RestLook extends RestCycle {
   readonly dotStepXPx: number;
   readonly dotStepYPx: number;
 }
-/** Idle shine and dots of the `index`-th item, sized for a sprite leaf of `frame` pixels; undefined for COMMON. */
 export function restLook(
   rarity: Rarity,
   fxColor: string | undefined,
@@ -69,7 +67,6 @@ export interface RestStep {
   readonly dot: number;
 }
 export const REST_STILL: RestStep = { shine: SHINE_STEPS, dot: 0 };
-/** Shine step (0..5, or 6 while no stripe shows) and dot step (0..15) at `clockMs` of a clock that all items share. */
 export function restStepAt(
   { index, shineEveryMs, dotLoopMs }: RestLook,
   clockMs: number,

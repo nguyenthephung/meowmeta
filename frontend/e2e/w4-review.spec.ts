@@ -2,21 +2,12 @@ import { expect, test, type Page } from '@playwright/test';
 import { CHAOS_ROUND_1, RICH_GODFATHER_ROUND_6 } from './support/fixtures';
 import { collectErrorsWithImages } from './support/page-errors';
 import { openFixtureRun } from './support/run-flow';
+import { settleFiniteAnimations } from './support/settle-animations';
 
 const REVIEW_DIR = process.env['REVIEW_DIR'];
 const REVIEW_STAGE = process.env['REVIEW_STAGE'] ?? 'after';
 const shot = (page: Page, scene: string) =>
   page.screenshot({ path: `${REVIEW_DIR}/${REVIEW_STAGE}-${scene}.png` });
-
-async function settle(page: Page): Promise<void> {
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-    const finite = document
-      .getAnimations()
-      .filter((animation) => animation.effect?.getTiming().iterations !== Infinity);
-    await Promise.all(finite.map((animation) => animation.finished.catch(() => undefined)));
-  });
-}
 
 test.describe('W4 review capture (shop readability)', () => {
   test.skip(REVIEW_DIR === undefined, 'set REVIEW_DIR to write review screenshots');
@@ -27,18 +18,18 @@ test.describe('W4 review capture (shop readability)', () => {
     const errors = collectErrorsWithImages(page);
     await openFixtureRun(page, CHAOS_ROUND_1);
     await expect(page.getByTestId('crate-lid')).toHaveCount(0);
-    await settle(page);
+    await settleFiniteAnimations(page);
     await shot(page, 'shop-idle');
     for (const slot of [0, 4]) {
       await page.getByTestId(`shop-slot-${slot}`).hover();
       await expect(page.getByTestId('item-tooltip')).toBeVisible();
-      await settle(page);
+      await settleFiniteAnimations(page);
       await shot(page, `shop-tooltip-slot-${slot}`);
     }
     await page.mouse.move(640, 4);
     await page.getByTestId('recipe-book-button').click();
     await expect(page.getByTestId('recipe-book')).toBeVisible();
-    await settle(page);
+    await settleFiniteAnimations(page);
     await shot(page, 'shop-recipe-book');
     await page.getByTestId('recipe-book-close').click();
     const item = await page.getByTestId('backpack-item').first().boundingBox();
@@ -57,7 +48,7 @@ test.describe('W4 review capture (shop readability)', () => {
     const errors = collectErrorsWithImages(page);
     await openFixtureRun(page, RICH_GODFATHER_ROUND_6);
     await expect(page.getByTestId('crate-lid')).toHaveCount(0);
-    await settle(page);
+    await settleFiniteAnimations(page);
     await shot(page, 'shop-round6');
     expect(errors).toEqual([]);
   });

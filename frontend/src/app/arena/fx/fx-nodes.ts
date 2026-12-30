@@ -1,4 +1,4 @@
-import type { InstanceId, Side, Tick } from '../../api/contract';
+import type { Side, Tick } from '../../api/contract';
 import { SIDES } from '../../api/contract';
 import { ARENA_TEXT } from '../../i18n/strings.vi';
 import { FX_NODE_LIMIT } from '../../shop/fx/shop-fx';
@@ -15,19 +15,25 @@ import {
   numberPopScale,
   statusIconArc,
   type NumberTone,
+  type StagePoint,
 } from '../replay/fx-curves';
 import type { ReplayFrames } from '../replay/replay-frames';
 import { BUFFS, DEBUFFS, isBuff, rowStatuses, type StatusIconSrc } from '../status-row/status-row';
-import { pixelCentre, type VfxStage } from '../vfx/vfx-events';
+import { pixelCentre, stageItem, type VfxStage } from '../vfx/vfx-events';
 import type { FxNode } from '../vfx/vfx-frame';
-import { NO_STATUS_FX, type BattleFx, type HitPop, type StatusFx } from './battle-fx';
+import {
+  NO_STATUS_FX,
+  type BattleFx,
+  type HitPop,
+  type StatusFx,
+  type StatusSource,
+} from './battle-fx';
 
 const GLYPH_WIDTH_PX = 10;
 const GLYPH_HEIGHT_PX = 20;
 const OUTLINE_PX = 2;
 const UNDERSHADOW_PX = 4;
 const STATUS_ICON_GAP_PX = 8;
-/** Upper bound on the opaque pixels of an outlined 20px number scaled by `scale`. */
 export function numberOpaquePx(text: string, scale: number): number {
   const width = text.length * GLYPH_WIDTH_PX + 2 * OUTLINE_PX;
   const height = GLYPH_HEIGHT_PX + 2 * OUTLINE_PX + UNDERSHADOW_PX;
@@ -119,7 +125,6 @@ export interface FxMoment {
 export interface FxNodePlan extends FxNodes {
   readonly candidates: readonly FxNode[];
 }
-/** Numbers of one Hero, born at the cut edge of its Máu bar (GDD 7.1 "Mất Máu"). */
 export function damageNumberViews(
   pops: readonly HitPop[],
   bar: StageRect,
@@ -178,33 +183,36 @@ function ghostViews(scene: FxScene, { tick, tickProgress }: FxMoment): GhostView
     };
   });
 }
-function sourceAnchor(
-  stage: VfxStage,
-  source: { readonly side: Side; readonly itemInstanceId: InstanceId } | undefined,
-) {
-  return source === undefined
-    ? undefined
-    : stage.items[source.side].get(source.itemInstanceId)?.anchor;
+function flightStart(scene: FxScene, gainedBy: Side, source: StatusSource): StagePoint {
+  switch (source.kind) {
+    case 'ITEM':
+      return stageItem(scene.stage, source.side, source.itemInstanceId).anchor;
+    case 'BAG':
+    case 'NONE':
+      return pixelCentre(scene.layout.heroPanel[gainedBy]);
+  }
 }
 function statusIconViews(scene: FxScene, { tick, tickProgress }: FxMoment): StatusIconView[] {
-  const { fx, stage, layout } = scene;
+  const { fx, layout } = scene;
   const frame = scene.frames.frame(tick);
   const half = STATUS_ICON_PX / 2;
-  return fx.statusIconsAt(tick).map(({ key, side, status, source, age }) => {
+  return fx.statusIconsAt(tick).flatMap(({ key, side, status, source, age }) => {
     const row = isBuff(status) ? layout.buffRow[side] : layout.debuffRow[side];
     const shown = rowStatuses(
       isBuff(status) ? BUFFS : DEBUFFS,
       frame[side].statuses,
       fx.statusAt(side, tick).expireAge,
     );
-    const slot = Math.max(0, shown.indexOf(status));
-    const from = sourceAnchor(stage, source) ?? pixelCentre(layout.heroPanel[side]);
+    const slot = shown.indexOf(status);
+    const lostAgainMidFlight = slot === -1;
+    if (lostAgainMidFlight) return [];
+    const from = flightStart(scene, side, source);
     const to = {
       x: row.x + slot * (STATUS_ICON_PX + STATUS_ICON_GAP_PX) + half,
       y: row.y + half,
     };
     const at = statusIconArc(from, to, age + tickProgress);
-    return {
+    const view: StatusIconView = {
       key: `icon:${key}`,
       index: key,
       maxOpaquePx: STATUS_ICON_OPAQUE_PX,
@@ -214,12 +222,12 @@ function statusIconViews(scene: FxScene, { tick, tickProgress }: FxMoment): Stat
       left: at.x - half,
       top: at.y - half,
     };
+    return [view];
   });
 }
 function byIndex(a: FxNode, b: FxNode): number {
   return a.index - b.index;
 }
-/** Every DOM FX node of one frame, and the at most 24 that may be shown: numbers first, then ghosts and flying icons, each by event index (GDD 7.1.1 R6). */
 export function fxNodePlan(scene: FxScene, moment: FxMoment): FxNodePlan {
   const { tick, tickProgress, still } = moment;
   const frame = scene.frames.frame(tick);
@@ -249,16 +257,14 @@ export function fxNodePlan(scene: FxScene, moment: FxMoment): FxNodePlan {
   );
   const written = [...numbers.LEFT, ...numbers.RIGHT, ...statusNumbers].sort(byIndex);
   const flying = [...ghosts, ...statusIcons].sort(byIndex);
-  const room = FX_NODE_LIMIT - moment.reservedNodes;
   return {
     numbers,
     ghosts,
     statusIcons,
     status,
-    candidates: [...written, ...flying].slice(0, Math.max(0, room)),
+    candidates: [...written, ...flying].slice(0, FX_NODE_LIMIT - moment.reservedNodes),
   };
 }
-/** The nodes of a plan whose key survived the opaque-pixel budget. */
 export function keptFxNodes(plan: FxNodePlan, kept: ReadonlySet<string>): FxNodes {
   const keep = <T extends FxNode>(nodes: readonly T[]) => nodes.filter(({ key }) => kept.has(key));
   const statusOf = (side: Side): StatusFx => ({

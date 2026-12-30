@@ -26,21 +26,19 @@ function rgbOf(color: EndesgaColor): Rgb {
   const value = Number.parseInt(color.slice(1), 16);
   return [(value >> 16) & 0xff, (value >> 8) & 0xff, value & 0xff];
 }
-/** Sprite pixels with alpha 0 or 255, and the #000000 outline of `tools/pixelize.py` recoloured to Endesga #181425. */
 export function solidPixels(rgba: Uint8ClampedArray): Uint8ClampedArray<ArrayBuffer> {
   const solid = new Uint8ClampedArray(rgba.length);
   const [inkRed, inkGreen, inkBlue] = rgbOf(OUTLINE_INK);
   for (let at = 0; at < rgba.length; at += CHANNELS) {
     if (rgba[at + ALPHA] < OPAQUE_FROM_ALPHA) continue;
-    const black = rgba[at] === 0 && rgba[at + 1] === 0 && rgba[at + 2] === 0;
-    solid[at] = black ? inkRed : rgba[at];
-    solid[at + 1] = black ? inkGreen : rgba[at + 1];
-    solid[at + 2] = black ? inkBlue : rgba[at + 2];
+    const isPixelizeOutline = rgba[at] === 0 && rgba[at + 1] === 0 && rgba[at + 2] === 0;
+    solid[at] = isPixelizeOutline ? inkRed : rgba[at];
+    solid[at + 1] = isPixelizeOutline ? inkGreen : rgba[at + 1];
+    solid[at + 2] = isPixelizeOutline ? inkBlue : rgba[at + 2];
     solid[at + ALPHA] = OPAQUE;
   }
   return solid;
 }
-/** Every opaque pixel of a solid sprite in one colour. */
 export function tintedPixels(
   solid: Uint8ClampedArray,
   color: EndesgaColor,
@@ -56,7 +54,6 @@ export function tintedPixels(
   }
   return tinted;
 }
-/** Top-left corners of the `size`×`size` grid blocks of a solid sprite that have no transparent pixel. */
 export function opaqueBlocks(
   solid: Uint8ClampedArray,
   width: number,
@@ -110,7 +107,6 @@ function copyOf(image: HTMLImageElement, ref: SpriteRef, blockPx: number): Sprit
     },
   };
 }
-/** Canvas-ready copies of item sprites, one per sprite and rotation; a sprite still decoding has no copy yet. */
 export class SpriteCopies {
   private readonly copies = new Map<string, SpriteCopy | 'DECODING'>();
   constructor(private readonly blockPx: number) {}

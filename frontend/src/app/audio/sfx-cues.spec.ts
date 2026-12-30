@@ -1,4 +1,4 @@
-import { realCatalog } from '../../testing/catalog-fixture';
+import { instanceId, realCatalog } from '../../testing/catalog-fixture';
 import { GOLDEN_EVENTS, goldenReplay, replayDocument } from '../../testing/replay-fixture';
 import { parseBattleReplay } from '../api/battle-replay';
 import { asTick, type ItemCode } from '../api/contract';
@@ -100,25 +100,49 @@ describe('sfxSources with an attacker the replay or the catalog does not know', 
     'throws for an attacker outside the BattleStarted grids (missed: %s)',
     (isMissed) => {
       expect(() => sfxSources(attackBy(STRANGER, isMissed), catalogItemOf)).toThrow(
-        /AttackResolved at tick 4: attacker (LEFT|RIGHT):stranger0 is not in the BattleStarted grids/,
+        /AttackResolved at tick 4: (LEFT|RIGHT):stranger0 is not in the BattleStarted grids/,
       );
     },
   );
-
+  const replay = goldenReplay('chaos-vs-rich');
+  const trigger = replay.events.find(
+    (event) =>
+      event.type === 'ItemTriggered' && realCatalog.items.get(event.itemCode) !== undefined,
+  );
+  if (trigger?.type !== 'ItemTriggered') throw new Error('the golden has a triggered item');
+  const lacking = (code: ItemCode) => (code === trigger.itemCode ? undefined : catalogItemOf(code));
   it('throws for an attacker whose item code the catalog lacks', () => {
-    const replay = goldenReplay('chaos-vs-rich');
-    const attack = replay.events.find((event) => event.type === 'AttackResolved');
-    const attacker = replay.events.find(
-      (event) => event.type === 'ItemTriggered' && event.itemInstanceId === attack?.itemInstanceId,
+    const attackOnly = attackBy(trigger.itemInstanceId, false).map((event) =>
+      event.type === 'AttackResolved' ? { ...event, side: trigger.side } : event,
     );
-    if (attack === undefined || attacker?.type !== 'ItemTriggered') {
-      throw new Error('the golden has an attack by a triggered item');
-    }
-    const lacking = (code: ItemCode) =>
-      code === attacker.itemCode ? undefined : catalogItemOf(code);
+    expect(() => sfxSources(attackOnly, lacking)).toThrow(
+      `AttackResolved at tick 4: ${trigger.itemCode} is not in the catalog`,
+    );
+  });
+  it('throws for a triggered item whose item code the catalog lacks', () => {
     expect(() => sfxSources(replay.events, lacking)).toThrow(
-      new RegExp(`AttackResolved at tick \\d+: ${attacker.itemCode} is not in the catalog`),
+      `ItemTriggered at tick ${trigger.tick}: ${trigger.itemCode} is not in the catalog`,
     );
+  });
+  it('throws for a triggered instance outside the BattleStarted grids', () => {
+    const stranger = replay.events.map((event) =>
+      event === trigger ? { ...trigger, itemInstanceId: instanceId(STRANGER) } : event,
+    );
+    expect(() => sfxSources(stranger, catalogItemOf)).toThrow(
+      `ItemTriggered at tick ${trigger.tick}: ${trigger.side}:${STRANGER} is not in the BattleStarted grids`,
+    );
+  });
+  it('gives the trigger of a Bag no cue of its own', () => {
+    const bags = new Set(
+      [...replay.started.leftGrid.bags, ...replay.started.rightGrid.bags].map(
+        ({ bagInstanceId }) => bagInstanceId,
+      ),
+    );
+    const bagTriggers = replay.events.filter(
+      (event) => event.type === 'ItemTriggered' && bags.has(event.itemInstanceId),
+    );
+    expect(bagTriggers.length).toBeGreaterThan(0);
+    expect(sfxSources([replay.started, ...bagTriggers], catalogItemOf)).toEqual([]);
   });
 });
 describe('sfxSources with item fx', () => {

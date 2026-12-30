@@ -1,5 +1,6 @@
 import type { Delivery } from '../../catalog/catalog-parser';
 import { PERMILLE } from '../../api/contract-limits';
+import { unsignedZero } from '../../motion/unsigned-zero';
 export interface StagePoint {
   readonly x: number;
   readonly y: number;
@@ -18,7 +19,7 @@ const SHAKE_PATTERN: readonly (readonly [number, number])[] = [
   [-0.5, 0.25],
 ];
 const clamp01 = (value: number) => Math.min(1, Math.max(0, value));
-const wholePx = (value: number) => Math.round(value) + 0;
+const wholePx = (value: number) => unsignedZero(Math.round(value));
 export function damageRisePx(ageTicks: number): number {
   const t = clamp01(ageTicks / DAMAGE_NUMBER_TICKS);
   return wholePx(DAMAGE_RISE_PX * (1 - (1 - t) * (1 - t)));
@@ -57,8 +58,8 @@ export function shakeOffsetPx(amplitudePx: number, elapsedMs: number): StagePoin
 }
 export const DEPTH_PERMILLE = { BACKGROUND: 500, PLANE: 1000, HERO: 1250 } as const;
 export function depthShakePx(shakePx: number, permille: number): number {
-  return (
-    Math.sign(shakePx) * Math.floor((Math.abs(shakePx) * permille + PERMILLE / 2) / PERMILLE) + 0
+  return unsignedZero(
+    Math.sign(shakePx) * Math.floor((Math.abs(shakePx) * permille + PERMILLE / 2) / PERMILLE),
   );
 }
 export function depthShakeOffset({ x, y }: StagePoint, permille: number): StagePoint {
@@ -107,7 +108,6 @@ const RELEASE: Readonly<
   MELEE: { scale: [1.25, 0.8], origin: 'FAR_EDGE', towardEnemyPx: 12 },
   RANGED: { scale: [0.85, 1.15], origin: 'FAR_EDGE', towardEnemyPx: -4 },
 };
-/** Pose of an item sprite `age` ticks from its ItemTriggered (GDD 7.1 "Món kích hoạt"); `'none'` outside ages -3..2. */
 export function strikePose(age: number, delivery: StrikeDelivery): StrikePose | 'none' {
   switch (age) {
     case -3:
@@ -131,7 +131,6 @@ export function strikePose(age: number, delivery: StrikeDelivery): StrikePose | 
       return 'none';
   }
 }
-/** The trigger tick a sprite poses for: the smallest |age| within -3..2, an upcoming trigger winning a tie. */
 export function strikeAgeAt(triggerTicks: readonly number[], tick: number): number | undefined {
   let nearest: number | undefined;
   for (const triggerTick of triggerTicks) {
@@ -155,7 +154,6 @@ export interface HeroHitPose {
 export const HERO_HIT_TICKS = 3;
 export const KNOCKBACK_PX: Readonly<Record<HitGrade, number>> = { LIGHT: 4, MEDIUM: 8, HEAVY: 12 };
 const STILL_HERO: HeroHitPose = { white: false, scale: NO_SQUASH, pushPx: 0 };
-/** Pose of the struck Class character `age` ticks after a landed AttackResolved (GDD 7.1 "Va chạm"). */
 export function heroHitPose(age: number, tickProgress: number, grade: HitGrade): HeroHitPose {
   const push = KNOCKBACK_PX[grade];
   switch (age) {
@@ -183,7 +181,6 @@ function drainStepsLeft(age: number): number {
   if (age < DRAIN_HOLD_TICKS) return DRAIN_STEPS;
   return Math.max(0, DRAIN_TICKS - age);
 }
-/** HP the trailing Máu segment shows on `tick`: `hp`, or the highest held loss of the last 7 ticks (GDD 7.1 "Mất Máu"). */
 export function drainHpAt(drops: readonly HpDrop[], hp: number, tick: number): number {
   let shown = hp;
   for (const { tick: at, hpAfter, lost } of drops) {
@@ -213,7 +210,6 @@ export function numberPopScale(ageTicks: number): number {
 }
 export const NUMBER_STACK_PX = 16;
 export const STATUS_FX_FIRST_TICK = 3;
-/** Tick the feedback of a StatusChanged is drawn from: tick 0 events wait for the scene transition (GDD 7.1 "Status"). */
 export function statusFxTick(eventTick: number): number {
   return eventTick === 0 ? STATUS_FX_FIRST_TICK : eventTick;
 }

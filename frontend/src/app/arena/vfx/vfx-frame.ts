@@ -61,8 +61,15 @@ export const IMPACT_CORE_PX: Readonly<Record<FxSize, number>> = {
   LARGE: 44,
 };
 export const IMPACT_RAY_PX: Readonly<Record<FxSize, number>> = { SMALL: 32, MEDIUM: 40, LARGE: 48 };
-const IMPACT_THIRDS_LEFT = [3, 2, 1] as const;
-const RAY_GAP_PX = [0, 8, 16] as const;
+interface ImpactShrink {
+  readonly thirdsLeft: number;
+  readonly rayGapPx: number;
+}
+const IMPACT_SHRINK_BY_AGE: readonly (ImpactShrink | undefined)[] = [
+  { thirdsLeft: 3, rayGapPx: 0 },
+  { thirdsLeft: 2, rayGapPx: 8 },
+  { thirdsLeft: 1, rayGapPx: 16 },
+];
 const RAY_THICKNESS_PX = 4;
 const AXES_PERMILLE: readonly StagePoint[] = [
   { x: 1000, y: 0 },
@@ -518,7 +525,6 @@ function spawnedAt(events: readonly VfxEvent[], tick: Tick, ms: number): Spawned
   }
   return out;
 }
-/** At most {@link MAX_PARTICLES}: shards go first, then muzzle particles, afterimages, Máu edge particles, and last preset and system particles; within a layer the larger event index goes first (GDD 7.1 "Ngân sách hạt"). */
 export function withinParticleBudget(spawned: readonly Spawned[]): readonly Spawned[] {
   if (spawned.length <= MAX_PARTICLES) return spawned;
   const kept = new Set<Spawned>();
@@ -530,7 +536,6 @@ export function withinParticleBudget(spawned: readonly Spawned[]): readonly Spaw
   }
   return spawned.filter((candidate) => kept.has(candidate));
 }
-/** Particles shown at `ms` (replay milliseconds, 0 <= ms < 100) into `tick`, within the particle budget. */
 export function particlesAt(events: readonly VfxEvent[], tick: Tick, ms: number): Particle[] {
   return withinParticleBudget(spawnedAt(events, tick, ms)).map(({ particle }) => particle);
 }
@@ -654,7 +659,6 @@ function dashes(spans: readonly PixelRect[], at: StagePoint, radius: number): Pi
       return Math.floor(arcPx / RING_DASH_PX) % 2 === 0;
     });
 }
-/** Upper bound on the opaque pixels of an oval rim with its shadow: bounding box minus the largest box inside the hole (GDD 7.1 "Ngân sách diện tích"). */
 export function hollowBoxPx(rx: number, ry: number, thickness: number): number {
   const outer = (2 * rx + 1 + SHADOW_OFFSET_PX) * (2 * ry + 1 + SHADOW_OFFSET_PX);
   const halfWidth = Math.floor((rx - thickness) / Math.SQRT2) - 1;
@@ -708,12 +712,12 @@ function ringMark(
 function impactMarks(event: Of<'IMPACT'>, age: number): Mark[] {
   const { index, at, size, color } = event;
   const marks: Mark[] = [];
-  const thirds: number | undefined = IMPACT_THIRDS_LEFT[age];
-  if (thirds !== undefined) {
-    const core = Math.floor((IMPACT_CORE_PX[size] * thirds) / 3);
+  const shrink = IMPACT_SHRINK_BY_AGE[age];
+  if (shrink !== undefined) {
+    const core = Math.floor((IMPACT_CORE_PX[size] * shrink.thirdsLeft) / 3);
     const half = Math.floor(core / 2);
     const square: PixelRect = { x: at.x - half, y: at.y - half, width: core, height: core };
-    const rayFrom = half + (RAY_GAP_PX[age] ?? 0);
+    const rayFrom = half + shrink.rayGapPx;
     const rays = RAY_DIRECTIONS_PERMILLE[event.rays].flatMap((dir) =>
       lineRuns(
         along1000(at, dir, rayFrom),
@@ -782,7 +786,6 @@ function columnMarks({ index, at, tone }: Of<'COLUMN'>, age: number): Mark[] {
     }),
   );
 }
-/** Impact cores, rays, shock rings, Buff columns and GODLY streaks shown `ms` into `tick` (GDD 7.1 "Va chạm", "Status"); each mark draws its offset dark layer, body, then highlight layer. */
 export function marksAt(events: readonly VfxEvent[], tick: Tick, ms = 0): Mark[] {
   return events.flatMap((event): Mark[] => {
     const age = tick - event.tick;
@@ -819,14 +822,12 @@ export const EMPTY_VFX_FRAME: VfxFrame = {
   keptNodes: new Set(),
   maxOpaquePx: 0,
 };
-/** Upper bound on the opaque pixels one particle paints. */
 export function particleOpaquePx(particle: Particle): number {
   return areaOf(particleRects(particle));
 }
 const NODE_FIRST = 0;
 const MARK_NEXT = 1;
 const PARTICLE_LAST = 2;
-/** Everything drawn at `ms` into `tick`: DOM FX nodes, marks and particles in event order, dropping whatever would push the sum of maxOpaquePx past {@link MAX_OPAQUE_PX} (GDD 7.1 "Ngân sách diện tích"). */
 export function vfxFrameAt(
   events: readonly VfxEvent[],
   nodes: readonly FxNode[],

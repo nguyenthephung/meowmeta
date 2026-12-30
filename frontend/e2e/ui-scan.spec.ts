@@ -25,7 +25,6 @@ const RULES = {
   minFontPx: 16,
   maxFontSizes: 3,
   coveringLayers: '[role="tooltip"], [data-testid="round-result"]',
-  /** The author card stays as the user made it (QW6 of docs/tickets/phase-5.md); its contrast is reported, not asserted. */
   contrastHeldBack: 'aside:has([data-testid="author-portfolio-link"])',
 } as const;
 type Rules = typeof RULES;
@@ -151,14 +150,12 @@ const SCREENS = {
 type ScreenName = keyof typeof SCREENS;
 const NUMBER_FONT_PX = 20;
 const BODY_FONT_SIZE = '16px';
-/** GDD 7.1.1 "Cỡ chữ", "Số và nút chính dùng 20px": the numbers and primary buttons each screen shows. */
 const NUMBERS_AND_PRIMARY_BUTTONS: Partial<Record<ScreenName, readonly string[]>> = {
   shop: ['[data-testid="slot-price"]', '[data-testid="income-breakdown"]'],
   'battle with a status tooltip open': ['[data-testid="status-stacks"]'],
   'round result': ['[data-testid="round-result-continue"]'],
   'end screen': ['[data-testid="run-end"] [data-testid="new-run-button"]'],
 };
-/** Body and Tooltip text stay 16px until QW4 of docs/tickets/phase-5.md is answered. */
 const BODY_AND_TOOLTIP_TEXT: Partial<Record<ScreenName, readonly string[]>> = {
   shop: ['header[aria-label="HUD"] [data-testid="new-run-button"]'],
   'shop showing an item tooltip': [

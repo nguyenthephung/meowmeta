@@ -1,3 +1,5 @@
+import { unsignedZero } from '../../motion/unsigned-zero';
+
 interface Stop<Value> {
   readonly at: number;
   readonly value: Value;
@@ -34,10 +36,6 @@ export const CARD_LIFT_PX = 4;
 
 function clamp(value: number, limit: number): number {
   return Math.max(-limit, Math.min(limit, value));
-}
-
-function unsignedZero(value: number): number {
-  return value + 0;
 }
 
 function lerp(a: number, b: number, t: number): number {

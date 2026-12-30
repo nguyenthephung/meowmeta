@@ -181,7 +181,7 @@ export function vfxStage(
     items: { LEFT: itemsOf('LEFT'), RIGHT: itemsOf('RIGHT') },
   };
 }
-function itemOf(stage: VfxStage, side: Side, id: InstanceId): VfxItem {
+export function stageItem(stage: VfxStage, side: Side, id: InstanceId): VfxItem {
   const item = stage.items[side].get(id);
   if (item === undefined) throw new Error(`replay names ${side} item ${id} missing from its grid`);
   return item;
@@ -239,7 +239,7 @@ export function vfxEvents(
         const def = itemDefOf(event.itemCode);
         const fx = def?.fx;
         if (def === undefined || fx === undefined) return;
-        const item = itemOf(stage, event.side, event.itemInstanceId);
+        const item = stageItem(stage, event.side, event.itemInstanceId);
         const attacks = attacking.has(index);
         const tier = RARITY_TIER[def.rarity];
         const bar = pixelCentre(stage.healthBar[event.targetSide]);
@@ -325,7 +325,7 @@ export function vfxEvents(
           ...spawn,
           kind: 'FROST',
           untilTick: event.untilTick,
-          over: itemOf(stage, event.side, event.itemInstanceId).box,
+          over: stageItem(stage, event.side, event.itemInstanceId).box,
         });
         return;
       case 'AttackResolved': {
@@ -348,7 +348,7 @@ export function vfxEvents(
             seed: eventSeed(replay.started.seed, triggerIndex),
             kind: 'BEAM',
             visual,
-            from: itemOf(stage, event.side, event.itemInstanceId).anchor,
+            from: stageItem(stage, event.side, event.itemInstanceId).anchor,
             to: defender,
           });
         }
@@ -387,7 +387,7 @@ export function vfxEvents(
           color: sourced.color,
           rays: signatureOf({ ...source, fx: sourced }).rays,
           shards: SHARDS_BY_GRADE[grade] + tier.extraShards,
-          sprite: itemOf(stage, event.side, event.itemInstanceId).sprite,
+          sprite: stageItem(stage, event.side, event.itemInstanceId).sprite,
         });
         return;
       }

@@ -17,7 +17,6 @@ const MUZZLE_SHAPE: Readonly<Record<ShapeTag, DotShape>> = {
 const RAY_PATTERNS: readonly RayPattern[] = ['STRAIGHT_4', 'DIAGONAL_4', 'RAYS_8', 'RAYS_6'];
 const FNV_OFFSET_BASIS = 0x811c9dc5;
 const FNV_PRIME = 0x01000193;
-/** FNV-1a 32-bit hash of the UTF-16 code units of an ASCII string. */
 export function fnv1a32(text: string): number {
   let hash = FNV_OFFSET_BASIS;
   for (let at = 0; at < text.length; at++) {
@@ -43,7 +42,6 @@ export interface Signature {
   readonly muzzle: DotShape;
   readonly rays: RayPattern;
 }
-/** The 6 data axes that make the trigger effect of one item its own (GDD 7.1 "Chữ ký từng món"). */
 export function signatureOf(item: ItemDef & { readonly fx: Fx }): Signature {
   const { style, color, size } = item.fx;
   return {
@@ -78,7 +76,6 @@ const BASE_TIER: RarityTier = {
 const EPIC_TIER: RarityTier = { ...BASE_TIER, extraRings: 1, afterimages: 5, extraShards: 4 };
 const LEGENDARY_TIER: RarityTier = { ...EPIC_TIER, extraRings: 2, rimsEnemyPanel: true };
 const GODLY_TIER: RarityTier = { ...LEGENDARY_TIER, streaks: true };
-/** What each Rarity adds to a trigger; every tier holds all of the tier below (GDD 7.1 "Bậc Rarity khi kích hoạt"). */
 export const RARITY_TIER: Readonly<Record<Rarity, RarityTier>> = {
   COMMON: BASE_TIER,
   RARE: { ...BASE_TIER, extraRings: 1 },

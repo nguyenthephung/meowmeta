@@ -4,13 +4,10 @@ import type { Cue, CueId } from '../../audio/audio-manifest';
 import { AUDIO_CHANNELS } from '../../audio/audio-settings';
 import { AUDIO_PREVIEW_TEXT, AUDIO_TEXT } from '../../i18n/strings.vi';
 
-interface CueRow {
-  readonly cueId: CueId;
-  readonly source: Cue['source'];
-  readonly detail: string;
-  readonly license: string | undefined;
-  readonly note: string | undefined;
-}
+type CueRow = { readonly cueId: CueId; readonly detail: string } & (
+  | { readonly source: 'FILE'; readonly license: string }
+  | { readonly source: 'SYNTH_PLACEHOLDER'; readonly note: string }
+);
 
 @Component({
   selector: 'mm-audio-preview',
@@ -46,15 +43,19 @@ interface CueRow {
                   <span class="min-w-0 flex-1 truncate" data-testid="audio-preview-detail">{{
                     row.detail
                   }}</span>
-                  @if (row.license; as license) {
-                    <span class="shrink-0" data-testid="audio-preview-license">{{ license }}</span>
-                  }
-                  @if (row.note; as note) {
-                    <span
-                      class="shrink-0 bg-[#feae34] px-1 text-[#181425]"
-                      data-testid="audio-preview-note"
-                      >{{ note }}</span
-                    >
+                  @switch (row.source) {
+                    @case ('FILE') {
+                      <span class="shrink-0" data-testid="audio-preview-license">{{
+                        row.license
+                      }}</span>
+                    }
+                    @case ('SYNTH_PLACEHOLDER') {
+                      <span
+                        class="shrink-0 bg-[#feae34] px-1 text-[#181425]"
+                        data-testid="audio-preview-note"
+                        >{{ row.note }}</span
+                      >
+                    }
                   }
                 </button>
               </li>
@@ -95,20 +96,13 @@ export class AudioPreview {
   private row(cueId: CueId, cue: Cue): CueRow {
     switch (cue.source) {
       case 'FILE':
-        return {
-          cueId,
-          source: cue.source,
-          detail: cue.path,
-          license: cue.license,
-          note: undefined,
-        };
+        return { cueId, source: cue.source, detail: cue.path, license: cue.license };
       case 'SYNTH_PLACEHOLDER': {
         const { wave, stepMs, notesHz } = cue.synth;
         return {
           cueId,
           source: cue.source,
           detail: AUDIO_PREVIEW_TEXT.synth(wave, stepMs, notesHz.length),
-          license: undefined,
           note: AUDIO_PREVIEW_TEXT.temporary,
         };
       }

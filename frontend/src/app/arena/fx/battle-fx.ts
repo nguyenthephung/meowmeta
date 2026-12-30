@@ -1,11 +1,5 @@
 import type { BattleEvent, PublicReplay, EventOf } from '../../api/battle-replay';
-import {
-  asInstanceId,
-  type InstanceId,
-  type ItemCode,
-  type Side,
-  type Tick,
-} from '../../api/contract';
+import { SIDES, type InstanceId, type ItemCode, type Side, type Tick } from '../../api/contract';
 import type { Delivery } from '../../catalog/catalog-parser';
 import { cooldownTracks } from '../replay/cooldown-track';
 import {
@@ -88,11 +82,15 @@ export interface Shake {
   readonly trauma: number;
   readonly age: number;
 }
+export type StatusSource =
+  | { readonly kind: 'ITEM'; readonly side: Side; readonly itemInstanceId: InstanceId }
+  | { readonly kind: 'BAG' }
+  | { readonly kind: 'NONE' };
 export interface StatusIconFlight {
   readonly key: number;
   readonly side: Side;
   readonly status: ShownStatus;
-  readonly source?: { readonly side: Side; readonly itemInstanceId: InstanceId };
+  readonly source: StatusSource;
   readonly age: number;
 }
 export interface StatusNumber {
@@ -245,6 +243,36 @@ interface Lapse {
   readonly side: Side;
   readonly status: ShownStatus;
 }
+type Grids = Readonly<Record<Side, PublicReplay['started']['leftGrid']>>;
+function statusSources(grids: Grids): ReadonlyMap<string, StatusSource> {
+  const sources = new Map<string, StatusSource>();
+  const field = (id: InstanceId, source: StatusSource) => {
+    if (sources.has(id))
+      throw new Error(`instance ${id} is fielded twice in the BattleStarted grids`);
+    sources.set(id, source);
+  };
+  for (const side of SIDES) {
+    for (const { itemInstanceId } of grids[side].items) {
+      field(itemInstanceId, { kind: 'ITEM', side, itemInstanceId });
+    }
+    for (const { bagInstanceId } of grids[side].bags) field(bagInstanceId, { kind: 'BAG' });
+  }
+  return sources;
+}
+function statusSourceOf(
+  event: EventOf<'StatusChanged'>,
+  sources: ReadonlyMap<string, StatusSource>,
+): StatusSource {
+  const { sourceItemId } = event;
+  if (sourceItemId === undefined) return { kind: 'NONE' };
+  const source = sources.get(sourceItemId);
+  if (source === undefined) {
+    throw new Error(
+      `StatusChanged at tick ${event.tick}: source ${sourceItemId} is not in the BattleStarted grids`,
+    );
+  }
+  return source;
+}
 function tickedAmount(event: EventOf<'StatusTicked'>): number {
   return event.statusType === 'REGEN' ? event.hpHealed : event.hpLost + event.blockAbsorbed;
 }
@@ -260,8 +288,8 @@ export function battleFx(replay: PublicReplay, catalog: FxCatalog): BattleFx {
   const ticked = byTick<Ticked>(lastTick);
   const maxHp = { LEFT: replay.started.leftHero.maxHp, RIGHT: replay.started.rightHero.maxHp };
   const grids = { LEFT: replay.started.leftGrid, RIGHT: replay.started.rightGrid };
+  const sources = statusSources(grids);
   const hpAfter = hpAfterEachEvent(replay);
-  const lastFiredBy = new Map<string, Side>();
   const gradeOf = (event: EventOf<'AttackResolved'>): HitGrade =>
     hitGrade(
       traumaPermille(event.blockAbsorbed + event.hpLost, maxHp[OTHER[event.side]]),
@@ -269,23 +297,14 @@ export function battleFx(replay: PublicReplay, catalog: FxCatalog): BattleFx {
     );
   const fxSlot = (tick: number) => Math.min(lastTick, statusFxTick(tick));
   replay.events.forEach((event, key) => {
-    if (event.type === 'ItemTriggered') lastFiredBy.set(event.itemInstanceId, event.side);
     if (event.type === 'AttackResolved') hits[event.tick].push({ key, event });
     if (event.type === 'OutOfStamina') outOfStamina[event.tick].push({ key, event });
     if (event.type === 'StatusChanged' && event.statusType !== 'BLOCK') {
-      const { side, statusType: status, sourceItemId } = event;
+      const { side, statusType: status } = event;
       if (event.delta > 0) {
-        const firedBy = sourceItemId === undefined ? undefined : lastFiredBy.get(sourceItemId);
-        const source =
-          sourceItemId === undefined
-            ? undefined
-            : {
-                side: firedBy ?? (isDebuff(status) ? OTHER[side] : side),
-                itemInstanceId: asInstanceId(sourceItemId),
-              };
         gains[fxSlot(event.tick)].push({
           key,
-          event: { key, side, status, ...(source === undefined ? {} : { source }) },
+          event: { key, side, status, source: statusSourceOf(event, sources) },
         });
       }
       if (event.newTotal === 0) lapses[fxSlot(event.tick)].push({ key, event: { side, status } });

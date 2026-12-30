@@ -1,5 +1,5 @@
 import type { BattleEvent, EventOf } from '../api/battle-replay';
-import type { InstanceId, ItemCode, Material, Side } from '../api/contract';
+import { SIDES, type InstanceId, type ItemCode, type Material, type Side } from '../api/contract';
 import {
   damageVisual,
   type DamageVisual,
@@ -104,63 +104,84 @@ function instanceKey(side: Side, id: InstanceId): InstanceKey {
   return `${side}:${id}`;
 }
 
-function fieldedCodes(started: EventOf<'BattleStarted'>): ReadonlyMap<InstanceKey, ItemCode> {
-  const side = (name: Side, grid: EventOf<'BattleStarted'>['leftGrid']) =>
-    grid.items.map(
-      ({ itemInstanceId, itemCode }) => [instanceKey(name, itemInstanceId), itemCode] as const,
-    );
-  return new Map([...side('LEFT', started.leftGrid), ...side('RIGHT', started.rightGrid)]);
+interface Fielded {
+  readonly itemCodes: ReadonlyMap<InstanceKey, ItemCode>;
+  readonly bags: ReadonlySet<InstanceKey>;
 }
 
-function attackerItem(
-  attack: EventOf<'AttackResolved'>,
-  attacker: InstanceKey,
-  codes: ReadonlyMap<InstanceKey, ItemCode>,
+const NOTHING_FIELDED: Fielded = { itemCodes: new Map(), bags: new Set() };
+
+function fielded(started: EventOf<'BattleStarted'>): Fielded {
+  const grids = { LEFT: started.leftGrid, RIGHT: started.rightGrid };
+  return {
+    itemCodes: new Map(
+      SIDES.flatMap((side) =>
+        grids[side].items.map(
+          ({ itemInstanceId, itemCode }) => [instanceKey(side, itemInstanceId), itemCode] as const,
+        ),
+      ),
+    ),
+    bags: new Set(
+      SIDES.flatMap((side) =>
+        grids[side].bags.map(({ bagInstanceId }) => instanceKey(side, bagInstanceId)),
+      ),
+    ),
+  };
+}
+
+function fieldedItem(
+  event: EventOf<'AttackResolved' | 'ItemTriggered'>,
+  { itemCodes }: Fielded,
   itemDefOf: (code: ItemCode) => ItemDef | undefined,
 ): ItemDef {
-  const code = codes.get(attacker);
+  const instance = instanceKey(event.side, event.itemInstanceId);
+  const code = itemCodes.get(instance);
   if (code === undefined) {
     throw new Error(
-      `AttackResolved at tick ${attack.tick}: attacker ${attacker} is not in the BattleStarted grids`,
+      `${event.type} at tick ${event.tick}: ${instance} is not in the BattleStarted grids`,
     );
   }
   const item = itemDefOf(code);
   if (item === undefined) {
-    throw new Error(`AttackResolved at tick ${attack.tick}: ${code} is not in the catalog`);
+    throw new Error(`${event.type} at tick ${event.tick}: ${code} is not in the catalog`);
   }
   return item;
 }
-
 export function sfxSources(
   events: readonly BattleEvent[],
   itemDefOf: (code: ItemCode) => ItemDef | undefined,
 ): readonly SfxSource[] {
   const instancesWithOwnVoice = new Set<InstanceKey>();
-  let codes: ReadonlyMap<InstanceKey, ItemCode> = new Map();
+  let field = NOTHING_FIELDED;
   return events.flatMap((event, eventIndex): SfxSource[] => {
     const { tick } = event;
     const ofFamily = (family: SfxFamily): SfxSource => ({ tick, family });
     switch (event.type) {
       case 'BattleStarted':
-        codes = fieldedCodes(event);
+        field = fielded(event);
         return [];
       case 'AttackResolved': {
-        const attacker = instanceKey(event.side, event.itemInstanceId);
-        const { material } = attackerItem(event, attacker, codes, itemDefOf);
+        const { material } = fieldedItem(event, field, itemDefOf);
         if (event.isMissed) return [];
+        const attacker = instanceKey(event.side, event.itemInstanceId);
         return [
           { tick, family: 'IMPACT', material, eventIndex },
           ...attackFamilies(event, instancesWithOwnVoice.has(attacker)).map(ofFamily),
         ];
       }
       case 'ItemTriggered': {
-        const { itemCode } = event;
-        const item = itemDefOf(itemCode);
-        const visual = item === undefined ? undefined : damageVisual(item);
+        const instance = instanceKey(event.side, event.itemInstanceId);
+        const triggeredByBag = field.bags.has(instance);
+        if (triggeredByBag) return [];
+        const item = fieldedItem(event, field, itemDefOf);
+        const visual = damageVisual(item);
         const visualFamily = visual === undefined ? [] : [ofFamily(visual)];
-        if (item?.fx === undefined) return visualFamily;
-        instancesWithOwnVoice.add(instanceKey(event.side, event.itemInstanceId));
-        return [{ tick, family: 'ITEM', itemCode, voice: item.fx.voice }, ...visualFamily];
+        if (item.fx === undefined) return visualFamily;
+        instancesWithOwnVoice.add(instance);
+        return [
+          { tick, family: 'ITEM', itemCode: item.code, voice: item.fx.voice },
+          ...visualFamily,
+        ];
       }
       default:
         return systemFamilies(event).map(ofFamily);

@@ -29,7 +29,6 @@ async function openClassSelect(page: Page): Promise<void> {
   await page.mouse.move(640, 700);
 }
 
-/** Đổi Mèo steps the class in view through `CLASS_CODES`, starting on the first. */
 async function view(page: Page, classCode: ClassCode): Promise<void> {
   for (let step = 0; step < CLASS_CODES.indexOf(classCode); step += 1) {
     await page.getByTestId('switch-hero-button').click();

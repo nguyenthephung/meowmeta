@@ -12,6 +12,7 @@ import {
 import { boardBags } from '../../shop/board';
 import { battlePocketTileSrc, type BattlePocketTileSrc, type Frame } from '../../shop/piece-style';
 import type { Rotation, Side } from '../../api/contract';
+import { unsignedZero } from '../../motion/unsigned-zero';
 import { REST_SHADOW_PX, type StrikePose } from '../replay/fx-curves';
 
 export const BATTLE_CELL_PX = [64, 32] as const;
@@ -129,7 +130,6 @@ function hardShadow(lengthPx: number, rotation: Rotation): string {
   )[rotation];
   return `drop-shadow(${x}px ${y}px 0 ${SHADOW_INK})`;
 }
-/** CSS of the leaf sprite for a strike pose; squash origins become whole-pixel offsets around the sprite centre, and the hard drop-shadow always falls down the screen. */
 export function spritePose(
   pose: StrikePose | 'none',
   side: Side,
@@ -143,8 +143,8 @@ export function spritePose(
   const [scaleX, scaleY] = pose.scale;
   const fromFarEdge = pose.origin === 'FAR_EDGE' ? Math.round(((scaleX - 1) * width) / 2) : 0;
   const fromBottom = pose.origin === 'BOTTOM' ? Math.round(((1 - scaleY) * height) / 2) : 0;
-  const x = toward * (pose.towardEnemyPx + fromFarEdge) + 0;
-  const y = fromBottom - pose.liftPx + 0;
+  const x = unsignedZero(toward * (pose.towardEnemyPx + fromFarEdge));
+  const y = unsignedZero(fromBottom - pose.liftPx);
   const castFilter = hardShadow(pose.shadowPx, rotation);
   return {
     translate: x === 0 && y === 0 ? null : `${x}px ${y}px`,

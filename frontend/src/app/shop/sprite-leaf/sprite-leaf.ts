@@ -3,7 +3,6 @@ import { REST_STAGGER_MS, type RestLook } from '../rarity-rest';
 import type { SpriteSrc } from '../piece-style';
 const px = (value: number | undefined) => (value === undefined ? null : `${value}px`);
 const ms = (value: number | undefined) => (value === undefined ? null : `${value}ms`);
-/** The leaf that draws an item sprite as a background, so its pseudo-elements can carry the idle Rarity effect (GDD 7.1.1 "Bậc Rarity lúc nghỉ"). */
 @Component({
   selector: 'mm-sprite-leaf',
   template: '',

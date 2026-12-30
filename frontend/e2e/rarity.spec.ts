@@ -128,11 +128,10 @@ const ACTIVATION_TICKS = { from: PREVIEW_TRIGGER_TICK - 3, to: PREVIEW_TRIGGER_T
 const PREVIEW_PLAY_MS = 3000;
 const FRAME_LIMIT = 400;
 
-/**
- * Plays the item once on a paused `page.clock`, so every play paints the same frames 16ms apart.
- * Real `requestAnimationFrame` timing moves the frames inside a tick and changes the sum by more than one Rarity tier adds.
- */
-async function canvasFramesOfOnePlay(page: Page, item: Locator): Promise<CanvasFrame[]> {
+async function canvasFramesOfOnePlayOnPausedClock(
+  page: Page,
+  item: Locator,
+): Promise<CanvasFrame[]> {
   await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1000);
   await item.click();
   await page.evaluate((frameLimit) => {
@@ -185,8 +184,10 @@ async function tierFrames(page: Page): Promise<Record<string, CanvasFrame[]>> {
     await expect(item).toHaveAttribute('data-rarity', tier);
     await item.click();
     await expect(page.getByTestId('fx-preview')).toHaveAttribute('data-state', 'ENDED');
-    const frames = await canvasFramesOfOnePlay(page, item);
-    expect(await canvasFramesOfOnePlay(page, item), `${tier} played twice`).toEqual(frames);
+    const frames = await canvasFramesOfOnePlayOnPausedClock(page, item);
+    expect(await canvasFramesOfOnePlayOnPausedClock(page, item), `${tier} played twice`).toEqual(
+      frames,
+    );
     played[tier] = frames;
   }
   return played;

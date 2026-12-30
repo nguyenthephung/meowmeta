@@ -42,7 +42,6 @@ export const STATUS_NUMBER_COLOR: Readonly<Record<'BURN' | 'POISON' | 'REGEN', E
   REGEN: '#63c74d',
 };
 const WHITE_OUT = 'brightness(0) invert(1)';
-/** Statuses with an icon in a row: every one with stacks, plus those shrinking out after their last stack (GDD 7.1 "Status"). */
 export function rowStatuses(
   types: readonly ShownStatus[],
   stacks: StatusStacks,
@@ -70,10 +69,11 @@ export class StatusRow {
     const { popAge, expireAge, numbers } = this.fx();
     return rowStatuses(this.types(), this.stacks(), expireAge).map((type) => {
       const stacks = this.stacks()[type];
-      const expiring = stacks === 0;
+      const lapsedFor = stacks === 0 ? expireAge.get(type) : undefined;
+      const expiring = lapsedFor !== undefined;
       const pop = expiring ? undefined : popAge.get(type);
       const sizePx =
-        (expiring ? STATUS_EXPIRE_PX[expireAge.get(type) ?? 0] : undefined) ??
+        (lapsedFor === undefined ? undefined : STATUS_EXPIRE_PX[lapsedFor]) ??
         (pop === undefined ? undefined : STATUS_POP_PX[pop]) ??
         STATUS_ICON_PX;
       return {

@@ -75,7 +75,6 @@ function percentile(ascending: readonly number[], percent: number): number {
   return below + (above - below) * (rank - Math.floor(rank));
 }
 
-/** The audit figure of W-12: WCAG contrast between the 95th and the 5th percentile of relative luminance. */
 function intrinsicContrast(colours: readonly string[]): number {
   const luminances = colours.map(relativeLuminance).sort((a, b) => a - b);
   return (percentile(luminances, 95) + 0.05) / (percentile(luminances, 5) + 0.05);

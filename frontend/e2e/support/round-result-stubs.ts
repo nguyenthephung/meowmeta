@@ -9,7 +9,6 @@ import type { FixtureRun } from './run-flow';
 type ReplayBody = Schemas['BattleReplay'];
 type RunBody = Schemas['RunState'];
 
-/** The bodies one round result is built from: the `POST /battles` reply and the `GET /api/runs/{runId}` read at `Ended`. */
 export interface RoundResultBodies {
   readonly replay: ReplayBody;
   readonly after: RunBody;
@@ -28,14 +27,12 @@ function idempotent() {
   return { 'Idempotency-Key': crypto.randomUUID() };
 }
 
-/** The `POST /battles` reply the real server gave a `CHAOS` Round 1 fixture run: a `WIN` with `trophyDelta 1`. */
 export function recordedWin(): ReplayBody {
   const replay: ReplayBody = JSON.parse(readFileSync(RECORDED_WIN, 'utf8'));
   expect([replay.outcome, replay.trophyDelta]).toEqual(['WIN', 1]);
   return replay;
 }
 
-/** The `RunState` the real fixture endpoint replies with (needs the Spring profile `e2e`). */
 export async function fixtureRunBody(page: Page, fixture: FixtureRun): Promise<RunBody> {
   const response = await page.request.post('/api/test-fixtures/runs', {
     data: fixture,
@@ -45,7 +42,6 @@ export async function fixtureRunBody(page: Page, fixture: FixtureRun): Promise<R
   return response.json();
 }
 
-/** Fights the battle of a second run of `fixture` on the real server and returns its replay with the `RunState` read after it. */
 export async function foughtFixtureRun(
   page: Page,
   fixture: FixtureRun,
@@ -58,7 +54,6 @@ export async function foughtFixtureRun(
   return { replay: await battle.json(), after: await read.json() };
 }
 
-/** The `RunState` the real server replies with once a run in phase `VICTORY_CHOICE` stops to celebrate. */
 export async function stoppedVictoryBody(page: Page, fixture: FixtureRun): Promise<RunBody> {
   const { runId } = await fixtureRunBody(page, fixture);
   const body: Schemas['VictoryChoiceRequest'] = { choice: 'STOP' };
@@ -70,10 +65,6 @@ export async function stoppedVictoryBody(page: Page, fixture: FixtureRun): Promi
   return response.json();
 }
 
-/**
- * Answers the next `POST /battles` of run `runId` with `replay` and the `GET /api/runs/{runId}` that follows it with `after`.
- * Both bodies are real server replies re-addressed to `runId`; the server never fights this battle, so the run on the server stays as it was.
- */
 export async function stubRoundResult(
   page: Page,
   runId: string,

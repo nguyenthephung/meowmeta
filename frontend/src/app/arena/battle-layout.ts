@@ -47,7 +47,6 @@ export function centreOf({ x, y, width, height }: StageRect): StagePoint {
   return { x: x + width / 2, y: y + height / 2 };
 }
 
-/** Top of the right end of the red Máu fill that shows `hp` of `maxHp` in a Máu bar. */
 export function healthCutEdge(bar: StageRect, hp: number, maxHp: number): StagePoint {
   const fillWidth = bar.width - 2 * HEALTH_BAR_BORDER_PX;
   const filled = maxHp === 0 ? 0 : Math.floor((fillWidth * hp) / maxHp);

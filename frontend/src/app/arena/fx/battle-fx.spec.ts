@@ -229,18 +229,57 @@ describe('battleFx', () => {
           key: expect.any(Number),
           side: 'LEFT',
           status: 'BLIND',
-          source: { side: 'RIGHT', itemInstanceId: 'chaositem2' },
+          source: { kind: 'ITEM', side: 'RIGHT', itemInstanceId: 'chaositem2' },
           age: 0,
         },
       ]);
       expect(fx.statusIconsAt(asTick(20)).map(({ age }) => age)).toEqual([3]);
       expect(fx.statusIconsAt(asTick(21))).toEqual([]);
-      expect(fx.statusIconsAt(asTick(3)).map(({ side, status }) => [side, status])).toEqual([
-        ['LEFT', 'EMPOWER'],
-        ['RIGHT', 'HASTE'],
+    });
+    it('flies the status a Bag gave from no item', () => {
+      expect(
+        fx.statusIconsAt(asTick(3)).map(({ side, status, source }) => [side, status, source]),
+      ).toEqual([
+        ['LEFT', 'EMPOWER', { kind: 'BAG' }],
+        ['RIGHT', 'HASTE', { kind: 'BAG' }],
       ]);
     });
-
+    describe('with a rewritten status gain', () => {
+      const golden = GOLDEN_EVENTS['tech-vs-chaos'];
+      const gainIndex = golden.findIndex(
+        (event) => event.type === 'StatusChanged' && event.statusType === 'BLIND',
+      );
+      const rewritten = (gain: (blind: object) => object) =>
+        parseBattleReplay(
+          replayDocument(golden.map((event, index) => (index === gainIndex ? gain(event) : event))),
+        );
+      const sourceAt17 = (replay: BattleReplay) =>
+        fxOf(replay).statusIconsAt(asTick(17))[0]?.source;
+      it('resolves the side of the source item from the BattleStarted grids, whichever Hero gained', () => {
+        expect(sourceAt17(rewritten((blind) => ({ ...blind, sourceItemId: 'techitem3' })))).toEqual(
+          { kind: 'ITEM', side: 'LEFT', itemInstanceId: 'techitem3' },
+        );
+      });
+      it('flies a gain without sourceItemId from no item', () => {
+        const unsourced = rewritten((blind) => ({ ...blind, sourceItemId: undefined }));
+        expect(sourceAt17(unsourced)).toEqual({ kind: 'NONE' });
+      });
+      it('throws for a source outside the BattleStarted grids', () => {
+        expect(() => fxOf(rewritten((blind) => ({ ...blind, sourceItemId: 'stranger0' })))).toThrow(
+          'StatusChanged at tick 17: source stranger0 is not in the BattleStarted grids',
+        );
+      });
+      it('throws for an instance fielded on both sides', () => {
+        const { leftGrid, rightGrid } = goldenReplay('tech-vs-chaos').started;
+        const twice = {
+          ...golden[0],
+          rightGrid: { ...rightGrid, items: [...rightGrid.items, leftGrid.items[0]] },
+        };
+        expect(() => fxOf(parseBattleReplay(replayDocument([twice, ...golden.slice(1)])))).toThrow(
+          /^instance \w+ is fielded twice in the BattleStarted grids$/,
+        );
+      });
+    });
     it('flashes the panel of a Hero that gained a Debuff for 2 ticks in the first Debuff of the tick', () => {
       const flash = (side: 'LEFT' | 'RIGHT', tick: number) =>
         fx.statusAt(side, asTick(tick)).debuffFlash;

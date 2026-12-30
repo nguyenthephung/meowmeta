@@ -7,6 +7,7 @@ import {
 } from './support/fixtures';
 import { collectErrorsWithImages } from './support/page-errors';
 import { openFixtureRun, startFight } from './support/run-flow';
+import { settleFiniteAnimations } from './support/settle-animations';
 
 const REVIEW_DIR = process.env['REVIEW_DIR'];
 const VIEWPORTS = [
@@ -24,16 +25,6 @@ async function centreOf(locator: Locator): Promise<Point> {
   const box = await locator.boundingBox();
   if (box === null) throw new Error(`${locator} has no box`);
   return { x: Math.round(box.x + box.width / 2), y: Math.round(box.y + box.height / 2) };
-}
-
-async function settle(page: Page): Promise<void> {
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-    const finite = document
-      .getAnimations()
-      .filter((animation) => animation.effect?.getTiming().iterations !== Infinity);
-    await Promise.all(finite.map((animation) => animation.finished.catch(() => undefined)));
-  });
 }
 
 async function capture(page: Page, screen: string): Promise<void> {
@@ -54,7 +45,7 @@ test.describe('review capture', () => {
         const errors = collectErrorsWithImages(page);
         await openFixtureRun(page, CHAOS_ROUND_1);
         const slot = await pinnedSlot(page, CHAOS_ROUND_1_SHOP.rareArmorOnSale);
-        await settle(page);
+        await settleFiniteAnimations(page);
         await capture(page, 'shop');
 
         const from = await centreOf(slot);
@@ -88,7 +79,7 @@ test.describe('review capture', () => {
         await openFixtureRun(page, CHAOS_VICTORY_CHOICE_ROUND_10);
         await page.getByTestId('victory-stop').click();
         await expect(page.getByTestId('victory-modal')).toBeVisible();
-        await settle(page);
+        await settleFiniteAnimations(page);
         await capture(page, 'run-end');
         expect(errors).toEqual([]);
       });

@@ -164,7 +164,6 @@ function startingHeroes({ started }: HpReplay): Heroes {
   return { LEFT: start(started.leftHero.maxHp), RIGHT: start(started.rightHero.maxHp) };
 }
 export type HpBySide = Readonly<Record<Side, number>>;
-/** Máu of both Heroes right after each event, by event index. */
 export function hpAfterEachEvent(replay: HpReplay): readonly HpBySide[] {
   const heroes = startingHeroes(replay);
   return replay.events.map((event) => {
@@ -204,7 +203,6 @@ function lossesOf(
       return [];
   }
 }
-/** Every event that lowers a Hero's Máu by L > 0, in event order (GDD 7.1 "Mất Máu"). */
 export function hpDrops(replay: HpReplay): readonly HeroHpDrop[] {
   const after = hpAfterEachEvent(replay);
   const maxHp = { LEFT: replay.started.leftHero.maxHp, RIGHT: replay.started.rightHero.maxHp };

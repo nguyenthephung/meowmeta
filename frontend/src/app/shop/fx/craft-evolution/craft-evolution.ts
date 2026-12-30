@@ -7,6 +7,7 @@ import { backpackView, type ItemView } from '../../backpack-grid/backpack-view';
 import type { RecipeCode } from '../../discovered-recipes';
 import { CELL_PX, type SpriteBox } from '../../piece-style';
 import type { ScreenPoint } from '../coin-flight/coin-flight';
+import { unsignedZero } from '../../../motion/unsigned-zero';
 type CraftResult = BattleReplay['crafted'][number];
 interface Phase {
   readonly startMs: number;
@@ -75,8 +76,8 @@ export function evolutionFlashKeyframes({
 const fourDecimals = (value: number) => Math.round(value * 10_000) / 10_000;
 export function evolutionSlideKeyframes(slide: ScreenPoint): Keyframe[] {
   return Array.from({ length: SLIDE_STEPS + 1 }, (_, step) => {
-    const x = Math.round((slide.x * step) / SLIDE_STEPS) + 0;
-    const y = Math.round((slide.y * step) / SLIDE_STEPS) + 0;
+    const x = unsignedZero(Math.round((slide.x * step) / SLIDE_STEPS));
+    const y = unsignedZero(Math.round((slide.y * step) / SLIDE_STEPS));
     return {
       offset: step / SLIDE_STEPS,
       transform: `translate(${x}px, ${y}px)`,

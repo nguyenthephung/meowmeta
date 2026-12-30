@@ -7,6 +7,7 @@ import {
   settleRoundResult,
   type FixtureRun,
 } from './support/run-flow';
+import { settleFiniteAnimations } from './support/settle-animations';
 
 const REVIEW_DIR = process.env['REVIEW_DIR'];
 const REVIEW_STAGE = process.env['REVIEW_STAGE'] ?? 'after';
@@ -19,13 +20,7 @@ const LAST_ROUND: FixtureRun = {
   subclassCode: 'DRIFT_KING',
 };
 async function shot(page: Page, scene: string): Promise<void> {
-  await page.evaluate(async () => {
-    await document.fonts.ready;
-    const finite = document
-      .getAnimations()
-      .filter((animation) => animation.effect?.getTiming().iterations !== Infinity);
-    await Promise.all(finite.map((animation) => animation.finished.catch(() => undefined)));
-  });
+  await settleFiniteAnimations(page);
   await page.screenshot({ path: `${REVIEW_DIR}/${REVIEW_STAGE}-${scene}.png` });
 }
 

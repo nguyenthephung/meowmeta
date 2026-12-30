@@ -5,7 +5,6 @@ export interface Clip {
   readonly width: number;
   readonly height: number;
 }
-/** Colours of a clip of the rendered page as `#rrggbb`, row by row from its top-left pixel. */
 export async function screenPixels(page: Page, clip: Clip): Promise<string[]> {
   const png = (await page.screenshot({ clip })).toString('base64');
   return page.evaluate(async (png) => {

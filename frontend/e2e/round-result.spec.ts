@@ -110,7 +110,6 @@ async function expectIncome(screen: Locator, run: RunState): Promise<void> {
     await expect(income).toHaveCount(0);
   }
 }
-/** GDD 7.1 "Màn kết thúc" from W5: trophies and hearts are written once, by the two rows; Ván mới is the primary button. */
 async function expectEndScreen(page: Page, run: RunState): Promise<void> {
   const end = page.getByTestId('run-end');
   await expect(end).toHaveAttribute('data-trophies', `${run.trophies}`);

@@ -73,6 +73,7 @@ import {
   type PostBattleStep,
 } from './post-battle';
 import { ARENA_TEXT, COMMON_TEXT } from '../../i18n/strings.vi';
+import { unsignedZero } from '../../motion/unsigned-zero';
 import { RoundResult } from '../../round-result/round-result';
 import type { RoundResultRead } from '../../round-result/round-result-view';
 
@@ -330,7 +331,7 @@ export class ArenaScreen implements OnInit {
       const hit = this.fx().heroHitAt(side, tick);
       if (hit === undefined) return still;
       const pose = heroHitPose(hit.age, this.progress(), hit.grade);
-      const push = AWAY_FROM_ATTACKER[side] * pose.pushPx + 0;
+      const push = unsignedZero(AWAY_FROM_ATTACKER[side] * pose.pushPx);
       return {
         character: translateOf({ x: push + shake.x, y: shake.y }),
         filter: pose.white ? [WHITE_FILTER, outline].filter(Boolean).join(' ') : outline,

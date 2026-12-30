@@ -8,7 +8,6 @@ export interface StripFrame {
   readonly label: string;
   readonly png: string;
 }
-/** One clip screenshot per tick from `fromTick` to `toTick` of a running replay, labelled with the tick it was taken on. */
 export async function captureTicks(
   page: Page,
   clip: Clip,
@@ -23,7 +22,6 @@ export async function captureTicks(
   }
   return frames;
 }
-/** Writes the frames side by side at 2× nearest-neighbour, each under its label, as one PNG. */
 export async function saveStrip(
   page: Page,
   frames: readonly StripFrame[],

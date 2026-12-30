@@ -28,13 +28,6 @@ declare global {
     opaqueProbe: OpaqueProbe;
   }
 }
-/**
- * Each animation frame whose replay tick falls in a watch, composes the VFX canvas and every
- * `img[data-fx]` node of the arena onto a 1280×720 scratch canvas and records the largest count
- * of pixels with alpha > 0, inside the watch region and over the whole stage. When `palette` is
- * set, every pixel of the VFX canvas itself must be transparent or an opaque palette colour;
- * the first offenders are kept in `offPalette`.
- */
 export function installOpaqueProbe(): void {
   const probe: OpaqueProbe = {
     watches: [],
