@@ -34,15 +34,16 @@ export interface RunEndView {
   readonly classCode: ClassCode;
   readonly className: string;
   readonly icon: SpriteSrc;
-  readonly stats: readonly RunEndStat[];
+  readonly round: RunEndStat;
+  readonly tally: readonly [trophies: RunEndStat, hearts: RunEndStat];
 }
 export function runEndView(run: RunState, heroClass: HeroClassDef): RunEndView {
   return {
     classCode: run.classCode,
     className: `${heroClass.name.vi} · ${run.classCode}`,
     icon: spriteSrc(run.classCode),
-    stats: [
-      { key: 'round', label: RUN_END_TEXT.round, value: run.round, text: `${run.round}` },
+    round: { key: 'round', label: RUN_END_TEXT.round, value: run.round, text: `${run.round}` },
+    tally: [
       {
         key: 'trophies',
         label: RUN_END_TEXT.trophies,

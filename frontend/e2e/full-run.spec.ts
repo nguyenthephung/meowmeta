@@ -52,23 +52,20 @@ async function expectEndScreen(page: Page, run: RunState): Promise<void> {
   await expect(page.getByTestId('run-end')).toHaveAttribute('data-status', status);
   await expect(screen.getByTestId('run-end-round')).toHaveAttribute('data-value', `${run.round}`);
   await expect(screen.getByTestId('run-end-round')).toContainText(`${run.round}`);
-  await expect(screen.getByTestId('run-end-trophies')).toHaveAttribute(
+  const end = page.getByTestId('run-end');
+  await expect(end).toHaveAttribute('data-trophies', `${run.trophies}`);
+  await expect(end).toHaveAttribute('data-hearts', `${run.hearts}`);
+  await expect(screen.getByTestId('run-end-trophies')).toHaveCount(0);
+  await expect(screen.getByTestId('run-end-hearts')).toHaveCount(0);
+  await expect(screen.locator('.pixel-well')).toHaveCount(1);
+  await expect(screen.getByTestId('round-trophies')).toHaveAttribute(
     'data-value',
     `${run.trophies}`,
   );
-  await expect(screen.getByTestId('run-end-trophies')).toContainText(
-    `${run.trophies}/${TROPHY_GOAL}`,
-  );
-  await expect(screen.getByTestId('run-end-hearts')).toHaveAttribute('data-value', `${run.hearts}`);
-  await expect(screen.getByTestId('run-end-hearts')).toContainText(`${run.hearts}/${MAX_HEARTS}`);
-  for (const [stat, icon] of [
-    ['run-end-trophies', 'icon-trophy.png'],
-    ['run-end-hearts', 'icon-heart.png'],
-  ] as const) {
-    const image = screen.getByTestId(stat).locator(`img[src$="assets/ui/${icon}"]`);
-    await expect(image).toHaveCount(1);
-    expect(await image.evaluate((element: HTMLImageElement) => element.naturalWidth)).toBe(16);
-  }
+  await expect(screen.getByTestId('round-hearts')).toHaveAttribute('data-value', `${run.hearts}`);
+  const newRun = screen.getByTestId('new-run-button');
+  await expect(newRun).toHaveCSS('font-size', '20px');
+  expect((await newRun.boundingBox())?.height).toBeGreaterThanOrEqual(48);
   await expect(screen.getByTestId('run-end-class')).toHaveAttribute(
     'data-class-code',
     run.classCode,

@@ -4,6 +4,14 @@ import { MAX_HEARTS, TROPHY_GOAL } from '../src/app/api/contract-limits';
 import type { RunState } from '../src/app/api/run-state';
 import { CHAOS_ROUND_1, CHAOS_VICTORY_CHOICE_ROUND_10 } from './support/fixtures';
 import {
+  fixtureRunBody,
+  foughtFixtureRun,
+  recordedWin,
+  stoppedVictoryBody,
+  stubRoundResult,
+  type RoundResultBodies,
+} from './support/round-result-stubs';
+import {
   collectErrors,
   continueToNextScreen,
   fightToRoundResult,
@@ -29,6 +37,14 @@ const LAST_ROUND: FixtureRun = {
   hearts: 5,
   subclassCode: 'DRIFT_KING',
 };
+const ROUND_2_AFTER_A_WIN: FixtureRun = { classCode: 'CHAOS', round: 2, trophies: 1, hearts: 5 };
+const ROUND_BEFORE_SUBCLASS_PICK: FixtureRun = {
+  classCode: 'CHAOS',
+  round: 4,
+  trophies: 2,
+  hearts: 5,
+};
+const PRIMARY_BUTTON = { fontSize: '20px', minHeightPx: 48, minWidthPx: 200 } as const;
 const WIN_ATTEMPTS = 8;
 const REVIEW_DIR = process.env['REVIEW_DIR'];
 const RAW_VIDEO_DIR = '/tmp/e2e/v6-raw-video';
@@ -93,6 +109,36 @@ async function expectIncome(screen: Locator, run: RunState): Promise<void> {
   } else {
     await expect(income).toHaveCount(0);
   }
+}
+/** GDD 7.1 "Màn kết thúc" from W5: trophies and hearts are written once, by the two rows; Ván mới is the primary button. */
+async function expectEndScreen(page: Page, run: RunState): Promise<void> {
+  const end = page.getByTestId('run-end');
+  await expect(end).toHaveAttribute('data-trophies', `${run.trophies}`);
+  await expect(end).toHaveAttribute('data-hearts', `${run.hearts}`);
+  await expect(end.getByTestId('run-end-round')).toHaveAttribute('data-value', `${run.round}`);
+  await expect(end.getByTestId('run-end-round')).toHaveText(`Round ${run.round}`);
+  await expect(end.getByTestId('run-end-trophies')).toHaveCount(0);
+  await expect(end.getByTestId('run-end-hearts')).toHaveCount(0);
+  const labels = await end.evaluate((screen) => {
+    const found: { text: string; inTally: boolean }[] = [];
+    const walker = document.createTreeWalker(screen, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+      const text = node.textContent?.trim().toLowerCase() ?? '';
+      if (text.startsWith('cúp') || text.startsWith('tim')) {
+        const inTally = node.parentElement?.closest('[data-testid="round-tally"]') != null;
+        found.push({ text, inTally });
+      }
+    }
+    return found;
+  });
+  expect(labels).toEqual([
+    { text: 'cúp', inTally: true },
+    { text: 'tim', inTally: true },
+  ]);
+  await expectRows(end, run);
+  const newRun = end.getByTestId('new-run-button');
+  await expect(newRun).toHaveCSS('font-size', PRIMARY_BUTTON.fontSize);
+  expect((await newRun.boundingBox())?.height).toBeGreaterThanOrEqual(PRIMARY_BUTTON.minHeightPx);
 }
 async function runningAnimations(page: Page): Promise<string[]> {
   return page.evaluate(() =>
@@ -213,31 +259,160 @@ test.describe('with motion', () => {
     expect(errors).toEqual([]);
   });
 });
-test('F-12 the tenth trophy shows no income and leads to the Victory choice', async ({ page }) => {
-  test.setTimeout(WIN_ATTEMPTS * 8_000);
-  const errors = collectErrors(page);
-  const outcomes: BattleOutcome[] = [];
-  for (;;) {
-    await openFixtureRun(page, NINE_TROPHIES_ROUND_10);
-    const { outcome, after } = await fightAndRead(page);
-    outcomes.push(outcome);
-    expect(errors).toEqual([]);
-    if (outcome !== 'WIN') {
-      test.skip(
-        outcomes.length >= WIN_ATTEMPTS,
-        `the starter build drew no WIN in ${WIN_ATTEMPTS} Round 10 battles: ${outcomes.join(', ')}`,
-      );
-      continue;
-    }
-    const screen = page.getByTestId('round-result');
-    expect(after.phase).toBe('VICTORY_CHOICE');
-    await expect(screen).toHaveAttribute('data-trophies', `${TROPHY_GOAL}`);
+interface RunCheckBranch {
+  readonly name: string;
+  readonly before: FixtureRun;
+  readonly bodies: (page: Page) => Promise<RoundResultBodies>;
+  readonly phase: RunState['phase'];
+  readonly next: string;
+}
+const RUN_CHECK_BRANCHES: readonly RunCheckBranch[] = [
+  {
+    name: 'the Shop of the next Round',
+    before: CHAOS_ROUND_1,
+    bodies: async (page) => ({
+      replay: recordedWin(),
+      after: await fixtureRunBody(page, ROUND_2_AFTER_A_WIN),
+    }),
+    phase: 'SHOP',
+    next: '[data-testid="fight-button"]:enabled',
+  },
+  {
+    name: 'the Subclass pick',
+    before: ROUND_BEFORE_SUBCLASS_PICK,
+    bodies: (page) => foughtFixtureRun(page, ROUND_BEFORE_SUBCLASS_PICK),
+    phase: 'SUBCLASS_SELECT',
+    next: '[data-testid="subclass-modal"]',
+  },
+  {
+    name: 'the Victory choice',
+    before: NINE_TROPHIES_ROUND_10,
+    bodies: async (page) => ({
+      replay: recordedWin(),
+      after: await fixtureRunBody(page, CHAOS_VICTORY_CHOICE_ROUND_10),
+    }),
+    phase: 'VICTORY_CHOICE',
+    next: '[data-testid="victory-choice-modal"]',
+  },
+  {
+    name: 'the Victory modal',
+    before: NINE_TROPHIES_ROUND_10,
+    bodies: async (page) => ({
+      replay: recordedWin(),
+      after: await stoppedVictoryBody(page, CHAOS_VICTORY_CHOICE_ROUND_10),
+    }),
+    phase: 'ENDED',
+    next: '[data-testid="victory-modal"]',
+  },
+  {
+    name: 'the Game Over summary',
+    before: LAST_ROUND,
+    bodies: (page) => foughtFixtureRun(page, LAST_ROUND),
+    phase: 'ENDED',
+    next: '[data-testid="game-over-summary"]',
+  },
+];
+for (const { name, before, bodies, phase, next } of RUN_CHECK_BRANCHES) {
+  test(`F-12 Tiếp tục on a stubbed round result opens ${name}`, async ({ page }) => {
+    const errors = collectErrors(page);
+    const { runId } = await openFixtureRun(page, before);
+    const { replay, after } = await stubRoundResult(page, runId, await bodies(page));
+    expect(after.phase).toBe(phase);
+    const screen = await fightToRoundResult(page);
+    await expect(screen).toHaveAttribute('data-outcome', replay.outcome);
+    await expect(screen).toHaveAttribute('data-trophies', `${after.trophies}`);
+    await expect(screen).toHaveAttribute('data-hearts', `${after.hearts}`);
     await expectRows(screen, after);
-    await expect(screen.getByTestId('round-result-income')).toHaveCount(0);
-    await screen.getByTestId('round-result-continue').click();
-    await expect(page.getByTestId('victory-choice-modal')).toBeVisible();
-    break;
-  }
+    await expectIncome(screen, after);
+    await expect(screen.getByTestId('round-result-hp')).toHaveText(
+      `Máu còn lại: Bạn ${replay.ended.leftFinal.hp} · Đối thủ ${replay.ended.rightFinal.hp}`,
+    );
+    await continueToNextScreen(page);
+    await expect(page.locator(next)).toBeVisible();
+    await expect(screen).toHaveCount(0);
+    expect(errors).toEqual([]);
+  });
+}
+test('F-12 a win at 9 trophies shows ten full trophies and no income, and Tiếp tục opens the Victory choice (V6 gap)', async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  const { runId, trophies } = await openFixtureRun(page, NINE_TROPHIES_ROUND_10);
+  expect(trophies).toBe(TROPHY_GOAL - 1);
+  const { replay, after } = await stubRoundResult(page, runId, {
+    replay: recordedWin(),
+    after: await fixtureRunBody(page, CHAOS_VICTORY_CHOICE_ROUND_10),
+  });
+  expect([replay.outcome, after.phase, after.trophies]).toEqual([
+    'WIN',
+    'VICTORY_CHOICE',
+    TROPHY_GOAL,
+  ]);
+  const screen = await fightToRoundResult(page);
+  await expect(screen).toHaveAttribute('data-outcome', 'WIN');
+  await expect(screen).toHaveAttribute('data-trophies', `${TROPHY_GOAL}`);
+  await expect(screen.locator('[data-testid="round-trophy-slot"][data-slot="FULL"]')).toHaveCount(
+    TROPHY_GOAL,
+  );
+  await expect(screen.getByTestId('round-result-income')).toHaveCount(0);
+  await screen.getByTestId('round-result-continue').click();
+  await expect(page.getByTestId('victory-choice-modal')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+test('F-12 Tiếp tục is the 20px primary button, takes focus when the screen shows and goes on with Enter; Nhật ký trận stays a wood button (W-22)', async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await openFixtureRun(page, CHAOS_ROUND_1);
+  const screen = await fightToRoundResult(page);
+  const next = screen.getByTestId('round-result-continue');
+  await expect(next).toBeFocused();
+  await expect(next).toHaveCSS('font-size', PRIMARY_BUTTON.fontSize);
+  const box = await next.boundingBox();
+  expect(box?.height).toBeGreaterThanOrEqual(PRIMARY_BUTTON.minHeightPx);
+  expect(box?.width).toBeGreaterThanOrEqual(PRIMARY_BUTTON.minWidthPx);
+  const log = screen.getByTestId('round-result-log');
+  await expect(log).toHaveCSS('border-image-source', /btn-wood-idle\.png/);
+  expect((await log.boundingBox())?.width).toBeLessThan(box?.width ?? 0);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-testid="fight-button"]:enabled')).toBeVisible();
+  await expect(screen).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+test('F-12 Enter held on Bỏ qua does not carry through the round result (W-22)', async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await openFixtureRun(page, CHAOS_ROUND_1);
+  await startFight(page);
+  const skip = page.getByTestId('skip-button');
+  await skip.focus();
+  await page.keyboard.down('Enter');
+  const screen = page.getByTestId('round-result');
+  await expect(screen).toBeVisible();
+  await expect(screen.getByTestId('round-result-continue')).toBeFocused();
+  for (let repeat = 0; repeat < 5; repeat += 1) await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  await expect(screen).toBeVisible();
+  await expect(page.getByTestId('craft-overlay')).toHaveCount(0);
+  await page.keyboard.press('Enter');
+  await expect(page.locator('[data-testid="fight-button"]:enabled')).toBeVisible();
+  expect(errors).toEqual([]);
+});
+test('F-12 the round result writes the HP both heroes ended the battle with (W-23)', async ({
+  page,
+}) => {
+  const errors = collectErrors(page);
+  await openFixtureRun(page, CHAOS_ROUND_1);
+  const reply = await startFight(page);
+  const { ended } = parseBattleReplay(await reply.json());
+  await page.getByTestId('skip-button').click();
+  const line = page.getByTestId('round-result-hp');
+  await expect(line).toHaveText(
+    `Máu còn lại: Bạn ${ended.leftFinal.hp} · Đối thủ ${ended.rightFinal.hp}`,
+  );
+  await expect(line).toHaveAttribute('data-left', `${ended.leftFinal.hp}`);
+  await expect(line).toHaveAttribute('data-right', `${ended.rightFinal.hp}`);
   expect(errors).toEqual([]);
 });
 test('F-12 Survival round results credit income, count trophies past 10 and end on the Victory modal rows', async ({
@@ -268,6 +443,7 @@ test('F-12 Survival round results credit income, count trophies past 10 and end 
   const ended = await readRun(page, runId);
   expect([ended.status, ended.phase]).toEqual(['VICTORY', 'ENDED']);
   await expectRows(victory, ended);
+  await expectEndScreen(page, ended);
   await page.waitForTimeout(SETTLE_MS);
   expect(await runningAnimations(page)).toEqual([]);
   await page.reload();
@@ -289,7 +465,9 @@ test('F-12 the last round result leads to the Game Over summary with the same ro
   await screen.getByTestId('round-result-continue').click();
   const summary = page.getByTestId('game-over-summary');
   await expect(summary).toBeVisible();
-  await expectRows(summary, await readRun(page, runId));
+  const ended = await readRun(page, runId);
+  await expectRows(summary, ended);
+  await expectEndScreen(page, ended);
   await page.waitForTimeout(SETTLE_MS);
   expect(await runningAnimations(page)).toEqual([]);
   expect(errors).toEqual([]);

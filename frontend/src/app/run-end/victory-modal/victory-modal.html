@@ -6,6 +6,8 @@
     data-testid="run-end"
     mmAudioScreen="VICTORY"
     data-status="VICTORY"
+    [attr.data-trophies]="run().trophies"
+    [attr.data-hearts]="run().hearts"
   >
     <div class="absolute inset-0 flex items-center justify-center bg-wood/60">
       <section
@@ -30,28 +32,17 @@
           {{ end.className }}
         </p>
         <p class="text-body font-medium" data-testid="run-end-reason">{{ reason }}</p>
-        <dl class="grid w-full grid-cols-3 gap-2">
-          @for (stat of end.stats; track stat.key) {
-            <div
-              class="pixel-well flex h-16 flex-col items-center justify-center gap-1 text-parchment"
-              [attr.data-testid]="'run-end-' + stat.key"
-              [attr.data-value]="stat.value"
-            >
-              <dt class="text-body tracking-wide text-peach uppercase">
-                {{ stat.label }}
-              </dt>
-              <dd class="flex items-center gap-1 text-ui leading-none">
-                @if (stat.icon; as icon) {
-                  <img class="pixelated" [src]="icon" alt="" width="16" height="16" />
-                }
-                {{ stat.text }}
-              </dd>
-            </div>
-          }
-        </dl>
+        <p
+          class="pixel-well flex h-10 items-center gap-2 px-3 text-ui text-parchment"
+          data-testid="run-end-round"
+          [attr.data-value]="end.round.value"
+        >
+          <span class="text-peach">{{ end.round.label }}</span>
+          {{ end.round.text }}
+        </p>
         <mm-round-tally [trophies]="run().trophies" [hearts]="run().hearts" />
         <a
-          class="btn-pixel btn-ember mt-1 h-10 px-8 text-body"
+          class="btn-pixel btn-ember mt-1 h-12 min-w-[200px] text-ui"
           routerLink="/"
           data-testid="new-run-button"
           >{{ common.newRun }}</a

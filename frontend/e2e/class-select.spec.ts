@@ -1,0 +1,195 @@
+import { expect, test, type Locator, type Page } from '@playwright/test';
+import { CLASS_CODES, type ClassCode, type Schemas } from '../src/app/api/contract';
+import { collectErrorsWithImages } from './support/page-errors';
+
+const VIEWED_LIFT_PX = 12;
+const HOVER_LIFT_PX = 6;
+const EMBER = 'rgb(254, 174, 52)';
+const DIMMED = 'brightness(0.6)';
+const ARROW_PX = 16;
+const LOGO_FONT_SIZE = '28px';
+const LOGO_MIN_HEIGHT_PX = 72;
+const FONT_SIZES_PX = [16, 20, 28];
+const STATS_LINE = '80 món · 26 công thức · 12 thánh vật';
+const CREATE_RUN_PATH = '/api/runs';
+
+type Catalog = Schemas['Catalog'];
+
+function banner(page: Page, classCode: ClassCode): Locator {
+  return page.locator(`button[data-class-code="${classCode}"]`);
+}
+
+async function topOf(locator: Locator): Promise<number> {
+  return locator.evaluate((element) => element.getBoundingClientRect().top);
+}
+
+async function openClassSelect(page: Page): Promise<void> {
+  await page.goto('/');
+  await expect(page.getByTestId('title-screen')).toBeVisible();
+  await page.mouse.move(640, 700);
+}
+
+/** Đổi Mèo steps the class in view through `CLASS_CODES`, starting on the first. */
+async function view(page: Page, classCode: ClassCode): Promise<void> {
+  for (let step = 0; step < CLASS_CODES.indexOf(classCode); step += 1) {
+    await page.getByTestId('switch-hero-button').click();
+  }
+  await expect(banner(page, classCode)).toHaveAttribute('data-viewed', 'true');
+  await page.mouse.move(640, 700);
+}
+
+for (const viewed of CLASS_CODES) {
+  test(`the ${viewed} banner in view stands 12px above the other three under an arrow, inside a 2px ember border, and the others are drawn dark (W-17)`, async ({
+    page,
+  }) => {
+    const errors = collectErrorsWithImages(page);
+    await openClassSelect(page);
+    await view(page, viewed);
+    const others = CLASS_CODES.filter((code) => code !== viewed);
+    const restTops = await Promise.all(others.map((code) => topOf(banner(page, code))));
+    expect(new Set(restTops).size).toBe(1);
+    const [restTop] = restTops;
+    if (restTop === undefined) throw new Error('no banner at rest');
+    expect(await topOf(banner(page, viewed))).toBe(restTop - VIEWED_LIFT_PX);
+    await expect(banner(page, viewed)).toHaveCSS('border-top-width', '2px');
+    await expect(banner(page, viewed)).toHaveCSS('border-top-style', 'solid');
+    for (const side of ['top', 'right', 'bottom', 'left']) {
+      await expect(banner(page, viewed)).toHaveCSS(`border-${side}-color`, EMBER);
+    }
+    await expect(banner(page, viewed)).toHaveCSS('filter', 'none');
+    for (const code of others) {
+      await expect(banner(page, code)).toHaveCSS('filter', DIMMED);
+      await expect(banner(page, code)).not.toHaveAttribute('data-viewed');
+      await expect(banner(page, code)).not.toHaveCSS('border-top-color', EMBER);
+    }
+    const arrow = page.getByTestId('class-select-arrow');
+    await expect(arrow).toHaveCount(1);
+    await expect(banner(page, viewed).getByTestId('class-select-arrow')).toHaveCount(1);
+    await expect(arrow).toHaveAttribute('src', 'assets/ui/select-arrow.png');
+    const [arrowBox, bannerBox] = await Promise.all([
+      arrow.boundingBox(),
+      banner(page, viewed).boundingBox(),
+    ]);
+    if (arrowBox === null || bannerBox === null) throw new Error('the arrow is not laid out');
+    expect([arrowBox.width, arrowBox.height]).toEqual([ARROW_PX, ARROW_PX]);
+    expect(arrowBox.y + arrowBox.height).toBeLessThanOrEqual(bannerBox.y);
+    expect(arrowBox.x + arrowBox.width / 2).toBe(bannerBox.x + bannerBox.width / 2);
+    const heading = await page.locator('#class-select-title').boundingBox();
+    expect(arrowBox.y).toBeGreaterThanOrEqual((heading?.y ?? 0) + (heading?.height ?? 0));
+
+    const [hovered] = others;
+    if (hovered === undefined) throw new Error('no other banner');
+    await banner(page, hovered).hover();
+    expect(await topOf(banner(page, hovered))).toBe(restTop - HOVER_LIFT_PX);
+    await expect(banner(page, hovered)).toHaveCSS('filter', DIMMED);
+    await banner(page, viewed).hover();
+    expect(await topOf(banner(page, viewed))).toBe(restTop - VIEWED_LIFT_PX);
+    expect(await topOf(banner(page, hovered))).toBe(restTop);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('clicking a banner still starts the run with exactly one POST /api/runs (QW5 open)', async ({
+  page,
+}) => {
+  const errors = collectErrorsWithImages(page);
+  await openClassSelect(page);
+  const created: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && new URL(request.url()).pathname === CREATE_RUN_PATH) {
+      created.push(request.postData() ?? '');
+    }
+  });
+  await banner(page, 'RICH').click();
+  await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
+  await expect(page.getByTestId('hud-class')).toContainText('RICH');
+  expect(created.map((body) => JSON.parse(body))).toEqual([{ classCode: 'RICH' }]);
+  expect(errors).toEqual([]);
+});
+
+test('the figures are one plain line under the tagline, outside any pixel-well (W-19)', async ({
+  page,
+}) => {
+  const errors = collectErrorsWithImages(page);
+  await openClassSelect(page);
+  const line = page.getByText(STATS_LINE, { exact: true });
+  await expect(line).toHaveCount(1);
+  expect(await line.evaluate((element) => element.closest('.pixel-well'))).toBeNull();
+  await expect(line).toHaveCSS('font-size', '16px');
+  await expect(line).toHaveCSS('border-image-source', 'none');
+  await expect(line).toHaveCSS('background-image', 'none');
+  const tagline = await page.locator('header .ribbon-banner').boundingBox();
+  const box = await line.boundingBox();
+  expect(box?.y).toBeGreaterThanOrEqual((tagline?.y ?? 0) + (tagline?.height ?? 0));
+  await expect(page.getByTestId('title-screen').locator('.pixel-well img')).toHaveCount(0);
+  expect(errors).toEqual([]);
+});
+
+test('one starter frame lists the class Bag and every starter item of the class in view, each sprite beside its name, with no empty cell (W-20)', async ({
+  page,
+}) => {
+  const errors = collectErrorsWithImages(page);
+  const catalog: Catalog = await (await page.request.get('/api/catalog')).json();
+  const nameOf = new Map(
+    [...catalog.items, ...catalog.bags].map(({ code, name }) => [code, name.vi]),
+  );
+  await openClassSelect(page);
+  await expect(page.getByTestId('starter-kit')).toHaveCount(1);
+  await expect(page.getByTestId('hero-profile')).toHaveCount(0);
+  for (const classCode of CLASS_CODES) {
+    const heroClass = catalog.classes.find(({ code }) => code === classCode);
+    if (heroClass === undefined) throw new Error(`${classCode} is not in the catalog`);
+    const kit = page.getByTestId('starter-kit');
+    await expect(kit).toHaveAttribute('data-class-code', classCode);
+    await expect(kit.getByTestId('starter-kit-class')).toHaveText(heroClass.name.vi);
+    const codes = [heroClass.starterBag, ...heroClass.starterItems];
+    const pieces = kit.getByTestId('starter-kit-piece');
+    await expect(pieces).toHaveCount(1 + heroClass.starterItems.length);
+    await expect(kit.getByTestId('starter-kit-sprite')).toHaveCount(codes.length);
+    await expect(kit.locator('.pocket-tile')).toHaveCount(0);
+    for (const [index, code] of codes.entries()) {
+      const piece = pieces.nth(index);
+      await expect(piece).toHaveAttribute('data-item-code', code);
+      const sprite = piece.getByTestId('starter-kit-sprite');
+      await expect(sprite).toHaveAttribute('src', `assets/sprites/${code}.png`);
+      expect(await sprite.evaluate((image: HTMLImageElement) => image.decode())).toBeUndefined();
+      const name = piece.getByTestId('starter-kit-name');
+      await expect(name).toHaveText(nameOf.get(code) ?? '');
+      const [spriteBox, nameBox] = await Promise.all([sprite.boundingBox(), name.boundingBox()]);
+      if (spriteBox === null || nameBox === null) throw new Error(`${code} is not laid out`);
+      expect(nameBox.x).toBeGreaterThanOrEqual(spriteBox.x + spriteBox.width);
+      expect(nameBox.y).toBeLessThan(spriteBox.y + spriteBox.height);
+      expect(nameBox.y + nameBox.height).toBeGreaterThan(spriteBox.y);
+    }
+    await page.getByTestId('switch-hero-button').click();
+  }
+  expect(errors).toEqual([]);
+});
+
+test('the logo is 28px text scaled to at least 72px, and the screen uses exactly the three font sizes (W-21)', async ({
+  page,
+}) => {
+  const errors = collectErrorsWithImages(page);
+  await openClassSelect(page);
+  const logo = page.getByRole('heading', { level: 1 });
+  await expect(logo).toHaveText('MeowMeta');
+  await expect(logo).toHaveCSS('font-size', LOGO_FONT_SIZE);
+  await expect(logo).toHaveCSS('transform', 'matrix(3, 0, 0, 3, 0, 0)');
+  const box = await logo.boundingBox();
+  expect(box?.height).toBeGreaterThanOrEqual(LOGO_MIN_HEIGHT_PX);
+  const tagline = await page.locator('header .ribbon-banner').boundingBox();
+  expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(tagline?.y ?? 0);
+  const sizes = await page.getByTestId('title-screen').evaluate((screen) => {
+    const found = new Set<number>();
+    const walker = document.createTreeWalker(screen, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+      const owner = node.parentElement;
+      if (owner !== null && node.textContent?.trim() && owner.checkVisibility()) {
+        found.add(parseFloat(getComputedStyle(owner).fontSize));
+      }
+    }
+    return [...found].sort((a, b) => a - b);
+  });
+  expect(sizes).toEqual(FONT_SIZES_PX);
+  expect(errors).toEqual([]);
+});

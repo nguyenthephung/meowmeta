@@ -12,10 +12,15 @@ export interface Tally {
   readonly before: number;
   readonly after: number;
 }
+export interface RemainingHp {
+  readonly left: number;
+  readonly right: number;
+}
 export interface RoundResultView {
   readonly outcome: BattleOutcome;
   readonly trophies: Tally;
   readonly hearts: Tally;
+  readonly remainingHp: RemainingHp;
   readonly incomeGold: number | undefined;
 }
 export type RoundResultRead =
@@ -46,7 +51,7 @@ function roundIncome(run: RunState): number | undefined {
   }
 }
 export function roundResultView(
-  replay: Pick<BattleReplay, 'outcome' | 'trophyDelta' | 'heartsRemaining'>,
+  replay: Pick<BattleReplay, 'outcome' | 'trophyDelta' | 'heartsRemaining' | 'ended'>,
   run: RunState,
 ): RoundResultView {
   const heartsAfter = replay.heartsRemaining;
@@ -57,6 +62,7 @@ export function roundResultView(
       before: replay.outcome === 'LOSS' ? heartsAfter + 1 : heartsAfter,
       after: heartsAfter,
     },
+    remainingHp: { left: replay.ended.leftFinal.hp, right: replay.ended.rightFinal.hp },
     incomeGold: roundIncome(run),
   };
 }

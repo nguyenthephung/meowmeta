@@ -1,9 +1,16 @@
 import type { BattleOutcome } from '../api/battle-replay';
+import { goldenReplay } from '../../testing/replay-fixture';
 import { chaosRun, type RunDocumentPatch } from '../../testing/run-fixture';
 import { roundResultView, tallyRows } from './round-result-view';
 const INCOME = { winStreak: 2, lossStreak: 0, lastIncome: { base: 11, interest: 3, streak: 1 } };
+const { ended } = goldenReplay('chaos-vs-rich');
 function reply(outcome: BattleOutcome, heartsRemaining: number) {
-  return { outcome, trophyDelta: outcome === 'WIN' ? (1 as const) : (0 as const), heartsRemaining };
+  return {
+    outcome,
+    trophyDelta: outcome === 'WIN' ? (1 as const) : (0 as const),
+    heartsRemaining,
+    ended,
+  };
 }
 function after(patch: RunDocumentPatch) {
   return chaosRun({ economy: INCOME, ...patch });
@@ -118,8 +125,18 @@ describe('roundResultView (GDD 7.1 Màn kết quả Round)', () => {
       outcome,
       trophies: { before: trophies[0], after: trophies[1] },
       hearts: { before: hearts[0], after: hearts[1] },
+      remainingHp: { left: ended.leftFinal.hp, right: ended.rightFinal.hp },
       incomeGold,
     });
+  });
+  it('reads the HP both heroes kept from leftFinal and rightFinal of BattleEnded (W-23)', () => {
+    const finals = {
+      ...ended,
+      leftFinal: { ...ended.leftFinal, hp: 37 },
+      rightFinal: { ...ended.rightFinal, hp: 0 },
+    };
+    const view = roundResultView({ ...reply('WIN', 5), ended: finals }, after({ trophies: 1 }));
+    expect(view.remainingHp).toEqual({ left: 37, right: 0 });
   });
 });
 describe('tallyRows', () => {

@@ -884,7 +884,8 @@ describe('ShopScreen', () => {
       expect(text(root, 'game-over-summary')).toContain('Thua cuộc');
       expect(text(root, 'run-end-reason')).toBe('Hết Tim');
       expect(text(root, 'run-end-round')).toBe('Round 2');
-      expect(text(root, 'run-end-hearts')).toBe('Tim 0/5');
+      expect(root.querySelector('[data-testid="run-end-hearts"]')).toBeNull();
+      expect(root.querySelector('[data-testid="run-end"]')?.getAttribute('data-hearts')).toBe('0');
       expect(root.querySelector('[data-testid="round-hearts"]')?.getAttribute('data-value')).toBe(
         '0',
       );
@@ -1220,8 +1221,11 @@ describe('ShopScreen', () => {
         'assets/sprites/RICH.png',
       );
       expect(text(root, 'run-end-round')).toBe('Round 13');
-      expect(text(root, 'run-end-trophies')).toBe('Cúp 10/10');
-      expect(text(root, 'run-end-hearts')).toBe('Tim 2/5');
+      const screen = root.querySelector('[data-testid="run-end"]');
+      expect(screen?.getAttribute('data-trophies')).toBe('10');
+      expect(screen?.getAttribute('data-hearts')).toBe('2');
+      expect(root.querySelector('[data-testid="run-end-trophies"]')).toBeNull();
+      expect(root.querySelector('[data-testid="run-end-hearts"]')).toBeNull();
       const actions = [...root.querySelectorAll('button, a')].map((el) => el.textContent?.trim());
       expect(actions).toEqual(['Ván mới']);
     });

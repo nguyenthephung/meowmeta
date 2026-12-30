@@ -38,7 +38,7 @@ describe('runCheck (STATECHART 5 RunCheck)', () => {
 });
 
 describe('runEndView', () => {
-  it('shows Round, trophies and hearts out of their caps and the class name with its code', () => {
+  it('keeps Round apart from the trophies and hearts tally, each out of its cap, and names the class with its code', () => {
     const chaos = realCatalog.classes.get('CHAOS');
     if (chaos === undefined) throw new Error('CHAOS is not in the catalog');
     const view = runEndView(
@@ -47,15 +47,11 @@ describe('runEndView', () => {
     );
     expect(view.className).toBe('Tổ Lái · CHAOS');
     expect(view.icon).toBe('assets/sprites/CHAOS.png');
-    expect(view.stats.map(({ key, value, text }) => [key, value, text])).toEqual([
-      ['round', 12, '12'],
-      ['trophies', 10, '10/10'],
-      ['hearts', 3, '3/5'],
-    ]);
-    expect(view.stats.map(({ key, icon }) => [key, icon])).toEqual([
-      ['round', undefined],
-      ['trophies', 'assets/ui/icon-trophy.png'],
-      ['hearts', 'assets/ui/icon-heart.png'],
+    expect(view.round).toMatchObject({ key: 'round', value: 12, text: '12' });
+    expect(view.round.icon).toBeUndefined();
+    expect(view.tally.map(({ key, value, text, icon }) => [key, value, text, icon])).toEqual([
+      ['trophies', 10, '10/10', 'assets/ui/icon-trophy.png'],
+      ['hearts', 3, '3/5', 'assets/ui/icon-heart.png'],
     ]);
   });
 });

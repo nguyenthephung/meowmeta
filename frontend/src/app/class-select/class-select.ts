@@ -15,62 +15,60 @@ function itemCode(raw: string): ItemCode {
   return raw;
 }
 
+interface StarterPiece {
+  readonly code: ItemCode;
+  readonly name: string;
+}
+
+function piece(code: string, name: string): StarterPiece {
+  return { code: itemCode(code), name };
+}
+
 interface HeroPreview {
   readonly code: ClassCode;
   readonly name: string;
-  readonly bagCode: ItemCode;
-  readonly bagName: string;
+  readonly bag: StarterPiece;
   readonly bagPassive: string;
-  readonly starterCodes: readonly ItemCode[];
-  readonly starterSummary: string;
+  readonly starters: readonly StarterPiece[];
   readonly goldNote: string;
-  readonly accentClass: string;
 }
 
 const HERO_PREVIEWS: Readonly<Record<ClassCode, HeroPreview>> = {
   CHAOS: {
     code: 'CHAOS',
     name: 'Tổ Lái',
-    bagCode: itemCode('CHAOS_POTTY_BAG'),
-    bagName: 'Túi Bô Độ',
+    bag: piece('CHAOS_POTTY_BAG', 'Túi Bô Độ'),
     bagPassive: 'Món trong túi nhanh hơn 10%; đầu trận nhận +1 Haste.',
-    starterCodes: [itemCode('POP_CAT'), itemCode('HONEYCOMB_SANDAL')],
-    starterSummary: 'Pop Cat, Dép Tổ Ong',
+    starters: [piece('POP_CAT', 'Pop Cat'), piece('HONEYCOMB_SANDAL', 'Dép Tổ Ong')],
     goldNote: '7g đầu trận · Lãi tối đa 3g',
-    accentClass: 'text-crimson',
   },
   RICH: {
     code: 'RICH',
     name: 'Tư Bản',
-    bagCode: itemCode('RICH_CASH_SUITCASE'),
-    bagName: 'Vali Tiền Mặt',
+    bag: piece('RICH_CASH_SUITCASE', 'Vali Tiền Mặt'),
     bagPassive: 'Mở Shop nhận +1g (≥2 món trong túi); đầu trận +6 Block.',
-    starterCodes: [itemCode('BELUGA'), itemCode('FOUR_LEAF_CLOVER')],
-    starterSummary: 'Beluga, Cỏ Bốn Lá',
+    starters: [piece('BELUGA', 'Beluga'), piece('FOUR_LEAF_CLOVER', 'Cỏ 4 Lá')],
     goldNote: '7g đầu trận · Lãi tối đa 5g',
-    accentClass: 'text-stamina',
   },
   EMO: {
     code: 'EMO',
     name: 'Trầm Cảm',
-    bagCode: itemCode('EMO_TEAR_POUCH'),
-    bagName: 'Túi Đựng Nước Mắt',
+    bag: piece('EMO_TEAR_POUCH', 'Túi Đựng Nước Mắt'),
     bagPassive: 'Mỗi 4 giây gây 1 Độc lên địch và hồi 2 Máu.',
-    starterCodes: [itemCode('BANANA_CAT'), itemCode('MEDICAL_MASK')],
-    starterSummary: 'Mèo Chuối, Khẩu Trang Y Tế',
+    starters: [piece('BANANA_CAT', 'Banana Cat'), piece('MEDICAL_MASK', 'Khẩu Trang Y Tế')],
     goldNote: '7g đầu trận · Lãi tối đa 3g',
-    accentClass: 'text-rarity-epic',
   },
   TECH: {
     code: 'TECH',
     name: 'Chế Đạo',
-    bagCode: itemCode('TECH_CHARGER_BACKPACK'),
-    bagName: 'Balo Cáp Sạc',
+    bag: piece('TECH_CHARGER_BACKPACK', 'Balo Cáp Sạc'),
     bagPassive: 'Đầu trận +2 Empower; khuếch đại 30% ô Sao ★ trong túi.',
-    starterCodes: [itemCode('HUH_CAT'), itemCode('DRIED_FISH'), itemCode('FEATHER_DUSTER')],
-    starterSummary: 'Mèo Huh, Cá Khô, Chổi Lông Gà',
+    starters: [
+      piece('HUH_CAT', 'Huh Cat'),
+      piece('DRIED_FISH', 'Cá Khô'),
+      piece('FEATHER_DUSTER', 'Chổi Lông Gà'),
+    ],
     goldNote: '7g đầu trận · Lãi tối đa 3g',
-    accentClass: 'text-rarity-rare',
   },
 };
 
@@ -85,12 +83,6 @@ const TITLE_MOTES = [
   { left: 790, top: 490, driftPx: 0, durationMs: 12_000, delayMs: -4_000 },
   { left: 980, top: 310, driftPx: 24, durationMs: 14_000, delayMs: -8_000 },
   { left: 1140, top: 460, driftPx: -24, durationMs: 10_500, delayMs: -1_500 },
-] as const;
-
-const HIGHLIGHT_ICONS = [
-  'assets/ui/icon-crossed-swords.png',
-  'assets/ui/icon-log-book.png',
-  'assets/ui/icon-trophy.png',
 ] as const;
 
 type CreateRunState =
@@ -109,7 +101,6 @@ export class ClassSelect {
   protected readonly portfolioUrl = AUTHOR_PORTFOLIO_URL;
   protected readonly lamps = TITLE_LAMPS;
   protected readonly motes = TITLE_MOTES;
-  protected readonly highlightIcons = HIGHLIGHT_ICONS;
   private readonly runApi = inject(RunApi);
   private readonly router = inject(Router);
 
@@ -119,10 +110,9 @@ export class ClassSelect {
   protected readonly iconSrc = spriteSrc;
   protected readonly preview = signal<ClassCode>('CHAOS');
   protected readonly active = computed(() => HERO_PREVIEWS[this.preview()]);
-  protected readonly starterSlots = computed((): readonly (ItemCode | undefined)[] => {
-    const hero = this.active();
-    const filled = [hero.bagCode, ...hero.starterCodes];
-    return [filled[0], filled[1], filled[2], filled[3]];
+  protected readonly starterKit = computed((): readonly StarterPiece[] => {
+    const { bag, starters } = this.active();
+    return [bag, ...starters];
   });
   protected readonly state = signal<CreateRunState>({ kind: 'IDLE' });
 
@@ -132,10 +122,6 @@ export class ClassSelect {
 
   protected bannerBackground(code: ClassCode): string {
     return `url('/assets/ui/title/banner-${code}.png')`;
-  }
-
-  protected pocketBackground(code: ClassCode): string {
-    return `url('/assets/ui/pocket-tile-${code}.png')`;
   }
 
   protected nextHero(): void {

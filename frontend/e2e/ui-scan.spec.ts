@@ -9,7 +9,7 @@ import {
 import { serveManifest } from './support/audio-fixture';
 import { goldenBattle } from './support/golden-battle';
 import { collectErrorsWithImages } from './support/page-errors';
-import { openFixtureRun, startFight } from './support/run-flow';
+import { fightToRoundResult, openFixtureRun, startFight } from './support/run-flow';
 
 const VIEWPORTS = [
   { width: 1280, height: 720 },
@@ -24,6 +24,9 @@ const RULES = {
   tolerancePx: 1,
   minFontPx: 16,
   maxFontSizes: 3,
+  coveringLayers: '[role="tooltip"], [data-testid="round-result"]',
+  /** The author card stays as the user made it (QW6 of docs/tickets/phase-5.md); its contrast is reported, not asserted. */
+  contrastHeldBack: 'aside:has([data-testid="author-portfolio-link"])',
 } as const;
 type Rules = typeof RULES;
 interface Box {
@@ -34,7 +37,8 @@ interface Box {
 }
 interface TextSample {
   readonly label: string;
-  readonly underTooltip: boolean;
+  readonly covered: boolean;
+  readonly contrastHeldBack: boolean;
   readonly box: Box;
   readonly color: string;
   readonly opacity: number;
@@ -50,6 +54,10 @@ interface Scan {
 }
 
 const SCREENS = {
+  'class select': async (page: Page) => {
+    await page.goto('/');
+    await expect(page.getByTestId('title-screen')).toBeVisible();
+  },
   shop: async (page: Page) => {
     await openFixtureRun(page, CHAOS_ROUND_1);
     await expect(page.getByTestId('shop-screen')).toBeVisible();
@@ -129,12 +137,46 @@ const SCREENS = {
     await icon.focus();
     await expect(icon.locator('xpath=..').getByTestId('status-tooltip')).toBeVisible();
   },
+  'round result': async (page: Page) => {
+    await openFixtureRun(page, CHAOS_ROUND_1);
+    await fightToRoundResult(page);
+  },
   'end screen': async (page: Page) => {
     await openFixtureRun(page, CHAOS_VICTORY_CHOICE_ROUND_10);
     await page.getByTestId('victory-stop').click();
     await expect(page.getByTestId('victory-modal')).toBeVisible();
   },
 } as const satisfies Record<string, (page: Page) => Promise<void>>;
+
+type ScreenName = keyof typeof SCREENS;
+const NUMBER_FONT_PX = 20;
+const BODY_FONT_SIZE = '16px';
+/** GDD 7.1.1 "Cỡ chữ", "Số và nút chính dùng 20px": the numbers and primary buttons each screen shows. */
+const NUMBERS_AND_PRIMARY_BUTTONS: Partial<Record<ScreenName, readonly string[]>> = {
+  shop: ['[data-testid="slot-price"]', '[data-testid="income-breakdown"]'],
+  'battle with a status tooltip open': ['[data-testid="status-stacks"]'],
+  'round result': ['[data-testid="round-result-continue"]'],
+  'end screen': ['[data-testid="run-end"] [data-testid="new-run-button"]'],
+};
+/** Body and Tooltip text stay 16px until QW4 of docs/tickets/phase-5.md is answered. */
+const BODY_AND_TOOLTIP_TEXT: Partial<Record<ScreenName, readonly string[]>> = {
+  shop: ['header[aria-label="HUD"] [data-testid="new-run-button"]'],
+  'shop showing an item tooltip': [
+    '[data-testid="item-tooltip"] [data-testid="tooltip-effect"]',
+    '[data-testid="item-tooltip"] [data-testid="tooltip-tags"]',
+  ],
+  'battle with a status tooltip open': ['[data-testid="status-tooltip-rule"]'],
+  'round result': ['[data-testid="round-result-hp"]', '[data-testid="round-result-log"]'],
+};
+
+async function fontSizesOf(page: Page, selector: string): Promise<number[]> {
+  return page
+    .locator(selector)
+    .filter({ visible: true })
+    .evaluateAll((elements) =>
+      elements.map((element) => parseFloat(getComputedStyle(element).fontSize)),
+    );
+}
 
 async function centreOf(locator: Locator): Promise<{ x: number; y: number }> {
   const box = await locator.boundingBox();
@@ -206,9 +248,9 @@ function collectTextSamples(rules: Rules): TextSample[] {
     const content = getComputedStyle(element, '::after').content;
     return content !== 'none' && content !== 'normal' && content !== '""';
   };
-  const tooltipBoxes = [...document.querySelectorAll('[role="tooltip"]')]
-    .filter((tooltip) => tooltip.checkVisibility())
-    .map((tooltip) => boxOf(tooltip.getBoundingClientRect()));
+  const coveringBoxes = [...document.querySelectorAll(rules.coveringLayers)]
+    .filter((layer) => layer.checkVisibility())
+    .map((layer) => boxOf(layer.getBoundingClientRect()));
   const owners = new Set<Element>();
   const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
   for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
@@ -270,9 +312,9 @@ function collectTextSamples(rules: Rules): TextSample[] {
         layout.push(`text ${gap.toFixed(1)}px from the pixel-well edge`);
       }
     }
-    const underTooltip =
-      element.closest('[role="tooltip"]') === null &&
-      tooltipBoxes.some(
+    const covered =
+      element.closest(rules.coveringLayers) === null &&
+      coveringBoxes.some(
         (box) =>
           textBox.left < box.right &&
           box.left < textBox.right &&
@@ -282,7 +324,8 @@ function collectTextSamples(rules: Rules): TextSample[] {
     const shadowColors = style.textShadow.match(/(?:rgba?|oklab|oklch|color)\([^)]*\)/g) ?? [];
     samples.push({
       label,
-      underTooltip,
+      covered,
+      contrastHeldBack: element.closest(rules.contrastHeldBack) !== null,
       box: textBox,
       color: element instanceof SVGElement ? style.fill : style.color,
       opacity: opacityOf(element),
@@ -388,7 +431,7 @@ async function scan(page: Page): Promise<Scan> {
   await hiddenText.evaluate((element: HTMLStyleElement) => element.remove());
   await heldPiece.evaluate((element: HTMLStyleElement) => element.remove());
   const contrast = await page.evaluate(contrastFailures, {
-    samples: samples.filter(({ underTooltip }) => !underTooltip),
+    samples: samples.filter(({ covered, contrastHeldBack }) => !covered && !contrastHeldBack),
     screenshot,
     minContrast: RULES.minContrast,
   });
@@ -429,6 +472,33 @@ for (const viewport of VIEWPORTS) {
         const errors = collectErrorsWithImages(page);
         await open(page);
         expect((await scan(page)).fonts).toEqual([]);
+        expect(errors).toEqual([]);
+      });
+    }
+    for (const [name, selectors] of Object.entries(NUMBERS_AND_PRIMARY_BUTTONS)) {
+      test(`${name}: numbers and primary buttons are written at 20px or more (W-25)`, async ({
+        page,
+      }) => {
+        const errors = collectErrorsWithImages(page);
+        await SCREENS[name as ScreenName](page);
+        for (const selector of selectors) {
+          const sizes = await fontSizesOf(page, selector);
+          expect(sizes.length, selector).toBeGreaterThan(0);
+          expect(Math.min(...sizes), selector).toBeGreaterThanOrEqual(NUMBER_FONT_PX);
+        }
+        expect(errors).toEqual([]);
+      });
+    }
+    for (const [name, selectors] of Object.entries(BODY_AND_TOOLTIP_TEXT)) {
+      test(`${name}: body and tooltip text stay at 16px (QW4 open)`, async ({ page }) => {
+        const errors = collectErrorsWithImages(page);
+        await SCREENS[name as ScreenName](page);
+        for (const selector of selectors) {
+          const texts = page.locator(selector).filter({ visible: true });
+          expect(await texts.count(), selector).toBeGreaterThan(0);
+          for (const text of await texts.all())
+            await expect(text).toHaveCSS('font-size', BODY_FONT_SIZE);
+        }
         expect(errors).toEqual([]);
       });
     }

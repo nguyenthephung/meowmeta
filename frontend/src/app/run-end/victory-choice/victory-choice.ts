@@ -20,5 +20,9 @@ export class VictoryChoice {
   readonly message = input<string>();
   readonly chosen = output<VictoryPath>();
   protected readonly view = computed(() => runEndView(this.run(), this.heroClass()));
+  protected readonly stats = computed(() => {
+    const { round, tally } = this.view();
+    return [round, ...tally];
+  });
   protected readonly reason = VICTORY_REASON;
 }

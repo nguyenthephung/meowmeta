@@ -72,7 +72,9 @@
   filter: brightness(0);
 }
 @utility pixel-title {
-  text-shadow: 4px 4px 0 var(--color-crimson);
+  text-shadow:
+    var(--text-outline-night),
+    4px 4px 0 var(--color-crimson);
 }
 @utility btn-pixel {
   display: inline-flex;
@@ -235,26 +237,33 @@
   );
 }
 @utility title-logo {
-  font-size: 74px;
-  line-height: 0.92;
+  font-size: var(--text-title);
+  line-height: 28px;
+  margin-top: -6px;
+  margin-bottom: 56px;
   letter-spacing: 0.04em;
+  transform: scale(3);
+  transform-origin: top center;
   text-shadow:
-    3px 0 0 var(--color-night),
-    -3px 0 0 var(--color-night),
-    0 3px 0 var(--color-night),
-    0 -3px 0 var(--color-night),
-    3px 3px 0 var(--color-night),
-    -3px -3px 0 var(--color-night),
-    3px -3px 0 var(--color-night),
-    -3px 3px 0 var(--color-night),
-    0 6px 0 var(--color-crimson),
-    0 8px 0 var(--color-night);
+    1px 0 0 var(--color-night),
+    -1px 0 0 var(--color-night),
+    0 1px 0 var(--color-night),
+    0 -1px 0 var(--color-night),
+    1px 1px 0 var(--color-night),
+    -1px -1px 0 var(--color-night),
+    1px -1px 0 var(--color-night),
+    -1px 1px 0 var(--color-night),
+    0 2px 0 var(--color-crimson),
+    0 3px 0 var(--color-night);
 }
 @utility title-banner {
   width: 132px;
   height: 192px;
+  border: 2px solid transparent;
   background-repeat: no-repeat;
+  background-origin: border-box;
   image-rendering: pixelated;
+  filter: brightness(0.6);
   cursor: pointer;
   &:hover:not(:disabled),
   &:focus-visible:not(:disabled) {
@@ -267,10 +276,18 @@
     outline: 2px solid var(--color-butter);
     outline-offset: 3px;
   }
-}
-@utility title-banner-active {
-  translate: 0 -4px;
-  filter: drop-shadow(0 0 8px rgb(254 174 52 / 0.65));
+  &[data-viewed] {
+    border-color: var(--color-ember);
+    filter: none;
+  }
+  &[data-viewed],
+  &[data-viewed]:hover:not(:disabled),
+  &[data-viewed]:focus-visible:not(:disabled) {
+    translate: 0 -12px;
+  }
+  &[data-viewed]:active:not(:disabled) {
+    translate: 0 -10px;
+  }
 }
 @utility title-sign-arrow {
   width: 144px;

@@ -64,15 +64,21 @@ export class RoundResult implements OnInit {
   private readonly reducedMotion = inject(REDUCED_MOTION);
   private readonly audio = inject(AudioManager);
   private readonly coinLayer = viewChild.required<ElementRef<HTMLElement>>('coinLayer');
+  private readonly continueButton =
+    viewChild.required<ElementRef<HTMLButtonElement>>('continueButton');
   protected readonly bannerSource = computed(() => BANNER_SRC[this.view().outcome]);
   constructor() {
     afterNextRender(() => {
+      this.continueButton().nativeElement.focus({ preventScroll: true });
       if (!this.reducedMotion()) this.play(this.view());
     });
   }
   ngOnInit(): void {
     const stinger = roundStinger(this.view().outcome);
     if (stinger !== undefined) this.audio.playStinger(stinger);
+  }
+  protected ignoreHeldKey(event: KeyboardEvent): void {
+    if (event.repeat) event.preventDefault();
   }
   protected settle(): void {
     for (const animation of this.host.nativeElement.getAnimations({ subtree: true })) {

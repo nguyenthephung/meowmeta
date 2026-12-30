@@ -21,6 +21,14 @@
       {{ text.banner[result.outcome] }}
     </h2>
     <mm-round-tally [trophies]="result.trophies.after" [hearts]="result.hearts.after" />
+    <p
+      class="text-body"
+      data-testid="round-result-hp"
+      [attr.data-left]="result.remainingHp.left"
+      [attr.data-right]="result.remainingHp.right"
+    >
+      {{ text.remainingHp(result.remainingHp.left, result.remainingHp.right) }}
+    </p>
     @if (result.incomeGold !== undefined) {
       <p
         class="pixel-well flex h-10 items-center gap-2 px-3 text-ui text-butter"
@@ -39,7 +47,7 @@
         {{ text.income(result.incomeGold) }}
       </p>
     }
-    <div class="mt-1 flex gap-3">
+    <div class="mt-1 flex items-center gap-3">
       <button
         type="button"
         class="btn-pixel h-10 gap-1 px-4 text-body"
@@ -51,8 +59,10 @@
       </button>
       <button
         type="button"
-        class="btn-pixel btn-ember h-10 px-8 text-body"
+        class="btn-pixel btn-ember h-12 min-w-[200px] text-ui"
         data-testid="round-result-continue"
+        #continueButton
+        (keydown)="ignoreHeldKey($event)"
         (click)="continued.emit()"
       >
         {{ text.continue }}

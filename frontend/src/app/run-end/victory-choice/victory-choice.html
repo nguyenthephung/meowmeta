@@ -29,7 +29,7 @@
           {{ end.className }}
         </p>
         <dl class="grid w-full grid-cols-3 gap-2">
-          @for (stat of end.stats; track stat.key) {
+          @for (stat of stats(); track stat.key) {
             <div
               class="pixel-well flex h-16 flex-col items-center justify-center gap-1 text-parchment"
               [attr.data-testid]="'run-end-' + stat.key"
