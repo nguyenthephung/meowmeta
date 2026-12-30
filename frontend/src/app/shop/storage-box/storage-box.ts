@@ -18,7 +18,13 @@ import type { StorageGhost } from '../interaction/drag-scene';
 import { PRIMARY_BUTTON } from '../interaction/pointer-drag';
 import { pieceDef } from '../board';
 import type { RecipeCode } from '../discovered-recipes';
-import { pieceThumbnail, pocketTileSrc, STORAGE_SLOT_FRAME } from '../piece-style';
+import {
+  LONE_POCKET_PATCH,
+  pieceThumbnail,
+  pocketPatchPosition,
+  pocketPatchSrc,
+  STORAGE_SLOT_FRAME,
+} from '../piece-style';
 import { ItemTooltip } from '../tooltip/item-tooltip';
 import { anchorOf, tooltipView, type TooltipAnchor } from '../tooltip/tooltip-view';
 import { STORAGE_TEXT } from '../../i18n/strings.vi';
@@ -58,7 +64,8 @@ export class StorageBox {
   });
   protected readonly capacity = STORAGE_CAPACITY;
   protected readonly frame = STORAGE_SLOT_FRAME;
-  protected readonly pocketTile = `url(${pocketTileSrc('ALL')})`;
+  protected readonly pocketPatch = `url(${pocketPatchSrc('ALL')})`;
+  protected readonly lonePatch = pocketPatchPosition(LONE_POCKET_PATCH);
   protected readonly entries = computed(() =>
     this.storage().map((stored, index) => {
       const thumbnail = pieceThumbnail(this.catalog(), stored.itemCode, STORAGE_SLOT_FRAME);

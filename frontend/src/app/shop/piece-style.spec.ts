@@ -1,10 +1,14 @@
 import { RARITIES } from '../api/contract';
-import { itemCode, realCatalog } from '../../testing/catalog-fixture';
-import { placeShape, type Rotation, type Shape } from '../grid-geometry/polyomino';
+import { catalogBag, itemCode, realCatalog } from '../../testing/catalog-fixture';
+import { placeShape, type GridPoint, type Rotation, type Shape } from '../grid-geometry/polyomino';
 import {
   CELL_PX,
   footprintMap,
+  LONE_POCKET_PATCH,
   pieceThumbnail,
+  pocketPatchMask,
+  pocketPatchPosition,
+  pocketPatchSrc,
   MARKET_SLOT_FRAME,
   raritySymbol,
   spriteBox,
@@ -143,5 +147,73 @@ describe('piece sprites', () => {
     expect(() => thumbnailCellPx(shapeOf('STARTER_BACKPACK'), { width: 32, height: 32 })).toThrow(
       /4×3 sprite does not fit a 32×32 frame/,
     );
+  });
+});
+const N = 1;
+const E = 2;
+const S = 4;
+const W = 8;
+function at(x: number, y: number): GridPoint {
+  return { x, y };
+}
+function masks(cells: readonly GridPoint[]): number[] {
+  return cells.map((cell) => pocketPatchMask(cells, cell));
+}
+describe('pocketPatchMask', () => {
+  it('joins a 1×3 bag along its column only', () => {
+    expect(masks([at(0, 0), at(0, 1), at(0, 2)])).toEqual([S, N + S, N]);
+  });
+  it('joins each cell of a 2×2 bag to its 2 neighbours', () => {
+    expect(masks([at(0, 0), at(1, 0), at(0, 1), at(1, 1)])).toEqual([E + S, S + W, N + E, N + W]);
+  });
+  it('gives the corner, edge and middle cells of the 4×3 STARTER_BACKPACK their masks, wherever it lies', () => {
+    const cells = catalogBag('STARTER_BACKPACK').cells.map(({ dx, dy }) => at(2 + dx, 2 + dy));
+    const maskAt = (x: number, y: number) => pocketPatchMask(cells, at(2 + x, 2 + y));
+    expect(cells).toHaveLength(12);
+    expect([maskAt(0, 0), maskAt(3, 0), maskAt(0, 2), maskAt(3, 2)]).toEqual([
+      E + S,
+      S + W,
+      N + E,
+      N + W,
+    ]);
+    expect([maskAt(1, 0), maskAt(3, 1), maskAt(2, 2), maskAt(0, 1)]).toEqual([
+      E + S + W,
+      N + S + W,
+      N + E + W,
+      N + E + S,
+    ]);
+    expect([maskAt(1, 1), maskAt(2, 1)]).toEqual([N + E + S + W, N + E + S + W]);
+  });
+  it('joins an L-shaped bag around its corner', () => {
+    expect(masks([at(0, 0), at(0, 1), at(0, 2), at(1, 2)])).toEqual([S, N + S, N + E, W]);
+  });
+  it('is the lone patch for a cell with no neighbour of its bag', () => {
+    expect(pocketPatchMask([at(4, 4)], at(4, 4))).toBe(LONE_POCKET_PATCH);
+    expect(pocketPatchMask([], at(0, 0))).toBe(LONE_POCKET_PATCH);
+  });
+});
+describe('pocketPatchPosition', () => {
+  it('picks the 64px tile at column mask mod 4, row floor(mask / 4) of the 4×4 atlas', () => {
+    expect([0, 1, 3, 4, 6, 9, 12, 15].map(pocketPatchPosition)).toEqual([
+      '0px 0px',
+      '-64px 0px',
+      '-192px 0px',
+      '0px -64px',
+      '-128px -64px',
+      '-64px -128px',
+      '0px -192px',
+      '-192px -192px',
+    ]);
+  });
+});
+describe('pocketPatchSrc', () => {
+  it('names the atlas of the class pool', () => {
+    expect((['ALL', 'CHAOS', 'RICH', 'EMO', 'TECH'] as const).map(pocketPatchSrc)).toEqual([
+      'assets/ui/pocket-patch-all.png',
+      'assets/ui/pocket-patch-chaos.png',
+      'assets/ui/pocket-patch-rich.png',
+      'assets/ui/pocket-patch-emo.png',
+      'assets/ui/pocket-patch-tech.png',
+    ]);
   });
 });

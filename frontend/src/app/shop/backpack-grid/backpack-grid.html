@@ -59,9 +59,10 @@
       @for (cell of bag.cells; track $index) {
         <div
           class="absolute"
-          [class.pocket-tile]="!bagMode()"
+          [class.pocket-patch]="!bagMode()"
           [class]="bagMode() ? 'border-dashed border-butter' : 'border-night'"
           [style.background-image]="bagMode() ? null : 'url(' + bag.pocket + ')'"
+          [style.background-position]="bagMode() ? null : cell.patch"
           [style.left.px]="cell.x * cellPx"
           [style.top.px]="cell.y * cellPx"
           [style.width.px]="cellPx"

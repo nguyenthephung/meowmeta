@@ -9,9 +9,11 @@ import { solveStars } from '../../grid-geometry/star-solver';
 import { boardBags, boardItems } from '../board';
 import {
   CELL_PX,
-  pocketTileSrc,
+  pocketPatchMask,
+  pocketPatchPosition,
+  pocketPatchSrc,
   spriteBox,
-  type PocketTileSrc,
+  type PocketPatchSrc,
   type SpriteBox,
 } from '../piece-style';
 
@@ -37,14 +39,17 @@ export interface GridCellView extends GridPoint {
   readonly open: boolean;
 }
 
+export interface PocketCell extends PieceCell {
+  readonly patch: string;
+}
 export interface BagView {
   readonly id: InstanceId;
   readonly code: ItemCode;
   readonly name: string;
-  readonly cells: readonly PieceCell[];
+  readonly cells: readonly PocketCell[];
   readonly sprite: SpriteBox;
   readonly classPool: ClassPool;
-  readonly pocket: PocketTileSrc;
+  readonly pocket: PocketPatchSrc;
 }
 
 export interface StarCount {
@@ -187,7 +192,10 @@ export function backpackView(
         id: bag.id,
         code: bag.def.code,
         name: bag.def.name.vi,
-        cells: withEdges(cells),
+        cells: withEdges(cells).map((cell) => ({
+          ...cell,
+          patch: pocketPatchPosition(pocketPatchMask(cells, cell)),
+        })),
         sprite: spriteBox({
           code: bag.def.code,
           cells: bag.cells,
@@ -196,7 +204,7 @@ export function backpackView(
           cellPx,
         }),
         classPool: bag.def.classPool,
-        pocket: pocketTileSrc(bag.def.classPool),
+        pocket: pocketPatchSrc(bag.def.classPool),
       };
     }),
     items,

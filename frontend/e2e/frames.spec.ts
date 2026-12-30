@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { startFight } from './support/run-flow';
 import { collectErrorsWithImages } from './support/page-errors';
+import { screenPixels } from './support/screen-pixels';
 interface Frame {
   readonly file: string;
   readonly slice: string;
@@ -54,6 +55,9 @@ async function frameOf(locator: Locator): Promise<Frame> {
 }
 async function backgroundOf(locator: Locator): Promise<string> {
   return locator.evaluate((element) => getComputedStyle(element).backgroundImage);
+}
+async function backgroundPositionOf(locator: Locator): Promise<string> {
+  return locator.evaluate((element) => getComputedStyle(element).backgroundPosition);
 }
 async function rectOf(locator: Locator): Promise<readonly number[]> {
   const box = await locator.evaluate((element) => element.getBoundingClientRect().toJSON());
@@ -156,7 +160,8 @@ test('the Shop draws its blocks with the drawn frames on the market backdrop and
     expect(await frameOf(block)).toEqual(WOOD);
   }
   const emptyStorageSlot = page.locator('li[aria-label="Ô trống"]').first();
-  expect(fileOf(await backgroundOf(emptyStorageSlot))).toBe('pocket-tile.png');
+  expect(fileOf(await backgroundOf(emptyStorageSlot))).toBe('pocket-patch-all.png');
+  expect(await backgroundPositionOf(emptyStorageSlot)).toBe('0px 0px');
   expect((await rectOf(emptyStorageSlot)).slice(2)).toEqual([GRID_CELL_PX, GRID_CELL_PX]);
   expect(await frameOf(balo)).toEqual(HOLLOW_WOOD);
   expect(await frameOf(grid)).toEqual(HOLLOW_WELL);
@@ -168,7 +173,7 @@ test('the Shop draws its blocks with the drawn frames on the market backdrop and
   expect(await pockets.count()).toBeGreaterThan(0);
   for (const pocket of await pockets.all()) {
     expect(await pocket.evaluate((e) => getComputedStyle(e).opacity)).toBe('1');
-    expect(fileOf(await backgroundOf(pocket))).toMatch(/^pocket-tile(-[A-Z]+)?\.png$/);
+    expect(fileOf(await backgroundOf(pocket))).toMatch(/^pocket-patch-(all|chaos)\.png$/);
   }
   for (const well of [page.getByTestId('hud-gold'), page.getByTestId('storage-count')]) {
     expect(await frameOf(well)).toEqual(WELL);
@@ -178,6 +183,58 @@ test('the Shop draws its blocks with the drawn frames on the market backdrop and
   );
   await expectPageTileOutside(page, scene);
   await expectMarketScene(page, scene);
+  expect(errors).toEqual([]);
+});
+const SEAM_THREAD = { STARTER_BACKPACK: '#e4a672', CHAOS_POTTY_BAG: '#f77622' } as const;
+const SEAM_INSET_PX = 2;
+const SEAM_STRIP = { halfWidth: 8, top: 12, height: 40 } as const;
+const SEAM_MIN_THREAD_PX = 10;
+test('two bags side by side are stitched on both sides of their shared edge, and two cells of one bag have no seam between them (V9)', async ({
+  page,
+}) => {
+  const errors = collectErrorsWithImages(page);
+  await startRun(page);
+  const pocketAt = (x: number, y: number) =>
+    page
+      .getByTestId('pocket-tile')
+      .and(
+        page.locator(`[style*="left: ${x * GRID_CELL_PX}px"][style*="top: ${y * GRID_CELL_PX}px"]`),
+      );
+  const [inner, lastOfStarter, firstOfClassBag] = [pocketAt(4, 3), pocketAt(5, 3), pocketAt(6, 3)];
+  await expect(inner).toHaveAttribute('data-bag-code', 'STARTER_BACKPACK');
+  await expect(lastOfStarter).toHaveAttribute('data-bag-code', 'STARTER_BACKPACK');
+  await expect(firstOfClassBag).toHaveAttribute('data-bag-code', 'CHAOS_POTTY_BAG');
+  expect(await backgroundPositionOf(inner)).toBe('-192px -192px');
+  expect(await backgroundPositionOf(lastOfStarter)).toBe('-64px -192px');
+  expect(await backgroundPositionOf(firstOfClassBag)).toBe('-192px 0px');
+  const stripLeftOf = async (cell: Locator): Promise<string[][]> => {
+    const [left, top] = await rectOf(cell);
+    if (left === undefined || top === undefined) throw new Error('a pocket tile is not laid out');
+    const { halfWidth, height } = SEAM_STRIP;
+    const pixels = await screenPixels(page, {
+      x: left - halfWidth,
+      y: top + SEAM_STRIP.top,
+      width: 2 * halfWidth,
+      height,
+    });
+    return Array.from({ length: 2 * halfWidth }, (_, column) =>
+      Array.from({ length: height }, (_, row) => pixels[row * 2 * halfWidth + column] ?? ''),
+    );
+  };
+  const threads: readonly string[] = Object.values(SEAM_THREAD);
+  const threadPx = (column: readonly string[] | undefined, thread: string) =>
+    (column ?? []).filter((colour) => colour === thread).length;
+  const shared = await stripLeftOf(firstOfClassBag);
+  const starterSide = shared[SEAM_STRIP.halfWidth - 1 - SEAM_INSET_PX];
+  const classSide = shared[SEAM_STRIP.halfWidth + SEAM_INSET_PX];
+  expect(threadPx(starterSide, SEAM_THREAD.STARTER_BACKPACK)).toBeGreaterThanOrEqual(
+    SEAM_MIN_THREAD_PX,
+  );
+  expect(threadPx(classSide, SEAM_THREAD.CHAOS_POTTY_BAG)).toBeGreaterThanOrEqual(
+    SEAM_MIN_THREAD_PX,
+  );
+  const withinOneBag = await stripLeftOf(lastOfStarter);
+  expect(withinOneBag.flat().filter((colour) => threads.includes(colour))).toEqual([]);
   expect(errors).toEqual([]);
 });
 test('the Balo is the largest Shop work area and Storage Box slots match its 64px cell', async ({

@@ -300,8 +300,14 @@ describe('ShopScreen', () => {
     const pockets = [...root.querySelectorAll<HTMLElement>('[data-testid="pocket-tile"]')];
     expect(bagLayer()?.querySelector('img')).toBeNull();
     expect(pockets.map((cell) => cell.style.backgroundImage)).toEqual([
-      ...Array<string>(12).fill('url("assets/ui/pocket-tile.png")'),
-      ...Array<string>(4).fill('url("assets/ui/pocket-tile-RICH.png")'),
+      ...Array<string>(12).fill('url("assets/ui/pocket-patch-all.png")'),
+      ...Array<string>(4).fill('url("assets/ui/pocket-patch-rich.png")'),
+    ]);
+    expect(pockets.slice(12).map((cell) => cell.style.backgroundPosition)).toEqual([
+      '-128px -64px',
+      '0px -192px',
+      '-192px 0px',
+      '-64px -128px',
     ]);
     root.querySelector<HTMLButtonElement>('[data-testid="bag-mode-toggle"]')?.click();
     await settle();

@@ -496,6 +496,12 @@
   background-size: 100% 100%;
   image-rendering: pixelated;
 }
+@utility pocket-patch {
+  background-size: 256px 256px;
+  background-origin: border-box;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
 @utility bag-flap {
   width: 128px;
   height: 22px;

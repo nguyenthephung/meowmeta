@@ -58,11 +58,37 @@ export type SpriteSrc = `assets/sprites/${string}.png`;
 export function spriteSrc(code: ItemCode | ClassCode): SpriteSrc {
   return `assets/sprites/${code}.png`;
 }
-export type PocketTileSrc = `assets/ui/pocket-tile${'' | `-${ClassCode}`}.png`;
-export function pocketTileSrc(classPool: ClassPool): PocketTileSrc {
-  return classPool === 'ALL'
-    ? 'assets/ui/pocket-tile.png'
-    : `assets/ui/pocket-tile-${classPool}.png`;
+const POCKET_PATCH_FILE = {
+  ALL: 'all',
+  CHAOS: 'chaos',
+  RICH: 'rich',
+  EMO: 'emo',
+  TECH: 'tech',
+} as const satisfies Readonly<Record<ClassPool, string>>;
+export type PocketPatchSrc = `assets/ui/pocket-patch-${(typeof POCKET_PATCH_FILE)[ClassPool]}.png`;
+export function pocketPatchSrc(classPool: ClassPool): PocketPatchSrc {
+  return `assets/ui/pocket-patch-${POCKET_PATCH_FILE[classPool]}.png`;
+}
+const SAME_BAG_NORTH = 1;
+const SAME_BAG_EAST = 2;
+const SAME_BAG_SOUTH = 4;
+const SAME_BAG_WEST = 8;
+const POCKET_PATCH_COLUMNS = 4;
+export const LONE_POCKET_PATCH = 0;
+export function pocketPatchMask(bagCells: readonly GridPoint[], cell: GridPoint): number {
+  const sameBag = (dx: number, dy: number, bit: number) =>
+    bagCells.some(({ x, y }) => x === cell.x + dx && y === cell.y + dy) ? bit : 0;
+  return (
+    sameBag(0, -1, SAME_BAG_NORTH) +
+    sameBag(1, 0, SAME_BAG_EAST) +
+    sameBag(0, 1, SAME_BAG_SOUTH) +
+    sameBag(-1, 0, SAME_BAG_WEST)
+  );
+}
+export function pocketPatchPosition(mask: number): string {
+  const column = mask % POCKET_PATCH_COLUMNS;
+  const row = Math.floor(mask / POCKET_PATCH_COLUMNS);
+  return `${-column * CELL_PX}px ${-row * CELL_PX}px`;
 }
 export type BattlePocketTileSrc = `assets/ui/pocket-tile-dark${'' | `-${ClassCode}`}.png`;
 export function battlePocketTileSrc(classPool: ClassPool): BattlePocketTileSrc {
