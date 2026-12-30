@@ -89,29 +89,32 @@ for (const viewed of CLASS_CODES) {
   });
 }
 
-test('clicking a banner still starts the run with exactly one POST /api/runs (QW5 open)', async ({
+async function expectViewed(page: Page, classCode: ClassCode): Promise<void> {
+  await expect(banner(page, classCode)).toHaveAttribute('data-viewed', 'true');
+  await expect(banner(page, classCode)).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('button[data-viewed]')).toHaveCount(1);
+  await expect(page.locator('button[data-class-code][aria-pressed="true"]')).toHaveCount(1);
+  await expect(page.getByTestId('starter-kit')).toHaveAttribute('data-class-code', classCode);
+}
+test('clicking a banner makes that class the viewed one with 0 API requests (QW5)', async ({
   page,
 }) => {
   const errors = collectErrorsWithImages(page);
   await openClassSelect(page);
-  const created: string[] = [];
+  await expectViewed(page, 'CHAOS');
+  const apiRequests: string[] = [];
   page.on('request', (request) => {
-    if (request.method() === 'POST' && new URL(request.url()).pathname === CREATE_RUN_PATH) {
-      created.push(request.postData() ?? '');
-    }
+    const { pathname } = new URL(request.url());
+    if (pathname.startsWith('/api/')) apiRequests.push(`${request.method()} ${pathname}`);
   });
-  await banner(page, 'RICH').click();
-  await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
-  await expect(page.getByTestId('hud-class')).toContainText('RICH');
-  expect(created.map((body) => JSON.parse(body))).toEqual([{ classCode: 'RICH' }]);
+  for (const classCode of ['RICH', 'TECH', 'EMO'] as const) {
+    await banner(page, classCode).click();
+    await expectViewed(page, classCode);
+  }
+  await expect(page).toHaveURL('/');
+  expect(apiRequests).toEqual([]);
   expect(errors).toEqual([]);
 });
-
-async function expectViewed(page: Page, classCode: ClassCode): Promise<void> {
-  await expect(banner(page, classCode)).toHaveAttribute('data-viewed', 'true');
-  await expect(page.locator('button[data-viewed]')).toHaveCount(1);
-  await expect(page.getByTestId('starter-kit')).toHaveAttribute('data-class-code', classCode);
-}
 test('→, ← and "Đổi Mèo" step through the 4 classes in banner order and wrap, with 0 API requests (V8)', async ({
   page,
 }) => {

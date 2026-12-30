@@ -75,6 +75,7 @@ for (const viewport of VIEWPORTS) {
     const classIcon = page.locator('button[data-class-code="TECH"] img');
     await expect(classIcon).toHaveAttribute('src', 'assets/sprites/TECH.png');
     await page.locator('button[data-class-code="TECH"]').click();
+    await page.getByTestId('play-now-button').click();
     await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
     const battle = page.waitForResponse(
       (response) =>
@@ -258,6 +259,7 @@ test('every buff and debuff icon on the Hero panels explains itself on focus and
   });
   await page.goto('/');
   await page.locator('button[data-class-code="CHAOS"]').click();
+  await page.getByTestId('play-now-button').click();
   await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
   await startFight(page);
   const icons = page.getByTestId('status-icon');
@@ -298,6 +300,7 @@ test('the Battle draws Bag cells with the dark pocket tiles and status stacks at
   });
   await page.goto('/');
   await page.locator('button[data-class-code="CHAOS"]').click();
+  await page.getByTestId('play-now-button').click();
   await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
   await startFight(page);
   await expect(page.getByTestId('status-icon')).toHaveCount(GOLDEN_STATUS_ICONS);

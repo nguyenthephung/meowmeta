@@ -152,7 +152,8 @@
             [disabled]="state().kind === 'CREATING'"
             [attr.data-class-code]="item.code"
             [attr.data-viewed]="viewed || null"
-            (click)="choose(item.code)"
+            [attr.aria-pressed]="viewed"
+            (click)="viewHero(item.code)"
           >
             @if (viewed) {
               <img
@@ -190,7 +191,7 @@
         class="btn-pixel btn-fight h-[60px] w-full text-title tracking-wider"
         [disabled]="state().kind === 'CREATING'"
         data-testid="play-now-button"
-        (click)="choose(preview())"
+        (click)="startRun()"
       >
         {{ text.playNow }}
       </button>

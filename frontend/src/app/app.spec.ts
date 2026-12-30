@@ -62,6 +62,13 @@ describe('App routes', () => {
       ?.click();
     harness.detectChanges();
     expect(hero()).toBe('assets/sprites/heroes/RICH.png');
+    const tech = harness.routeNativeElement?.querySelector<HTMLButtonElement>(
+      'button[data-class-code="TECH"]',
+    );
+    tech?.click();
+    harness.detectChanges();
+    expect(hero()).toBe('assets/sprites/heroes/TECH.png');
+    expect(tech?.getAttribute('aria-pressed')).toBe('true');
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(MANIFEST_URL);
     http.verify();

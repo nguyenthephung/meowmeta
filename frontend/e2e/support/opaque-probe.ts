@@ -123,6 +123,7 @@ export async function fightGoldenOnPausedClock(
   });
   await page.goto('/');
   await page.locator('button[data-class-code="CHAOS"]').click();
+  await page.getByTestId('play-now-button').click();
   await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
   await startFight(page);
   const arena = page.getByTestId('arena-screen');

@@ -79,8 +79,13 @@ export class ClassSelect {
     if (this.state().kind === 'CREATING') return;
     this.preview.update((classCode) => steppedClass(classCode, step));
   }
-  protected async choose(classCode: ClassCode): Promise<void> {
+
+  protected viewHero(classCode: ClassCode): void {
     this.preview.set(classCode);
+  }
+
+  protected async startRun(): Promise<void> {
+    const classCode = this.preview();
     this.state.set({ kind: 'CREATING', classCode });
     try {
       const run = await this.runApi.createRun(classCode);

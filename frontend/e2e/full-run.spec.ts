@@ -135,6 +135,7 @@ test('plays one run from the class screen to its end screen and starts a new run
       response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/runs',
   );
   await page.locator(`button[data-class-code="${START_CLASS}"]`).click();
+  await page.getByTestId('play-now-button').click();
   const { runId } = parseRunState(await (await created).json());
   await expect(page).toHaveURL(`/runs/${runId}`);
   const roundOne = await readRun(page, runId);
@@ -201,6 +202,7 @@ test('plays one run from the class screen to its end screen and starts a new run
       response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/runs',
   );
   await page.locator(`button[data-class-code="${START_CLASS}"]`).click();
+  await page.getByTestId('play-now-button').click();
   const fresh = parseRunState(await (await next).json());
   expect(fresh.runId).not.toBe(runId);
   await expect(page.getByTestId('hud-round')).toHaveText('Round 1');

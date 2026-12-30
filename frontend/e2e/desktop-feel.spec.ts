@@ -68,6 +68,7 @@ async function recordCurtainMounts(page: Page): Promise<CurtainMount[]> {
 async function startRun(page: Page): Promise<void> {
   await page.goto('/');
   await page.locator('button[data-class-code="CHAOS"]').click();
+  await page.getByTestId('play-now-button').click();
   await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
 }
 

@@ -64,6 +64,7 @@ async function discoverEveryRecipe(page: Page): Promise<void> {
 async function startRun(page: Page): Promise<string> {
   await page.goto('/');
   await page.locator('button[data-class-code="CHAOS"]').click();
+  await page.getByTestId('play-now-button').click();
   await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
   const runId = /\/runs\/([0-9a-f-]{36})$/.exec(page.url())?.[1];
   if (runId === undefined) throw new Error(`no run id in ${page.url()}`);

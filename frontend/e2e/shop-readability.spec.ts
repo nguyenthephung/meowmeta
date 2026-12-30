@@ -250,6 +250,7 @@ test('the recipe book of a new CHAOS run reads "Đã khám phá 0/26" and lists 
   const errors = collectErrorsWithImages(page);
   await page.goto('/');
   await page.locator('button[data-class-code="CHAOS"]').click();
+  await page.getByTestId('play-now-button').click();
   await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
   await page.getByTestId('recipe-book-button').click();
   const book = page.getByTestId('recipe-book');

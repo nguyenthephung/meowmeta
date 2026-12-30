@@ -317,6 +317,7 @@ async function fightGolden(page: Page, name: GoldenName = 'chaos-vs-rich'): Prom
   });
   await page.goto('/');
   await page.locator('button[data-class-code="CHAOS"]').click();
+  await page.getByTestId('play-now-button').click();
   await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
   await startFight(page);
   await expect(page.getByTestId('arena-screen')).toBeVisible();

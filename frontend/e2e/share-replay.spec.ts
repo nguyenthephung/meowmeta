@@ -47,6 +47,7 @@ test('F-11 shares a replay link that replays the battle in a new browser context
   const errors = collectErrors(page);
   await page.goto('/');
   await page.locator('button[data-class-code="CHAOS"]').click();
+  await page.getByTestId('play-now-button').click();
   await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
   const fought = page.waitForResponse(
     (response) =>

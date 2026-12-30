@@ -25,6 +25,7 @@ async function startRun(page: Page, classCode: ClassCode): Promise<RunState> {
   await page.goto('/');
   const created = posted(page, /^\/api\/runs$/);
   await page.locator(`button[data-class-code="${classCode}"]`).click();
+  await page.getByTestId('play-now-button').click();
   const run = await runOf(await created, 201);
   await expect(page).toHaveURL(`/runs/${run.runId}`);
   await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
