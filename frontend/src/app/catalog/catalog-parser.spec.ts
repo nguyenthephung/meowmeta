@@ -242,6 +242,47 @@ describe('parseCatalog', () => {
     expect(catalog.classes.size).toBe(4);
   });
 
+  it('resolves the starter Bag and starter items of a class, and reads the rules the class screen shows', () => {
+    const tech = catalog.classes.get('TECH');
+    expect(tech?.starterBag).toBe(catalog.bags.get(itemCode('TECH_CHARGER_BACKPACK')));
+    expect(tech?.starterItems.map(({ code }) => code)).toEqual([
+      'HUH_CAT',
+      'DRIED_FISH',
+      'FEATHER_DUSTER',
+    ]);
+    expect(catalog.rules).toEqual({
+      heroHp: { base: 90 },
+      roundGold: { base: 6, roundCap: 5 },
+      interest: { cap: 3, classCap: new Map([['RICH', 5]]) },
+    });
+  });
+
+  it('rejects a class whose starter Bag or starter item is not in the catalog, and a classCap for an unknown class', () => {
+    const [first, ...rest] = catalogDocument.classes;
+    const withFirstClass = (patch: object) => ({
+      ...catalogDocument,
+      classes: [{ ...first, ...patch }, ...rest],
+    });
+    expect(() => parseCatalog(withFirstClass({ starterBag: 'POP_CAT' }))).toThrowError(
+      new ContractViolation('$.classes[0].starterBag', 'a bag code of $.bags', 'POP_CAT'),
+    );
+    expect(() => parseCatalog(withFirstClass({ starterItems: ['NOT_AN_ITEM'] }))).toThrowError(
+      new ContractViolation(
+        '$.classes[0].starterItems[0]',
+        'an item code of $.items',
+        'NOT_AN_ITEM',
+      ),
+    );
+    const { rules } = catalogDocument;
+    const interest = { ...rules.economy.interest, classCap: { BOSS: 9 } };
+    expect(() =>
+      parseCatalog({
+        ...catalogDocument,
+        rules: { ...rules, economy: { ...rules.economy, interest } },
+      }),
+    ).toThrowError(ContractViolation);
+  });
+
   it('rejects a tag outside the contract enum with the JSON path', () => {
     expect(() => parseCatalog(withFirstItem({ tags: ['CAT', 'LASER'] }))).toThrowError(
       new ContractViolation(

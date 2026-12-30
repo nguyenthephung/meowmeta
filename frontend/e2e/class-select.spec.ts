@@ -107,6 +107,59 @@ test('clicking a banner still starts the run with exactly one POST /api/runs (QW
   expect(errors).toEqual([]);
 });
 
+async function expectViewed(page: Page, classCode: ClassCode): Promise<void> {
+  await expect(banner(page, classCode)).toHaveAttribute('data-viewed', 'true');
+  await expect(page.locator('button[data-viewed]')).toHaveCount(1);
+  await expect(page.getByTestId('starter-kit')).toHaveAttribute('data-class-code', classCode);
+}
+test('→, ← and "Đổi Mèo" step through the 4 classes in banner order and wrap, with 0 API requests (V8)', async ({
+  page,
+}) => {
+  const errors = collectErrorsWithImages(page);
+  await openClassSelect(page);
+  await expectViewed(page, 'CHAOS');
+  const apiRequests: string[] = [];
+  page.on('request', (request) => {
+    const { pathname } = new URL(request.url());
+    if (pathname.startsWith('/api/')) apiRequests.push(`${request.method()} ${pathname}`);
+  });
+  const forward: ClassCode[] = ['RICH', 'EMO', 'TECH', 'CHAOS'];
+  const backward: ClassCode[] = ['TECH', 'EMO', 'RICH', 'CHAOS'];
+  for (const classCode of forward) {
+    await page.keyboard.press('ArrowRight');
+    await expectViewed(page, classCode);
+  }
+  for (const classCode of backward) {
+    await page.keyboard.press('ArrowLeft');
+    await expectViewed(page, classCode);
+  }
+  for (const classCode of forward) {
+    await page.getByTestId('switch-hero-button').click();
+    await expectViewed(page, classCode);
+  }
+  expect(apiRequests).toEqual([]);
+  expect(errors).toEqual([]);
+});
+test('"VÀO CHỢ NGAY!" sends exactly one POST /api/runs with the class in view (V8)', async ({
+  page,
+}) => {
+  const errors = collectErrorsWithImages(page);
+  await openClassSelect(page);
+  await expectViewed(page, 'CHAOS');
+  await page.keyboard.press('ArrowLeft');
+  await expectViewed(page, 'TECH');
+  const created: string[] = [];
+  page.on('request', (request) => {
+    if (request.method() === 'POST' && new URL(request.url()).pathname === CREATE_RUN_PATH) {
+      created.push(request.postData() ?? '');
+    }
+  });
+  await page.getByTestId('play-now-button').click();
+  await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
+  await expect(page.getByTestId('hud-class')).toContainText('TECH');
+  expect(created.map((body) => JSON.parse(body))).toEqual([{ classCode: 'TECH' }]);
+  expect(errors).toEqual([]);
+});
 test('the figures are one plain line under the tagline, outside any pixel-well (W-19)', async ({
   page,
 }) => {
@@ -171,7 +224,7 @@ function ascending(numbers: readonly number[]): number[] {
   return [...numbers].sort((a, b) => a - b);
 }
 function numbersWrittenIn(text: string): number[] {
-  return ascending((text.match(/\d+/g) ?? []).map(Number));
+  return ascending((text.match(/\d+(?:\.\d+)?/g) ?? []).map(Number));
 }
 function passiveNumbersOf(bag: Bag): number[] {
   const untold = (kind: string, type: string): never => {

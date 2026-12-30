@@ -21,6 +21,8 @@ import {
   MAX_MILLIS,
   MAX_MILLI_STAMINA,
   MAX_GOLD,
+  MAX_HP,
+  MAX_ROUND,
   MAX_STAR_DX,
   MAX_STAR_DY,
   MAX_STAR_SLOTS,
@@ -74,7 +76,18 @@ export type RecipeDef = Branded<Pick<Schemas['Recipe'], 'code'>> & {
   readonly result: ItemDef;
 };
 
-export type HeroClassDef = Branded<Pick<Schemas['HeroClass'], 'code' | 'name'>>;
+export type HeroClassDef = Branded<Pick<Schemas['HeroClass'], 'code' | 'name'>> & {
+  readonly starterBag: BagDef;
+  readonly starterItems: readonly ItemDef[];
+};
+export interface GameRules {
+  readonly heroHp: Readonly<Pick<Schemas['HeroHp'], 'base'>>;
+  readonly roundGold: Readonly<Schemas['RoundGold']>;
+  readonly interest: {
+    readonly cap: number;
+    readonly classCap: ReadonlyMap<ClassCode, number>;
+  };
+}
 
 export type CatalogPiece = ItemDef | BagDef;
 export type Delivery = Schemas['DamageAction']['delivery'];
@@ -85,6 +98,7 @@ export interface GameCatalog {
   readonly bags: ReadonlyMap<ItemCode, BagDef>;
   readonly classes: ReadonlyMap<ClassCode, HeroClassDef>;
   readonly recipes: readonly RecipeDef[];
+  readonly rules: GameRules;
   piece(code: ItemCode): CatalogPiece | undefined;
 }
 
@@ -193,21 +207,66 @@ function bag(json: JsonReader): BagDef {
   };
 }
 
-function heroClass(json: JsonReader): HeroClassDef {
+function itemOf(field: JsonReader, items: ReadonlyMap<ItemCode, ItemDef>): ItemDef {
+  const def = items.get(code(field));
+  if (def === undefined) {
+    throw new ContractViolation(field.path, 'an item code of $.items', field.string());
+  }
+  return def;
+}
+function bagOf(field: JsonReader, bags: ReadonlyMap<ItemCode, BagDef>): BagDef {
+  const def = bags.get(code(field));
+  if (def === undefined) {
+    throw new ContractViolation(field.path, 'a bag code of $.bags', field.string());
+  }
+  return def;
+}
+function heroClass(
+  json: JsonReader,
+  items: ReadonlyMap<ItemCode, ItemDef>,
+  bags: ReadonlyMap<ItemCode, BagDef>,
+): HeroClassDef {
   return {
     code: json.field('code').oneOf(CLASS_CODES),
     name: localizedName(json.field('name')),
+    starterBag: bagOf(json.field('starterBag'), bags),
+    starterItems: json.field('starterItems').array((field) => itemOf(field, items)),
+  };
+}
+function rules(json: JsonReader): GameRules {
+  const economy = json.field('economy');
+  const roundGold = economy.field('roundGold');
+  const interest = economy.field('interest');
+  const gold = (field: JsonReader) => field.int({ min: 0, max: MAX_GOLD });
+  return {
+    heroHp: { base: json.field('heroHp').field('base').int({ min: 1, max: MAX_HP }) },
+    roundGold: {
+      base: gold(roundGold.field('base')),
+      roundCap: roundGold.field('roundCap').int({ min: 0, max: MAX_ROUND }),
+    },
+    interest: {
+      cap: gold(interest.field('cap')),
+      classCap: new Map(
+        interest.optional('classCap', (caps) =>
+          caps.entries((classCode, cap) => {
+            const known = CLASS_CODES.find((member) => member === classCode);
+            if (known === undefined) {
+              throw new ContractViolation(
+                `${caps.path}.${classCode}`,
+                'a ClassCode key',
+                classCode,
+              );
+            }
+            return [known, gold(cap)] as const;
+          }),
+        ),
+      ),
+    },
   };
 }
 
 function recipe(json: JsonReader, items: ReadonlyMap<ItemCode, ItemDef>): RecipeDef {
-  const ingredient = (field: JsonReader): ItemDef => {
-    const def = items.get(code(field));
-    if (def === undefined) {
-      throw new ContractViolation(field.path, 'an item code of $.items', field.string());
-    }
-    return def;
-  };
+  const ingredient = (field: JsonReader): ItemDef => itemOf(field, items);
   return {
     code: json.field('code').string(),
     primary: ingredient(json.field('primary')),
@@ -249,7 +308,7 @@ export function parseCatalog(value: unknown): GameCatalog {
   const classes = new Map(
     json
       .field('classes')
-      .array(heroClass)
+      .array((entry) => heroClass(entry, items, bags))
       .map((def) => [def.code, def] as const),
   );
   const recipes = json.field('recipes').array((entry) => recipe(entry, items));
@@ -258,6 +317,7 @@ export function parseCatalog(value: unknown): GameCatalog {
     bags,
     classes,
     recipes,
+    rules: rules(json.field('rules')),
     piece: (pieceCode) => items.get(pieceCode) ?? bags.get(pieceCode),
   };
 }

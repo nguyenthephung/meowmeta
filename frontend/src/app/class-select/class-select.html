@@ -54,52 +54,65 @@
     </header>
 
     @let hero = active();
-
-    <aside
-      class="panel-parchment absolute bottom-[22px] left-[22px] z-20 flex w-[264px] flex-col gap-1.5 px-3 py-2.5 font-display text-plum"
-      [attr.aria-label]="text.starterKit"
-      data-testid="starter-kit"
-      [attr.data-class-code]="hero.code"
-    >
-      <div class="flex items-baseline justify-between border-b-2 border-tan pb-1">
-        <span class="text-title leading-none">{{ text.starterKit }}</span>
-        <span class="text-ui leading-none" data-testid="starter-kit-class">{{ hero.name }}</span>
-      </div>
-      <p class="flex items-center gap-1 text-body leading-5" data-testid="starter-kit-hp">
-        <img class="pixelated block" src="assets/ui/icon-heart.png" alt="" width="16" height="16" />
-        {{ text.hpHearts }}
-      </p>
-      <p class="flex items-center gap-1 text-body leading-5" data-testid="starter-kit-gold">
-        <img class="pixelated block" src="assets/ui/icon-gold.png" alt="" width="16" height="16" />
-        {{ hero.goldNote }}
-      </p>
-      <ul class="flex flex-col gap-1 border-t-2 border-tan pt-1.5">
-        @for (piece of starterKit(); track piece.code) {
-          <li
-            class="flex items-center gap-2"
-            data-testid="starter-kit-piece"
-            [attr.data-item-code]="piece.code"
-          >
-            <img
-              class="pixelated size-10 shrink-0 object-contain"
-              [src]="iconSrc(piece.code)"
-              alt=""
-              width="40"
-              height="40"
-              data-testid="starter-kit-sprite"
-            />
-            <span class="flex flex-col text-body">
-              <span class="leading-5" data-testid="starter-kit-name">{{ piece.name }}</span>
-              @if ($first) {
-                <span class="leading-4" data-testid="starter-kit-passive">{{
-                  hero.bagPassive
-                }}</span>
-              }
-            </span>
-          </li>
-        }
-      </ul>
-    </aside>
+    @if (hero !== undefined) {
+      <aside
+        class="panel-parchment absolute bottom-[22px] left-[22px] z-20 flex w-[264px] flex-col gap-1.5 px-3 py-2.5 font-display text-plum"
+        [attr.aria-label]="text.starterKit"
+        data-testid="starter-kit"
+        [attr.data-class-code]="hero.code"
+      >
+        <div class="flex items-baseline justify-between border-b-2 border-tan pb-1">
+          <span class="text-title leading-none">{{ text.starterKit }}</span>
+          <span class="text-ui leading-none" data-testid="starter-kit-class">{{ hero.name }}</span>
+        </div>
+        <p class="flex items-center gap-1 text-body leading-5" data-testid="starter-kit-hp">
+          <img
+            class="pixelated block"
+            src="assets/ui/icon-heart.png"
+            alt=""
+            width="16"
+            height="16"
+          />
+          {{ text.hpHearts(hero.hp, hero.hearts) }}
+        </p>
+        <p class="flex items-center gap-1 text-body leading-5" data-testid="starter-kit-gold">
+          <img
+            class="pixelated block"
+            src="assets/ui/icon-gold.png"
+            alt=""
+            width="16"
+            height="16"
+          />
+          {{ text.goldNote(hero.roundOneGold, hero.interestCap) }}
+        </p>
+        <ul class="flex flex-col gap-1 border-t-2 border-tan pt-1.5">
+          @for (piece of starterKit(); track piece.code) {
+            <li
+              class="flex items-center gap-2"
+              data-testid="starter-kit-piece"
+              [attr.data-item-code]="piece.code"
+            >
+              <img
+                class="pixelated size-10 shrink-0 object-contain"
+                [src]="iconSrc(piece.code)"
+                alt=""
+                width="40"
+                height="40"
+                data-testid="starter-kit-sprite"
+              />
+              <span class="flex flex-col text-body">
+                <span class="leading-5" data-testid="starter-kit-name">{{ piece.name }}</span>
+                @if ($first) {
+                  <span class="leading-4" data-testid="starter-kit-passive">{{
+                    hero.bagPassive
+                  }}</span>
+                }
+              </span>
+            </li>
+          }
+        </ul>
+      </aside>
+    }
 
     <div
       class="pointer-events-none absolute top-[452px] left-[298px] z-20 h-[222px] w-[148px]"
@@ -111,7 +124,7 @@
       ></div>
       <img
         class="pixelated animate-hero-breathe title-hero-breathe relative block h-[222px] w-[148px] max-w-none origin-bottom"
-        [src]="heroSprite(hero.code)"
+        [src]="heroSprite(preview())"
         alt=""
         width="148"
         height="222"
@@ -130,7 +143,7 @@
         {{ text.title }}
       </h2>
       <div class="mt-7 flex items-start gap-3">
-        @for (item of heroes; track item.code) {
+        @for (item of heroes(); track item.code) {
           @let viewed = preview() === item.code;
           <button
             type="button"
@@ -177,7 +190,7 @@
         class="btn-pixel btn-fight h-[60px] w-full text-title tracking-wider"
         [disabled]="state().kind === 'CREATING'"
         data-testid="play-now-button"
-        (click)="choose(hero.code)"
+        (click)="choose(preview())"
       >
         {{ text.playNow }}
       </button>
@@ -186,7 +199,7 @@
         class="title-sign-arrow mt-1 flex items-center justify-center pr-6 font-display text-ui leading-none text-plum"
         [disabled]="state().kind === 'CREATING'"
         data-testid="switch-hero-button"
-        (click)="nextHero()"
+        (click)="stepHero(1)"
       >
         {{ text.switchHero }}
       </button>
@@ -198,6 +211,10 @@
       } @else if (current.kind === 'FAILED') {
         <p class="pixel-well px-3 py-1 text-ui text-danger" role="alert">
           {{ current.message }}
+        </p>
+      } @else if (catalogFailed()) {
+        <p class="pixel-well px-3 py-1 text-ui text-danger" role="alert">
+          {{ text.catalogFailed }}
         </p>
       }
     </div>

@@ -1,76 +1,16 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
-import { CLASS_CODES, isItemCode, type ClassCode, type ItemCode } from '../api/contract';
+import { CLASS_CODES, type ClassCode } from '../api/contract';
 import { RunApi } from '../api/run-api';
 import { AudioScreenDirective } from '../audio/audio-screen';
+import { CatalogStore } from '../catalog/catalog-store';
 import { CLASS_SELECT_TEXT } from '../i18n/strings.vi';
 import { spriteSrc } from '../shop/piece-style';
+import { classCardView, steppedClass, type StarterPieceView } from './class-card-view';
 
 const CLASS_ICON_PX = 76;
 const AUTHOR_PORTFOLIO_URL = 'https://www.thephung.io.vn/';
-
-function itemCode(raw: string): ItemCode {
-  if (!isItemCode(raw)) throw new Error(`invalid starter sprite code: ${raw}`);
-  return raw;
-}
-
-interface StarterPiece {
-  readonly code: ItemCode;
-  readonly name: string;
-}
-
-function piece(code: string, name: string): StarterPiece {
-  return { code: itemCode(code), name };
-}
-
-interface HeroPreview {
-  readonly code: ClassCode;
-  readonly name: string;
-  readonly bag: StarterPiece;
-  readonly bagPassive: string;
-  readonly starters: readonly StarterPiece[];
-  readonly goldNote: string;
-}
-
-const HERO_PREVIEWS: Readonly<Record<ClassCode, HeroPreview>> = {
-  CHAOS: {
-    code: 'CHAOS',
-    name: 'Tổ Lái',
-    bag: piece('CHAOS_POTTY_BAG', 'Túi Bô Độ'),
-    bagPassive: 'Món trong túi nhanh hơn 10%; đầu trận nhận +1 Haste.',
-    starters: [piece('POP_CAT', 'Pop Cat'), piece('HONEYCOMB_SANDAL', 'Dép Tổ Ong')],
-    goldNote: '7g đầu trận · Lãi tối đa 3g',
-  },
-  RICH: {
-    code: 'RICH',
-    name: 'Tư Bản',
-    bag: piece('RICH_CASH_SUITCASE', 'Vali Tiền Mặt'),
-    bagPassive: 'Mở Shop nhận +1g (≥2 món trong túi); đầu trận +6 Block.',
-    starters: [piece('BELUGA', 'Beluga'), piece('FOUR_LEAF_CLOVER', 'Cỏ 4 Lá')],
-    goldNote: '7g đầu trận · Lãi tối đa 5g',
-  },
-  EMO: {
-    code: 'EMO',
-    name: 'Trầm Cảm',
-    bag: piece('EMO_TEAR_POUCH', 'Túi Đựng Nước Mắt'),
-    bagPassive: 'Mỗi 4 giây gây 1 Độc lên địch và hồi 2 Máu.',
-    starters: [piece('BANANA_CAT', 'Banana Cat'), piece('MEDICAL_MASK', 'Khẩu Trang Y Tế')],
-    goldNote: '7g đầu trận · Lãi tối đa 3g',
-  },
-  TECH: {
-    code: 'TECH',
-    name: 'Chế Đạo',
-    bag: piece('TECH_CHARGER_BACKPACK', 'Balo Cáp Sạc'),
-    bagPassive: 'Đầu trận +2 Empower; khuếch đại 30% ô Sao ★ trong túi.',
-    starters: [
-      piece('HUH_CAT', 'Huh Cat'),
-      piece('DRIED_FISH', 'Cá Khô'),
-      piece('FEATHER_DUSTER', 'Chổi Lông Gà'),
-    ],
-    goldNote: '7g đầu trận · Lãi tối đa 3g',
-  },
-};
 
 const TITLE_LAMPS = [
   { left: 668, top: 274 },
@@ -95,6 +35,10 @@ type CreateRunState =
   imports: [AudioScreenDirective],
   templateUrl: './class-select.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  host: {
+    '(document:keydown.arrowright)': 'stepHero(1)',
+    '(document:keydown.arrowleft)': 'stepHero(-1)',
+  },
 })
 export class ClassSelect {
   protected readonly text = CLASS_SELECT_TEXT;
@@ -104,15 +48,22 @@ export class ClassSelect {
   private readonly runApi = inject(RunApi);
   private readonly router = inject(Router);
 
-  protected readonly classCodes = CLASS_CODES;
-  protected readonly heroes = CLASS_CODES.map((code) => HERO_PREVIEWS[code]);
+  private readonly catalog = inject(CatalogStore).catalog;
+  protected readonly catalogFailed = computed(() => this.catalog.error() !== undefined);
+  protected readonly heroes = computed(() => {
+    if (!this.catalog.hasValue()) return [];
+    const catalog = this.catalog.value();
+    return CLASS_CODES.map((code) => classCardView(catalog, code));
+  });
   protected readonly iconPx = CLASS_ICON_PX;
   protected readonly iconSrc = spriteSrc;
   protected readonly preview = signal<ClassCode>('CHAOS');
-  protected readonly active = computed(() => HERO_PREVIEWS[this.preview()]);
-  protected readonly starterKit = computed((): readonly StarterPiece[] => {
-    const { bag, starters } = this.active();
-    return [bag, ...starters];
+  protected readonly active = computed(() =>
+    this.heroes().find(({ code }) => code === this.preview()),
+  );
+  protected readonly starterKit = computed((): readonly StarterPieceView[] => {
+    const hero = this.active();
+    return hero === undefined ? [] : [hero.bag, ...hero.starters];
   });
   protected readonly state = signal<CreateRunState>({ kind: 'IDLE' });
 
@@ -124,12 +75,10 @@ export class ClassSelect {
     return `url('/assets/ui/title/banner-${code}.png')`;
   }
 
-  protected nextHero(): void {
-    const index = this.classCodes.indexOf(this.preview());
-    const next = this.classCodes[(index + 1) % this.classCodes.length];
-    if (next !== undefined) this.preview.set(next);
+  protected stepHero(step: 1 | -1): void {
+    if (this.state().kind === 'CREATING') return;
+    this.preview.update((classCode) => steppedClass(classCode, step));
   }
-
   protected async choose(classCode: ClassCode): Promise<void> {
     this.preview.set(classCode);
     this.state.set({ kind: 'CREATING', classCode });
