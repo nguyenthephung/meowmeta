@@ -11,10 +11,6 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/**
- * Polls {@code PENDING} rows from {@code analytics_outbox} with {@code FOR UPDATE SKIP LOCKED} and publishes them
- * at-least-once to Kafka keyed by {@code battleId} (GDD 7.3, STATECHART 6).
- */
 @Component
 public class OutboxRelay {
     private static final Logger LOG = LoggerFactory.getLogger(OutboxRelay.class);
@@ -50,7 +46,6 @@ public class OutboxRelay {
         relayPending();
     }
 
-    /** Claims up to one batch of {@code PENDING} rows and relays them to Kafka; returns the count acknowledged. */
     public int relayPending() {
         Integer published = transactions.execute(status -> {
             List<AnalyticsOutbox.PendingEntry> entries = outbox.claimPending(batchSize);

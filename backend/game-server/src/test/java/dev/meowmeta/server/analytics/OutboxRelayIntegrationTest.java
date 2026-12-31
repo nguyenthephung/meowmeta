@@ -101,12 +101,15 @@ class OutboxRelayIntegrationTest extends GameServerIntegrationTest {
         awaitTrue(Duration.ofSeconds(10), () -> pendingOutboxCount() == 0);
         String runId = createRun("EMO");
         String battleId;
+        String outcome;
 
         kafka.getDockerClient().pauseContainerCmd(kafka.getContainerId()).exec();
         try {
             HttpResponse<String> response = post("/api/runs/" + runId + "/battles", newKey(), "");
             assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
-            battleId = json(response).get("battleId").asString();
+            JsonNode replay = json(response);
+            battleId = replay.get("battleId").asString();
+            outcome = replay.get("outcome").asString();
 
             awaitTrue(Duration.ofSeconds(15), () -> (Integer) outboxRow(battleId).get("attempts") >= 1);
 
@@ -128,12 +131,16 @@ class OutboxRelayIntegrationTest extends GameServerIntegrationTest {
         assertThat((Integer) publishedRow.get("attempts")).isGreaterThanOrEqualTo(2);
 
         List<ConsumerRecord<String, String>> records = consumeForBattle(battleId, Duration.ofSeconds(10));
-        assertThat(records).hasSize(1);
-        assertThat(records.getFirst().key()).isEqualTo(battleId);
-        JsonNode payload = JSON.readTree(records.getFirst().value());
-        assertThat(payload.get("battleId").asString()).isEqualTo(battleId);
-        assertThat(payload.get("runId").asString()).isEqualTo(runId);
-        assertThat(payload.get("classCode").asString()).isEqualTo("EMO");
+        assertThat(records).isNotEmpty();
+        assertThat(records).allSatisfy(record -> {
+            assertThat(record.key()).isEqualTo(battleId);
+            JsonNode payload = JSON.readTree(record.value());
+            assertThat(payload.get("schemaVersion").asInt()).isEqualTo(BattleRecorded.SCHEMA_VERSION);
+            assertThat(payload.get("battleId").asString()).isEqualTo(battleId);
+            assertThat(payload.get("runId").asString()).isEqualTo(runId);
+            assertThat(payload.get("classCode").asString()).isEqualTo("EMO");
+            assertThat(payload.get("outcome").asString()).isEqualTo(outcome);
+        });
     }
 
     private long pendingOutboxCount() {

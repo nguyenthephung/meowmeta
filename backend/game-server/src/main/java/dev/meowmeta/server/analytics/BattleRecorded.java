@@ -22,9 +22,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
-/**
- * {@code BattleRecorded} v1 event ({@code docs/events/battle-recorded.v1.schema.json}, GDD 7.3).
- */
 public record BattleRecorded(
         int schemaVersion,
         BattleId battleId,
@@ -61,10 +58,6 @@ public record BattleRecorded(
             public String wireValue() {
                 return code.value();
             }
-        }
-
-        static SubclassLabel of(Optional<SubclassCode> subclass) {
-            return subclass.<SubclassLabel>map(Selected::new).orElse(None.INSTANCE);
         }
     }
 
@@ -107,22 +100,19 @@ public record BattleRecorded(
         }
     }
 
-    /**
-     * Builds the v1 event from the player's FIGHT-time loadout ({@code fighting}, before post-battle auto-craft — GDD 7.3 Q3).
-     */
-    public static BattleRecorded of(
+    public static BattleRecorded fromPreCraftLoadout(
             BattleId battleId,
-            RunSnapshot fighting,
+            RunSnapshot preCraftLoadout,
             BattleOutcome outcome,
             BattleReplay.Opponent.Kind opponentKind,
             Catalog catalog,
             Instant recordedAt) {
-        Run run = fighting.run();
+        Run run = preCraftLoadout.run();
         SubclassLabel subclassLabel = validateSubclass(run.classCode(), run.subclass(), catalog);
         Set<ItemCode> craftedResults = catalog.recipes().stream()
                 .map(Recipe::result)
                 .collect(Collectors.toSet());
-        List<ItemCode> craftedItemCodes = fighting.inventory().stream()
+        List<ItemCode> craftedItemCodes = preCraftLoadout.inventory().stream()
                 .filter(piece -> piece.kind() == OwnedPiece.Kind.ITEM)
                 .filter(piece -> piece.location() instanceof OwnedPiece.Location.Grid)
                 .map(OwnedPiece::code)

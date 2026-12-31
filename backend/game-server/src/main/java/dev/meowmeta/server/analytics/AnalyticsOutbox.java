@@ -7,21 +7,17 @@ import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.databind.json.JsonMapper;
 
-/**
- * Transactional outbox repository for {@link BattleRecorded} events ({@code analytics_outbox}, STATECHART 6).
- */
 @Repository
 public class AnalyticsOutbox {
-    public record PendingEntry(long outboxId, BattleId battleId, String topic, String payload, int attempts) {
+    public record PendingEntry(long outboxId, BattleId battleId, String topic, String payload) {
         public PendingEntry {
             Objects.requireNonNull(battleId, "battleId");
             Objects.requireNonNull(topic, "topic");
             Objects.requireNonNull(payload, "payload");
-            if (attempts < 0) {
-                throw new IllegalArgumentException("attempts must be non-negative: " + attempts);
-            }
         }
     }
 
@@ -38,7 +34,7 @@ public class AnalyticsOutbox {
         this.topic = Objects.requireNonNull(topic, "topic");
     }
 
-    /** Inserts one {@code PENDING} outbox row inside the caller's database transaction. */
+    @Transactional(propagation = Propagation.MANDATORY)
     public void enqueue(BattleRecorded event) {
         String payload = json.writeValueAsString(event);
         jdbc.sql("INSERT INTO analytics_outbox (battle_id, topic, payload) VALUES (?, ?, ?)")
@@ -48,7 +44,7 @@ public class AnalyticsOutbox {
 
     List<PendingEntry> claimPending(int batchSize) {
         return jdbc.sql("""
-                        SELECT outbox_id, battle_id, topic, payload, attempts
+                        SELECT outbox_id, battle_id, topic, payload
                         FROM analytics_outbox
                         WHERE status = 'PENDING'
                         ORDER BY created_at ASC, outbox_id ASC
@@ -59,8 +55,7 @@ public class AnalyticsOutbox {
                         row.getLong(1),
                         new BattleId(row.getObject(2, UUID.class)),
                         row.getString(3),
-                        row.getString(4),
-                        row.getInt(5)))
+                        row.getString(4)))
                 .list();
     }
 

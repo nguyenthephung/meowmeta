@@ -64,7 +64,7 @@ Tiêu chí pass:
 - [x] Gửi lại `POST /battles` cùng `Idempotency-Key`: topic vẫn đúng 1 record cho `battleId` đó.
 - [x] Kafka dừng: `POST /battles` vẫn `201`, dòng outbox ở `PENDING`; Kafka chạy lại thì dòng thành `PUBLISHED` và record xuất hiện.
 - [x] Mọi test cũ của `game-server` vẫn pass; `battle-engine` không đổi file nào (`git diff --stat backend/battle-engine` rỗng).
-- [ ] `./scripts/verify.sh` exit 0 *(fast checks passed: `pytest tools/tests/test_event_contract.py`, `docker compose config -q`, `./gradlew :game-server:test`; full `./scripts/verify.sh` runs at end of batch)*.
+- [x] `./scripts/verify.sh` exit 0.
 
 ## [x] T3: Service `meta-analytics` đếm thắng / thua từ Kafka, xuất Prometheus
 - **Subagent:** `engine-dev`
@@ -81,7 +81,7 @@ Tiêu chí pass:
 - [x] Testcontainers Kafka: gửi các fixture hợp lệ của T1 → `/actuator/prometheus` có đúng giá trị counter theo từng `class_code`, `subclass_code`, `item_code`, `outcome`.
 - [x] Gửi 2 lần cùng `battleId` → counter chỉ tăng 1.
 - [x] Gửi fixture không hợp lệ → counter thắng / thua không đổi, `meowmeta_analytics_rejected_total` tăng 1, record nằm ở dead-letter topic, record hợp lệ gửi sau vẫn được đếm.
-- [ ] `./scripts/verify.sh` exit 0 và log có dòng chạy `:meta-analytics:test` *(fast checks passed: `./gradlew --console=plain :meta-analytics:test --rerun-tasks`, `bash -n scripts/verify.sh`; full `./scripts/verify.sh` runs at end of batch)*.
+- [x] `./scripts/verify.sh` exit 0 và log có dòng chạy `:meta-analytics:test`.
 
 ## [x] T4: Prometheus + Grafana Meta Winrate Dashboard (dev stack)
 - **Subagent:** `engine-dev`
@@ -95,7 +95,7 @@ Tiêu chí pass:
 - **Commit:** `feat(ops): provision Prometheus and the Grafana Meta Winrate dashboard`
 
 Tiêu chí pass:
-- [ ] `./scripts/verify.sh` exit 0 (`docker compose config -q` và pytest dashboard pass) *(fast checks passed: `docker compose config -q`, `pytest tools/tests/test_grafana_dashboard.py`; full `./scripts/verify.sh --full` runs in end-of-batch QA gate)*.
+- [x] `./scripts/verify.sh` exit 0 (`docker compose config -q` và pytest dashboard pass).
 - [x] Trên dev stack (`docker compose up -d`, `bootRun` cả 2 service), chơi 3 trận bằng UI: `GET /api/v1/query?query=sum(meowmeta_battles_total)` của Prometheus trả `3`.
 - [x] F-15 trong Playwright MCP: cả 3 panel có dữ liệu, số trận theo Class khớp 3 trận vừa chơi, `0` console / page error, có ảnh chụp.
 

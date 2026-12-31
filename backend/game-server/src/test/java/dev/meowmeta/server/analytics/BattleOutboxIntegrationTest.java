@@ -1,16 +1,26 @@
 package dev.meowmeta.server.analytics;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import dev.meowmeta.engine.catalog.ClassCode;
 import dev.meowmeta.server.GameServerIntegrationTest;
+import dev.meowmeta.server.api.BattleReplay;
+import dev.meowmeta.server.battle.BattleId;
+import dev.meowmeta.server.run.BattleOutcome;
+import dev.meowmeta.server.run.Round;
+import dev.meowmeta.server.run.RunId;
 import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.transaction.IllegalTransactionStateException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import tools.jackson.databind.node.ObjectNode;
@@ -21,6 +31,9 @@ class BattleOutboxIntegrationTest extends GameServerIntegrationTest {
     private static final Pattern UTC_RFC_3339 = Pattern.compile("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$");
     private static final JsonMapper JSON = JsonMapper.builder().build();
     private static final Path FIXTURES_DIR = Path.of("../../docs/events/fixtures/valid");
+
+    @Autowired
+    private AnalyticsOutbox outbox;
 
     @Test
     void fightWritesPendingBattleRecordedOutboxRowMatchingContractFixture() throws Exception {
@@ -129,5 +142,23 @@ class BattleOutboxIntegrationTest extends GameServerIntegrationTest {
 
         long after = jdbc.sql("SELECT count(*) FROM analytics_outbox").query(Long.class).single();
         assertThat(after).isEqualTo(before);
+    }
+
+    @Test
+    void enqueueOutsideTransactionIsRejected() {
+        BattleRecorded event = new BattleRecorded(
+                BattleRecorded.SCHEMA_VERSION,
+                BattleId.random(),
+                RunId.random(),
+                new Round(1),
+                ClassCode.CHAOS,
+                BattleRecorded.SubclassLabel.None.INSTANCE,
+                List.of(),
+                BattleOutcome.WIN,
+                BattleReplay.Opponent.Kind.BOT,
+                Instant.now());
+
+        assertThatThrownBy(() -> outbox.enqueue(event))
+                .isInstanceOf(IllegalTransactionStateException.class);
     }
 }

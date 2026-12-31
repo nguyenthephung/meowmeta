@@ -160,7 +160,6 @@ def test_compose_provisions_prometheus_and_grafana_services() -> None:
     assert "${MEOWMETA_PROMETHEUS_PORT:-9090}:9090" in prometheus.get("ports", [])
     assert "healthcheck" in prometheus
     extra_hosts = prometheus.get("extra_hosts", [])
-    assert "host.docker.internal:host-gateway" in extra_hosts
     assert "meta-analytics:host-gateway" in extra_hosts
     assert any(
         vol.startswith("./ops/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml")

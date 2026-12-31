@@ -85,7 +85,7 @@ class BattleService {
                 after.run().status());
         String replayJson = json.writeValueAsString(replay);
         replays.insert(battleId, runId, run.round(), replayJson);
-        outbox.enqueue(BattleRecorded.of(battleId, fighting, outcome, opponent.kind(), catalog.catalog(), Instant.now(clock)));
+        outbox.enqueue(BattleRecorded.fromPreCraftLoadout(battleId, fighting, outcome, opponent.kind(), catalog.catalog(), Instant.now(clock)));
         return replayJson;
     }
     private static BattleEnded battleEnded(List<BattleEvent> events) {

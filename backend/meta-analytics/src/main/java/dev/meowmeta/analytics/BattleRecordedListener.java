@@ -9,10 +9,6 @@ import org.springframework.kafka.annotation.KafkaListener;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.stereotype.Component;
 
-/**
- * Consumes {@code meowmeta.battle-recorded.v1}, validates at the boundary, updates winrate counters,
- * and routes invalid payloads to the dead-letter topic without stalling the consumer (GDD 7.3).
- */
 @Component
 public final class BattleRecordedListener {
     private static final Logger LOG = LoggerFactory.getLogger(BattleRecordedListener.class);
@@ -42,7 +38,7 @@ public final class BattleRecordedListener {
     @KafkaListener(topics = "${meowmeta.analytics.topic:meowmeta.battle-recorded.v1}")
     public void onMessage(ConsumerRecord<String, String> record) {
         switch (parser.parse(record.value())) {
-            case BattleRecordedParser.ParseResult.Valid(BattleRecordedEvent event) -> counters.record(event);
+            case BattleRecordedParser.ParseResult.Valid(BattleRecordedEvent event) -> counters.recordOnce(event);
             case BattleRecordedParser.ParseResult.Invalid(String reason) -> rejectToDlt(record, reason);
         }
     }

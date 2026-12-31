@@ -7,9 +7,6 @@ import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.stereotype.Component;
 
-/**
- * Maintains deduplicated Prometheus winrate counters for {@code BattleRecorded} v1 events (GDD 7.3, Q2–Q4).
- */
 @Component
 public final class WinrateCounters {
     public static final String BATTLES_METRIC = "meowmeta.battles";
@@ -27,10 +24,9 @@ public final class WinrateCounters {
                 .register(meterRegistry);
     }
 
-    /** Records a valid battle event once per unique {@code battleId}; returns {@code false} if already counted. */
-    public boolean record(BattleRecordedEvent event) {
+    public void recordOnce(BattleRecordedEvent event) {
         if (!seenBattleIds.add(event.battleId())) {
-            return false;
+            return;
         }
         String outcome = event.outcome().name();
         String opponentKind = event.opponentKind().name();
@@ -53,7 +49,6 @@ public final class WinrateCounters {
                     .register(meterRegistry)
                     .increment();
         }
-        return true;
     }
 
     public void recordRejected() {

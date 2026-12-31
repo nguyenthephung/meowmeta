@@ -11,6 +11,7 @@ import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -23,10 +24,6 @@ import tools.jackson.core.StreamReadFeature;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
-/**
- * Strictly validates incoming Kafka JSON payloads against {@code docs/events/battle-recorded.v1.schema.json}
- * and the loaded {@link Catalog}.
- */
 @Component
 public final class BattleRecordedParser {
     private static final Set<String> REQUIRED_FIELDS = Set.of(
@@ -56,10 +53,10 @@ public final class BattleRecordedParser {
 
         Map<ClassCode, Map<String, SubclassCode>> byClass = new EnumMap<>(ClassCode.class);
         for (ClassCode classCode : validClasses) {
-            byClass.put(classCode, new java.util.HashMap<>());
+            byClass.put(classCode, new HashMap<>());
         }
         for (Subclass subclass : catalog.subclasses()) {
-            byClass.computeIfAbsent(subclass.classCode(), ignored -> new java.util.HashMap<>())
+            byClass.computeIfAbsent(subclass.classCode(), ignored -> new HashMap<>())
                     .put(subclass.code().value(), subclass.code());
         }
         Map<ClassCode, Map<String, SubclassCode>> frozenByClass = new EnumMap<>(ClassCode.class);

@@ -10,9 +10,6 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
 
-/**
- * Validated {@code BattleRecorded} v1 event parsed at the Kafka consumer boundary (GDD 7.3).
- */
 public record BattleRecordedEvent(
         BattleId battleId,
         RunId runId,

@@ -61,7 +61,6 @@ services:
     ports:
       - "${MEOWMETA_PROMETHEUS_PORT:-9090}:9090"
     extra_hosts:
-      - "host.docker.internal:host-gateway"
       - "meta-analytics:host-gateway"
     volumes:
       - ./ops/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
