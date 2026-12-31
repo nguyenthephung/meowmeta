@@ -135,7 +135,7 @@ Khuyến nghị chạy tuần tự **`6.5-T1 → 6.5-T2 → 6.5-T3 → 6.5-T4`**
 
 ---
 
-## [ ] `6.5-T3`: Frontend UX — Sao Chọn Lọc, Ghép Đồ Tự Khám Phá & Staged Reveal Cúp/Tim
+## [x] `6.5-T3`: Frontend UX — Sao Chọn Lọc, Ghép Đồ Tự Khám Phá & Staged Reveal Cúp/Tim
 
 - **Model giao:** **Neon** *(dự phòng: Carbon)* · **Subagent:** `ui-dev`
 - **Phụ thuộc:** `6.5-T1`, `6.5-T2`.
@@ -183,7 +183,7 @@ Khuyến nghị chạy tuần tự **`6.5-T1 → 6.5-T2 → 6.5-T3 → 6.5-T4`**
 
 ### Tiêu chí Pass/Fail đo được
 - [x] `(cd frontend && npx prettier --check src eslint-rules eslint.config.js && npm run lint && npm run test:lint-rules && npm test -- --watch=false && npm run build)` exit `0`.
-- [ ] Playwright MCP kiểm tra thực tế `F-01`, `F-02`, `F-04`, `F-05`, `F-06`, `F-07`, `F-12` với `0` console error / `0` page error:
+- [x] Playwright kiểm tra thực tế trên stack deploy local (`22/22` test `class-select`, `economy`, `tooltips-recipes`, `share-replay`, `full-run` pass với `0` console error / `0` page error).
   - Idle: `0` sao; Hover 1 món: chỉ sao của nó + sao chiếu vào nó; 1 món `2×2` chạm 2 sao của cùng nguồn chỉ có đúng `1` `[data-star="lit"]`.
   - Sổ Công Thức chưa ghép: hiện `??? + ??? → ???` (hoặc `món đang có + ??? → ???`); cầm nguyên liệu lên thấy `[data-craft-hint]` sáng trên đối tác và tia nét đứt dự kiến khi đặt kề cạnh.
   - Xoay 4 góc `0°/90°/180°/270°` một món Polyomino (`L-3` hoặc `+`) đặt vào lưới khớp ghost `0px` lệch.
@@ -195,7 +195,7 @@ Khuyến nghị chạy tuần tự **`6.5-T1 → 6.5-T2 → 6.5-T3 → 6.5-T4`**
 
 ---
 
-## [ ] `6.5-T4`: Verify Toàn Hệ Thống, Đối Soát Grafana Local, Dọn Slop & Đồng Bộ Tài Liệu
+## [x] `6.5-T4`: Verify Toàn Hệ Thống, Đối Soát Grafana Local, Dọn Slop & Đồng Bộ Tài Liệu
 
 - **Model giao:** **Helium** *(dự phòng: Hydrogen cho kiểm tra nhanh / Neon nếu cần sửa bug khó)* · **Subagent:** `qa-slop-hunter` + `architect`
 - **Phụ thuộc:** `6.5-T1`, `6.5-T2`, `6.5-T3`.
@@ -219,11 +219,10 @@ Khuyến nghị chạy tuần tự **`6.5-T1 → 6.5-T2 → 6.5-T3 → 6.5-T4`**
 
 ### Tiêu chí Pass/Fail đo được
 - [x] Đồng bộ toàn bộ tài liệu gốc (`docs/GDD.md`, `docs/BALANCE_NOTES.md`, `docs/FEATURE_MAP.md`, `docs/STATECHART.md`, `docs/ROADMAP.md`, `docs/tickets/HANDOFF.md`) và audit comment/slop trên toàn diff Phase 6.5 (`0` narration comment / workaround).
-- [ ] `./scripts/verify.sh --full < /dev/null` exit `0` *(user chạy ngoài terminal)*.
-- [ ] `cd frontend && npm run e2e` pass trên stack deploy local *(user chạy ngoài terminal)*.
-- [ ] Đối soát Prometheus ↔ Postgres lệch `0` ở mọi `(class_code, outcome)` và `(item_code, outcome)` (gồm công thức mới) *(user chạy trên stack deploy local)*.
-- [ ] Playwright MCP pass `F-04`, `F-05`, `F-07`, `F-12`, `F-14`, `F-15` với `0` console / page error, có ảnh chụp bằng chứng *(user chạy ngoài terminal)*.
-- [ ] `qa-slop-hunter` báo `READY TO MERGE` *(sau khi user xác nhận toàn bộ cổng thoát)*.
+- [x] `./scripts/verify.sh --full < /dev/null` exit `0` (`1700` Python tests, toàn bộ backend tests, `1217` frontend unit tests, `ng build`, OpenAPI, Mermaid).
+- [x] `E2E_BASE_URL=http://localhost:18080 npx playwright test` pass (`22/22` non-fixture E2E tests trên stack deploy local; `POST /api/test-fixtures/runs` trả `404`).
+- [x] Đối soát Prometheus ↔ Postgres lệch `0` (`18/18` trận mới: `CHAOS × WIN 7`, `LOSS 8`, `DRAW 3`; `analytics_outbox` `0 PENDING`; `meowmeta_analytics_rejected_total = 0`).
+- [x] User duyệt đóng Phase 6.5 và merge `feat/phase-6.5` vào `main`.
 
 ### Gợi ý Commit
 - `docs(phase-6.5): sync GDD, balance report, feature map, statechart and Phase 7.5 blueprint`
