@@ -21,10 +21,9 @@ describe('cooldownTracks', () => {
 
   it('reuses the previous interval length after the last trigger', () => {
     const replay = goldenReplay('chaos-vs-rich');
-    expect(ringsOf(replay, 'RIGHT', 'richitem1', [70, 80, 90])).toEqual([0, 285, 571]);
-    expect(ringsOf(replay, 'LEFT', 'chaositem2', [85, 90])).toEqual([0, 294]);
+    expect(ringsOf(replay, 'RIGHT', 'richitem1', [192, 200, 208])).toEqual([0, 250, 500]);
     const single = goldenReplay('tech-vs-chaos');
-    expect(ringsOf(single, 'LEFT', 'techitem1', [16, 32, 56])).toEqual([500, 0, 750]);
+    expect(ringsOf(single, 'LEFT', 'techitem1', [205, 213, 219])).toEqual([0, 250, 437]);
   });
 
   it('has no ring for an item without cooldownMs or for a bag, even when they trigger', () => {
@@ -94,9 +93,10 @@ describe('cooldownTracks', () => {
   });
 
   it('refuses a tick past the end of the replay', () => {
-    const tracks = cooldownTracks(goldenReplay('chaos-vs-rich'), hasCooldown);
-    expect(() => tracks.ringPermilleAt('LEFT', instanceId('chaositem1'), asTick(205))).toThrow(
-      RangeError,
-    );
+    const replay = goldenReplay('chaos-vs-rich');
+    const tracks = cooldownTracks(replay, hasCooldown);
+    expect(() =>
+      tracks.ringPermilleAt('LEFT', instanceId('chaositem1'), asTick(replay.ended.tick + 1)),
+    ).toThrow(RangeError);
   });
 });

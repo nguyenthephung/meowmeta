@@ -182,7 +182,7 @@ Khuyến nghị chạy tuần tự **`6.5-T1 → 6.5-T2 → 6.5-T3 → 6.5-T4`**
 - Giữ xanh toàn bộ ESLint `meow/*`, `flat-plane.spec.ts` (R1), `ui-scan.spec.ts` (tương phản `≥ 4.5:1`), `prefers-reduced-motion: reduce` (R5).
 
 ### Tiêu chí Pass/Fail đo được
-- [ ] `(cd frontend && npx prettier --check src eslint-rules eslint.config.js && npm run lint && npm run test:lint-rules && npm test -- --watch=false && npm run build)` exit `0`.
+- [x] `(cd frontend && npx prettier --check src eslint-rules eslint.config.js && npm run lint && npm run test:lint-rules && npm test -- --watch=false && npm run build)` exit `0`.
 - [ ] Playwright MCP kiểm tra thực tế `F-01`, `F-02`, `F-04`, `F-05`, `F-06`, `F-07`, `F-12` với `0` console error / `0` page error:
   - Idle: `0` sao; Hover 1 món: chỉ sao của nó + sao chiếu vào nó; 1 món `2×2` chạm 2 sao của cùng nguồn chỉ có đúng `1` `[data-star="lit"]`.
   - Sổ Công Thức chưa ghép: hiện `??? + ??? → ???` (hoặc `món đang có + ??? → ???`); cầm nguyên liệu lên thấy `[data-craft-hint]` sáng trên đối tác và tia nét đứt dự kiến khi đặt kề cạnh.

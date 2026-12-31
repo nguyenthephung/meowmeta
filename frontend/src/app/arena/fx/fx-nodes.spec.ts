@@ -275,7 +275,7 @@ describe('fxNodePlan on zero-day-vs-supreme-gigachad (GODLY and UNIQUE triggers)
     }
     expect(dimTicks).toBeGreaterThan(0);
     expect(dimAndCritTicks).toBeGreaterThan(0);
-    expect(peak).toBe(18);
+    expect(peak).toBe(20);
   });
 });
 

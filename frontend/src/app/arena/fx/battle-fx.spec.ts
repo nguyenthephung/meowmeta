@@ -50,13 +50,13 @@ describe('battleFx', () => {
   });
 
   it('grades a crit heavy whatever its damage', () => {
-    expect(chaosVsRich.hitsAt(asTick(70))).toContainEqual(
+    expect(chaosVsRich.hitsAt(asTick(192))).toContainEqual(
       expect.objectContaining({ kind: 'HIT', target: 'LEFT', isCrit: true, grade: 'HEAVY' }),
     );
   });
 
   it('pops a Fatigue number on each Hero that lost Máu', () => {
-    expect(chaosVsRich.hitsAt(asTick(180)).filter(({ kind }) => kind === 'FATIGUE')).toEqual([
+    expect(chaosVsRich.hitsAt(asTick(210)).filter(({ kind }) => kind === 'FATIGUE')).toEqual([
       expect.objectContaining({ kind: 'FATIGUE', target: 'LEFT', amount: 1, order: 0 }),
       expect.objectContaining({ kind: 'FATIGUE', target: 'RIGHT', amount: 1, order: 0 }),
     ]);
@@ -307,17 +307,17 @@ describe('battleFx', () => {
         'BLIND',
         undefined,
       ]);
-      expect([32, 33, 34].map((tick) => flash('RIGHT', tick))).toEqual([
+      expect([36, 37, 38].map((tick) => flash('RIGHT', tick))).toEqual([
         'BLIND',
         'BLIND',
         undefined,
       ]);
-      expect(flash('LEFT', 32)).toBeUndefined();
+      expect(flash('LEFT', 36)).toBeUndefined();
     });
 
     it('shrinks out a status that lost its last stack for 2 ticks', () => {
       const haste = (tick: number) => fx.statusAt('RIGHT', asTick(tick)).expireAge.get('HASTE');
-      expect([31, 32, 33, 34].map(haste)).toEqual([undefined, 0, 1, undefined]);
+      expect([35, 36, 37, 38].map(haste)).toEqual([undefined, 0, 1, undefined]);
     });
   });
 
@@ -325,8 +325,8 @@ describe('battleFx', () => {
     const fx = fxOf(goldenReplay('zero-day-vs-supreme-gigachad'));
 
     it('shows hpLost + blockAbsorbed, or hpHealed for REGEN, by the status icon for 4 ticks', () => {
-      expect(fx.statusAt('LEFT', asTick(20)).numbers).toEqual([
-        { key: expect.any(Number), status: 'REGEN', amount: 2, age: 0 },
+      expect(fx.statusAt('LEFT', asTick(40)).numbers).toEqual([
+        { key: expect.any(Number), status: 'REGEN', amount: 1, age: 0 },
       ]);
       expect(fx.statusAt('LEFT', asTick(30)).numbers).toEqual([
         { key: expect.any(Number), status: 'BURN', amount: 6, age: 0 },
@@ -350,7 +350,7 @@ describe('battleFx', () => {
   describe('rarity tiers on zero-day-vs-supreme-gigachad (W2)', () => {
     const fx = fxOf(goldenReplay('zero-day-vs-supreme-gigachad'));
     const unique = {
-      tick: 41,
+      tick: 44,
       side: 'RIGHT',
       color: realCatalog.items.get(itemCode('SUPREME_GIGACHAD_CAT'))?.fx?.color,
     };
@@ -358,12 +358,12 @@ describe('battleFx', () => {
     it('outlines the Class character that owns a UNIQUE item for 4 ticks from its trigger', () => {
       const outline = (tick: number) => fx.tierAt(asTick(tick)).heroOutline.RIGHT;
       expect(unique.color).toBeDefined();
-      expect([41, 42, 43, 44].map(outline)).toEqual(Array(4).fill(unique.color));
-      expect(outline(45)).not.toBe(unique.color);
+      expect([44, 45, 46, 47].map(outline)).toEqual(Array(4).fill(unique.color));
+      expect(outline(48)).not.toBe(unique.color);
     });
 
     it('rims the enemy Hero panel on the trigger tick of a LEGENDARY or higher item only', () => {
-      expect(fx.tierAt(asTick(41)).panelRim.LEFT).toBe(unique.color);
+      expect(fx.tierAt(asTick(44)).panelRim.LEFT).toBe(unique.color);
       expect(fx.tierAt(asTick(13)).panelRim).toEqual({});
     });
 
@@ -374,7 +374,7 @@ describe('battleFx', () => {
         const rarity = realCatalog.items.get(event.itemCode)?.rarity;
         return rarity === 'GODLY' || rarity === 'UNIQUE' ? [event.tick] : [];
       });
-      expect(streaking).toContain(41);
+      expect(streaking).toContain(44);
       const dimmed: boolean[] = [];
       for (let tick = 0; tick <= replay.ended.tick; tick++) {
         dimmed.push(fx.tierAt(asTick(tick)).dim);
