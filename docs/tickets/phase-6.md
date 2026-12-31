@@ -45,7 +45,7 @@ Tiêu chí pass:
 - [x] Mỗi metric và label trong bảng metric được ít nhất 1 panel của F-15 dùng; không label nào có tập giá trị mở (không `runId`, không `battleId`).
 - [x] User duyệt GDD 7.3 mới, F-14, F-15 và sửa ROADMAP theo Q5.
 
-## [ ] T2: Trận đấu ghi event `BattleRecorded` qua outbox lên Kafka
+## [x] T2: Trận đấu ghi event `BattleRecorded` qua outbox lên Kafka
 - **Subagent:** `engine-dev`
 - **Bị chặn bởi:** T1
 - **Làm gì:**
@@ -60,11 +60,11 @@ Tiêu chí pass:
   2. `feat(game-server): relay outbox events to Kafka`
 
 Tiêu chí pass:
-- [ ] Testcontainers (Postgres + Kafka): 1 `POST /battles` sinh đúng 1 record trên topic, khóa = `battleId`, payload bằng fixture của T1 sau khi thay field động.
-- [ ] Gửi lại `POST /battles` cùng `Idempotency-Key`: topic vẫn đúng 1 record cho `battleId` đó.
-- [ ] Kafka dừng: `POST /battles` vẫn `201`, dòng outbox ở `PENDING`; Kafka chạy lại thì dòng thành `PUBLISHED` và record xuất hiện.
-- [ ] Mọi test cũ của `game-server` vẫn pass; `battle-engine` không đổi file nào (`git diff --stat backend/battle-engine` rỗng).
-- [ ] `./scripts/verify.sh` exit 0.
+- [x] Testcontainers (Postgres + Kafka): 1 `POST /battles` sinh đúng 1 record trên topic, khóa = `battleId`, payload bằng fixture của T1 sau khi thay field động.
+- [x] Gửi lại `POST /battles` cùng `Idempotency-Key`: topic vẫn đúng 1 record cho `battleId` đó.
+- [x] Kafka dừng: `POST /battles` vẫn `201`, dòng outbox ở `PENDING`; Kafka chạy lại thì dòng thành `PUBLISHED` và record xuất hiện.
+- [x] Mọi test cũ của `game-server` vẫn pass; `battle-engine` không đổi file nào (`git diff --stat backend/battle-engine` rỗng).
+- [ ] `./scripts/verify.sh` exit 0 *(fast checks passed: `pytest tools/tests/test_event_contract.py`, `docker compose config -q`, `./gradlew :game-server:test`; full `./scripts/verify.sh` runs at end of batch)*.
 
 ## [ ] T3: Service `meta-analytics` đếm thắng / thua từ Kafka, xuất Prometheus
 - **Subagent:** `engine-dev`

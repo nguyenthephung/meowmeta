@@ -21,6 +21,19 @@ spring:
     redis:
       host: ${MEOWMETA_REDIS_HOST:localhost}
       port: ${MEOWMETA_REDIS_PORT:6379}
+  kafka:
+    bootstrap-servers: ${MEOWMETA_KAFKA_BOOTSTRAP_SERVERS:localhost:${MEOWMETA_KAFKA_PORT:9092}}
+    producer:
+      acks: all
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      properties:
+        enable.idempotence: true
+        max.block.ms: 2500
+        request.timeout.ms: 2000
+        delivery.timeout.ms: 2500
+    admin:
+      fail-fast: false
 
 management:
   endpoints:
@@ -32,3 +45,8 @@ management:
       show-components: always
 meowmeta:
   catalog-dir: ${MEOWMETA_CATALOG_DIR:../../catalog}
+  analytics:
+    topic: ${MEOWMETA_ANALYTICS_TOPIC:meowmeta.battle-recorded.v1}
+    relay-delay-ms: ${MEOWMETA_ANALYTICS_RELAY_DELAY_MS:500}
+    relay-batch-size: ${MEOWMETA_ANALYTICS_RELAY_BATCH_SIZE:50}
+    send-timeout-ms: ${MEOWMETA_ANALYTICS_SEND_TIMEOUT_MS:3000}

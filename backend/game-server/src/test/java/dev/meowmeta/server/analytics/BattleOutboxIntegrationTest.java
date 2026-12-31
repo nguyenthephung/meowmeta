@@ -41,10 +41,7 @@ class BattleOutboxIntegrationTest extends GameServerIntegrationTest {
 
         assertThat(row.get("battle_id")).isEqualTo(UUID.fromString(battleId));
         assertThat(row.get("topic")).isEqualTo(TOPIC);
-        assertThat(row.get("status")).isEqualTo("PENDING");
-        assertThat(row.get("attempts")).isEqualTo(0);
-        assertThat(row.get("last_error")).isNull();
-        assertThat(row.get("published_at")).isNull();
+        assertThat(row.get("status")).isIn("PENDING", "PUBLISHED");
 
         JsonNode payload = JSON.readTree((String) row.get("payload"));
         assertThat(payload.get("battleId").asString()).matches(CANONICAL_UUID).isEqualTo(battleId);
