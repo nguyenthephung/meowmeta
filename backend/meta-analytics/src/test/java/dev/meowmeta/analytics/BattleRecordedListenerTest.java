@@ -24,8 +24,7 @@ class BattleRecordedListenerTest {
     void dltSendFailurePropagatesWithoutIncrementingRejectedCounter() {
         SimpleMeterRegistry registry = new SimpleMeterRegistry();
         WinrateCounters counters = new WinrateCounters(registry);
-        @SuppressWarnings("unchecked")
-        KafkaTemplate<String, String> kafkaTemplate = mock(KafkaTemplate.class);
+        KafkaTemplate<String, String> kafkaTemplate = mock();
         when(kafkaTemplate.send(DLT_TOPIC, "bad-key", "{bad"))
                 .thenReturn(CompletableFuture.failedFuture(new RuntimeException("broker down")));
 
@@ -42,8 +41,7 @@ class BattleRecordedListenerTest {
     void dltSendInterruptionRestoresInterruptFlagAndPropagatesWithoutIncrementingRejectedCounter() {
         SimpleMeterRegistry registry = new SimpleMeterRegistry();
         WinrateCounters counters = new WinrateCounters(registry);
-        @SuppressWarnings("unchecked")
-        KafkaTemplate<String, String> kafkaTemplate = mock(KafkaTemplate.class);
+        KafkaTemplate<String, String> kafkaTemplate = mock();
         CompletableFuture<SendResult<String, String>> interruptedFuture = new CompletableFuture<>() {
             @Override
             public SendResult<String, String> get(long timeout, TimeUnit unit) throws InterruptedException {
@@ -70,8 +68,7 @@ class BattleRecordedListenerTest {
     void dltSendSuccessIncrementsRejectedCounter() {
         SimpleMeterRegistry registry = new SimpleMeterRegistry();
         WinrateCounters counters = new WinrateCounters(registry);
-        @SuppressWarnings("unchecked")
-        KafkaTemplate<String, String> kafkaTemplate = mock(KafkaTemplate.class);
+        KafkaTemplate<String, String> kafkaTemplate = mock();
         when(kafkaTemplate.send(DLT_TOPIC, "bad-key", "{bad"))
                 .thenReturn(CompletableFuture.completedFuture(null));
 
