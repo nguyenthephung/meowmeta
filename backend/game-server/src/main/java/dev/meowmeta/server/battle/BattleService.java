@@ -6,6 +6,8 @@ import dev.meowmeta.engine.event.BattleEnded;
 import dev.meowmeta.engine.event.BattleEvent;
 import dev.meowmeta.engine.event.BattleEventJson;
 import dev.meowmeta.engine.shop.ShopGoldEffects;
+import dev.meowmeta.server.analytics.AnalyticsOutbox;
+import dev.meowmeta.server.analytics.BattleRecorded;
 import dev.meowmeta.server.api.BattleReplay;
 import dev.meowmeta.server.catalog.GameCatalog;
 import dev.meowmeta.server.run.BattleOutcome;
@@ -15,6 +17,8 @@ import dev.meowmeta.server.run.RunId;
 import dev.meowmeta.server.run.RunSeed;
 import dev.meowmeta.server.run.RunService;
 import dev.meowmeta.server.run.RunSnapshot;
+import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.json.JsonMapper;
@@ -27,9 +31,11 @@ class BattleService {
     private final GhostMatchmaker matchmaker;
     private final PostBattleCraft craft;
     private final ReplayRepository replays;
+    private final AnalyticsOutbox outbox;
+    private final Clock clock;
     private final JsonMapper json;
     BattleService(GameCatalog catalog, RunService runs, LoadoutMapper loadouts, GhostRepository ghosts, GhostMatchmaker matchmaker,
-            PostBattleCraft craft, ReplayRepository replays, JsonMapper json) {
+            PostBattleCraft craft, ReplayRepository replays, AnalyticsOutbox outbox, Clock clock, JsonMapper json) {
         this.catalog = catalog;
         this.runs = runs;
         this.loadouts = loadouts;
@@ -37,6 +43,8 @@ class BattleService {
         this.matchmaker = matchmaker;
         this.craft = craft;
         this.replays = replays;
+        this.outbox = outbox;
+        this.clock = clock;
         this.json = json;
     }
     String fight(RunId runId) {
@@ -77,6 +85,7 @@ class BattleService {
                 after.run().status());
         String replayJson = json.writeValueAsString(replay);
         replays.insert(battleId, runId, run.round(), replayJson);
+        outbox.enqueue(BattleRecorded.of(battleId, fighting, outcome, opponent.kind(), catalog.catalog(), Instant.now(clock)));
         return replayJson;
     }
     private static BattleEnded battleEnded(List<BattleEvent> events) {
