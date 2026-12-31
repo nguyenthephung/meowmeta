@@ -1,12 +1,10 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { MAX_HEARTS, MAX_ROUND, TROPHY_GOAL } from '../src/app/api/contract-limits';
 import { parseRunState, type RunState } from '../src/app/api/run-state';
-import { CHAOS_ROUND_1 } from './support/fixtures';
 import {
   collectErrors,
   continueToNextScreen,
   fightToRoundResult,
-  openFixtureRun,
   readRun,
 } from './support/run-flow';
 const START_CLASS = 'CHAOS';
@@ -77,11 +75,25 @@ async function expectEndScreen(page: Page, run: RunState): Promise<void> {
   await page.waitForTimeout(SETTLE_MS);
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
 }
+async function startChaosRun(page: Page): Promise<RunState> {
+  await page.goto('/');
+  const created = page.waitForResponse(
+    (response) =>
+      response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/runs',
+  );
+  await page.locator(`button[data-class-code="${START_CLASS}"]`).click();
+  await page.getByTestId('play-now-button').click();
+  const { runId } = parseRunState(await (await created).json());
+  await expect(page).toHaveURL(`/runs/${runId}`);
+  const run = await readRun(page, runId);
+  await expectShopOf(page, run);
+  return run;
+}
 test('the HUD Ván mới asks first, Ở lại and Esc keep the run, Bỏ Run leaves without POST /api/runs', async ({
   page,
 }) => {
   const errors = collectErrors(page);
-  const run = await openFixtureRun(page, CHAOS_ROUND_1);
+  const run = await startChaosRun(page);
   await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
   const posts: string[] = [];
   page.on('request', (request) => {
@@ -129,18 +141,9 @@ test('plays one run from the class screen to its end screen and starts a new run
       errors.push(`image ${response.status()}: ${response.url()}`);
     }
   });
-  await page.goto('/');
-  const created = page.waitForResponse(
-    (response) =>
-      response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/runs',
-  );
-  await page.locator(`button[data-class-code="${START_CLASS}"]`).click();
-  await page.getByTestId('play-now-button').click();
-  const { runId } = parseRunState(await (await created).json());
-  await expect(page).toHaveURL(`/runs/${runId}`);
-  const roundOne = await readRun(page, runId);
+  const roundOne = await startChaosRun(page);
+  const { runId } = roundOne;
   expect(roundOne.gold).toBe(ROUND_ONE_GOLD);
-  await expectShopOf(page, roundOne);
   let battles = 0;
   let victoryChoices = 0;
   const endScreen = page.getByTestId('run-end');
