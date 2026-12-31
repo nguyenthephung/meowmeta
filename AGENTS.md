@@ -42,6 +42,7 @@ Stack: Pure Java 21 (`battle-engine`), Spring Boot 4 (`game-server`), PostgreSQL
 ## Commands
 - `./scripts/verify.sh` — every gate; run before claiming done. `--full` also renders all Mermaid in `docs/`.
 - `docker compose up -d` — local Postgres (`meow`/`meow`/`meowmeta`) and Redis. If 5432/6379 are taken, export `MEOWMETA_PG_PORT`/`MEOWMETA_REDIS_PORT` for both Compose and `./gradlew :game-server:bootRun`.
+- `docker compose -f docker-compose.yml -f compose.deploy.yml up -d --build` — local production-image deploy stack (publishes only `web` and `grafana`; secrets in `.env` from `.env.example`).
 - `python3.12 -m venv tools/.venv && tools/.venv/bin/pip install -r tools/requirements.txt` — Python tooling.
 - `.kiro/hooks/post-write-checks.json` runs `tools/hooks/post_write_check.py` after every agent write (ESLint, javac, catalog, OpenAPI, agent mirror, py_compile). Treat its block reason as a failing test.
 

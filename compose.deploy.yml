@@ -1,0 +1,86 @@
+services:
+  postgres:
+    ports: !reset []
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-meow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-meow}
+      POSTGRES_DB: ${POSTGRES_DB:-meowmeta}
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER:-meow}\" -d \"$${POSTGRES_DB:-meowmeta}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    ports: !reset []
+
+  kafka:
+    ports: !reset []
+
+  prometheus:
+    ports: !reset []
+    extra_hosts: !reset []
+    depends_on:
+      meta-analytics:
+        condition: service_healthy
+
+  game-server:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: game-server
+    environment:
+      MEOWMETA_DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-meowmeta}
+      MEOWMETA_DB_USER: ${POSTGRES_USER:-meow}
+      MEOWMETA_DB_PASSWORD: ${POSTGRES_PASSWORD:-meow}
+      MEOWMETA_REDIS_HOST: redis
+      MEOWMETA_REDIS_PORT: "6379"
+      MEOWMETA_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      MEOWMETA_CATALOG_DIR: /app/catalog
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/actuator/health >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 3s
+      start_period: 30s
+      retries: 15
+
+  meta-analytics:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+      target: meta-analytics
+    environment:
+      MEOWMETA_KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      MEOWMETA_CATALOG_DIR: /app/catalog
+    depends_on:
+      kafka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8081/actuator/health >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 3s
+      start_period: 20s
+      retries: 15
+
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    ports:
+      - "${MEOWMETA_WEB_PORT:-8080}:8080"
+    depends_on:
+      game-server:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/ >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 3s
+      start_period: 5s
+      retries: 10

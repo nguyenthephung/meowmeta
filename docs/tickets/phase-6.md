@@ -99,7 +99,7 @@ Tiêu chí pass:
 - [x] Trên dev stack (`docker compose up -d`, `bootRun` cả 2 service), chơi 3 trận bằng UI: `GET /api/v1/query?query=sum(meowmeta_battles_total)` của Prometheus trả `3`.
 - [x] F-15 trong Playwright MCP: cả 3 panel có dữ liệu, số trận theo Class khớp 3 trận vừa chơi, `0` console / page error, có ảnh chụp.
 
-## [ ] T5: Multi-stage Docker deploy: 2 image backend, image web nginx, compose deploy
+## [x] T5: Multi-stage Docker deploy: 2 image backend, image web nginx, compose deploy
 - **Subagent:** `engine-dev` (image backend, compose, verify) + `ui-dev` (image web, nginx)
 - **Bị chặn bởi:** T3
 - **Chạy song song với:** T4 (worktree riêng, file không giao nhau).
@@ -114,11 +114,11 @@ Tiêu chí pass:
   2. `build(frontend): serve the production build from nginx in a deploy compose overlay`
 
 Tiêu chí pass:
-- [ ] `./scripts/verify.sh` exit 0, log có bước kiểm compose deploy.
-- [ ] `docker compose -f docker-compose.yml -f compose.deploy.yml up -d --build` xong thì `docker compose ps` báo mọi service `healthy`.
-- [ ] `docker inspect` của 3 image: `Config.User` khác rỗng và khác `root`; image runtime không chứa JDK, Gradle hay `node_modules`.
-- [ ] `POST /api/test-fixtures/runs` qua cổng web trả `404` (profile `e2e` tắt).
-- [ ] F-14 trong Playwright MCP trên cổng web: chơi 1 trận tới `round-result`, mở `/replays/<battleId>` trong context mới, `0` console / page error, có ảnh chụp.
+- [x] `./scripts/verify.sh` exit 0, log có bước kiểm compose deploy.
+- [x] `docker compose -f docker-compose.yml -f compose.deploy.yml up -d --build` xong thì `docker compose ps` báo mọi service `healthy`.
+- [x] `docker inspect` của 3 image: `Config.User` khác rỗng và khác `root`; image runtime không chứa JDK, Gradle hay `node_modules`.
+- [x] `POST /api/test-fixtures/runs` qua cổng web trả `404` (profile `e2e` tắt).
+- [x] F-14 trong Playwright MCP trên cổng web: chơi 1 trận tới `round-result`, mở `/replays/<battleId>` trong context mới, `0` console / page error, có ảnh chụp.
 
 ## [ ] T6: Cổng thoát Phase 6: chạy trọn stack deploy, đối soát số liệu, QA
 - **Subagent:** `qa-slop-hunter` chạy cổng và báo lỗi; `engine-dev` / `ui-dev` sửa lỗi được báo.
