@@ -1,5 +1,5 @@
 # Phase 6 Tickets: Meta Analytics & Deploy
-Trạng thái: **đã duyệt, đang thực hiện** (user chốt mặc định Q1–Q5 và duyệt chạy T1 → T4 trên nhánh `main`). Phạm vi theo `docs/ROADMAP.md` Phase 6: Kafka event pipeline, Prometheus + Grafana Meta Winrate Dashboard (Class, Subclass, Crafted Item), multi-stage Docker deploy. GDD chỉ có 1 dòng cho Phase 6 (mục 7.3), ROADMAP chưa có "Out of scope" và exit gate, `docs/FEATURE_MAP.md` chưa có flow Phase 6, nên T1 viết hợp đồng trước mọi code.
+Trạng thái: **T1–T6 hoàn tất, READY TO MERGE** (chờ user đánh dấu Phase 6 `[x]` trong `docs/ROADMAP.md`; chi tiết cổng thoát và bảng đối soát tại `docs/tickets/HANDOFF.md`). Phạm vi theo `docs/ROADMAP.md` Phase 6: Kafka event pipeline, Prometheus + Grafana Meta Winrate Dashboard (Class, Subclass, Crafted Item), multi-stage Docker deploy. GDD chỉ có 1 dòng cho Phase 6 (mục 7.3), ROADMAP chưa có "Out of scope" và exit gate, `docs/FEATURE_MAP.md` chưa có flow Phase 6, nên T1 viết hợp đồng trước mọi code.
 Không ticket nào đổi D1–D5, A1–A3, N1–N3, luật trận, `catalog/`, `catalog/schema/` hay REST trong `docs/API_CONTRACT.yaml`. `battle-engine` không đổi: event được dựng ở `game-server` sau khi trận đã chạy xong.
 Thứ tự phụ thuộc: T1 → T2 → T3 → (T4 ∥ T5) → T6.
 Viết tắt đường dẫn:
@@ -120,7 +120,7 @@ Tiêu chí pass:
 - [x] `POST /api/test-fixtures/runs` qua cổng web trả `404` (profile `e2e` tắt).
 - [x] F-14 trong Playwright MCP trên cổng web: chơi 1 trận tới `round-result`, mở `/replays/<battleId>` trong context mới, `0` console / page error, có ảnh chụp.
 
-## [ ] T6: Cổng thoát Phase 6: chạy trọn stack deploy, đối soát số liệu, QA
+## [x] T6: Cổng thoát Phase 6: chạy trọn stack deploy, đối soát số liệu, QA
 - **Subagent:** `qa-slop-hunter` chạy cổng và báo lỗi; `engine-dev` / `ui-dev` sửa lỗi được báo.
 - **Bị chặn bởi:** T4, T5
 - **Làm gì:**
@@ -131,8 +131,8 @@ Tiêu chí pass:
 - **Commit:** `docs(tickets): record the Phase 6 exit run and metric reconciliation` (cộng `fix(<scope>): ...` riêng cho từng lỗi nếu có).
 
 Tiêu chí pass:
-- [ ] `./scripts/verify.sh --full < /dev/null` exit 0.
-- [ ] `npm run e2e` pass trên stack deploy.
-- [ ] Đối soát Prometheus ↔ Postgres lệch `0` ở mọi cặp `class_code` × `outcome`.
-- [ ] F-14, F-15 pass với `0` console / page error, có ảnh chụp và tóm tắt console.
-- [ ] `qa-slop-hunter` báo READY TO MERGE.
+- [x] `./scripts/verify.sh --full < /dev/null` exit 0.
+- [x] `npm run e2e` pass trên stack deploy.
+- [x] Đối soát Prometheus ↔ Postgres lệch `0` ở mọi cặp `class_code` × `outcome`.
+- [x] F-14, F-15 pass với `0` console / page error, có ảnh chụp và tóm tắt console.
+- [x] `qa-slop-hunter` báo READY TO MERGE.

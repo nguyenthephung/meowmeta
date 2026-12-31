@@ -1,3 +1,35 @@
+# Handoff Phase 6
+## Trạng thái
+- **Cổng thoát Phase 6 hoàn tất tại commit `3b51139` (phạm vi `35481e3..3b51139`):** toàn bộ 6 ticket **T1–T6 đã xong** và tick trong `docs/tickets/phase-6.md`. Kết luận `qa-slop-hunter`: **READY TO MERGE** (`0` finding; `comment-sicko` `44/44` file CLEAN).
+- **Deploy stack (`docker compose -f docker-compose.yml -f compose.deploy.yml ps`):** `8/8` service `healthy`; chỉ `web` (`18080->8080`, do cổng host `8080` đang bận) và `grafana` (`3000->3000`) mở cổng ra host. `POST /api/test-fixtures/runs` trả `404` (profile `e2e` tắt).
+- **E2E trên stack deploy:**
+  - `E2E_BASE_URL=http://localhost:18080 npm run e2e -- e2e/full-run.spec.ts` (F-08): `2 passed (40.7s)`.
+  - `21/21` non-fixture E2E tests (`class-select`, `economy`, `share-replay`, `tooltips-recipes`, `audio-gesture`) pass trên stack deploy.
+- **Playwright thực tế F-14 & F-15 (`0` console error, `0` page error):**
+  - **F-14:** mở web qua nginx deploy, chơi tới `round-result`, mở deep link `/replays/<battleId>`; ảnh chụp `/Users/macbook/.gemini/antigravity/brain/2f9a7001-1fbe-4945-a0c7-7671b412f4fd/scratch/t6-f14-deploy.png` (và ảnh T5 `t5-f14-replay.png`).
+  - **F-15:** dashboard Grafana **Meta Winrate** ở `min_samples=3`, `opponent_kind=All`: Total Battles `35`, Rejected Events `0`, Class Winrate `CHAOS | 35 | 37.1%`, Subclass Winrate `NONE | 22 | 54.5%` & `DRIFT_KING | 13 | 7.7%`, Crafted Item Winrate `POP_CAT_FLAMETHROWER | 3 | 100.0%`; ảnh chụp `/Users/macbook/.gemini/antigravity/brain/2f9a7001-1fbe-4945-a0c7-7671b412f4fd/scratch/t6-f15-grafana-deploy.png`.
+- **Cổng `./scripts/verify.sh --full < /dev/null`:** exit `0` (`1680` Python tests; backend `783` `battle-engine` + `274` `game-server` + `6` `meta-analytics` tests; frontend `83` lint-rule + `1177` unit tests + `ng build`; `7` khối Mermaid; `AGENTS.md` `58` dòng; agent mirror đồng bộ; `docker-compose.yml` + `compose.deploy.yml` hợp lệ).
+- **Việc còn lại cho user:** đánh dấu Phase 6 `[x]` trong `docs/ROADMAP.md` khi hài lòng.
+
+## Đối soát Prometheus ↔ Postgres (Phase 6 — 35 trận, lệch `0`)
+`analytics_outbox`: `35 PUBLISHED`, `0 PENDING`; `meowmeta_analytics_rejected_total`: `0`.
+
+| Nhóm | Postgres | Prometheus | Lệch |
+|:--|:--:|:--:|:--:|
+| `CHAOS × WIN` | 13 | 13 | 0 |
+| `CHAOS × LOSS` | 20 | 20 | 0 |
+| `CHAOS × DRAW` | 2 | 2 | 0 |
+| `EMO` / `RICH` / `TECH` | 0 | 0 | 0 |
+| `opponent_kind=BOT` | 11 | 11 | 0 |
+| `opponent_kind=GHOST` | 24 | 24 | 0 |
+
+## Lệnh Phase 6
+- Stack deploy: `docker compose -f docker-compose.yml -f compose.deploy.yml up -d --build` (đặt `MEOWMETA_WEB_PORT=18080` nếu cổng `8080` bận).
+- E2E F-08 trên stack deploy: `E2E_BASE_URL=http://localhost:18080 npm run e2e -- e2e/full-run.spec.ts`
+- Cổng đầy đủ: `./scripts/verify.sh --full < /dev/null`
+
+---
+
 # Handoff Phase 5
 ## Trạng thái
 - **Sửa 3 lỗi user báo sau khi chơi thử (30/12, mới nhất):** code ở `30ab7cc`, docs ở `fe54d5d`. (1) `73f40c5`: bấm băng rôn chỉ đổi Class đang xem, chỉ "VÀO CHỢ NGAY!" tạo Run (QW5 user chốt). (2) `394f137`: ô vuông sáng dưới HUD khi đặt món xuống lưới là dấu `item-sign` của `ShopFx`, bị canh giữa theo wrapper `backpack-item` cao `0px`; giờ canh theo hợp các ô của món. (3) `30ab7cc`: Battle vẽ ô Túi bằng atlas `pocket-patch` như Shop (bỏ luật ô tối của W3; `pocket-tile-dark*.png` không còn dùng, chưa xóa). Test trên `fe54d5d`: `verify.sh --full` exit `0` (`.verify/orch/verify-fixes.log`), cả bộ e2e `285` passed, `0` failed trong `923s` (`/tmp/e2e/gate-fixes.log`). Chưa có lượt `qa-slop-hunter` nào trên `6b5b451..30ab7cc`.
