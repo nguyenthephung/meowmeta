@@ -127,8 +127,8 @@ verify_mermaid() {
 }
 
 verify_backend() {
-  step "Backend: battle-engine (ArchUnit + source scan) and game-server (Testcontainers)"
-  (cd backend && ./gradlew --console=plain -q :battle-engine:test :game-server:test)
+  step "Backend: battle-engine (ArchUnit + source scan), game-server and meta-analytics (Testcontainers)"
+  (cd backend && ./gradlew --console=plain -q :battle-engine:test :game-server:test :meta-analytics:test)
   echo "backend tests passed"
 }
 

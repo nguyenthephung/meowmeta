@@ -66,7 +66,7 @@ Tiêu chí pass:
 - [x] Mọi test cũ của `game-server` vẫn pass; `battle-engine` không đổi file nào (`git diff --stat backend/battle-engine` rỗng).
 - [ ] `./scripts/verify.sh` exit 0 *(fast checks passed: `pytest tools/tests/test_event_contract.py`, `docker compose config -q`, `./gradlew :game-server:test`; full `./scripts/verify.sh` runs at end of batch)*.
 
-## [ ] T3: Service `meta-analytics` đếm thắng / thua từ Kafka, xuất Prometheus
+## [x] T3: Service `meta-analytics` đếm thắng / thua từ Kafka, xuất Prometheus
 - **Subagent:** `engine-dev`
 - **Bị chặn bởi:** T2
 - **Làm gì:**
@@ -78,10 +78,10 @@ Tiêu chí pass:
 - **Commit:** `feat(meta-analytics): count battle outcomes per class, subclass and crafted item from Kafka`
 
 Tiêu chí pass:
-- [ ] Testcontainers Kafka: gửi các fixture hợp lệ của T1 → `/actuator/prometheus` có đúng giá trị counter theo từng `class_code`, `subclass_code`, `item_code`, `outcome`.
-- [ ] Gửi 2 lần cùng `battleId` → counter chỉ tăng 1.
-- [ ] Gửi fixture không hợp lệ → counter thắng / thua không đổi, `meowmeta_analytics_rejected_total` tăng 1, record nằm ở dead-letter topic, record hợp lệ gửi sau vẫn được đếm.
-- [ ] `./scripts/verify.sh` exit 0 và log có dòng chạy `:meta-analytics:test`.
+- [x] Testcontainers Kafka: gửi các fixture hợp lệ của T1 → `/actuator/prometheus` có đúng giá trị counter theo từng `class_code`, `subclass_code`, `item_code`, `outcome`.
+- [x] Gửi 2 lần cùng `battleId` → counter chỉ tăng 1.
+- [x] Gửi fixture không hợp lệ → counter thắng / thua không đổi, `meowmeta_analytics_rejected_total` tăng 1, record nằm ở dead-letter topic, record hợp lệ gửi sau vẫn được đếm.
+- [ ] `./scripts/verify.sh` exit 0 và log có dòng chạy `:meta-analytics:test` *(fast checks passed: `./gradlew --console=plain :meta-analytics:test --rerun-tasks`, `bash -n scripts/verify.sh`; full `./scripts/verify.sh` runs at end of batch)*.
 
 ## [ ] T4: Prometheus + Grafana Meta Winrate Dashboard (dev stack)
 - **Subagent:** `engine-dev`

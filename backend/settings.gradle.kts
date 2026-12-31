@@ -7,4 +7,4 @@ dependencyResolutionManagement {
     }
 }
 
-include("battle-engine", "game-server")
+include("battle-engine", "game-server", "meta-analytics")
