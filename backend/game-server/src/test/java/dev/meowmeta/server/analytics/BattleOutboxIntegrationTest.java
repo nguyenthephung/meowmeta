@@ -20,6 +20,7 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.IllegalTransactionStateException;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -34,6 +35,9 @@ class BattleOutboxIntegrationTest extends GameServerIntegrationTest {
 
     @Autowired
     private AnalyticsOutbox outbox;
+
+    @MockitoBean
+    private OutboxRelay outboxRelay;
 
     @Test
     void fightWritesPendingBattleRecordedOutboxRowMatchingContractFixture() throws Exception {
@@ -54,7 +58,10 @@ class BattleOutboxIntegrationTest extends GameServerIntegrationTest {
 
         assertThat(row.get("battle_id")).isEqualTo(UUID.fromString(battleId));
         assertThat(row.get("topic")).isEqualTo(TOPIC);
-        assertThat(row.get("status")).isIn("PENDING", "PUBLISHED");
+        assertThat(row.get("status")).isEqualTo("PENDING");
+        assertThat(row.get("attempts")).isEqualTo(0);
+        assertThat(row.get("last_error")).isNull();
+        assertThat(row.get("published_at")).isNull();
 
         JsonNode payload = JSON.readTree((String) row.get("payload"));
         assertThat(payload.get("battleId").asString()).matches(CANONICAL_UUID).isEqualTo(battleId);

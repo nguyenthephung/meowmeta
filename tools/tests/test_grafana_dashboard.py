@@ -98,8 +98,6 @@ def _extract_metrics_and_labels(expr: str) -> tuple[set[str], set[str], list[tup
     for candidate in ANY_SNAKE_METRIC_RE.findall(expr):
         if candidate in PROMQL_FUNCTIONS_AND_KEYWORDS or candidate in ALLOWED_LABELS:
             continue
-        if candidate.isdigit():
-            continue
         if re.search(rf"\b(?:by|without)\s*\([^)]*\b{re.escape(candidate)}\b", expr):
             continue
         metrics.add(candidate)

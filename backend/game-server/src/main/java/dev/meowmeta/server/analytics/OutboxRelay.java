@@ -46,16 +46,14 @@ public class OutboxRelay {
         relayPending();
     }
 
-    public int relayPending() {
-        Integer published = transactions.execute(status -> {
+    void relayPending() {
+        transactions.executeWithoutResult(status -> {
             List<AnalyticsOutbox.PendingEntry> entries = outbox.claimPending(batchSize);
-            int count = 0;
             for (AnalyticsOutbox.PendingEntry entry : entries) {
                 try {
                     kafka.send(entry.topic(), entry.battleId().toString(), entry.payload())
                             .get(sendTimeoutMs, TimeUnit.MILLISECONDS);
                     outbox.markPublished(entry.outboxId());
-                    count++;
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     outbox.recordFailure(entry.outboxId(), formatError(e));
@@ -66,9 +64,7 @@ public class OutboxRelay {
                     break;
                 }
             }
-            return count;
         });
-        return published == null ? 0 : published;
     }
 
     private static String formatError(Throwable error) {

@@ -56,11 +56,10 @@ public final class BattleRecordedListener {
                     .get(dltSendTimeoutMs, TimeUnit.MILLISECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            LOG.error("Interrupted while routing rejected record key={} to {}", record.key(), dltTopic, e);
+            throw new IllegalStateException("Interrupted publishing rejected event to DLT", e);
         } catch (Exception e) {
-            LOG.error("Failed to route rejected record key={} to {}", record.key(), dltTopic, e);
-        } finally {
-            counters.recordRejected();
+            throw new IllegalStateException("Failed publishing rejected event to DLT", e);
         }
+        counters.recordRejected();
     }
 }
