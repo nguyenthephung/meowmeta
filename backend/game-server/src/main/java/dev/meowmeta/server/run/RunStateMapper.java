@@ -12,7 +12,6 @@ import dev.meowmeta.engine.layout.PlacedBag;
 import dev.meowmeta.engine.layout.PlacedItem;
 import dev.meowmeta.server.api.RunState;
 import dev.meowmeta.server.catalog.GameCatalog;
-import dev.meowmeta.server.shop.ShopRoller;
 import dev.meowmeta.server.shop.ShopSlot;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -53,7 +52,8 @@ public class RunStateMapper {
                         items.stream().map(RunStateMapper::itemPlacement).toList(),
                         storage.entries().stream().map(entry -> new RunState.StoredItem(entry.id().value(), entry.code().value())).toList(),
                         lines.stream().map(RunStateMapper::recipeLink).toList()),
-                new RunState.ShopState(snapshot.shop().stream().map(RunStateMapper::shopSlot).toList(), ShopRoller.ROLL_COST,
+                new RunState.ShopState(snapshot.shop().stream().map(RunStateMapper::shopSlot).toList(),
+                        run.paidRollCost(catalog.catalog().rules().economy()),
                         run.freeRolls()),
                 new RunState.BuildStats(stats.dpsMilli(), stats.staminaUseMilliPerSec(), stats.staminaRegenMilliPerSec()));
     }

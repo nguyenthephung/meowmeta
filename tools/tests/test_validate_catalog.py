@@ -68,20 +68,42 @@ def test_t1_damage_bonus_per_gold_held_excludes_per_star_match(tmp_path: Path, p
     assert bool(findings) is rejected
 
 
-def test_rules_declare_a3_food_combo_of_100_permille_plus_hero_hp_fatigue_subclass_pick_round_5_and_economy() -> None:
+def test_rules_declare_a3_food_combo_of_100_permille_plus_hero_hp_fatigue_subclass_pick_round_5_economy_and_shop() -> None:
     rules = validate_catalog.load_json(validate_catalog.CATALOG_DIR / "rules.json")
     assert rules["foodCombo"] == {"speedBonusPermille": 100}
     assert rules["subclassPickRound"] == 5
-    assert set(rules) == {"foodCombo", "heroHp", "fatigue", "subclassPickRound", "economy"}
+    assert rules["economy"]["roundGold"] == {"base": 6, "roundCap": 4}
+    assert rules["economy"]["interest"] == {"goldPerStep": 10, "cap": 0, "classCap": {"RICH": 3}}
+    assert rules["economy"]["rollCost"] == {"base": 2, "step": 1, "cap": 6}
+    assert rules["shop"]["baseOnSalePermille"] == 100
+    assert rules["shop"]["onSaleCapPermille"] == 400
+    assert [tier["maxRound"] for tier in rules["shop"]["tiers"]] == [2, 4, 7, 11, 18]
+    assert [tier["bagChancePermille"] for tier in rules["shop"]["tiers"]] == [220, 200, 160, 120, 80]
+    assert set(rules) == {"foodCombo", "heroHp", "fatigue", "subclassPickRound", "economy", "shop"}
 
 
-@pytest.mark.parametrize("missing_key", ["economy", "subclassPickRound"])
+@pytest.mark.parametrize("missing_key", ["economy", "subclassPickRound", "shop"])
 def test_rules_without_required_key_are_rejected(tmp_path: Path, missing_key: str) -> None:
     rules = validate_catalog.load_json(validate_catalog.CATALOG_DIR / "rules.json")
     del rules[missing_key]
     (tmp_path / "rules.json").write_text(json.dumps(rules), encoding="utf-8")
     _, findings = validate_catalog.validate([tmp_path])
     assert [(finding.location, finding.message) for finding in findings] == [("$", f"'{missing_key}' is a required property")]
+
+
+def test_rules_reject_missing_roll_cost_and_unique_in_shop_rarity_weights(tmp_path: Path) -> None:
+    rules = validate_catalog.load_json(validate_catalog.CATALOG_DIR / "rules.json")
+    no_roll_cost = json.loads(json.dumps(rules))
+    del no_roll_cost["economy"]["rollCost"]
+    (tmp_path / "rules.json").write_text(json.dumps(no_roll_cost), encoding="utf-8")
+    _, findings = validate_catalog.validate([tmp_path])
+    assert [(f.location, f.message) for f in findings] == [("$.economy", "'rollCost' is a required property")]
+
+    with_unique = json.loads(json.dumps(rules))
+    with_unique["shop"]["tiers"][0]["itemRarityWeights"]["UNIQUE"] = 5
+    (tmp_path / "rules.json").write_text(json.dumps(with_unique), encoding="utf-8")
+    _, findings = validate_catalog.validate([tmp_path])
+    assert [f.location for f in findings] == ["$.shop.tiers[0].itemRarityWeights"]
 
 
 @pytest.mark.parametrize("bonus", [0, 100.5])

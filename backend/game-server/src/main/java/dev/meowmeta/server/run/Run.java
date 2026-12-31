@@ -7,8 +7,9 @@ import java.util.Objects;
 import java.util.Optional;
 /**
  * The scalar state of one run; bounds follow {@code RunState} in {@code docs/API_CONTRACT.yaml}. {@code shopRolls} counts this
- * Round's rolls, free and paid together (GDD 2.5 {@code subSeed(1, round, k)}); {@code lastBot} is the template of the previous
- * battle when that battle was a BOT (GDD 1.3); {@code subclass} is the GDD 1.2 pick, kept after its relic is sold.
+ * Round's rolls, free and paid together (GDD 2.5 {@code subSeed(1, round, k)}); {@code paidShopRolls} counts this Round's paid
+ * rolls for escalating {@code economy.rollCost}; {@code lastBot} is the template of the previous battle when that battle was a
+ * BOT (GDD 1.3); {@code subclass} is the GDD 1.2 pick, kept after its relic is sold.
  */
 public record Run(
         RunId runId,
@@ -22,6 +23,7 @@ public record Run(
         RunPhase phase,
         RunEconomy economy,
         int shopRolls,
+        int paidShopRolls,
         int freeRolls,
         Optional<BotTemplate.Code> lastBot,
         Optional<SubclassCode> subclass) {
@@ -47,6 +49,9 @@ public record Run(
         if (shopRolls < 0) {
             throw new IllegalArgumentException("shopRolls must be non-negative: " + shopRolls);
         }
+        if (paidShopRolls < 0 || paidShopRolls > shopRolls) {
+            throw new IllegalArgumentException("paidShopRolls must be 0.." + shopRolls + ": " + paidShopRolls);
+        }
         if (phase == RunPhase.SUBCLASS_SELECT && subclass.isPresent()) {
             throw new IllegalArgumentException("a run with subclass " + subclass.get() + " cannot be in SUBCLASS_SELECT");
         }
@@ -61,38 +66,45 @@ public record Run(
     public static Run start(RunId runId, RunSeed seed, ClassCode classCode, EconomyRule economy) {
         RoundIncome income = new RoundIncome(economy.baseGold(Round.FIRST.value()), 0, 0);
         return new Run(runId, seed, classCode, Round.FIRST, STARTING_HEARTS, 0, income.total(), RunStatus.IN_PROGRESS, RunPhase.SHOP,
-                RunEconomy.START.credited(income), 0, 0, Optional.empty(), Optional.empty());
+                RunEconomy.START.credited(income), 0, 0, 0, Optional.empty(), Optional.empty());
     }
     public Run withGold(int newGold) {
-        return new Run(runId, seed, classCode, round, hearts, trophies, newGold, status, phase, economy, shopRolls, freeRolls, lastBot,
-                subclass);
+        return new Run(runId, seed, classCode, round, hearts, trophies, newGold, status, phase, economy, shopRolls, paidShopRolls,
+                freeRolls, lastBot, subclass);
     }
     public Run withLastBot(Optional<BotTemplate.Code> bot) {
-        return new Run(runId, seed, classCode, round, hearts, trophies, gold, status, phase, economy, shopRolls, freeRolls, bot, subclass);
+        return new Run(runId, seed, classCode, round, hearts, trophies, gold, status, phase, economy, shopRolls, paidShopRolls,
+                freeRolls, bot, subclass);
     }
     public Run withSubclass(SubclassCode picked) {
-        return new Run(runId, seed, classCode, round, hearts, trophies, gold, status, phase, economy, shopRolls, freeRolls, lastBot,
-                Optional.of(picked));
+        return new Run(runId, seed, classCode, round, hearts, trophies, gold, status, phase, economy, shopRolls, paidShopRolls,
+                freeRolls, lastBot, Optional.of(picked));
     }
     public Run afterSubclassPick(SubclassCode picked) {
         if (phase != RunPhase.SUBCLASS_SELECT) {
             throw new IllegalStateException("run " + runId + " picks a subclass only in SUBCLASS_SELECT, not " + phase);
         }
-        return new Run(runId, seed, classCode, round, hearts, trophies, gold, status, RunPhase.SHOP, economy, shopRolls, freeRolls, lastBot,
-                Optional.of(picked));
+        return new Run(runId, seed, classCode, round, hearts, trophies, gold, status, RunPhase.SHOP, economy, shopRolls, paidShopRolls,
+                freeRolls, lastBot, Optional.of(picked));
     }
     public Run inPhase(RunPhase changedPhase) {
-        return new Run(runId, seed, classCode, round, hearts, trophies, gold, status, changedPhase, economy, shopRolls, freeRolls, lastBot,
-                subclass);
+        return new Run(runId, seed, classCode, round, hearts, trophies, gold, status, changedPhase, economy, shopRolls, paidShopRolls,
+                freeRolls, lastBot, subclass);
     }
-    public int rollPrice(int rollCost) {
-        return freeRolls > 0 ? 0 : rollCost;
+    public int paidRollCost(EconomyRule rules) {
+        return rules.rollCost(paidShopRolls);
     }
-    public Run afterRoll(int rollCost) {
-        int price = rollPrice(rollCost);
-        int freeLeft = price == 0 ? freeRolls - 1 : freeRolls;
-        return new Run(runId, seed, classCode, round, hearts, trophies, gold - price, status, phase, economy, shopRolls + 1, freeLeft,
-                lastBot, subclass);
+    public int rollPrice(EconomyRule rules) {
+        return freeRolls > 0 ? 0 : paidRollCost(rules);
+    }
+    public Run afterRoll(EconomyRule rules) {
+        if (freeRolls > 0) {
+            return new Run(runId, seed, classCode, round, hearts, trophies, gold, status, phase, economy, shopRolls + 1,
+                    paidShopRolls, freeRolls - 1, lastBot, subclass);
+        }
+        int price = paidRollCost(rules);
+        return new Run(runId, seed, classCode, round, hearts, trophies, gold - price, status, phase, economy, shopRolls + 1,
+                paidShopRolls + 1, freeRolls, lastBot, subclass);
     }
     private static void requireWithin(String field, int value, int max) {
         if (value < 0 || value > max) {

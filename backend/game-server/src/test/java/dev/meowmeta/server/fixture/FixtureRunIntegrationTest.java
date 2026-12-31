@@ -114,16 +114,16 @@ class FixtureRunIntegrationTest extends GameServerIntegrationTest {
         assertThat(seed(emo)).isNotEqualTo(seed(tech));
     }
     @Test
-    void t5_gdd2_5_theRound1TechFixtureOffersAnAffordableOneCellCatInSlot2AfterItsFirstRoll() {
+    void t5_gdd2_5_theRound1TechFixtureOffersAnAffordableOneCellCatInSlot4AfterItsFirstRoll() {
         JsonNode created = createFixture("{\"classCode\":\"TECH\",\"round\":1,\"trophies\":0,\"hearts\":5}");
         assertThat(created.get("gold").asInt()).isEqualTo(7);
         assertThat(created.get("shop").get("freeRolls").asInt()).isZero();
         JsonNode rolled = mutateOk(created.get("runId").asString(), "shop/roll", "");
         assertThat(rolled.get("gold").asInt()).isEqualTo(5);
-        JsonNode slot = rolled.get("shop").get("slots").get(2);
-        assertThat(slot.get("slotIndex").asInt()).isEqualTo(2);
+        JsonNode slot = rolled.get("shop").get("slots").get(4);
+        assertThat(slot.get("slotIndex").asInt()).isEqualTo(4);
         JsonNode offer = slot.get("offer");
-        assertThat(offer).as("slot 2 of %s", rolled.get("shop")).isNotNull();
+        assertThat(offer).as("slot 4 of %s", rolled.get("shop")).isNotNull();
         assertThat(offer.get("itemCode").asString()).isEqualTo("HUH_CAT");
         Item cat = catalog.item(new ItemCode(offer.get("itemCode").asString())).orElseThrow();
         assertThat(cat.tags()).contains(Tag.CAT);

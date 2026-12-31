@@ -49,7 +49,7 @@ class FixtureRunController {
         EconomyRule economy = catalog.catalog().rules().economy();
         RoundIncome income = new RoundIncome(economy.baseGold(round.value()), 0, 0);
         return runs.begin(new Run(RunId.random(), FixtureRunSeed.of(body), body.classCode(), round, body.hearts(), body.trophies(), income.total(),
-                RunStatus.IN_PROGRESS, victoryChoice ? RunPhase.VICTORY_CHOICE : RunPhase.SHOP, RunEconomy.START.credited(income), 0, 0,
+                RunStatus.IN_PROGRESS, victoryChoice ? RunPhase.VICTORY_CHOICE : RunPhase.SHOP, RunEconomy.START.credited(income), 0, 0, 0,
                 Optional.empty(), body.subclass()));
     }
     private void requireReachable(CreateFixtureRunRequest body, Round round, boolean victoryChoice) {

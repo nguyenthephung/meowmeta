@@ -103,7 +103,7 @@ export interface paths {
         put?: never;
         /**
          * Re-roll every unreserved shop slot, free while shop.freeRolls > 0, otherwise for shop.rollCost gold.
-         * @description While shop.freeRolls > 0 a roll costs 0 gold and decrements freeRolls; at freeRolls 0 it costs rollCost (2) and returns 422 NOT_ENOUGH_GOLD when gold < rollCost. The k-th roll of the Round (k from 1, free and paid rolls counted together) uses subSeed(1, round, k) (GDD 1.2, 2.5).
+         * @description While shop.freeRolls > 0 a roll costs 0 gold, decrements freeRolls, and leaves paidShopRolls unchanged; at freeRolls 0 it costs shop.rollCost (escalating per paid roll in the Round up to economy.rollCost.cap) and returns 422 NOT_ENOUGH_GOLD when gold < shop.rollCost. The k-th roll of the Round (k from 1, free and paid rolls counted together) uses subSeed(1, round, k) (GDD 1.2, 2.5).
          */
         post: operations["rollShop"];
         delete?: never;
@@ -497,9 +497,9 @@ export interface components {
         };
         /** @description Gold credited when the run entered its current Round, before SHOP_START. Round 1 is base 7, interest 0, streak 0. SHOP_START gold (for example RICH_CASH_SUITCASE) is not part of it. */
         RoundIncome: {
-            /** @description 6 + min(round, 5) (catalog/rules.json economy.roundGold). */
+            /** @description 6 + min(round, 4) (catalog/rules.json economy.roundGold). */
             base: components["schemas"]["Gold"];
-            /** @description min(floor(G / 5), 3), cap 5 for RICH, where G is the gold held once the previous Round's battle result was applied (economy.interest). */
+            /** @description min(floor(G / 10), cap) with cap 0 by default and 3 for RICH, where G is the gold held once the previous Round's battle result was applied (catalog/rules.json economy.interest). */
             interest: components["schemas"]["Gold"];
             /** @description 1 for a win or loss streak of 2-3, 2 for 4 or more, else 0 (economy.streakGold). */
             streak: components["schemas"]["Gold"];
@@ -554,7 +554,7 @@ export interface components {
         ShopSlotIndex: number;
         ShopState: {
             slots: components["schemas"]["ShopSlot"][];
-            /** @description Gold a roll costs when freeRolls is 0. */
+            /** @description Gold the next paid roll costs when freeRolls is 0 (min(cap, base + paidShopRolls * step) from catalog/rules.json economy.rollCost; resets to base each Round and does not increase when a free roll is spent). */
             rollCost: components["schemas"]["Gold"];
             /** @description Free rolls left this Round. Set to 1 on entering a Round when economy.lossStreak >= 3, otherwise 0; never carried over (GDD 1.2). */
             freeRolls: number;
@@ -1426,6 +1426,27 @@ export interface components {
         FreeRoll: {
             minLossStreak: number;
         };
+        /** @description Escalating paid roll cost in a Round: min(cap, base + paidShopRolls * step). Resets to base on entering a new Round; spending freeRolls costs 0 and does not increment paidShopRolls. Parser invariant: cap >= base. */
+        RollCost: {
+            base: components["schemas"]["Gold"];
+            step: components["schemas"]["Gold"];
+            cap: components["schemas"]["Gold"];
+        };
+        /**
+         * @description Shop-rollable rarity tiers (UNIQUE items and relics are never rolled in the shop).
+         * @enum {string}
+         */
+        ShopRarity: "COMMON" | "RARE" | "EPIC" | "LEGENDARY" | "GODLY";
+        /** @description Relative draw weights by shop rarity; omitted or 0 rarities cannot be rolled in that tier. Parser invariant: at least one weight is positive. */
+        RarityWeights: {
+            [key: string]: number;
+        };
+        ShopTier: {
+            maxRound: number;
+            bagChancePermille: number;
+            bagRarityWeights: components["schemas"]["RarityWeights"];
+            itemRarityWeights: components["schemas"]["RarityWeights"];
+        };
         /** @description A3: each FOOD item gains speedBonusPermille once per distinct other FOOD itemCode orthogonally adjacent to it. Copies of one itemCode count once; the item's own itemCode never counts. */
         FoodCombo: {
             speedBonusPermille: components["schemas"]["Permille"];
@@ -1439,16 +1460,24 @@ export interface components {
         Fatigue: {
             startTick: number;
         };
-        /** @description GDD 1.2 round income and free rolls. Income = base + interest + streak, credited once when the run enters a new Round (round += 1), before SHOP_START. Round 1 gets base only. */
+        /** @description GDD 1.2 round income, free rolls and escalating paid roll cost. Income = base + interest + streak, credited once when the run enters a new Round (round += 1), before SHOP_START. Round 1 gets base only. */
         Economy: {
             roundGold: components["schemas"]["RoundGold"];
             interest: components["schemas"]["Interest"];
             streakGold: components["schemas"]["StreakGold"];
             freeRoll: components["schemas"]["FreeRoll"];
+            rollCost: components["schemas"]["RollCost"];
+        };
+        /** @description Shop offer draw odds and On Sale probabilities by Round tier. */
+        Shop: {
+            baseOnSalePermille: number;
+            onSaleCapPermille: number;
+            /** @description Round tiers ordered by strictly increasing maxRound, with the last tier ending at Round 18. */
+            tiers: components["schemas"]["ShopTier"][];
         };
         /**
          * catalog/rules.json
-         * @description Global rules that are not owned by one item, bag or class: layout rules that are not star slots, the hero HP curve, the Fatigue start, the Subclass pick Round and the round economy.
+         * @description Global rules that are not owned by one item, bag or class: layout rules that are not star slots, the hero HP curve, the Fatigue start, the Subclass pick Round, the round economy and shop draw odds.
          */
         "rules.schema": {
             foodCombo: components["schemas"]["FoodCombo"];
@@ -1457,6 +1486,7 @@ export interface components {
             /** @description GDD 1.2: a run without a subclass that enters this Round goes to phase SUBCLASS_SELECT once, after round += 1 and the round income, before SHOP_START. Must be below 10 so every standard run reaches it before it can have 10 trophies. */
             subclassPickRound: number;
             economy: components["schemas"]["Economy"];
+            shop: components["schemas"]["Shop"];
             $defs: {
                 /** @description A3: each FOOD item gains speedBonusPermille once per distinct other FOOD itemCode orthogonally adjacent to it. Copies of one itemCode count once; the item's own itemCode never counts. */
                 FoodCombo: {
@@ -1471,12 +1501,13 @@ export interface components {
                 Fatigue: {
                     startTick: number;
                 };
-                /** @description GDD 1.2 round income and free rolls. Income = base + interest + streak, credited once when the run enters a new Round (round += 1), before SHOP_START. Round 1 gets base only. */
+                /** @description GDD 1.2 round income, free rolls and escalating paid roll cost. Income = base + interest + streak, credited once when the run enters a new Round (round += 1), before SHOP_START. Round 1 gets base only. */
                 Economy: {
                     roundGold: components["schemas"]["RoundGold"];
                     interest: components["schemas"]["Interest"];
                     streakGold: components["schemas"]["StreakGold"];
                     freeRoll: components["schemas"]["FreeRoll"];
+                    rollCost: components["schemas"]["RollCost"];
                 };
                 /** @description Base income of Round r: base + min(r, roundCap). */
                 RoundGold: {
@@ -1499,6 +1530,34 @@ export interface components {
                 /** @description On entering a new Round, shop.freeRolls is set to 1 when lossStreak >= minLossStreak, otherwise 0. Unused free rolls never carry over. */
                 FreeRoll: {
                     minLossStreak: number;
+                };
+                /** @description Escalating paid roll cost in a Round: min(cap, base + paidShopRolls * step). Resets to base on entering a new Round; spending freeRolls costs 0 and does not increment paidShopRolls. Parser invariant: cap >= base. */
+                RollCost: {
+                    base: components["schemas"]["Gold"];
+                    step: components["schemas"]["Gold"];
+                    cap: components["schemas"]["Gold"];
+                };
+                /** @description Shop offer draw odds and On Sale probabilities by Round tier. */
+                Shop: {
+                    baseOnSalePermille: number;
+                    onSaleCapPermille: number;
+                    /** @description Round tiers ordered by strictly increasing maxRound, with the last tier ending at Round 18. */
+                    tiers: components["schemas"]["ShopTier"][];
+                };
+                ShopTier: {
+                    maxRound: number;
+                    bagChancePermille: number;
+                    bagRarityWeights: components["schemas"]["RarityWeights"];
+                    itemRarityWeights: components["schemas"]["RarityWeights"];
+                };
+                /**
+                 * @description Shop-rollable rarity tiers (UNIQUE items and relics are never rolled in the shop).
+                 * @enum {string}
+                 */
+                ShopRarity: "COMMON" | "RARE" | "EPIC" | "LEGENDARY" | "GODLY";
+                /** @description Relative draw weights by shop rarity; omitted or 0 rarities cannot be rolled in that tier. Parser invariant: at least one weight is positive. */
+                RarityWeights: {
+                    [key: string]: number;
                 };
             };
         };

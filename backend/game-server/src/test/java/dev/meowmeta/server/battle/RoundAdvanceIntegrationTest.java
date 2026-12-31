@@ -15,18 +15,18 @@ class RoundAdvanceIntegrationTest extends BattleIntegrationTest {
     @Autowired
     private ShopRoller roller;
     @Test
-    void t0b_stm1_gdd1_2_round2GoldIsTheLeftoverGoldPlusBaseEightAndInterestOnTheLeftover() {
+    void phase65_1a_round2GoldForNonRichIsLeftoverGoldPlusBaseEightWithZeroInterest() {
         String runId = createRun("CHAOS");
-        rows(runId).gold(5);
+        rows(runId).gold(15);
         fightOk(runId);
         JsonNode after = run(runId);
         assertThat(after.get("round").asInt()).isEqualTo(2);
         assertThat(after.get("phase").asString()).isEqualTo("SHOP");
         assertThat(after.get("status").asString()).isEqualTo("IN_PROGRESS");
-        assertThat(after.get("gold").asInt()).isEqualTo(5 + ROUND_2_BASE + 1);
+        assertThat(after.get("gold").asInt()).isEqualTo(15 + ROUND_2_BASE);
         JsonNode lastIncome = after.get("economy").get("lastIncome");
         assertThat(List.of(lastIncome.get("base").asInt(), lastIncome.get("interest").asInt(), lastIncome.get("streak").asInt()))
-                .containsExactly(ROUND_2_BASE, 1, 0);
+                .containsExactly(ROUND_2_BASE, 0, 0);
         assertThat(after.get("shop").get("freeRolls").asInt()).isZero();
         JsonNode economy = after.get("economy");
         assertThat(economy.get("winStreak").asInt() + economy.get("lossStreak").asInt()).isLessThanOrEqualTo(1);
@@ -52,14 +52,14 @@ class RoundAdvanceIntegrationTest extends BattleIntegrationTest {
     @Test
     void t4_t0b_gdd2_5_shopEndRunsBeforeTheAutoCraftAndInterestAndShopStartRunsOnTheCraftedBackpack() {
         String runId = createRun("RICH");
-        rows(runId).gold(4).withoutItems()
+        rows(runId).gold(9).withoutItems()
                 .gridItem("beluga01", "BELUGA", 2, 2, 0)
                 .gridItem("piggy001", "PIGGY_BANK", 3, 2, 0);
         fightOk(runId);
         int belugaShopEnd = 1;
-        int interestOnFiveHeld = 1;
+        int interestOnTenHeld = 1;
         int tycoonBelugaShopStart = 3;
-        assertThat(run(runId).get("gold").asInt()).isEqualTo(4 + belugaShopEnd + ROUND_2_BASE + interestOnFiveHeld + tycoonBelugaShopStart);
+        assertThat(run(runId).get("gold").asInt()).isEqualTo(9 + belugaShopEnd + ROUND_2_BASE + interestOnTenHeld + tycoonBelugaShopStart);
     }
     @Test
     void t4_gdd2_5_theNewRoundShopKeepsTheReservedSlotAndRedrawsTheOthersFromSubSeedShopRound2Zero() {

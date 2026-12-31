@@ -1,9 +1,9 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "catalog/rules.json",
-  "description": "Global rules that are not owned by one item, bag or class: layout rules that are not star slots, the hero HP curve, the Fatigue start, the Subclass pick Round and the round economy.",
+  "description": "Global rules that are not owned by one item, bag or class: layout rules that are not star slots, the hero HP curve, the Fatigue start, the Subclass pick Round, the round economy and shop draw odds.",
   "type": "object",
-  "required": ["foodCombo", "heroHp", "fatigue", "subclassPickRound", "economy"],
+  "required": ["foodCombo", "heroHp", "fatigue", "subclassPickRound", "economy", "shop"],
   "properties": {
     "foodCombo": { "$ref": "#/$defs/FoodCombo" },
     "heroHp": { "$ref": "#/$defs/HeroHp" },
@@ -14,7 +14,8 @@
       "minimum": 2,
       "maximum": 10
     },
-    "economy": { "$ref": "#/$defs/Economy" }
+    "economy": { "$ref": "#/$defs/Economy" },
+    "shop": { "$ref": "#/$defs/Shop" }
   },
   "additionalProperties": false,
   "$defs": {
@@ -47,14 +48,15 @@
       "additionalProperties": false
     },
     "Economy": {
-      "description": "GDD 1.2 round income and free rolls. Income = base + interest + streak, credited once when the run enters a new Round (round += 1), before SHOP_START. Round 1 gets base only.",
+      "description": "GDD 1.2 round income, free rolls and escalating paid roll cost. Income = base + interest + streak, credited once when the run enters a new Round (round += 1), before SHOP_START. Round 1 gets base only.",
       "type": "object",
-      "required": ["roundGold", "interest", "streakGold", "freeRoll"],
+      "required": ["roundGold", "interest", "streakGold", "freeRoll", "rollCost"],
       "properties": {
         "roundGold": { "$ref": "#/$defs/RoundGold" },
         "interest": { "$ref": "#/$defs/Interest" },
         "streakGold": { "$ref": "#/$defs/StreakGold" },
-        "freeRoll": { "$ref": "#/$defs/FreeRoll" }
+        "freeRoll": { "$ref": "#/$defs/FreeRoll" },
+        "rollCost": { "$ref": "#/$defs/RollCost" }
       },
       "additionalProperties": false
     },
@@ -105,6 +107,57 @@
         "minLossStreak": { "type": "integer", "minimum": 1, "maximum": 18 }
       },
       "additionalProperties": false
+    },
+    "RollCost": {
+      "description": "Escalating paid roll cost in a Round: min(cap, base + paidShopRolls * step). Resets to base on entering a new Round; spending freeRolls costs 0 and does not increment paidShopRolls. Parser invariant: cap >= base.",
+      "type": "object",
+      "required": ["base", "step", "cap"],
+      "properties": {
+        "base": { "$ref": "common.schema.json#/$defs/Gold" },
+        "step": { "$ref": "common.schema.json#/$defs/Gold" },
+        "cap": { "$ref": "common.schema.json#/$defs/Gold" }
+      },
+      "additionalProperties": false
+    },
+    "Shop": {
+      "description": "Shop offer draw odds and On Sale probabilities by Round tier.",
+      "type": "object",
+      "required": ["baseOnSalePermille", "onSaleCapPermille", "tiers"],
+      "properties": {
+        "baseOnSalePermille": { "type": "integer", "minimum": 0, "maximum": 1000 },
+        "onSaleCapPermille": { "type": "integer", "minimum": 0, "maximum": 1000 },
+        "tiers": {
+          "description": "Round tiers ordered by strictly increasing maxRound, with the last tier ending at Round 18.",
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 18,
+          "items": { "$ref": "#/$defs/ShopTier" }
+        }
+      },
+      "additionalProperties": false
+    },
+    "ShopTier": {
+      "type": "object",
+      "required": ["maxRound", "bagChancePermille", "bagRarityWeights", "itemRarityWeights"],
+      "properties": {
+        "maxRound": { "type": "integer", "minimum": 1, "maximum": 18 },
+        "bagChancePermille": { "type": "integer", "minimum": 0, "maximum": 1000 },
+        "bagRarityWeights": { "$ref": "#/$defs/RarityWeights" },
+        "itemRarityWeights": { "$ref": "#/$defs/RarityWeights" }
+      },
+      "additionalProperties": false
+    },
+    "ShopRarity": {
+      "description": "Shop-rollable rarity tiers (UNIQUE items and relics are never rolled in the shop).",
+      "type": "string",
+      "enum": ["COMMON", "RARE", "EPIC", "LEGENDARY", "GODLY"]
+    },
+    "RarityWeights": {
+      "description": "Relative draw weights by shop rarity; omitted or 0 rarities cannot be rolled in that tier. Parser invariant: at least one weight is positive.",
+      "type": "object",
+      "minProperties": 1,
+      "propertyNames": { "$ref": "#/$defs/ShopRarity" },
+      "additionalProperties": { "type": "integer", "minimum": 0, "maximum": 1000 }
     }
   }
 }

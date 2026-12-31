@@ -252,8 +252,8 @@ describe('parseCatalog', () => {
     ]);
     expect(catalog.rules).toEqual({
       heroHp: { base: 90 },
-      roundGold: { base: 6, roundCap: 5 },
-      interest: { cap: 3, classCap: new Map([['RICH', 5]]) },
+      roundGold: { base: 6, roundCap: 4 },
+      interest: { cap: 0, classCap: new Map([['RICH', 3]]) },
     });
   });
 

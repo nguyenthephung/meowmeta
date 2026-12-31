@@ -21,7 +21,7 @@ Khuyến nghị chạy tuần tự **`6.5-T1 → 6.5-T2 → 6.5-T3 → 6.5-T4`**
 
 ---
 
-## [ ] `6.5-T1`: Backend Kinh tế, Giá Roll Leo Thang & Tỉ lệ Roll Balo/Món Độc Lập
+## [x] `6.5-T1`: Backend Kinh tế, Giá Roll Leo Thang & Tỉ lệ Roll Balo/Món Độc Lập
 
 - **Model giao:** **Carbon** *(dự phòng: Helium)* · **Subagent:** `engine-dev`
 - **Phụ thuộc:** Không (chạy đầu tiên).
@@ -64,15 +64,15 @@ Khuyến nghị chạy tuần tự **`6.5-T1 → 6.5-T2 → 6.5-T3 → 6.5-T4`**
 - Golden replay & 6 `jqwik` properties: **Không bị ảnh hưởng** (`battle-engine` combat không đổi trong T1).
 
 ### Tiêu chí Pass/Fail đo được
-- [ ] `python3 tools/validate_catalog.py` và `(cd tools && python3 -m pytest tests/test_validate_catalog.py)` exit `0`.
-- [ ] `(cd backend && ./gradlew --console=plain :battle-engine:test :game-server:test)` exit `0`.
-- [ ] `ShopRollerTest` (Monte Carlo 10.000 lượt) assert:
+- [x] `python3 tools/validate_catalog.py` và `(cd tools && python3 -m pytest tests/test_validate_catalog.py)` exit `0`.
+- [x] `(cd backend && ./gradlew --console=plain :battle-engine:test :game-server:test)` exit `0`.
+- [x] `ShopRollerTest` (Monte Carlo 10.000 lượt) assert:
   - R1 tỉ lệ Túi/ô ∈ `[19%, 25%]`; R14 tỉ lệ Túi/ô ∈ `[6%, 10%]`.
   - R6 `P(≥1 LEGENDARY)` ∈ `[9%, 16%]`; R14 `P(≥1 LEGENDARY)` ∈ `[43%, 53%]`, `P(≥1 GODLY)` ∈ `[17%, 26%]`.
   - `onSaleBonus = 950` bị chặn ở `400‰` (tỉ lệ On Sale đo được ∈ `[37%, 43%]`).
   - 5 ô luôn đôi một khác mã trên 10.000 seed × 20 lần roll.
-- [ ] `ShopRollIntegrationTest` assert: Roll trả phí 1–5 trong 1 Round trừ đúng `2g, 3g, 4g, 5g, 6g`, `ShopState.rollCost` trả giá lượt kế tiếp, sang Round mới reset về `2g`, và dùng `freeRolls` trừ `0g` không làm tăng giá lượt trả phí đầu tiên (`2g`).
-- [ ] `npx -y @redocly/cli@2.98.0 lint meowmeta` và `(cd frontend && npm run gen:api && git diff --exit-code src/app/api/generated)` exit `0`.
+- [x] `ShopRollIntegrationTest` assert: Roll trả phí 1–5 trong 1 Round trừ đúng `2g, 3g, 4g, 5g, 6g`, `ShopState.rollCost` trả giá lượt kế tiếp, sang Round mới reset về `2g`, và dùng `freeRolls` trừ `0g` không làm tăng giá lượt trả phí đầu tiên (`2g`).
+- [x] `npx -y @redocly/cli@2.98.0 lint meowmeta` và `(cd frontend && npm run gen:api && git diff --exit-code src/app/api/generated)` exit `0`.
 
 ### Gợi ý Commit
 - `feat(economy): add escalating roll costs, RICH-only interest, and independent bag shop odds`

@@ -6,6 +6,7 @@ import dev.meowmeta.engine.catalog.Item;
 import dev.meowmeta.engine.catalog.ItemCode;
 import dev.meowmeta.engine.catalog.Permille;
 import dev.meowmeta.engine.catalog.Rarity;
+import dev.meowmeta.engine.catalog.ShopRule;
 import dev.meowmeta.engine.rng.SeededRng;
 import dev.meowmeta.server.catalog.GameCatalog;
 import dev.meowmeta.server.run.Round;
@@ -16,6 +17,7 @@ import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.function.Function;
@@ -24,13 +26,11 @@ import java.util.stream.IntStream;
 import java.util.stream.Stream;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
-/** GDD 2.4 rarity odds and 2.5 shop economy: pool, empty-bucket redistribution, distinct offers, seeded draws and sale prices. */
+/** GDD 2.4 rarity odds and 2.5 shop economy: independent bag/item pools, empty-bucket redistribution, distinct offers, seeded draws and sale prices. */
 @Component
 public final class ShopRoller {
     public static final int SLOT_COUNT = 5;
-    public static final int ROLL_COST = 2;
-    static final int DRAWS_PER_SLOT = 3;
-    private static final int BASE_SALE_CHANCE_PERMILLE = 100;
+    static final int DRAWS_PER_SLOT = 4;
     private static final int SALE_PRICE_PERMILLE = 500;
     private static final int PERMILLE = 1_000;
     record Listing(ItemCode code, Rarity rarity, int price, boolean shopEligible, boolean onSaleEligible, ClassPool classPool) {
@@ -46,20 +46,25 @@ public final class ShopRoller {
             return listings.stream().filter(listing -> !excluded.contains(listing.code())).skip(index).findFirst().orElseThrow();
         }
     }
+    private final ShopRule shopRule;
     private final Map<ItemCode, Listing> byCode;
-    private final Map<ClassCode, Map<Rarity, Bucket>> bucketsByClass = new EnumMap<>(ClassCode.class);
+    private final Map<ClassCode, Map<Rarity, Bucket>> itemBucketsByClass = new EnumMap<>(ClassCode.class);
+    private final Map<ClassCode, Map<Rarity, Bucket>> bagBucketsByClass = new EnumMap<>(ClassCode.class);
     @Autowired
     public ShopRoller(GameCatalog catalog) {
-        this(Stream.concat(
-                        catalog.catalog().items().stream().map(ShopRoller::listing),
-                        catalog.catalog().bags().stream().map(ShopRoller::listing))
-                .toList());
+        this(
+                catalog.catalog().items().stream().map(ShopRoller::listing).toList(),
+                catalog.catalog().bags().stream().map(ShopRoller::listing).toList(),
+                catalog.catalog().rules().shop());
     }
-    /** {@code listings} in catalog order: {@code items.json}, then {@code bags.json}. */
-    ShopRoller(List<Listing> listings) {
-        this.byCode = listings.stream().collect(Collectors.toMap(Listing::code, Function.identity()));
+    /** {@code items} in {@code items.json} order, {@code bags} in {@code bags.json} order. */
+    ShopRoller(List<Listing> items, List<Listing> bags, ShopRule shopRule) {
+        this.shopRule = Objects.requireNonNull(shopRule, "shopRule");
+        this.byCode = Stream.concat(items.stream(), bags.stream())
+                .collect(Collectors.toMap(Listing::code, Function.identity()));
         for (ClassCode classCode : ClassCode.values()) {
-            bucketsByClass.put(classCode, buckets(listings, classCode));
+            itemBucketsByClass.put(classCode, buckets(items, classCode));
+            bagBucketsByClass.put(classCode, buckets(bags, classCode));
         }
     }
     /** The opening roll of a round: every slot, drawn from {@code SeededRng(subSeed(1, round, 0))}. */
@@ -68,7 +73,7 @@ public final class ShopRoller {
     }
 
     /**
-     * Reserved slots keep their offer; every other slot, in slotIndex order, draws from
+     * Reserved slots keep their offer; every other slot, in slotIndex order, draws 4 times from
      * {@code SeededRng(subSeed(1, round, seedIndex))}, where {@code seedIndex} counts the Round's free and paid rolls,
      * excluding the codes of the reserved slots and of the slots already drawn. {@code onSaleBonus} is the grid's GDD 2.5 {@code SHOP_ROLL} total.
      */
@@ -97,30 +102,37 @@ public final class ShopRoller {
     }
     private static final class Draws {
         private final SeededRng rng;
-        private final Map<Rarity, Bucket> buckets;
-        private final Map<Rarity, Integer> weights;
+        private final Map<Rarity, Bucket> itemBuckets;
+        private final Map<Rarity, Bucket> bagBuckets;
+        private final ShopRule.Tier tier;
         private final int saleThreshold;
 
-        private Draws(SeededRng rng, Map<Rarity, Bucket> buckets, Map<Rarity, Integer> weights, Permille onSaleBonus) {
+        private Draws(
+                SeededRng rng,
+                Map<Rarity, Bucket> itemBuckets,
+                Map<Rarity, Bucket> bagBuckets,
+                ShopRule.Tier tier,
+                int saleThreshold) {
             this.rng = rng;
-            this.saleThreshold = Math.min(PERMILLE, BASE_SALE_CHANCE_PERMILLE + onSaleBonus.value());
-            this.buckets = buckets;
-            this.weights = weights;
+            this.itemBuckets = itemBuckets;
+            this.bagBuckets = bagBuckets;
+            this.tier = tier;
+            this.saleThreshold = saleThreshold;
         }
 
         private Optional<ShopOffer> next(Set<ItemCode> excluded) {
-            Map<Rarity, Integer> open = new EnumMap<>(Rarity.class);
-            weights.forEach((rarity, weight) -> {
-                if (buckets.get(rarity).remaining(excluded) > 0) {
-                    open.put(rarity, weight);
-                }
-            });
-            if (open.isEmpty()) {
+            Map<Rarity, Integer> openBags = openWeights(bagBuckets, tier.bagRarityWeights(), excluded);
+            Map<Rarity, Integer> openItems = openWeights(itemBuckets, tier.itemRarityWeights(), excluded);
+            if (openBags.isEmpty() && openItems.isEmpty()) {
                 for (int draw = 0; draw < DRAWS_PER_SLOT; draw++) {
                     rng.next();
                 }
                 return Optional.empty();
             }
+            int kindDraw = rng.below(PERMILLE);
+            boolean drawBag = !openBags.isEmpty() && (kindDraw < tier.bagChancePermille() || openItems.isEmpty());
+            Map<Rarity, Bucket> buckets = drawBag ? bagBuckets : itemBuckets;
+            Map<Rarity, Integer> open = drawBag ? openBags : openItems;
             int totalWeight = open.values().stream().mapToInt(Integer::intValue).sum();
             Bucket bucket = buckets.get(pickRarity(open, rng.below(totalWeight)));
             Listing listing = bucket.nthRemaining(excluded, rng.below(bucket.remaining(excluded)));
@@ -130,8 +142,12 @@ public final class ShopRoller {
     }
 
     private Draws draws(ClassCode classCode, Round round, RunSeed seed, int seedIndex, Permille onSaleBonus) {
-        Map<Rarity, Bucket> buckets = bucketsByClass.get(classCode);
-        return new Draws(new SeededRng(seed.subSeed(RunSeed.Domain.SHOP, round, seedIndex)), buckets, weights(round, buckets), onSaleBonus);
+        return new Draws(
+                new SeededRng(seed.subSeed(RunSeed.Domain.SHOP, round, seedIndex)),
+                itemBucketsByClass.get(classCode),
+                bagBucketsByClass.get(classCode),
+                shopRule.tierFor(round.value()),
+                shopRule.saleThresholdPermille(onSaleBonus));
     }
 
     /** Re-prices a stored offer from the catalog. */
@@ -156,16 +172,18 @@ public final class ShopRoller {
                 new Bucket(List.copyOf(members), members.stream().map(Listing::code).collect(Collectors.toUnmodifiableSet()))));
         return buckets;
     }
-    private static Map<Rarity, Integer> weights(Round round, Map<Rarity, Bucket> buckets) {
-        int[] odds = oddsPercent(round);
-        Map<Rarity, Integer> weights = new EnumMap<>(Rarity.class);
-        for (Rarity rarity : Rarity.values()) {
-            int weight = rarity.ordinal() < odds.length ? odds[rarity.ordinal()] : 0;
-            if (weight > 0 && buckets.containsKey(rarity)) {
-                weights.put(rarity, weight);
+    private static Map<Rarity, Integer> openWeights(
+            Map<Rarity, Bucket> buckets,
+            Map<Rarity, Integer> tierWeights,
+            Set<ItemCode> excluded) {
+        Map<Rarity, Integer> open = new EnumMap<>(Rarity.class);
+        tierWeights.forEach((rarity, weight) -> {
+            Bucket bucket = buckets.get(rarity);
+            if (weight > 0 && bucket != null && bucket.remaining(excluded) > 0) {
+                open.put(rarity, weight);
             }
-        }
-        return weights;
+        });
+        return open;
     }
     private static Rarity pickRarity(Map<Rarity, Integer> weights, int draw) {
         int cumulative = 0;
@@ -176,23 +194,6 @@ public final class ShopRoller {
             }
         }
         throw new IllegalStateException("draw " + draw + " exceeds the total weight " + cumulative);
-    }
-    /** GDD 2.4 table in {@link Rarity} order: COMMON, RARE, EPIC, LEGENDARY, GODLY. */
-    private static int[] oddsPercent(Round round) {
-        int value = round.value();
-        if (value <= 2) {
-            return new int[] {80, 20, 0, 0, 0};
-        }
-        if (value <= 4) {
-            return new int[] {55, 35, 10, 0, 0};
-        }
-        if (value <= 7) {
-            return new int[] {35, 35, 22, 8, 0};
-        }
-        if (value <= 11) {
-            return new int[] {20, 30, 28, 17, 5};
-        }
-        return new int[] {10, 22, 30, 25, 13};
     }
     private static Listing listing(Item item) {
         return new Listing(item.code(), item.rarity(), item.price(), item.shopEligible(), item.onSaleEligible(), item.classPool());

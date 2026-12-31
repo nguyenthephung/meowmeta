@@ -65,7 +65,7 @@ public final class RoundProgression {
     private static Run recorded(Run run, BattleOutcome outcome) {
         return new Run(run.runId(), run.seed(), run.classCode(), run.round(), run.hearts() - outcome.heartsLost(),
                 run.trophies() + outcome.trophiesWon(), run.gold(), run.status(), run.phase(), run.economy().after(outcome), run.shopRolls(),
-                run.freeRolls(), run.lastBot(), run.subclass());
+                run.paidShopRolls(), run.freeRolls(), run.lastBot(), run.subclass());
     }
     private static Run enterNextRound(Run run, RunStatus status, EconomyRule economy) {
         Round next = run.round().next();
@@ -73,11 +73,11 @@ public final class RoundProgression {
         RoundIncome income = new RoundIncome(
                 economy.baseGold(next.value()), economy.interestGold(run.classCode(), run.gold()), economy.streakGold(streaks.streak()));
         return new Run(run.runId(), run.seed(), run.classCode(), next, run.hearts(), run.trophies(), run.gold() + income.total(), status,
-                RunPhase.SHOP, streaks.credited(income), 0, economy.freeRolls(streaks.lossStreak()), run.lastBot(), run.subclass());
+                RunPhase.SHOP, streaks.credited(income), 0, 0, economy.freeRolls(streaks.lossStreak()), run.lastBot(), run.subclass());
     }
     private static Run ended(Run run, RunStatus status) {
         return new Run(run.runId(), run.seed(), run.classCode(), run.round(), run.hearts(), run.trophies(), run.gold(), status, RunPhase.ENDED,
-                run.economy(), run.shopRolls(), run.freeRolls(), run.lastBot(), run.subclass());
+                run.economy(), run.shopRolls(), run.paidShopRolls(), run.freeRolls(), run.lastBot(), run.subclass());
     }
     private static void requireVictoryChoice(Run run) {
         if (run.phase() != RunPhase.VICTORY_CHOICE) {
