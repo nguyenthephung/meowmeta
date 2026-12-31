@@ -32,3 +32,15 @@ Rule: Chỉ code trong phạm vi Phase đang Active. Mọi tính năng thuộc P
 - Output: Kafka event pipeline, Prometheus + Grafana Meta Winrate Dashboard (Class, Subclass, Crafted Item), multi-stage Docker deploy. Ticket: `docs/tickets/phase-6.md`.
 - Out of scope: Deploy lên host / cloud thật (Kubernetes, Terraform, CD pipeline), tài khoản và đăng nhập người chơi, alert rule, màn analytics trong Angular, mọi thay đổi gameplay / `battle-engine` / `catalog/` / `catalog/schema/` / REST trong `docs/API_CONTRACT.yaml`. "Deploy" của Phase 6 là chạy trọn stack bằng image production trên máy local qua `docker compose`.
 - Exit gate: `./scripts/verify.sh --full < /dev/null` exit 0; F-14 và F-15 pass trong Playwright với `0` console / page error; đối soát Prometheus ↔ Postgres của T6 lệch `0`; `qa-slop-hunter` báo READY TO MERGE.
+
+## [ACTIVE] Phase 6.5: Core Balance, Economy, Polyomino Expansion & Discovery UX
+- Output: Kinh tế mới (`roundGold` `6 + min(r, 4)`, lãi suất độc quyền `RICH` `1A`, giá Roll leo thang `2g–6g` qua Flyway `V8` `5A`, tách pool Túi/Món và trần On Sale `40%`); nhịp trận late-game TTK `18–28s` (đường cong HP 2 độ dốc, `fatigue.startTick = 210`, tách `HASTE`/`COLD` khỏi hồi Stamina, trần tốc độ kép `1.75×`/`2.0×`, `BLIND` tiêu hao khi trượt `2A`); cân bằng 80 món + mở rộng 12 món Polyomino phi chữ nhật (`80 → 92 món`, `26 → 30 công thức`) đạt KPI cả 4 Round `1, 5, 10, 15` + 12 Subclass + `LateGameStressPacingTest`; Frontend UX Sao chọn lọc (`DEDUPED`), Ghép đồ Tự khám phá `3A` (`???` ẩn tiến bộ + `craft-hint` + tia dự kiến nét đứt) và Post-KO Hold `700ms` + 4 chặng Staged Reveal cho `round-result`. Thiết kế: `docs/DESIGN_PHASE_6.5.md`, ticket: `docs/tickets/phase-6.5.md`.
+- Out of scope: Liên Kết Giáp (Armor Interlock `4A`), Khảm Ngọc 3 ngữ cảnh, Chuỗi Đồ Uống phản ứng, Rổ Hàng Gầm Bàn (Vouchers/Augments), Túi `EPIC` mới — để sang Phase 7.5.
+- Exit gate: `./scripts/verify.sh --full < /dev/null` exit 0; `cd frontend && npm run e2e` pass trên stack deploy local; đối soát Prometheus ↔ Postgres lệch `0` (gồm công thức mới `#27–#30`); Playwright MCP pass `F-01`, `F-04`, `F-05`, `F-07`, `F-12`, `F-14`, `F-15` với `0` console / page error; user tự đánh dấu `[x]`.
+
+## [ ] Phase 7.5: Gem Socketing, Potion Chains, Vouchers & Armor Interlock (Blueprint)
+- Định hướng khung (CHƯA kích hoạt, xem `docs/DESIGN_PHASE_6.5.md` mục 6):
+  1. Khảm Ngọc 3 Ngữ Cảnh (`socketCapacity: 0..3`, `socketContext: WEAPON | ARMOR | BAG`, nâng cấp Ngọc 3 bậc dùng lại `RecipeCrafter`).
+  2. Chuỗi Đồ Uống Phản Ứng (`ON_HP_BELOW` + `RETRIGGER` dọc theo sao mũi tên).
+  3. Rổ Hàng Gầm Bàn của Dì Tư (`phase AUGMENT_SELECT` ở Round 3 & 8).
+  4. Liên Kết Giáp (Armor Interlock từ `4A`) & 3 Túi Chuyên Dụng `EPIC` (Túi Giữ Nhiệt `FOOD`, Túi Cách Điện, Hộp Đựng Ngọc) vào Pool Túi tách riêng.

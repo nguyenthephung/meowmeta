@@ -218,11 +218,12 @@ Khuyến nghị chạy tuần tự **`6.5-T1 → 6.5-T2 → 6.5-T3 → 6.5-T4`**
 - `docs/GDD.md`, `docs/BALANCE_NOTES.md`, `docs/FEATURE_MAP.md`, `docs/STATECHART.md`, `docs/ROADMAP.md`, `docs/tickets/phase-6.5.md`, `docs/tickets/HANDOFF.md` (cộng file sửa lỗi nếu QA phát hiện).
 
 ### Tiêu chí Pass/Fail đo được
-- [ ] `./scripts/verify.sh --full < /dev/null` exit `0`.
-- [ ] `cd frontend && npm run e2e` pass trên stack deploy local.
-- [ ] Đối soát Prometheus ↔ Postgres lệch `0` ở mọi `(class_code, outcome)` và `(item_code, outcome)` (gồm công thức mới).
-- [ ] Playwright MCP pass `F-04`, `F-05`, `F-07`, `F-12`, `F-14`, `F-15` với `0` console / page error, có ảnh chụp bằng chứng.
-- [ ] `qa-slop-hunter` báo `READY TO MERGE`.
+- [x] Đồng bộ toàn bộ tài liệu gốc (`docs/GDD.md`, `docs/BALANCE_NOTES.md`, `docs/FEATURE_MAP.md`, `docs/STATECHART.md`, `docs/ROADMAP.md`, `docs/tickets/HANDOFF.md`) và audit comment/slop trên toàn diff Phase 6.5 (`0` narration comment / workaround).
+- [ ] `./scripts/verify.sh --full < /dev/null` exit `0` *(user chạy ngoài terminal)*.
+- [ ] `cd frontend && npm run e2e` pass trên stack deploy local *(user chạy ngoài terminal)*.
+- [ ] Đối soát Prometheus ↔ Postgres lệch `0` ở mọi `(class_code, outcome)` và `(item_code, outcome)` (gồm công thức mới) *(user chạy trên stack deploy local)*.
+- [ ] Playwright MCP pass `F-04`, `F-05`, `F-07`, `F-12`, `F-14`, `F-15` với `0` console / page error, có ảnh chụp bằng chứng *(user chạy ngoài terminal)*.
+- [ ] `qa-slop-hunter` báo `READY TO MERGE` *(sau khi user xác nhận toàn bộ cổng thoát)*.
 
 ### Gợi ý Commit
 - `docs(phase-6.5): sync GDD, balance report, feature map, statechart and Phase 7.5 blueprint`

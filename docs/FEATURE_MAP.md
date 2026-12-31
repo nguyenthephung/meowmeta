@@ -47,9 +47,10 @@ Setup: only `cd frontend && npm start` (no backend needed).
 
 ## F-01 Choose a class and enter Round 1 (Phase 3)
 1. On the class screen, pick each of the 4 classes in a fresh run.
-   - Since Phase 5 lô W (W5, GDD 7.1.1 "Màn chọn Class"): before picking, expect the previewed class banner `12px` higher than the other 3 with a `2px` `#feae34` outline and the pixel arrow above it, a hovered banner raised less than that, one starter frame listing only the starter items of that class with their names (no empty slot), and the line "80 món · 26 công thức · 12 thánh vật" as plain text. Clicking a banner still sends `POST /api/runs` at once.
+   - Since Phase 5 lô W (W5, GDD 7.1.1 "Màn chọn Class"): before picking, expect the previewed class banner `12px` higher than the other 3 with a `2px` `#feae34` outline and the pixel arrow above it, a hovered banner raised less than that, one starter frame listing only the starter items of that class with their names (no empty slot), and the line "92 món · 30 công thức · 12 thánh vật" (updated from 80/26 in Phase 6.5) as plain text.
+   - Since Phase 6.5 (`1A`): expect the gold note on `CHAOS`, `EMO`, `TECH` to read "7g đầu trận" (no interest), and on `RICH` to read "7g đầu trận · Lãi tối đa 3g".
    - Since Phase 5 V8 (GDD 7.1.1 "Màn chọn Class"): press `→` 4 times, then `←`, then `switch-hero-button` ("Đổi Mèo"); expect the previewed class to step through all 4 classes and wrap, with `0` requests. Click a class banner; expect that class previewed with `0` requests (QW5, user ruling 30 Dec: a banner click no longer creates the run). Press `play-now-button` ("VÀO CHỢ NGAY!"); expect exactly one `POST /api/runs` with the previewed `classCode`.
-2. Expect HUD `5/5` hearts, `0/10` trophies, Round `1`, and `7` gold for `CHAOS`, `EMO` and `TECH` (income base `6 + min(1, 5)`, GDD 1.2). `RICH` shows `8` gold: `7` plus `+1g` from `RICH_CASH_SUITCASE`, which holds 2 starter items at `SHOP_START` of Round 1 (GDD 2.5, 5.1).
+2. Expect HUD `5/5` hearts, `0/10` trophies, Round `1`, and `7` gold for `CHAOS`, `EMO` and `TECH` (income base `6 + min(1, 4)`, GDD 1.2). `RICH` shows `8` gold: `7` plus `+1g` from `RICH_CASH_SUITCASE`, which holds 2 starter items at `SHOP_START` of Round 1 (GDD 2.5, 5.1).
    - Expect `data-testid="income-breakdown"` in the HUD with `data-base="7"`, `data-interest="0"` and `data-streak="0"` for every class, equal to `economy.lastIncome` of `GET /api/runs/{runId}`; the Vali `+1g` of `RICH` is not part of it.
    - Expect `data-testid="roll-button"` with `data-free-rolls="0"` and a `2g` cost.
 3. Expect `STARTER_BACKPACK` at `(2,2)`, the class bag at `(6,2)`, and the starter items at `0°` on these anchors `(x, y)` (GDD 2.1 starter layout rule):
@@ -83,13 +84,15 @@ Since Phase 5 T4 the shop is the Chợ Cóc stall (GDD 7.1 "Sạp Chợ Cóc"): 
 2. Try with a non-empty bag; expect it not to lift.
 3. Try to sell a starter bag; expect a refusal.
 
-## F-04 Star `★` highlight and recipe lines (Phase 3)
-1. Place Pop Cat, then a food item on one of its stars; expect that star gold and the tooltip `1/N ★ active`.
-2. Place a 2×2 item touching two stars of the same item; expect it counted once.
-3. Place two Pop Cats adjacent to one Chili; expect one gold line (lower `(y, x)` Pop Cat) and one blue line.
-4. Lock the gold line; expect it to turn blue.
-5. Note the Live Build Stats Bar DPS, then place a food item on a free star of a Pop Cat; expect the DPS to rise (GDD 7.1).
-6. Add weapons until stamina use per second exceeds stamina regen per second; expect the stamina bar to turn red.
+## F-04 Star `★` highlight and recipe lines (Phase 3; updated Phase 6.5)
+1. When idle (no hover, not holding any item), expect `0` star markers shown on the grid (Phase 6.5 selective star focus).
+2. Place Pop Cat, then hover Pop Cat and place a food item on one of its stars; expect only Pop Cat's outgoing stars and stars pointing into Pop Cat to show, that star gold (`[data-star="lit"]`), and the tooltip `1/N ★ active`. While holding a food item, expect compatible incoming stars on placed items (`#2ce8f5`) to light up `#feae34` when the ghost covers them.
+3. Place a 2×2 item touching two stars of the same item and hover that source item; expect only the first touching star to be `[data-star="lit"]` (gold), the second `[data-star="deduped"]` (muted), and the tooltip counting the item once.
+4. Place two Pop Cats adjacent to one Chili; expect one gold line (lower `(y, x)` Pop Cat) and one blue line.
+5. Lock the gold line; expect it to turn blue.
+6. Note the Live Build Stats Bar DPS, then place a food item on a free star of a Pop Cat; expect the DPS to rise (GDD 7.1).
+7. Add weapons until stamina use per second exceeds stamina regen per second; expect the stamina bar to turn red.
+8. Rotate a Polyomino item (`L-3`, `T-4`, `Z-4`, `L-4`, `U-5`, or `+`) through `0°/90°/180°/270°` and place it on the grid; expect the ghost and placed footprint to match with `0px` offset.
 
 ## F-05 Sell, roll, reserve (Phase 3)
 Since Phase 5 T4 (GDD 7.1 "Sạp Chợ Cóc"): the Sell zone is the thúng Thu mua (`sell-zone`) with the chalkboard `sell-chalkboard`, and Roll is the dây giật bạt (`roll-button`) with the sweeping tarp `roll-tarp`.
@@ -99,7 +102,8 @@ Since Phase 5 T4 (GDD 7.1 "Sạp Chợ Cóc"): the Sell zone is the thúng Thu m
 2. Reserve a slot and pull the dây giật bạt (drag it down `45px` and release) with `shop.freeRolls` `0`; expect exactly one roll `POST` in `browser_network_requests`, `-2` gold, `roll-tarp` sweeping over `market-mat` and `market-cage`, the reserved slot unchanged and shown above the tarp while it sweeps.
    - Since Phase 5 T4b: expect `data-mood="happy"` right after the Reserve, then `data-mood="sweep"` on the Roll.
    - Since Phase 5 V4 (QV9): click the rope; expect no request, gold unchanged, and the rope tag reading "Kéo xuống để bày lại". Drag it down `30px` and release; expect the rope springing back and no request. With the rope focused, tap `Enter` (about `100ms`); expect no request. Hold `Enter` `400ms`; expect exactly one Roll.
-   - With gold below `2` and `shop.freeRolls` `0`, pull the rope; expect no request, gold unchanged and (since Phase 5 T4b) `data-mood="angry"`.
+   - Since Phase 6.5 (`5A`): expect escalating paid roll costs within a Round (`2g → 3g → 4g → 5g → 6g`) reflected immediately on the `roll-button` tag and `shop.rollCost`, resetting to `2g` on entering the next Round.
+   - With gold below `shop.rollCost` and `shop.freeRolls` `0`, pull the rope; expect no request, gold unchanged and (since Phase 5 T4b) `data-mood="angry"` (line without a hardcoded `"2 đồng"`).
    - Since Phase 5 T4b: spend gold until it is below `2` and below the price of every offer left, with `shop.freeRolls` `0`; expect `data-mood="sad"` and a bubble line containing "Hết tiền rồi hả con?" right after the last buy or Roll.
    - Since Phase 5 T4b: with no `CAT` offer on the stall (roll until none), expect `cage-empty` inside `market-cage` showing the fish bowl and "Mèo đi vắng"; with a `CAT` offer, buy it and expect its cage compartment showing "Đã có chủ".
 3. Free roll (GDD 1.2, 2.5): in a fresh `CHAOS` run (its class bag deals no damage), move every grid item to the Storage Box, then FIGHT, Skip and Continue until 3 battles in a row end in `LOSS` (start a new run if one is not a `LOSS`).
@@ -142,8 +146,12 @@ Rules: GDD 6.2 "State Hero trong Replay", GDD 7.1 Battle Phase, STATECHART secti
    - Expect the craft overlay naming "Pop Cat Phun Lửa" and showing Balo or Storage Box as given by `crafted[].placedIn` in the reply.
 3. Close the overlay.
    - Expect the `POP_CAT_FLAMETHROWER` sprite at the former `POP_CAT` anchor and rotation when `placedIn` is `GRID`, or in the Storage Box when it is `STORAGE`, and neither ingredient left.
-   - Since Phase 5 T5 (GDD 7.1 "Sổ Công Thức `???`", 7.1.1 "Tiến hóa Auto-Craft"), in a fresh browser context (empty `localStorage`): before the fight, open the Recipe Book and expect every result shown as a black silhouette with `???`, and the tooltip of `POP_CAT` reading "→ ???". After closing the overlay, expect the evolution (silhouettes, white flash, 3D spin) with the "Công thức mới!" banner, all gone within `1200ms`, and the grid already in server state on the first frame; `localStorage["meowmeta.discoveredRecipes.v1"]` equal to `["POP_CAT_FLAMETHROWER"]`; the Recipe Book row of Pop Cat Phun Lửa showing its sprite and name; and, with a second `POP_CAT` in the grid, hovering a `BIRD_EYE_CHILI` offer makes Dì Tư name "Pop Cat Phun Lửa".
-   - Repeat the craft in a new run of the same context; expect the evolution without the banner, gone within `800ms`. Set the key to `not json` and reload; expect every result back to `???` and the key rewritten to `[]`.
+   - Since Phase 6.5 (`3A`, replacing Phase 5 T5's black silhouette and named-ingredient reveal), in a fresh browser context (empty `localStorage`):
+     - Before the fight, open the Recipe Book (`30` recipes) and expect undiscovered recipes with no owned ingredient to show `??? + ??? → ???` with neutral `#3a4466` question tiles (no real-sprite silhouettes), and undiscovered recipes where 1 ingredient is owned (e.g. `POP_CAT`) to show that owned ingredient + `??? → ???`.
+     - Hover `POP_CAT` and expect its tooltip to read `"✦ Có thể dung hợp (còn {n} công thức bí mật)"` without naming `BIRD_EYE_CHILI`.
+     - Lift `BIRD_EYE_CHILI` while `POP_CAT` is in the grid/storage; expect `POP_CAT` to show `[data-craft-hint="undiscovered"]` (`#2ce8f5` resonance border) and, when the ghost is orthogonally adjacent to `POP_CAT`, a dashed preview craft line in the SVG overlay before dropping.
+     - After closing the craft overlay, expect the evolution with the "Công thức mới!" banner (all gone within `1200ms`), `localStorage["meowmeta.discoveredRecipes.v1"]` equal to `["POP_CAT_FLAMETHROWER"]`, the Recipe Book row of Pop Cat Phun Lửa showing both ingredients and the result sprite/name, and lifting `BIRD_EYE_CHILI` next to a second `POP_CAT` showing `[data-craft-hint="discovered"]` (`#feae34`).
+   - Repeat the craft in a new run of the same context; expect the evolution without the banner, gone within `800ms`. Set the key to `not json` and reload; expect every undiscovered recipe back to progressive `???` hiding and the key rewritten to `[]`.
 
 ## F-08 Full run (Phase 4)
 Scripted check (Q1): with the Setup stack running, `cd frontend && npm run e2e` plays one full run and passes. The Playwright MCP walk below is still required for the console evidence.
@@ -198,8 +206,9 @@ Rules: GDD 7.1 "Chia sẻ replay", STATECHART section 5.1, `docs/API_CONTRACT.ya
 
 ## F-12 Round result (Phase 5)
 Rules: GDD 7.1 "Màn kết quả Round" and "Màn kết thúc", STATECHART section 5 `ReadRun` and `RoundResult` (QV12, Phase 5 V6). Fixture setup above for steps 5 and 6. This flow checks pictures and text only; the win and lose stingers (Phase 5 V2) are checked in F-13 step 5, and there is no class meow (QV15).
-1. In a fresh Round 1 run, note `trophies` and `hearts`, press FIGHT and Skip.
-   - Expect one `GET /api/runs/{runId}` sent right at `Ended`, and `round-result` shown within `500ms` of `Ended` instead of the Combat Log.
+1. In a fresh Round 1 run, note `trophies` and `hearts`, press FIGHT and let it finish at `1x` (or Skip).
+   - Since Phase 6.5 (Post-KO Hold + 4-stage reveal): at `1x` without Skip or `prefers-reduced-motion: reduce`, expect the Arena to hold at `lastTick` for `~700ms` (`HOLDING_END`) before `round-result` appears, and expect `round-result` to reveal in 4 stages (Banner → Trophy/Heart → Income+Coins → Buttons). On Skip, expect `round-result` within `500ms` of `Ended` with `0ms` post-KO hold.
+   - Expect one `GET /api/runs/{runId}` sent right at `Ended`.
    - Expect `data-outcome` equal to the reply's `outcome` and the banner "Thắng!", "Thua!" or "Hòa"; a row of 10 trophy slots labelled "Cúp" and a row of 5 heart slots labelled "Tim".
    - Expect `data-trophies` and `data-hearts` equal to `trophies` and `hearts` of that `GET`: on `WIN` `data-trophies` is the noted count `+ 1`, on `LOSS` `data-hearts` is the noted count `− 1`, on `DRAW` both are unchanged.
    - Expect `round-result-income` reading "+{n}g" with `n = base + interest + streak` of `economy.lastIncome` in that `GET`.
