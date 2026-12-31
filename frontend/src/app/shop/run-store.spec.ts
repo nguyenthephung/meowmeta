@@ -354,11 +354,15 @@ describe('RunStore', () => {
     (await nextMutation(http, 'shop/roll')).flush(chaosRunDocument(rolled));
     await rolling;
 
+    const beforeRun = chaosRun({ gold: 9 });
     expect(commits).toEqual([
       {
         command: { kind: 'ROLL' },
         change: { kind: 'ANSWERED' },
-        before: { run: chaosRun({ gold: 9 }), catalog: store.catalog() },
+        before: {
+          run: { ...beforeRun, shop: { ...beforeRun.shop, rollCost: 3 } },
+          catalog: store.catalog(),
+        },
         after: { run: chaosRun(rolled), catalog: store.catalog() },
         confirmed: { before: chaosRun(), after: chaosRun(rolled) },
       },
@@ -417,7 +421,7 @@ describe('RunStore', () => {
       const battle = store.battle();
       expect(battle?.kind).toBe('REPLAY');
       if (battle?.kind !== 'REPLAY') return;
-      expect(battle.replay.ended.leftFinal.hp).toBe(24);
+      expect(battle.replay.ended.leftFinal.hp).toBe(48);
       expect(battle.before).toEqual(chaosRun());
       expect(battle.read).toEqual({ kind: 'UNREAD' });
     });

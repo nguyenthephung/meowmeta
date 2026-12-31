@@ -83,14 +83,24 @@ function recipeLines(
   recipes: readonly RecipeDef[],
   discovered: ReadonlySet<RecipeCode>,
 ): string[] {
-  return recipes.flatMap(({ code: recipeCode, primary, secondary, result }) => {
-    if (result.code === code) return [TOOLTIP_TEXT.craftedFrom(primary.name.vi, secondary.name.vi)];
+  const lines: string[] = [];
+  let secretCount = 0;
+  for (const { code: recipeCode, primary, secondary, result } of recipes) {
+    if (result.code === code) {
+      lines.push(TOOLTIP_TEXT.craftedFrom(primary.name.vi, secondary.name.vi));
+      continue;
+    }
     const partner =
       primary.code === code ? secondary : secondary.code === code ? primary : undefined;
-    if (partner === undefined) return [];
-    const made = discovered.has(recipeCode) ? result.name.vi : SECRET_RESULT;
-    return [TOOLTIP_TEXT.craftsWith(partner.name.vi, made)];
-  });
+    if (partner === undefined) continue;
+    if (discovered.has(recipeCode)) {
+      lines.push(TOOLTIP_TEXT.craftsWith(partner.name.vi, result.name.vi));
+    } else {
+      secretCount += 1;
+    }
+  }
+  if (secretCount > 0) lines.push(TOOLTIP_TEXT.secretRecipes(secretCount));
+  return lines;
 }
 
 export function tooltipView(

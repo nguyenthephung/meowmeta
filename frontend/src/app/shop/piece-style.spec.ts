@@ -54,8 +54,8 @@ describe('piece sprites', () => {
   it('uses 64px grid cells', () => {
     expect(CELL_PX).toBe(64);
   });
-  it('maps all 84 items and 9 bags of the catalog to assets/sprites/<CODE>.png', () => {
-    expect(realCatalog.items.size).toBe(84);
+  it('maps all 96 items and 9 bags of the catalog to assets/sprites/<CODE>.png', () => {
+    expect(realCatalog.items.size).toBe(96);
     expect(realCatalog.bags.size).toBe(9);
     for (const piece of pieces) {
       const thumbnail = pieceThumbnail(realCatalog, piece.code, STORAGE_SLOT_FRAME);
@@ -117,6 +117,32 @@ describe('piece sprites', () => {
     for (const piece of pieces) {
       for (const frame of [MARKET_SLOT_FRAME, STORAGE_SLOT_FRAME]) {
         expect(CELL_PX % thumbnailCellPx(piece.cells, frame)).toBe(0);
+      }
+    }
+  });
+  it('fits and rotates all 6 non-rectangular polyomino shapes (L-3, T-4, Z-4, L-4, U-5, +) cleanly', () => {
+    const polyominos = [
+      { code: 'BOOMERANG_SANDAL', marketPx: 64, storagePx: 32, cells: 3, cols: 2, rows: 2 },
+      { code: 'CAT_TREE_TOWER', marketPx: 32, storagePx: 16, cells: 4, cols: 3, rows: 2 },
+      { code: 'STREET_BARRICADE_Z', marketPx: 32, storagePx: 16, cells: 4, cols: 3, rows: 2 },
+      { code: 'SCOOTER_EXHAUST_L', marketPx: 32, storagePx: 16, cells: 4, cols: 2, rows: 3 },
+      { code: 'FORTUNE_CAT_SHRINE_U', marketPx: 32, storagePx: 16, cells: 5, cols: 3, rows: 2 },
+      { code: 'HOTPOT_FIVE_TOPPING_PLUS', marketPx: 32, storagePx: 16, cells: 5, cols: 3, rows: 3 },
+    ] as const;
+    for (const entry of polyominos) {
+      const shape = shapeOf(entry.code);
+      expect(thumbnailCellPx(shape, MARKET_SLOT_FRAME)).toBe(entry.marketPx);
+      expect(thumbnailCellPx(shape, STORAGE_SLOT_FRAME)).toBe(entry.storagePx);
+      const map = footprintMap(shape);
+      expect([map.columns, map.rows, map.occupied.filter(Boolean).length]).toEqual([
+        entry.cols,
+        entry.rows,
+        entry.cells,
+      ]);
+      for (const rotation of ROTATIONS) {
+        const { origin, rect } = footprintRect(shape, rotation, { x: 2, y: 2 });
+        const sprite = spriteBox({ code: itemCode(entry.code), cells: shape, rotation, origin });
+        expect(coveredRect(sprite)).toEqual(rect);
       }
     }
   });

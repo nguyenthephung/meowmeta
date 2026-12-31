@@ -4,8 +4,8 @@ import { GRID_COLUMNS, GRID_ROWS } from '../../api/contract-limits';
 import type { Backpack, RecipeLink } from '../../api/run-state';
 import type { GameCatalog } from '../../catalog/catalog-parser';
 import { buildGridLayout, cellKey, type LayoutItem } from '../../grid-geometry/placement';
-import { placeShape, type GridPoint, type Rotation } from '../../grid-geometry/polyomino';
-import { solveStars } from '../../grid-geometry/star-solver';
+import { placeShape, type GridPoint, type Rotation, type Tag } from '../../grid-geometry/polyomino';
+import { solveStars, type StarCell, type StarCellState } from '../../grid-geometry/star-solver';
 import { boardBags, boardItems } from '../board';
 import {
   CELL_PX,
@@ -71,8 +71,13 @@ export interface ItemView {
   readonly stars: StarCount;
 }
 
+export type StarRole = 'outgoing' | 'incoming';
+export type StarVisualState = 'lit' | 'idle' | 'deduped';
+
 export interface StarView extends GridPoint {
   readonly key: string;
+  readonly role: StarRole;
+  readonly state: StarVisualState;
   readonly lit: boolean;
 }
 
@@ -91,6 +96,14 @@ export interface StarPreview {
   readonly held: LayoutItem;
   readonly displaced?: InstanceId;
 }
+
+export type StarFocus =
+  | { readonly kind: 'HOVER'; readonly itemId: InstanceId }
+  | {
+      readonly kind: 'HOLDING';
+      readonly tags: readonly Tag[];
+      readonly preview?: StarPreview;
+    };
 
 export interface BackpackView {
   readonly cells: readonly GridCellView[];
@@ -127,22 +140,93 @@ function centre(box: Box): GridPoint {
   return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
 }
 
+function visualState(state: Exclude<StarCellState, { readonly kind: 'IGNORED' }>): StarVisualState {
+  switch (state.kind) {
+    case 'LIT':
+      return 'lit';
+    case 'IDLE':
+      return 'idle';
+    case 'DEDUPED':
+      return 'deduped';
+  }
+}
+
+function toStarView(cell: StarCell, role: StarRole, state: StarVisualState): StarView {
+  return {
+    key: `${cell.source}@${cellKey(cell.position)}`,
+    ...cell.position,
+    role,
+    state,
+    lit: state === 'lit',
+  };
+}
+
+function focusedStars(
+  cells: readonly StarCell[],
+  items: readonly LayoutItem[],
+  focus: StarFocus | undefined,
+): StarView[] {
+  if (focus === undefined) return [];
+  if (focus.kind === 'HOVER') {
+    return cells.flatMap((cell): StarView[] => {
+      if (cell.state.kind === 'IGNORED') return [];
+      if (cell.source === focus.itemId) {
+        return [toStarView(cell, 'outgoing', visualState(cell.state))];
+      }
+      if (
+        (cell.state.kind === 'LIT' || cell.state.kind === 'DEDUPED') &&
+        cell.state.target === focus.itemId
+      ) {
+        return [toStarView(cell, 'incoming', visualState(cell.state))];
+      }
+      return [];
+    });
+  }
+  const heldId = focus.preview?.held.id;
+  const itemById = new Map(items.map((item) => [item.id, item]));
+  const slotCursor = new Map<InstanceId, number>();
+  const result: StarView[] = [];
+  for (const cell of cells) {
+    const slotIndex = slotCursor.get(cell.source) ?? 0;
+    slotCursor.set(cell.source, slotIndex + 1);
+    if (cell.state.kind === 'IGNORED') continue;
+    if (heldId !== undefined && cell.source === heldId) {
+      result.push(toStarView(cell, 'outgoing', visualState(cell.state)));
+      continue;
+    }
+    const starSlot = itemById.get(cell.source)?.starSlots[slotIndex];
+    if (starSlot === undefined || !starSlot.accepts.some((tag) => focus.tags.includes(tag))) {
+      continue;
+    }
+    const hitsHeld =
+      heldId !== undefined &&
+      (cell.state.kind === 'LIT' || cell.state.kind === 'DEDUPED') &&
+      cell.state.target === heldId;
+    const state: StarVisualState = hitsHeld
+      ? cell.state.kind === 'LIT'
+        ? 'lit'
+        : 'deduped'
+      : 'idle';
+    result.push(toStarView(cell, 'incoming', state));
+  }
+  return result;
+}
+
 export function backpackView(
   backpack: Backpack,
   catalog: GameCatalog,
-  preview?: StarPreview,
+  focus?: StarFocus,
   cellPx = CELL_PX,
 ): BackpackView {
   const bags = boardBags(backpack, catalog);
   const placed = boardItems(backpack, catalog);
   const layout = buildGridLayout({ bags, items: placed });
-  const starLayout =
+  const preview = focus?.kind === 'HOLDING' ? focus.preview : undefined;
+  const starItems =
     preview === undefined
-      ? layout
-      : buildGridLayout({
-          bags,
-          items: [...placed.filter((item) => item.id !== preview.displaced), preview.held],
-        });
+      ? placed
+      : [...placed.filter((item) => item.id !== preview.displaced), preview.held];
+  const starLayout = preview === undefined ? layout : buildGridLayout({ bags, items: starItems });
   const solution = solveStars(starLayout);
   const activeLinks = new Map<InstanceId, number>();
   for (const { source } of solution.links) {
@@ -208,11 +292,7 @@ export function backpackView(
       };
     }),
     items,
-    stars: solution.cells.flatMap(({ source, position, state }) =>
-      state.kind === 'IGNORED'
-        ? []
-        : [{ key: `${source}@${cellKey(position)}`, ...position, lit: state.kind === 'LIT' }],
-    ),
+    stars: focusedStars(solution.cells, starItems, focus),
     links: backpack.recipeLinks.map((link) => ({
       key: `${link.primaryInstanceId}>${link.secondaryInstanceId}`,
       recipeCode: link.recipeCode,

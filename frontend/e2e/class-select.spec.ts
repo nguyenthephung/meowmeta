@@ -11,7 +11,7 @@ const ARROW_PX = 16;
 const LOGO_FONT_SIZE = '28px';
 const LOGO_MIN_HEIGHT_PX = 72;
 const FONT_SIZES_PX = [16, 20, 28];
-const STATS_LINE = '80 món · 26 công thức · 12 thánh vật';
+const STATS_LINE = '92 món · 30 công thức · 12 thánh vật';
 const CREATE_RUN_PATH = '/api/runs';
 
 type Catalog = Schemas['Catalog'];
@@ -289,7 +289,9 @@ test('the starter frame writes the Máu, Tim, Round 1 gold, interest cap and Bag
     );
     const interestCap = economy.interest.classCap[classCode] ?? economy.interest.cap;
     await expect(kit.getByTestId('starter-kit-gold')).toHaveText(
-      `${roundOneGold}g đầu trận · Lãi tối đa ${interestCap}g`,
+      interestCap > 0
+        ? `${roundOneGold}g đầu trận · Lãi tối đa ${interestCap}g`
+        : `${roundOneGold}g đầu trận`,
     );
     const passive = (await kit.getByTestId('starter-kit-passive').textContent()) ?? '';
     const told = passiveNumbersOf(bag);

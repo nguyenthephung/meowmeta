@@ -1,6 +1,7 @@
 import { catalogDocument, realCatalog } from '../../testing/catalog-fixture';
 import { CLASS_CODES, type ClassCode } from '../api/contract';
 import { MAX_HEARTS } from '../api/contract-limits';
+import { CLASS_SELECT_TEXT } from '../i18n/strings.vi';
 import { classCardView, steppedClass } from './class-card-view';
 const { classes, bags, items, rules } = catalogDocument;
 const BAG_PASSIVE: Readonly<Record<ClassCode, string>> = {
@@ -37,6 +38,11 @@ describe('classCardView', () => {
       });
     });
   }
+  it('omits interest cap from goldNote when interestCap is 0 and shows it for RICH', () => {
+    expect(CLASS_SELECT_TEXT.goldNote(7, 0)).toBe('7g đầu trận');
+    expect(CLASS_SELECT_TEXT.goldNote(7, 3)).toBe('7g đầu trận · Lãi tối đa 3g');
+  });
+
   it('throws for a class the catalog does not hold', () => {
     const noClass = { ...realCatalog, classes: new Map() };
     expect(() => classCardView(noClass, 'EMO')).toThrow('the catalog has no class EMO');

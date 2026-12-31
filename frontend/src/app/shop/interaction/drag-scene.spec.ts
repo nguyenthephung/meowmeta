@@ -125,7 +125,11 @@ describe('dragScene', () => {
     const scene = dragScene(now, held);
 
     expect(scene.preview?.displaced).toBe('fish0001');
-    expect(() => backpackView(scene.backpack, realCatalog, scene.preview)).not.toThrow();
+    const focus =
+      scene.preview === undefined
+        ? undefined
+        : { kind: 'HOLDING' as const, tags: scene.preview.held.tags, preview: scene.preview };
+    expect(() => backpackView(scene.backpack, realCatalog, focus)).not.toThrow();
   });
 
   it('marks a held starter bag as not sellable in Bag Mode', () => {

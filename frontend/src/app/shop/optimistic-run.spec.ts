@@ -193,18 +193,38 @@ describe('applyOptimistic', () => {
     expect(opened.backpack.bags.at(-1)?.bagCode).toBe('BELT_POUCH');
   });
 
-  it('ROLL pays the roll cost; RESERVE flips the slot flag', () => {
-    expect(apply({ kind: 'ROLL' }).gold).toBe(9);
+  it('ROLL pays the roll cost and escalates rollCost up to cap; RESERVE flips the slot flag', () => {
+    const first = apply({ kind: 'ROLL' });
+    expect(first.gold).toBe(9);
+    expect(first.shop.rollCost).toBe(3);
+    const second = applyOptimistic(first, { kind: 'ROLL' }, realCatalog, PROVISIONAL);
+    expect(second.kind).toBe('PREDICTED');
+    if (second.kind === 'PREDICTED') {
+      expect(second.run.gold).toBe(6);
+      expect(second.run.shop.rollCost).toBe(4);
+    }
+    const atCap = applyOptimistic(
+      { ...first, gold: 20, shop: { ...first.shop, rollCost: 6 } },
+      { kind: 'ROLL' },
+      realCatalog,
+      PROVISIONAL,
+    );
+    expect(atCap.kind).toBe('PREDICTED');
+    if (atCap.kind === 'PREDICTED') {
+      expect(atCap.run.gold).toBe(14);
+      expect(atCap.run.shop.rollCost).toBe(6);
+    }
     expect(predict({ kind: 'ROLL' }, { gold: 1 })).toEqual(LEFT_TO_SERVER);
     expect(
       apply({ kind: 'RESERVE', body: { slotIndex: 3, reserved: true } }).shop.slots[3].reserved,
     ).toBe(true);
   });
 
-  it('ROLL spends a free roll instead of gold, even at 0 gold', () => {
+  it('ROLL spends a free roll instead of gold without escalating rollCost, even at 0 gold', () => {
     const rolled = apply({ kind: 'ROLL' }, { gold: 0, freeRolls: 1 });
     expect(rolled.gold).toBe(0);
     expect(rolled.shop.freeRolls).toBe(0);
+    expect(rolled.shop.rollCost).toBe(2);
   });
   it('SET_LOCK locks a line, which turns it blue', () => {
     const run = apply(

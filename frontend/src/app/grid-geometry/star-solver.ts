@@ -5,7 +5,8 @@ import { isOnGrid, placeAttached, type GridPoint, type StarSlot, type Tag } from
 export type StarCellState =
   | { readonly kind: 'IGNORED'; readonly reason: 'OFF_GRID' | 'LOCKED' }
   | { readonly kind: 'IDLE' }
-  | { readonly kind: 'LIT'; readonly target: InstanceId };
+  | { readonly kind: 'LIT'; readonly target: InstanceId }
+  | { readonly kind: 'DEDUPED'; readonly target: InstanceId };
 
 export interface StarCell {
   readonly source: InstanceId;
@@ -36,7 +37,12 @@ function acceptedTags(star: StarSlot, target: LayoutItem): Tag[] {
   return star.accepts.filter((tag) => target.tags.includes(tag));
 }
 
-function starState(layout: GridLayout, star: StarSlot, position: GridPoint): StarCellState {
+function starState(
+  layout: GridLayout,
+  star: StarSlot,
+  position: GridPoint,
+  seenTargets: Set<InstanceId>,
+): StarCellState {
   if (!isOnGrid(position)) {
     return { kind: 'IGNORED', reason: 'OFF_GRID' };
   }
@@ -45,9 +51,22 @@ function starState(layout: GridLayout, star: StarSlot, position: GridPoint): Sta
     return { kind: 'IGNORED', reason: 'LOCKED' };
   }
   const occupant = layout.occupants.get(key);
-  return occupant !== undefined && acceptedTags(star, occupant).length > 0
-    ? { kind: 'LIT', target: occupant.id }
-    : { kind: 'IDLE' };
+  if (occupant === undefined || acceptedTags(star, occupant).length === 0) {
+    return { kind: 'IDLE' };
+  }
+  if (seenTargets.has(occupant.id)) {
+    return { kind: 'DEDUPED', target: occupant.id };
+  }
+  seenTargets.add(occupant.id);
+  return { kind: 'LIT', target: occupant.id };
+}
+
+function cellsFrom(layout: GridLayout, source: LayoutItem): StarCell[] {
+  const seenTargets = new Set<InstanceId>();
+  return source.starSlots.map((star) => {
+    const position = placeAttached(source, star);
+    return { source: source.id, position, state: starState(layout, star, position, seenTargets) };
+  });
 }
 
 function linksFrom(layout: GridLayout, source: LayoutItem): StarLink[] {
@@ -71,12 +90,7 @@ function linksFrom(layout: GridLayout, source: LayoutItem): StarLink[] {
 export function solveStars(layout: GridLayout): StarSolution {
   const sources = [...layout.items].sort(byAnchor);
   return {
-    cells: sources.flatMap((source) =>
-      source.starSlots.map((star) => {
-        const position = placeAttached(source, star);
-        return { source: source.id, position, state: starState(layout, star, position) };
-      }),
-    ),
+    cells: sources.flatMap((source) => cellsFrom(layout, source)),
     links: sources.flatMap((source) => linksFrom(layout, source)),
   };
 }

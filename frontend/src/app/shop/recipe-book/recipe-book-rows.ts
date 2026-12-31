@@ -4,24 +4,25 @@ import type { RecipeCode } from '../discovered-recipes';
 import { spriteSrc, type SpriteSrc } from '../piece-style';
 import { SECRET_RESULT } from '../tooltip/tooltip-view';
 
-interface RecipePart {
+export interface RecipeIngredient {
   readonly code: ItemCode;
   readonly name: string;
-  readonly src: SpriteSrc;
+  readonly src: SpriteSrc | undefined;
+  readonly owned: boolean;
+  readonly revealed: boolean;
 }
 
-export interface RecipeIngredient extends RecipePart {
-  readonly owned: boolean;
+export interface RecipeResult {
+  readonly code: ItemCode;
+  readonly name: string;
+  readonly src: SpriteSrc | undefined;
+  readonly discovered: boolean;
 }
 
 export interface RecipeBookRow {
   readonly code: RecipeCode;
   readonly ingredients: readonly [RecipeIngredient, RecipeIngredient];
-  readonly result: RecipePart & { readonly discovered: boolean };
-}
-
-function part(item: ItemDef): RecipePart {
-  return { code: item.code, name: item.name.vi, src: spriteSrc(item.code) };
+  readonly result: RecipeResult;
 }
 
 function usesOwnedItem({ ingredients }: RecipeBookRow): boolean {
@@ -33,17 +34,28 @@ export function recipeBookRows(
   ownedCodes: ReadonlySet<ItemCode>,
   discovered: ReadonlySet<RecipeCode>,
 ): RecipeBookRow[] {
-  const ingredient = (item: ItemDef): RecipeIngredient => ({
-    ...part(item),
-    owned: ownedCodes.has(item.code),
-  });
+  const ingredient = (item: ItemDef, known: boolean): RecipeIngredient => {
+    const owned = ownedCodes.has(item.code);
+    const revealed = known || owned;
+    return {
+      code: item.code,
+      name: revealed ? item.name.vi : SECRET_RESULT,
+      src: revealed ? spriteSrc(item.code) : undefined,
+      owned,
+      revealed,
+    };
+  };
   const rows = recipes.map((recipe): RecipeBookRow => {
     const known = discovered.has(recipe.code);
-    const result = part(recipe.result);
     return {
       code: recipe.code,
-      ingredients: [ingredient(recipe.primary), ingredient(recipe.secondary)],
-      result: { ...result, discovered: known, name: known ? result.name : SECRET_RESULT },
+      ingredients: [ingredient(recipe.primary, known), ingredient(recipe.secondary, known)],
+      result: {
+        code: recipe.result.code,
+        name: known ? recipe.result.name.vi : SECRET_RESULT,
+        src: known ? spriteSrc(recipe.result.code) : undefined,
+        discovered: known,
+      },
     };
   });
   return [...rows.filter(usesOwnedItem), ...rows.filter((row) => !usesOwnedItem(row))];

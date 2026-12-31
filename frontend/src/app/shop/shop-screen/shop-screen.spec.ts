@@ -496,12 +496,13 @@ describe('ShopScreen', () => {
       await settle();
       expect(mood(root)).toBe('sweep');
     });
-    it('whispers the owned Beluga when the Piggy Bank offer is hovered', async () => {
+    it('whispers an undiscovered recipe hint without leaking Beluga when Piggy Bank is hovered', async () => {
       const root = await openRun(richRoundOne);
       slotOf(root, 0).dispatchEvent(new PointerEvent('pointerenter'));
       await settle();
       expect(mood(root)).toBe('whisper');
-      expect(text(root, 'shopkeeper-bubble')).toContain('Beluga');
+      expect(text(root, 'shopkeeper-bubble')).not.toBe('');
+      expect(text(root, 'shopkeeper-bubble')).not.toContain('Beluga');
     });
     it('names the result in the hint once this browser has discovered the recipe', async () => {
       localStorage.setItem('meowmeta.discoveredRecipes.v1', JSON.stringify(['TYCOON_BELUGA']));
@@ -778,8 +779,8 @@ describe('ShopScreen', () => {
       button('skip-button')?.click();
       await settle();
       expect(hero(root, 'LEFT', 'hero-hp')).toBe('0/90');
-      expect(hero(root, 'LEFT', 'hero-block')).toBe('24');
-      expect(hero(root, 'RIGHT', 'hero-hp')).toBe('11/90');
+      expect(hero(root, 'LEFT', 'hero-block')).toBe('27');
+      expect(hero(root, 'RIGHT', 'hero-hp')).toBe('60/90');
       expect(hero(root, 'RIGHT', 'hero-block')).toBe('0');
       expect(text(root, 'battle-result')).toBe('Thua');
     });
@@ -847,7 +848,7 @@ describe('ShopScreen', () => {
       click(root, 'round-result-log');
       await settle();
       expect(logRows(root)).toEqual([
-        'LEFT BELUGA 89 18 0',
+        'LEFT BELUGA 53 21 0',
         'LEFT FOUR_LEAF_CLOVER 0 0 0',
         'RIGHT BANANA_CAT 0 0 21',
         'RIGHT MEDICAL_MASK 0 4 0',
@@ -1006,7 +1007,7 @@ describe('ShopScreen', () => {
         ...root.querySelectorAll<HTMLElement>('[data-testid="recipe-book-result"]'),
       ];
       expect(results().length).toBeGreaterThan(0);
-      expect(results().every((result) => result.textContent?.trim() === '???')).toBe(true);
+      expect(results().every((result) => result.dataset['discovered'] === 'false')).toBe(true);
       click(root, 'recipe-book-close');
       pressFight(root);
       const http = TestBed.inject(HttpTestingController);

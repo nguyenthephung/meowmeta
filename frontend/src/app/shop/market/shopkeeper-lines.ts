@@ -29,7 +29,7 @@ function atLeastTwo<Line>(field: JsonReader, read: (line: JsonReader) => Line): 
 function hintLine(json: JsonReader): HintLine {
   json.onlyKeys(['unnamed', 'named']);
   return {
-    unnamed: json.field('unnamed').matching(/^(?!.*\{result\}).*\{ingredient\}/),
+    unnamed: json.field('unnamed').matching(/^(?!.*\{(?:ingredient|result)\}).+/),
     named: json.field('named').matching(/\{ingredient\}.*\{result\}/),
   };
 }
@@ -78,6 +78,6 @@ export function shopkeeperLine(event: ShopkeeperEvent, seed: LineSeed): string {
   const { ingredientName, resultName } = event;
   const hint = pick(SHOPKEEPER_LINES.RECIPE_HINT, seed);
   return resultName === undefined
-    ? hint.unnamed.replace(INGREDIENT, () => ingredientName)
+    ? hint.unnamed
     : hint.named.replace(INGREDIENT, () => ingredientName).replace(RESULT, () => resultName);
 }

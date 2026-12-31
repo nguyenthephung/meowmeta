@@ -4,7 +4,7 @@ import { effectLines } from './effect-text';
 describe('effectLines', () => {
   it('formats one line per effect for every item and bag in the catalog', () => {
     const pieces = [...realCatalog.items.values(), ...realCatalog.bags.values()];
-    expect(realCatalog.items.size).toBe(84);
+    expect(realCatalog.items.size).toBe(96);
     expect(realCatalog.bags.size).toBe(9);
     for (const piece of pieces) {
       const lines = effectLines(piece.effects);
@@ -19,7 +19,7 @@ describe('effectLines', () => {
   });
   it('snapshot: NYAN_CAT', () => {
     expect(effectLines(catalogItem('NYAN_CAT').effects)).toEqual([
-      'Khi hồi chiêu xong: 5–5 sát thương tầm xa, nhận 2 HASTE, nhận 2 LUCK, nhận 2 REGEN',
+      'Khi hồi chiêu xong: 5–5 sát thương tầm xa, nhận 1 HASTE, nhận 2 LUCK, nhận 2 REGEN',
     ]);
   });
   it('snapshot: KEYBOARD_CAT', () => {
@@ -30,7 +30,7 @@ describe('effectLines', () => {
   });
   it('snapshot: HOLY_CONICAL_HAT', () => {
     expect(effectLines(catalogItem('HOLY_CONICAL_HAT').effects)).toEqual([
-      'Đầu trận: nhận 20 BLOCK, nhận 1 Khiên Thần (chặn đòn ≥ 8)',
+      'Đầu trận: nhận 26 BLOCK, nhận 1 Khiên Thần (chặn đòn ≥ 8)',
       'Lần đầu HP dưới 50%: xóa 3 debuff của bản thân',
     ]);
   });
@@ -76,9 +76,9 @@ describe('effectLines', () => {
 
   it('words every Subclass relic trigger and action', () => {
     expect(effectLines(catalogItem('DRIFT_KING').effects)).toEqual([
-      'Mỗi 3.0 giây: nhận 2 HASTE',
+      'Mỗi 3.5 giây: nhận 2 HASTE',
       'Bị động: +15% tốc độ món ở ô ★',
-      'Mỗi lần món ở ô ★ kích hoạt: 3–3 sát thương tầm xa',
+      'Mỗi lần món ở ô ★ kích hoạt: 2–2 sát thương tầm xa',
     ]);
     expect(effectLines(catalogItem('PYRO_CAT').effects)).toEqual([
       'Mỗi đòn chí mạng: gây 2 BURN cho địch',
@@ -112,20 +112,20 @@ describe('effectLines', () => {
       'Khi Fatigue bắt đầu: nhận 6 REGEN, nhận 18 BLOCK',
     ]);
     expect(effectLines(catalogItem('OVERCLOCKER').effects)).toEqual([
-      'Bị động: +20% tốc độ mọi món của bạn (FOOD/CAT)',
-      'Mỗi lần món khác của bạn kích hoạt (mỗi lần thứ 10): 12–12 sát thương tầm xa',
+      'Bị động: +15% tốc độ mọi món của bạn (FOOD/CAT)',
+      'Mỗi lần món khác của bạn kích hoạt (mỗi lần thứ 10): 10–10 sát thương tầm xa',
     ]);
     expect(effectLines(catalogItem('MECHA_FORGER').effects)).toEqual([
-      'Bị động: +35% sát thương món ghép của bạn, +35% BLOCK nhận được từ món ghép của bạn',
-      'Đầu trận: nhận 20 BLOCK',
+      'Bị động: +25% sát thương món ghép của bạn, +25% BLOCK nhận được từ món ghép của bạn',
+      'Đầu trận: nhận 16 BLOCK',
     ]);
   });
 
   it('words the one-off blast of COSMIC_MAXWELL_CAT', () => {
     expect(effectLines(catalogItem('COSMIC_MAXWELL_CAT').effects)).toEqual([
-      'Khi hồi chiêu xong: gây 5 BURN cho địch',
-      'Bị động: +25% tốc độ món ở ô ★',
-      'Sau 12.0 giây: 20–20 sát thương tầm xa',
+      'Khi hồi chiêu xong: gây 4 BURN cho địch',
+      'Bị động: +20% tốc độ món ở ô ★',
+      'Sau 10.0 giây: 20–20 sát thương tầm xa',
     ]);
   });
 
@@ -135,7 +135,7 @@ describe('effectLines', () => {
       '★ ARMOR · Mỗi 4.0 giây: hồi 3 HP',
     ]);
     expect(effectLines(catalogItem('POT_LID_SHIELD').effects)).toEqual([
-      'Khi bị đánh trúng (35% cơ hội): giảm 5 sát thương nhận vào, hút 0.4 Thể lực của địch',
+      'Khi bị đánh trúng (40% cơ hội): giảm 6 sát thương nhận vào, hút 0.5 Thể lực của địch',
     ]);
     expect(effectLines(catalogItem('PIXEL_PIG_SPEAR').effects)).toEqual([
       'Khi hồi chiêu xong: 8–11 sát thương cận chiến, bỏ qua 50% Block',
