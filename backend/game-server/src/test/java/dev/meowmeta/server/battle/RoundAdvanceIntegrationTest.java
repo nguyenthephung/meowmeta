@@ -58,7 +58,7 @@ class RoundAdvanceIntegrationTest extends BattleIntegrationTest {
         fightOk(runId);
         int belugaShopEnd = 1;
         int interestOnTenHeld = 1;
-        int tycoonBelugaShopStart = 3;
+        int tycoonBelugaShopStart = 2;
         assertThat(run(runId).get("gold").asInt()).isEqualTo(9 + belugaShopEnd + ROUND_2_BASE + interestOnTenHeld + tycoonBelugaShopStart);
     }
     @Test

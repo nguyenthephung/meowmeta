@@ -79,7 +79,7 @@ Khuyến nghị chạy tuần tự **`6.5-T1 → 6.5-T2 → 6.5-T3 → 6.5-T4`**
 
 ---
 
-## [ ] `6.5-T2`: Engine Nhịp Trận Late-Game, Cân Bằng 80 Món + 12 Món Polyomino & Balance Simulator
+## [x] `6.5-T2`: Engine Nhịp Trận Late-Game, Cân Bằng 80 Món + 12 Món Polyomino & Balance Simulator
 
 - **Model giao:** **Neon** *(dự phòng: Carbon)* · **Subagent:** `engine-dev`
 - **Phụ thuộc:** `6.5-T1` + **12 sprite `<CODE>.png` đã được user chuẩn bị và chạy qua `tools/pixelize.py`**.
@@ -125,9 +125,9 @@ Khuyến nghị chạy tuần tự **`6.5-T1 → 6.5-T2 → 6.5-T3 → 6.5-T4`**
 - **Lưu ý đồng bộ `test_catalog_roster.py`:** Vì `test_catalog_roster.py` so khớp `items.json` với `docs/GDD.md` Phụ lục B/C/D, hãy cập nhật Phụ lục B/C/D của `docs/GDD.md` (hoặc phần bảng số liệu 12 món mới) ngay trong `6.5-T2` để `pytest` trong `tools/` xanh luôn ở cuối `6.5-T2`!
 
 ### Tiêu chí Pass/Fail đo được
-- [ ] `python3 tools/validate_catalog.py` và `(cd tools && python3 -m pytest)` exit `0` (gồm cả `test_sprites.py` cho đủ 12 sprite polyomino mới và `test_catalog_roster.py`).
-- [ ] `(cd backend && ./gradlew --console=plain :battle-engine:test :game-server:test :meta-analytics:test)` exit `0`.
-- [ ] `backend/battle-engine/build/reports/balance/kpi.md` đạt KPI cả 4 Round (`1, 5, 10, 15`), cả 12 Subclass, và `LateGameStressPacingTest` pass (`meanTicks ∈ [160, 320]`).
+- [x] `python3 tools/validate_catalog.py` và `(cd tools && python3 -m pytest)` exit `0` (gồm cả `test_sprites.py` cho đủ 12 sprite polyomino mới và `test_catalog_roster.py`).
+- [x] `(cd backend && ./gradlew --console=plain :battle-engine:test :game-server:test :meta-analytics:test)` exit `0`.
+- [x] `backend/battle-engine/build/reports/balance/kpi.md` đạt KPI cả 4 Round (`1, 5, 10, 15`), cả 12 Subclass, và `LateGameStressPacingTest` pass (`meanTicks ∈ [160, 320]`).
 
 ### Gợi ý Commit
 1. `feat(battle-engine): decouple Haste/Cold from stamina, cap speed, add two-slope HP and Blind decay`

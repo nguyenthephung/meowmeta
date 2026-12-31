@@ -156,7 +156,7 @@ class CatalogInvariantsTest {
                 CatalogLoader.parseClasses(CatalogFiles.json(classes)),
                 CatalogLoader.parseSubclasses(CatalogFiles.json(subclasses)),
                 CatalogLoader.parseRules(CatalogFiles.json(
-                        "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':35,'perRound':12},'fatigue':{'startTick':180},'subclassPickRound':5,'economy':"
+                        "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':90,'earlyRounds':4,'earlyPerRound':12,'latePerRound':30},'fatigue':{'startTick':210},'subclassPickRound':5,'economy':"
                                 + "{'roundGold':{'base':6,'roundCap':4},'interest':{'goldPerStep':10,'cap':0},"
                                 + "'streakGold':[{'minStreak':2,'gold':1}],'freeRoll':{'minLossStreak':3},'rollCost':{'base':2,'step':1,'cap':6}},"
                                 + "'shop':{'baseOnSalePermille':100,'onSaleCapPermille':400,'tiers':[{'maxRound':18,'bagChancePermille':200,"

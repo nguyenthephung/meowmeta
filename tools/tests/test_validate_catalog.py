@@ -116,7 +116,11 @@ def test_food_combo_bonus_must_be_positive_integer_permille(tmp_path: Path, bonu
 
 @pytest.mark.parametrize(
     ("field", "value", "location"),
-    [("heroHp", {"base": 35, "perRound": 501}, "$.heroHp.perRound"), ("fatigue", {"startTick": 0}, "$.fatigue.startTick")],
+    [
+        ("heroHp", {"base": 90, "earlyRounds": 4, "earlyPerRound": 501, "latePerRound": 30}, "$.heroHp.earlyPerRound"),
+        ("heroHp", {"base": 90, "earlyRounds": 18, "earlyPerRound": 12, "latePerRound": 30}, "$.heroHp.earlyRounds"),
+        ("fatigue", {"startTick": 0}, "$.fatigue.startTick"),
+    ],
 )
 def test_hero_hp_and_fatigue_out_of_range_are_rejected(tmp_path: Path, field: str, value: dict, location: str) -> None:
     rules = validate_catalog.load_json(validate_catalog.CATALOG_DIR / "rules.json") | {field: value}
@@ -188,7 +192,7 @@ def test_t6b_every_catalog_item_has_a_distinct_fx() -> None:
     checked, findings = validate_catalog.validate([validate_catalog.CATALOG_DIR])
     items = validate_catalog.load_json(validate_catalog.CATALOG_DIR / "items.json")
     assert findings == []
-    assert sum("fx" in item for item in items) == len(items) == 84
+    assert sum("fx" in item for item in items) == len(items) == 96
 def _fixture_with(tmp_path: Path, file: str, index: int, material: str | None) -> Path:
     entries = json.loads((FIXTURES / "valid" / file).read_text(encoding="utf-8"))
     if material is None:

@@ -21,7 +21,7 @@ REQUIRED_SHAPES: list[Shape] = [(1, 1), (1, 2), (2, 1), (2, 2), (1, 3)]
 APPENDIX_A_RECIPE_ROW = re.compile(r"^\| (\d+) \| (.+?) \| `(.+?)` \+ `(.+?)`", re.MULTILINE)
 ENEMY_RIDER_ACTIONS = frozenset({"APPLY_STATUS", "DESTROY_ENEMY_BLOCK"})
 SELF_HERO_ACTIONS = frozenset({"GAIN_STATUS", "HEAL", "STAMINA"})
-GDD_DANH_TRUNG_DAMAGE_ITEMS = frozenset({"EL_GATO"})
+GDD_DANH_TRUNG_DAMAGE_ITEMS = frozenset({"EL_GATO", "VAMPIRE_EL_GATO"})
 MVP_RECIPE_COUNT = 6
 APPENDIX_B_END = 52
 APPENDIX_D_ITEM_MATERIAL_ROW = re.compile(r"^\| \d+ \| `([A-Z_]+)` \|(?:[^|]*\|){6} `([A-Z]+)` \|$", re.MULTILINE)
@@ -192,17 +192,36 @@ def test_d4_6_each_mvp_ingredient_fills_exactly_one_mvp_recipe_slot() -> None:
     assert {code: count for code, count in slot_counts.items() if count > 1} == {}
 
 
-def test_t2_items_are_46_base_plus_26_crafted_results_plus_12_relics() -> None:
+def test_t2_items_are_54_base_plus_30_crafted_results_plus_12_relics() -> None:
     items = catalog("items")
     recipes = catalog("recipes")
     base = {item["code"] for item in items if item["shopEligible"]}
     crafted = {item["code"] for item in items if not item["shopEligible"]} - relic_codes()
     recipe_ingredients = {code for recipe in recipes for code in ingredients(recipe)}
 
-    assert (len(items), len(base), len(crafted), len(relic_codes())) == (84, 46, 26, 12)
-    assert len(recipes) == 26
+    assert (len(items), len(base), len(crafted), len(relic_codes())) == (96, 54, 30, 12)
+    assert len(recipes) == 30
     assert {recipe["result"] for recipe in recipes} == crafted
     assert recipe_ingredients <= base
+
+
+def test_phase65_polyomino_shapes_cover_non_rectangular_footprints() -> None:
+    non_rectangular = [item["code"] for item in catalog("items") if filled_shape(item["cells"]) is None]
+    assert len(non_rectangular) == 12
+    assert set(non_rectangular) == {
+        "BOOMERANG_SANDAL",
+        "BANH_CHUNG_TRIO",
+        "CAT_TREE_TOWER",
+        "STREET_BARRICADE_Z",
+        "OVERCLOCK_CIRCUIT_Z",
+        "SCOOTER_EXHAUST_L",
+        "FORTUNE_CAT_SHRINE_U",
+        "HOTPOT_FIVE_TOPPING_PLUS",
+        "DRAGON_BOOMERANG_SANDAL",
+        "TET_FEAST_PLATTER_T",
+        "NITRO_EXHAUST_BAZOOKA_L",
+        "ROYAL_GOLDEN_HOTPOT_PLUS",
+    }
 
 
 def test_t1_recipe_order_matches_gdd_appendix_a() -> None:
@@ -270,8 +289,8 @@ def test_t1_appendix_b_items_and_bags_follow_the_mvp_entries_verbatim() -> None:
 
 
 def test_t2_appendix_c_crafted_items_relics_and_recipes_close_the_catalog_files_verbatim() -> None:
-    crafted, relics, recipes = json_blocks(gdd_appendix("Phụ lục C", None))
-    assert (len(crafted), len(relics), len(recipes)) == (20, 12, 20)
+    crafted, relics, recipes = json_blocks(gdd_appendix("Phụ lục C", "Phụ lục D"))
+    assert (len(crafted), len(relics), len(recipes)) == (32, 12, 24)
     assert without_client_only_fields(catalog("items")[APPENDIX_B_END:]) == crafted + relics
     assert catalog("recipes")[MVP_RECIPE_COUNT:] == recipes
 
@@ -328,11 +347,11 @@ def test_t1_on_cooldown_effects_without_star_tag_require_cooldown() -> None:
     assert [item["code"] for item in items if fires_on_own_cooldown(item) and "cooldownMs" not in item] == []
 
 
-def test_q2_beluga_is_a_cat_weapon_that_strikes_melee_then_gains_luck_and_block_on_3500ms_cooldown() -> None:
+def test_q2_beluga_is_a_cat_weapon_that_strikes_melee_then_gains_luck_and_block_on_3200ms_cooldown() -> None:
     beluga = by_code("items")["BELUGA"]
     assert beluga["tags"] == ["CAT", "WEAPON"]
-    assert beluga["cooldownMs"] == 3500
-    assert "staminaCostMilli" not in beluga
+    assert beluga["cooldownMs"] == 3200
+    assert beluga["staminaCostMilli"] == 500
     assert trigger_types(beluga) == {"SHOP_END", "ON_COOLDOWN"}
     strike, *gains = actions_under(beluga, "ON_COOLDOWN")
     assert (strike["type"], strike["delivery"]) == ("DAMAGE", "MELEE")
@@ -399,7 +418,7 @@ def test_t1_catalog_passes_schema_validator() -> None:
     assert findings == []
 @pytest.mark.parametrize(
     ("file", "row", "count"),
-    [("items", APPENDIX_D_ITEM_MATERIAL_ROW, 84), ("bags", APPENDIX_D_BAG_MATERIAL_ROW, 9)],
+    [("items", APPENDIX_D_ITEM_MATERIAL_ROW, 96), ("bags", APPENDIX_D_BAG_MATERIAL_ROW, 9)],
 )
 def test_v3_every_item_and_bag_carries_the_material_of_gdd_appendix_d(file: str, row: re.Pattern[str], count: int) -> None:
     appendix_rows = row.findall(gdd_appendix("Phụ lục D", None))

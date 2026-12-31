@@ -1,28 +1,182 @@
 [
-  { "code": "POP_CAT_FLAMETHROWER", "primary": "POP_CAT", "secondary": "BIRD_EYE_CHILI", "result": "POP_CAT_FLAMETHROWER" },
-  { "code": "SACRED_FLAME_SANDAL", "primary": "HONEYCOMB_SANDAL", "secondary": "RUBY_GEM", "result": "SACRED_FLAME_SANDAL" },
-  { "code": "TYCOON_BELUGA", "primary": "BELUGA", "secondary": "PIGGY_BANK", "result": "TYCOON_BELUGA" },
-  { "code": "SPIKED_HELMET", "primary": "MOTORBIKE_HELMET", "secondary": "CARDBOARD_ARMOR", "result": "SPIKED_HELMET" },
-  { "code": "VENOM_KING_BANANA_CAT", "primary": "BANANA_CAT", "secondary": "EMERALD_GEM", "result": "VENOM_KING_BANANA_CAT" },
-  { "code": "ELECTRIC_FEATHER_DUSTER", "primary": "FEATHER_DUSTER", "secondary": "POWER_BANK", "result": "ELECTRIC_FEATHER_DUSTER" },
-  { "code": "FROST_POP_CAT", "primary": "POP_CAT", "secondary": "BANANA_ICE_CREAM", "result": "FROST_POP_CAT" },
-  { "code": "LEGENDARY_SANDAL", "primary": "HONEYCOMB_SANDAL", "secondary": "TOPAZ_GEM", "result": "LEGENDARY_SANDAL" },
-  { "code": "KEYBOARD_WARRIOR", "primary": "CRYING_CAT", "secondary": "MECHANICAL_KEYBOARD", "result": "KEYBOARD_WARRIOR" },
-  { "code": "FULLSTACK_DEV_CAT", "primary": "DEV_CAT", "secondary": "ICED_MILK_COFFEE", "result": "FULLSTACK_DEV_CAT" },
-  { "code": "INVINCIBLE_THUMBS_UP_CAT", "primary": "THUMBS_UP_CAT", "secondary": "PEARL_YOGURT", "result": "INVINCIBLE_THUMBS_UP_CAT" },
-  { "code": "DJ_BONGO_CAT", "primary": "BONGO_CAT", "secondary": "KARAOKE_SPEAKER", "result": "DJ_BONGO_CAT" },
-  { "code": "GODFATHER_MAFIA_CAT", "primary": "MAFIA_CAT", "secondary": "COOL_SUNGLASSES", "result": "GODFATHER_MAFIA_CAT" },
-  { "code": "COSMIC_MAXWELL_CAT", "primary": "MAXWELL_CAT", "secondary": "ENERGY_DRINK", "result": "COSMIC_MAXWELL_CAT" },
-  { "code": "VAMPIRE_EL_GATO", "primary": "EL_GATO", "secondary": "RUBY_GEM", "result": "VAMPIRE_EL_GATO" },
-  { "code": "VENOM_PIG_SPEAR", "primary": "PIXEL_PIG_SPEAR", "secondary": "EMERALD_GEM", "result": "VENOM_PIG_SPEAR" },
-  { "code": "ROYAL_PEARL_COFFEE", "primary": "ICED_MILK_COFFEE", "secondary": "BUBBLE_MILK_TEA", "result": "ROYAL_PEARL_COFFEE" },
-  { "code": "SPICY_BANH_MI", "primary": "SIZZLING_BANH_MI", "secondary": "BIRD_EYE_CHILI", "result": "SPICY_BANH_MI" },
-  { "code": "SPECIAL_NOODLE_PHO", "primary": "INSTANT_NOODLES", "secondary": "BEEF_PHO", "result": "SPECIAL_NOODLE_PHO" },
-  { "code": "FROST_POT_LID_SHIELD", "primary": "POT_LID_SHIELD", "secondary": "SAPPHIRE_GEM", "result": "FROST_POT_LID_SHIELD" },
-  { "code": "TURBO_GRAB_JACKET", "primary": "GRAB_JACKET", "secondary": "TOPAZ_GEM", "result": "TURBO_GRAB_JACKET" },
-  { "code": "IMMORTAL_CONICAL_HAT", "primary": "HOLY_CONICAL_HAT", "secondary": "FOUR_LEAF_CLOVER", "result": "IMMORTAL_CONICAL_HAT" },
-  { "code": "GODLY_GAMING_GEAR", "primary": "MECHANICAL_KEYBOARD", "secondary": "RGB_GAMING_MOUSE", "result": "GODLY_GAMING_GEAR" },
-  { "code": "MIND_HACK_HUH_CAT", "primary": "HUH_CAT", "secondary": "MEDICAL_MASK", "result": "MIND_HACK_HUH_CAT" },
-  { "code": "GALAXY_NYAN_CAT", "primary": "NYAN_CAT", "secondary": "BEEF_PHO", "result": "GALAXY_NYAN_CAT" },
-  { "code": "SUPREME_GIGACHAD_CAT", "primary": "GIGACHAD_CAT", "secondary": "KEYBOARD_CAT", "result": "SUPREME_GIGACHAD_CAT" }
+  {
+    "code": "POP_CAT_FLAMETHROWER",
+    "primary": "POP_CAT",
+    "secondary": "BIRD_EYE_CHILI",
+    "result": "POP_CAT_FLAMETHROWER"
+  },
+  {
+    "code": "SACRED_FLAME_SANDAL",
+    "primary": "HONEYCOMB_SANDAL",
+    "secondary": "RUBY_GEM",
+    "result": "SACRED_FLAME_SANDAL"
+  },
+  {
+    "code": "TYCOON_BELUGA",
+    "primary": "BELUGA",
+    "secondary": "PIGGY_BANK",
+    "result": "TYCOON_BELUGA"
+  },
+  {
+    "code": "SPIKED_HELMET",
+    "primary": "MOTORBIKE_HELMET",
+    "secondary": "CARDBOARD_ARMOR",
+    "result": "SPIKED_HELMET"
+  },
+  {
+    "code": "VENOM_KING_BANANA_CAT",
+    "primary": "BANANA_CAT",
+    "secondary": "EMERALD_GEM",
+    "result": "VENOM_KING_BANANA_CAT"
+  },
+  {
+    "code": "ELECTRIC_FEATHER_DUSTER",
+    "primary": "FEATHER_DUSTER",
+    "secondary": "POWER_BANK",
+    "result": "ELECTRIC_FEATHER_DUSTER"
+  },
+  {
+    "code": "FROST_POP_CAT",
+    "primary": "POP_CAT",
+    "secondary": "BANANA_ICE_CREAM",
+    "result": "FROST_POP_CAT"
+  },
+  {
+    "code": "LEGENDARY_SANDAL",
+    "primary": "HONEYCOMB_SANDAL",
+    "secondary": "TOPAZ_GEM",
+    "result": "LEGENDARY_SANDAL"
+  },
+  {
+    "code": "KEYBOARD_WARRIOR",
+    "primary": "CRYING_CAT",
+    "secondary": "MECHANICAL_KEYBOARD",
+    "result": "KEYBOARD_WARRIOR"
+  },
+  {
+    "code": "FULLSTACK_DEV_CAT",
+    "primary": "DEV_CAT",
+    "secondary": "ICED_MILK_COFFEE",
+    "result": "FULLSTACK_DEV_CAT"
+  },
+  {
+    "code": "INVINCIBLE_THUMBS_UP_CAT",
+    "primary": "THUMBS_UP_CAT",
+    "secondary": "PEARL_YOGURT",
+    "result": "INVINCIBLE_THUMBS_UP_CAT"
+  },
+  {
+    "code": "DJ_BONGO_CAT",
+    "primary": "BONGO_CAT",
+    "secondary": "KARAOKE_SPEAKER",
+    "result": "DJ_BONGO_CAT"
+  },
+  {
+    "code": "GODFATHER_MAFIA_CAT",
+    "primary": "MAFIA_CAT",
+    "secondary": "COOL_SUNGLASSES",
+    "result": "GODFATHER_MAFIA_CAT"
+  },
+  {
+    "code": "COSMIC_MAXWELL_CAT",
+    "primary": "MAXWELL_CAT",
+    "secondary": "ENERGY_DRINK",
+    "result": "COSMIC_MAXWELL_CAT"
+  },
+  {
+    "code": "VAMPIRE_EL_GATO",
+    "primary": "EL_GATO",
+    "secondary": "RUBY_GEM",
+    "result": "VAMPIRE_EL_GATO"
+  },
+  {
+    "code": "VENOM_PIG_SPEAR",
+    "primary": "PIXEL_PIG_SPEAR",
+    "secondary": "EMERALD_GEM",
+    "result": "VENOM_PIG_SPEAR"
+  },
+  {
+    "code": "ROYAL_PEARL_COFFEE",
+    "primary": "ICED_MILK_COFFEE",
+    "secondary": "BUBBLE_MILK_TEA",
+    "result": "ROYAL_PEARL_COFFEE"
+  },
+  {
+    "code": "SPICY_BANH_MI",
+    "primary": "SIZZLING_BANH_MI",
+    "secondary": "BIRD_EYE_CHILI",
+    "result": "SPICY_BANH_MI"
+  },
+  {
+    "code": "SPECIAL_NOODLE_PHO",
+    "primary": "INSTANT_NOODLES",
+    "secondary": "BEEF_PHO",
+    "result": "SPECIAL_NOODLE_PHO"
+  },
+  {
+    "code": "FROST_POT_LID_SHIELD",
+    "primary": "POT_LID_SHIELD",
+    "secondary": "SAPPHIRE_GEM",
+    "result": "FROST_POT_LID_SHIELD"
+  },
+  {
+    "code": "TURBO_GRAB_JACKET",
+    "primary": "GRAB_JACKET",
+    "secondary": "TOPAZ_GEM",
+    "result": "TURBO_GRAB_JACKET"
+  },
+  {
+    "code": "IMMORTAL_CONICAL_HAT",
+    "primary": "HOLY_CONICAL_HAT",
+    "secondary": "FOUR_LEAF_CLOVER",
+    "result": "IMMORTAL_CONICAL_HAT"
+  },
+  {
+    "code": "GODLY_GAMING_GEAR",
+    "primary": "MECHANICAL_KEYBOARD",
+    "secondary": "RGB_GAMING_MOUSE",
+    "result": "GODLY_GAMING_GEAR"
+  },
+  {
+    "code": "MIND_HACK_HUH_CAT",
+    "primary": "HUH_CAT",
+    "secondary": "MEDICAL_MASK",
+    "result": "MIND_HACK_HUH_CAT"
+  },
+  {
+    "code": "GALAXY_NYAN_CAT",
+    "primary": "NYAN_CAT",
+    "secondary": "BEEF_PHO",
+    "result": "GALAXY_NYAN_CAT"
+  },
+  {
+    "code": "SUPREME_GIGACHAD_CAT",
+    "primary": "GIGACHAD_CAT",
+    "secondary": "KEYBOARD_CAT",
+    "result": "SUPREME_GIGACHAD_CAT"
+  },
+  {
+    "code": "DRAGON_BOOMERANG_SANDAL",
+    "primary": "BOOMERANG_SANDAL",
+    "secondary": "TOPAZ_GEM",
+    "result": "DRAGON_BOOMERANG_SANDAL"
+  },
+  {
+    "code": "TET_FEAST_PLATTER_T",
+    "primary": "BANH_CHUNG_TRIO",
+    "secondary": "SIZZLING_BANH_MI",
+    "result": "TET_FEAST_PLATTER_T"
+  },
+  {
+    "code": "NITRO_EXHAUST_BAZOOKA_L",
+    "primary": "SCOOTER_EXHAUST_L",
+    "secondary": "ENERGY_DRINK",
+    "result": "NITRO_EXHAUST_BAZOOKA_L"
+  },
+  {
+    "code": "ROYAL_GOLDEN_HOTPOT_PLUS",
+    "primary": "HOTPOT_FIVE_TOPPING_PLUS",
+    "secondary": "BEEF_PHO",
+    "result": "ROYAL_GOLDEN_HOTPOT_PLUS"
+  }
 ]
