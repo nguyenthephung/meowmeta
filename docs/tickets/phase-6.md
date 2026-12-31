@@ -83,7 +83,7 @@ Tiêu chí pass:
 - [x] Gửi fixture không hợp lệ → counter thắng / thua không đổi, `meowmeta_analytics_rejected_total` tăng 1, record nằm ở dead-letter topic, record hợp lệ gửi sau vẫn được đếm.
 - [ ] `./scripts/verify.sh` exit 0 và log có dòng chạy `:meta-analytics:test` *(fast checks passed: `./gradlew --console=plain :meta-analytics:test --rerun-tasks`, `bash -n scripts/verify.sh`; full `./scripts/verify.sh` runs at end of batch)*.
 
-## [ ] T4: Prometheus + Grafana Meta Winrate Dashboard (dev stack)
+## [x] T4: Prometheus + Grafana Meta Winrate Dashboard (dev stack)
 - **Subagent:** `engine-dev`
 - **Bị chặn bởi:** T3
 - **Chạy song song với:** T5 (worktree riêng, file không giao nhau).
@@ -95,9 +95,9 @@ Tiêu chí pass:
 - **Commit:** `feat(ops): provision Prometheus and the Grafana Meta Winrate dashboard`
 
 Tiêu chí pass:
-- [ ] `./scripts/verify.sh` exit 0 (`docker compose config -q` và pytest dashboard pass).
-- [ ] Trên dev stack (`docker compose up -d`, `bootRun` cả 2 service), chơi 3 trận bằng UI: `GET /api/v1/query?query=sum(meowmeta_battles_total)` của Prometheus trả `3`.
-- [ ] F-15 trong Playwright MCP: cả 3 panel có dữ liệu, số trận theo Class khớp 3 trận vừa chơi, `0` console / page error, có ảnh chụp.
+- [ ] `./scripts/verify.sh` exit 0 (`docker compose config -q` và pytest dashboard pass) *(fast checks passed: `docker compose config -q`, `pytest tools/tests/test_grafana_dashboard.py`; full `./scripts/verify.sh --full` runs in end-of-batch QA gate)*.
+- [x] Trên dev stack (`docker compose up -d`, `bootRun` cả 2 service), chơi 3 trận bằng UI: `GET /api/v1/query?query=sum(meowmeta_battles_total)` của Prometheus trả `3`.
+- [x] F-15 trong Playwright MCP: cả 3 panel có dữ liệu, số trận theo Class khớp 3 trận vừa chơi, `0` console / page error, có ảnh chụp.
 
 ## [ ] T5: Multi-stage Docker deploy: 2 image backend, image web nginx, compose deploy
 - **Subagent:** `engine-dev` (image backend, compose, verify) + `ui-dev` (image web, nginx)

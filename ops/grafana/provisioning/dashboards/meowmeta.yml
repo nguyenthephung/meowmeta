@@ -1,0 +1,12 @@
+apiVersion: 1
+
+providers:
+  - name: MeowMeta
+    orgId: 1
+    folder: MeowMeta
+    type: file
+    disableDeletion: false
+    editable: false
+    options:
+      path: /etc/grafana/dashboards
+      foldersFromFilesStructure: false
