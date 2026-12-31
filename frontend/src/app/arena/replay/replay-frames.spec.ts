@@ -104,8 +104,8 @@ describe('replayFrames', () => {
 
     it('ends on the BattleEnded stamina of each side', () => {
       const frames = staminaReplay([]);
-      expect(frames.frame(asTick(10)).LEFT.milliStamina).toBe(4014);
-      expect(frames.frame(asTick(5)).LEFT.milliStamina).toBe(5000 - 493);
+      expect(frames.frame(asTick(10)).LEFT.milliStamina).toBe(4700);
+      expect(frames.frame(asTick(5)).LEFT.milliStamina).toBe(4850);
       expect(frames.frame(asTick(10)).RIGHT.milliStamina).toBe(5000);
     });
   });
@@ -147,7 +147,7 @@ describe('hpDrops (GDD 7.1 "Mất Máu")', () => {
       hitGrade: 'MEDIUM',
     });
     expect(drops.filter(({ tick }) => tick === 17)).toEqual([]);
-    const fatigue = drops.filter(({ tick }) => tick === 180);
+    const fatigue = drops.filter(({ tick }) => tick === 210);
     expect(fatigue.map(({ side, lost }) => [side, lost])).toEqual([
       ['LEFT', 1],
       ['RIGHT', 1],

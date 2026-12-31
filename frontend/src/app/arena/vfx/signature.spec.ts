@@ -43,9 +43,9 @@ function mostParticles(event: VfxEvent): number {
 }
 
 describe('item signature (GDD 7.1 "Chữ ký từng món")', () => {
-  it('gives the 84 catalog items 84 different signature keys', () => {
-    expect(ITEMS).toHaveLength(84);
-    expect(new Set(ITEMS.map(signatureKey)).size).toBe(84);
+  it('gives the 96 catalog items 96 different signature keys', () => {
+    expect(ITEMS).toHaveLength(96);
+    expect(new Set(ITEMS.map(signatureKey)).size).toBe(96);
   });
 
   it('hashes item codes with FNV-1a 32-bit', () => {

@@ -32,13 +32,14 @@ class RunRepository {
         Run run = snapshot.run();
         jdbc.sql("""
                         INSERT INTO runs (run_id, run_seed, class_code, round, hearts, trophies, gold, status, phase, shop_rolls,
-                            free_rolls, win_streak, loss_streak, income_base, income_interest, income_streak, last_bot_code, subclass_code)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
+                            paid_shop_rolls, free_rolls, win_streak, loss_streak, income_base, income_interest, income_streak,
+                            last_bot_code, subclass_code)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
                 .params(run.runId().value(), run.seed().value(), run.classCode().name(), run.round().value(),
                         run.hearts(), run.trophies(), run.gold(), run.status().name(), run.phase().name(), run.shopRolls(),
-                        run.freeRolls(), run.economy().winStreak(), run.economy().lossStreak(), run.economy().lastIncome().base(),
-                        run.economy().lastIncome().interest(), run.economy().lastIncome().streak(), lastBotCode(run),
-                        subclassCode(run))
+                        run.paidShopRolls(), run.freeRolls(), run.economy().winStreak(), run.economy().lossStreak(),
+                        run.economy().lastIncome().base(), run.economy().lastIncome().interest(), run.economy().lastIncome().streak(),
+                        lastBotCode(run), subclassCode(run))
                 .update();
         for (OwnedPiece piece : snapshot.inventory()) {
             insertPiece(run.runId(), piece);
@@ -53,8 +54,8 @@ class RunRepository {
     }
     Optional<RunSnapshot> find(RunId runId) {
         return jdbc.sql("""
-                        SELECT run_id, run_seed, class_code, round, hearts, trophies, gold, status, phase, shop_rolls, free_rolls,
-                            win_streak, loss_streak, income_base, income_interest, income_streak, last_bot_code, subclass_code
+                        SELECT run_id, run_seed, class_code, round, hearts, trophies, gold, status, phase, shop_rolls, paid_shop_rolls,
+                            free_rolls, win_streak, loss_streak, income_base, income_interest, income_streak, last_bot_code, subclass_code
                         FROM runs WHERE run_id = ?""")
                 .param(runId.value())
                 .query((row, index) -> run(row))
@@ -68,11 +69,11 @@ class RunRepository {
         UUID runId = run.runId().value();
         jdbc.sql("""
                         UPDATE runs SET round = ?, hearts = ?, trophies = ?, gold = ?, status = ?, phase = ?, shop_rolls = ?,
-                            free_rolls = ?, win_streak = ?, loss_streak = ?, income_base = ?, income_interest = ?, income_streak = ?,
-                            last_bot_code = ?, subclass_code = ?
+                            paid_shop_rolls = ?, free_rolls = ?, win_streak = ?, loss_streak = ?, income_base = ?, income_interest = ?,
+                            income_streak = ?, last_bot_code = ?, subclass_code = ?
                         WHERE run_id = ?""")
                 .params(run.round().value(), run.hearts(), run.trophies(), run.gold(), run.status().name(), run.phase().name(),
-                        run.shopRolls(), run.freeRolls(), run.economy().winStreak(), run.economy().lossStreak(),
+                        run.shopRolls(), run.paidShopRolls(), run.freeRolls(), run.economy().winStreak(), run.economy().lossStreak(),
                         run.economy().lastIncome().base(), run.economy().lastIncome().interest(), run.economy().lastIncome().streak(),
                         lastBotCode(run), subclassCode(run), runId)
                 .update();
@@ -170,6 +171,7 @@ class RunRepository {
                 new RunEconomy(row.getInt("win_streak"), row.getInt("loss_streak"),
                         new RoundIncome(row.getInt("income_base"), row.getInt("income_interest"), row.getInt("income_streak"))),
                 row.getInt("shop_rolls"),
+                row.getInt("paid_shop_rolls"),
                 row.getInt("free_rolls"),
                 Optional.ofNullable(row.getString("last_bot_code")).map(BotTemplate.Code::new),
                 Optional.ofNullable(row.getString("subclass_code")).map(SubclassCode::new));

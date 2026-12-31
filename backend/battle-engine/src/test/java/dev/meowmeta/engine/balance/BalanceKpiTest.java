@@ -28,16 +28,17 @@ import org.junit.jupiter.api.Timeout;
 class BalanceKpiTest {
     private static final Path CATALOG_DIR = Path.of(System.getProperty("meowmeta.backendRoot")).resolveSibling("catalog");
     private static final Path REPORT = Path.of(System.getProperty("meowmeta.balanceReportDir")).resolve("kpi.md");
-    private static final int MIN_MEAN_TICKS = 150;
-    private static final int MAX_MEAN_TICKS = 250;
+    private static final int EARLY_MIN_MEAN_TICKS = 160;
+    private static final int EARLY_MAX_MEAN_TICKS = 240;
+    private static final int LATE_MIN_MEAN_TICKS = 180;
+    private static final int LATE_MAX_MEAN_TICKS = 280;
     private static final int MAX_DRAW_PERMILLE_EXCLUSIVE = 50;
     private static final int MIN_CLASSES_BEATEN = 1;
     private static final int MAX_CLASSES_BEATEN = 2;
     private static final int MAX_SIBLING_WIN_SPREAD_PERMILLE = 150;
-    private static final Set<Integer> DURATION_AND_ROCK_PAPER_SCISSORS_ROUNDS = Set.of(1, 5, 10);
     @Test
     @Timeout(value = 240, unit = TimeUnit.SECONDS)
-    void balanceNotes3_roundsOneFiveTenMeetAllKpisAndRoundFifteenOnlyDrawAndTermination() throws IOException {
+    void phase65_roundsOneFiveTenFifteenMeetAllKpis() throws IOException {
         Catalog catalog = CatalogLoader.load(CATALOG_DIR);
         BotRoster roster = CatalogLoader.loadBots(CATALOG_DIR, catalog);
         List<BalanceSimulation.RoundResult> rounds = BalanceSimulation.run(catalog, roster);
@@ -49,10 +50,9 @@ class BalanceKpiTest {
         for (BalanceSimulation.RoundResult round : rounds) {
             kpi.assertThat(round.drawPermille()).as("Round %d DRAW permille", round.round()).isLessThan(MAX_DRAW_PERMILLE_EXCLUSIVE);
             kpi.assertThat(round.maxTicks()).as("Round %d longest battle ticks", round.round()).isLessThanOrEqualTo(EngineLimits.MAX_TICKS);
-            if (!DURATION_AND_ROCK_PAPER_SCISSORS_ROUNDS.contains(round.round())) {
-                continue;
-            }
-            kpi.assertThat(round.meanTicks()).as("Round %d mean battle ticks", round.round()).isBetween(MIN_MEAN_TICKS, MAX_MEAN_TICKS);
+            int minTicks = round.round() >= 10 ? LATE_MIN_MEAN_TICKS : EARLY_MIN_MEAN_TICKS;
+            int maxTicks = round.round() >= 10 ? LATE_MAX_MEAN_TICKS : EARLY_MAX_MEAN_TICKS;
+            kpi.assertThat(round.meanTicks()).as("Round %d mean battle ticks", round.round()).isBetween(minTicks, maxTicks);
             for (ClassCode hero : ClassCode.values()) {
                 kpi.assertThat(round.beatenBy(hero)).as("Round %d classes %s beats", round.round(), hero)
                         .hasSizeBetween(MIN_CLASSES_BEATEN, MAX_CLASSES_BEATEN);
@@ -85,8 +85,10 @@ class BalanceKpiTest {
 
     private static String report(Rules rules, List<BalanceSimulation.RoundResult> rounds, List<BalanceSimulation.SubclassResult> subclasses) {
         StringBuilder out = new StringBuilder("# Balance KPI\n\n");
-        out.append(String.format(Locale.ROOT, "heroHp base %d, perRound %d; fatigue startTick %d; %d seeds per ordered class pair%n%n",
-                rules.heroHp().base(), rules.heroHp().perRound(), rules.fatigue().startTick().value(), BalanceSimulation.SEEDS_PER_PAIR));
+        out.append(String.format(Locale.ROOT,
+                "heroHp base %d, earlyRounds %d, earlyPerRound %d, latePerRound %d; fatigue startTick %d; %d seeds per ordered class pair%n%n",
+                rules.heroHp().base(), rules.heroHp().earlyRounds(), rules.heroHp().earlyPerRound(), rules.heroHp().latePerRound(),
+                rules.fatigue().startTick().value(), BalanceSimulation.SEEDS_PER_PAIR));
         out.append("| Round | Max HP | Battles | Mean ticks | Max ticks | DRAW |\n|:-:|:-:|:-:|:-:|:-:|:-:|\n");
         for (BalanceSimulation.RoundResult round : rounds) {
             out.append(String.format(Locale.ROOT, "| %d | %d | %d | %d | %d | %s |%n", round.round(), round.maxHp().value(),

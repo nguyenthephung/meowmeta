@@ -24,10 +24,11 @@ class EffectInterpreterTest {
     @Test
     void gdd63_starTargetCountAtLeastReadsTheSourceStarLinks() {
         PlacedItem piggy = placed("piggy001", "PIGGY_BANK", 1, 1);
+        SideRuntime threeLinks = side(BattleFixtures.loadout(1, piggy, placed("fish0001", "DRIED_FISH", 1, 0),
+                placed("chili001", "BIRD_EYE_CHILI", 1, 2), placed("mask0001", "MEDICAL_MASK", 2, 2)));
         SideRuntime twoLinks = side(BattleFixtures.loadout(1, piggy, placed("fish0001", "DRIED_FISH", 1, 0), placed("chili001", "BIRD_EYE_CHILI", 1, 2)));
-        SideRuntime oneLink = side(BattleFixtures.loadout(1, piggy, placed("fish0001", "DRIED_FISH", 1, 0)));
-        assertThat(shopStartConditions(twoLinks, new Source.OfItem(piggy))).containsExactly(true, true);
-        assertThat(shopStartConditions(oneLink, new Source.OfItem(piggy))).containsExactly(true, false);
+        assertThat(shopStartConditions(threeLinks, new Source.OfItem(piggy))).containsExactly(true, true);
+        assertThat(shopStartConditions(twoLinks, new Source.OfItem(piggy))).containsExactly(true, false);
     }
 
     @Test
@@ -53,7 +54,7 @@ class EffectInterpreterTest {
     void gdd63_incomingCritReductionSumsEveryPassiveSourceOfTheHero() {
         SideRuntime side = side(BattleFixtures.loadout(1,
                 placed("helmet01", "MOTORBIKE_HELMET", 0, 0), placed("spiked01", "SPIKED_HELMET", 2, 0)));
-        assertThat(side.defense().critReduction()).isEqualTo(new Permille(550));
+        assertThat(side.defense().critReduction()).isEqualTo(new Permille(650));
     }
 
     @Test

@@ -7,9 +7,10 @@ import dev.meowmeta.engine.catalog.Permille;
 import dev.meowmeta.server.GameServerIntegrationTest;
 import dev.meowmeta.server.RunRows;
 import dev.meowmeta.server.run.Round;
-import dev.meowmeta.server.run.RunSeed;
 import dev.meowmeta.server.run.RunId;
+import dev.meowmeta.server.run.RunSeed;
 import dev.meowmeta.server.web.RunLock;
+import java.net.http.HttpResponse;
 import java.util.List;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
@@ -29,13 +30,14 @@ class ShopRollIntegrationTest extends GameServerIntegrationTest {
     private ShopRoller roller;
 
     @Test
-    void t3_gdd2_5_rollCostsTwoGoldAndKeepsTheReservedSlotOffer() {
+    void t3_gdd2_5_firstPaidRollCostsTwoGoldRaisesNextRollCostToThreeAndKeepsTheReservedSlotOffer() {
         String runId = createRun("CHAOS");
         rows(runId).offer(2, "EL_GATO", true, true);
 
         JsonNode rolled = mutateOk(runId, ROLL, "");
 
         assertThat(rolled.get("gold").asInt()).isEqualTo(5);
+        assertThat(rolled.get("shop").get("rollCost").asInt()).isEqualTo(3);
         JsonNode slots = rolled.get("shop").get("slots");
         assertThat(slots.get(2).get("reserved").asBoolean()).isTrue();
         assertThat(slots.get(2).get("offer").get("itemCode").asString()).isEqualTo("EL_GATO");
@@ -44,6 +46,45 @@ class ShopRollIntegrationTest extends GameServerIntegrationTest {
             assertThat(slots.get(index).get("reserved").asBoolean()).isFalse();
             assertThat(slots.get(index).hasNonNull("offer")).isTrue();
         }
+    }
+
+    @Test
+    void phase65_5a_paidRollsOneToFiveDeductTwoThreeFourFiveSixGoldReportNextCostAndResetToTwoNextRound() {
+        String runId = createRun("CHAOS");
+        rows(runId).gold(30);
+        assertThat(run(runId).get("shop").get("rollCost").asInt()).isEqualTo(2);
+
+        int[] expectedCharges = {2, 3, 4, 5, 6};
+        int[] expectedNextCosts = {3, 4, 5, 6, 6};
+        int expectedGold = 30;
+        for (int index = 0; index < expectedCharges.length; index++) {
+            JsonNode rolled = mutateOk(runId, ROLL, "");
+            expectedGold -= expectedCharges[index];
+            assertThat(rolled.get("gold").asInt()).as("paid roll %d gold", index + 1).isEqualTo(expectedGold);
+            assertThat(rolled.get("shop").get("rollCost").asInt()).as("paid roll %d next cost", index + 1)
+                    .isEqualTo(expectedNextCosts[index]);
+        }
+        assertThat(jdbc.sql("SELECT paid_shop_rolls FROM runs WHERE run_id = ?::uuid").param(runId).query(Integer.class).single())
+                .isEqualTo(5);
+
+        rows(runId).gold(5);
+        assertRejectedUnchanged(runId, ROLL, "", 422, "NOT_ENOUGH_GOLD");
+        rows(runId).gold(6);
+        JsonNode sixth = mutateOk(runId, ROLL, "");
+        assertThat(sixth.get("gold").asInt()).isZero();
+        assertThat(sixth.get("shop").get("rollCost").asInt()).isEqualTo(6);
+
+        HttpResponse<String> fought = post("/api/runs/" + runId + "/battles", newKey(), "");
+        assertThat(fought.statusCode()).as(fought.body()).isEqualTo(201);
+        JsonNode round2 = run(runId);
+        assertThat(round2.get("round").asInt()).isEqualTo(2);
+        assertThat(round2.get("shop").get("rollCost").asInt()).isEqualTo(2);
+        assertThat(jdbc.sql("SELECT paid_shop_rolls FROM runs WHERE run_id = ?::uuid").param(runId).query(Integer.class).single())
+                .isZero();
+        int goldBeforeRoll = round2.get("gold").asInt();
+        JsonNode round2Rolled = mutateOk(runId, ROLL, "");
+        assertThat(round2Rolled.get("gold").asInt()).isEqualTo(goldBeforeRoll - 2);
+        assertThat(round2Rolled.get("shop").get("rollCost").asInt()).isEqualTo(3);
     }
 
     @Test
@@ -79,23 +120,31 @@ class ShopRollIntegrationTest extends GameServerIntegrationTest {
         assertThat(secondRoll).isNotEqualTo(firstRoll);
         assertThat(jdbc.sql("SELECT shop_rolls FROM runs WHERE run_id = ?::uuid").param(first).query(Integer.class).single())
                 .isEqualTo(2);
+        assertThat(jdbc.sql("SELECT paid_shop_rolls FROM runs WHERE run_id = ?::uuid").param(first).query(Integer.class).single())
+                .isEqualTo(2);
     }
     @Test
-    void t0b_gdd1_2_gdd2_5_aFreeRollCostsNothingAndTheNextCostsTwoGoldBothDrawingSubSeedShopRoundK() {
+    void phase65_5a_aFreeRollCostsNothingLeavesFirstPaidRollAtTwoGoldAndAdvancesSubSeedShopRoundK() {
         long seed = 20_260_105L;
         String runId = createRun("TECH");
         rows(runId).seed(seed).gold(0).freeRolls(1);
         assertThat(run(runId).get("shop").get("freeRolls").asInt()).isEqualTo(1);
+        assertThat(run(runId).get("shop").get("rollCost").asInt()).isEqualTo(2);
         JsonNode free = mutateOk(runId, ROLL, "");
         assertThat(free.get("gold").asInt()).isZero();
         assertThat(free.get("shop").get("freeRolls").asInt()).isZero();
         assertThat(free.get("shop").get("rollCost").asInt()).isEqualTo(2);
+        assertThat(jdbc.sql("SELECT paid_shop_rolls FROM runs WHERE run_id = ?::uuid").param(runId).query(Integer.class).single())
+                .isZero();
         assertOffers(free, seed, 1);
         assertRejectedUnchanged(runId, ROLL, "", 422, "NOT_ENOUGH_GOLD");
         rows(runId).gold(2);
         JsonNode paid = mutateOk(runId, ROLL, "");
         assertThat(paid.get("gold").asInt()).isZero();
         assertThat(paid.get("shop").get("freeRolls").asInt()).isZero();
+        assertThat(paid.get("shop").get("rollCost").asInt()).isEqualTo(3);
+        assertThat(jdbc.sql("SELECT paid_shop_rolls FROM runs WHERE run_id = ?::uuid").param(runId).query(Integer.class).single())
+                .isEqualTo(1);
         assertOffers(paid, seed, 2);
     }
     private void assertOffers(JsonNode state, long seed, int k) {

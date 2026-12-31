@@ -24,7 +24,7 @@ public record BuildStats(int dpsMilli, int staminaUseMilliPerSec, int staminaReg
         SideRuntime side = SideRuntime.of(Side.LEFT, loadout, rules);
         long dps = 0;
         long staminaUse = 0;
-        long staminaRegen = Speed.staminaPerTick(Speed.NEUTRAL).value() * TICKS_PER_SECOND;
+        long staminaRegen = Speed.staminaPerTick().value() * TICKS_PER_SECOND;
         for (ItemRuntime item : side.cooldownItems()) {
             List<Action> activation = unconditional(item.source().effects(), Trigger.OnCooldown.class).toList();
             long damage = activation.stream()

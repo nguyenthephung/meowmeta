@@ -16,13 +16,13 @@ describe('combatLogView', () => {
   it('lists the exact order and numbers of summary', () => {
     const view = combatLogView(goldenReplay('emo-vs-tech').summary, realCatalog);
     expect(numbers(view.left)).toEqual([
-      ['LEFT', 'emoitem1', 'BANANA_CAT', 0, 0, 20],
+      ['LEFT', 'emoitem1', 'BANANA_CAT', 0, 0, 23],
       ['LEFT', 'emoitem2', 'MEDICAL_MASK', 0, 4, 0],
     ]);
     expect(numbers(view.right)).toEqual([
-      ['RIGHT', 'techitem3', 'FEATHER_DUSTER', 105, 0, 0],
+      ['RIGHT', 'techitem3', 'FEATHER_DUSTER', 119, 0, 0],
       ['RIGHT', 'techitem1', 'HUH_CAT', 0, 0, 0],
-      ['RIGHT', 'techitem2', 'DRIED_FISH', 0, 0, 8],
+      ['RIGHT', 'techitem2', 'DRIED_FISH', 0, 0, 10],
     ]);
   });
 
@@ -38,9 +38,9 @@ describe('combatLogView', () => {
 
   it('scales every bar of both sides to the largest value on the screen', () => {
     const view = combatLogView(goldenReplay('chaos-vs-rich').summary, realCatalog);
-    expect(view.left.map((row) => row.damage.percent)).toEqual([(31 * 100) / 60, (53 * 100) / 60]);
-    expect(view.right.map((row) => row.block.percent)).toEqual([(15 * 100) / 60, 0]);
-    expect(view.right.map((row) => row.damage.percent)).toEqual([100, 0]);
+    expect(view.left.map((row) => row.damage.percent)).toEqual([100, (42 * 100) / 45]);
+    expect(view.right.map((row) => row.block.percent)).toEqual([(18 * 100) / 45, 0]);
+    expect(view.right.map((row) => row.damage.percent)).toEqual([(39 * 100) / 45, 0]);
   });
 
   it('draws empty bars when nothing dealt, blocked or healed', () => {

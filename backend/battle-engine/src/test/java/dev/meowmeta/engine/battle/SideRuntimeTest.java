@@ -121,7 +121,7 @@ class SideRuntimeTest {
     @ParameterizedTest
     @MethodSource("catalogItems")
     void gdd63_everyCatalogItemBuildsASideAndBattlesToTheEnd(Item catalogItem) {
-        PlacedItem placed = new PlacedItem(new InstanceId("catitem1"), catalogItem, Rotation.R0, new Cell(0, 0));
+        PlacedItem placed = new PlacedItem(new InstanceId("catitem1"), catalogItem, Rotation.R0, catalogItem.cells().anchor());
 
         List<BattleEvent> events = simulate(LEFT_FIRST_SEED, loadout(HUGE_HP, placed), loadout(HUGE_HP, placed));
 

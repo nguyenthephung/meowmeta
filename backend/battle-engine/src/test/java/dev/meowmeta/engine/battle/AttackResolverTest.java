@@ -351,6 +351,28 @@ class AttackResolverTest {
         assertThat(strike.defenderBlockDepleted()).isFalse();
     }
 
+    @Test
+    void phase65_2a_missedAttackConsumesOneStackOfBlind() {
+        HeroState blinded = hero(50);
+        blinded.statuses().add(StatusType.BLIND, 20);
+        SeededRng rng = new SeededRng(SEED);
+        int misses = 0;
+        for (int attempt = 0; attempt < 10; attempt++) {
+            int before = blinded.statuses().stacks(StatusType.BLIND);
+            AttackResolver.Strike strike = AttackResolver.resolve(TICK, Side.LEFT,
+                    swing(WEAPON, melee(4), 0, NEVER, () -> 0), blinded, hero(50), rng);
+            if (strike.event().isMissed()) {
+                misses++;
+                assertThat(strike.blindConsumed()).isTrue();
+                assertThat(blinded.statuses().stacks(StatusType.BLIND)).isEqualTo(before - 1);
+            } else {
+                assertThat(strike.blindConsumed()).isFalse();
+                assertThat(blinded.statuses().stacks(StatusType.BLIND)).isEqualTo(before);
+            }
+        }
+        assertThat(misses).isPositive();
+    }
+
     private static AttackResolved strike(PlacedItem source, Action.Damage damage, HeroState attacker, HeroState defender) {
         return strike(swing(source, damage, 0, NEVER, () -> 0), attacker, defender).event();
     }

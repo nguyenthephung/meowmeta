@@ -4,6 +4,7 @@ import { asTick, type Tick } from '../../api/contract';
 import {
   FINISHER_MS_PER_TICK,
   HITSTOP_MS_PER_CRIT,
+  POST_END_HOLD_MS,
   SPEEDS,
   hasEnded,
   playbackTimeline,
@@ -137,7 +138,7 @@ describe('playback clock', () => {
   describe('playbackTimeline', () => {
     it('has no hitstop for a replay without crits', () => {
       const timeline = playbackTimeline(goldenReplay('emo-vs-tech'), FULL_MOTION);
-      expect(timeline.lastTick).toBe(226);
+      expect(timeline.lastTick).toBe(240);
       expect(timeline.hitstopMs.size).toBe(0);
     });
 
@@ -161,7 +162,7 @@ describe('playback clock', () => {
       ]);
     });
     it('starts the Finisher 2 ticks before the end of a won battle unless motion is reduced', () => {
-      expect(playbackTimeline(goldenReplay('emo-vs-tech'), FULL_MOTION).finisherFromTick).toBe(224);
+      expect(playbackTimeline(goldenReplay('emo-vs-tech'), FULL_MOTION).finisherFromTick).toBe(238);
       expect(
         playbackTimeline(goldenReplay('emo-vs-tech'), { reducedMotion: true }).finisherFromTick,
       ).toBeUndefined();
@@ -191,6 +192,55 @@ describe('playback clock', () => {
     it('is dropped by Skip', () => {
       const clock = skip(startClock(FINISHER_FROM_88, 0));
       expect(readClock(clock, 0)).toEqual({ phase: 'ENDED', tick: 90 });
+    });
+  });
+
+  describe('post-KO hold', () => {
+    const WITH_HOLD: PlaybackTimeline = {
+      lastTick: asTick(10),
+      hitstopMs: new Map(),
+      postEndHoldMs: POST_END_HOLD_MS,
+    };
+
+    it('holds at lastTick in HOLDING_END for 700ms before ENDED', () => {
+      const clock = startClock(WITH_HOLD, 0);
+      expect(readClock(clock, 1099)).toEqual({ phase: 'PLAYING', tick: 10 });
+      expect(readClock(clock, 1100)).toEqual({
+        phase: 'HOLDING_END',
+        tick: 10,
+        holdLeftMs: POST_END_HOLD_MS,
+      });
+      expect(readClock(clock, 1100 + POST_END_HOLD_MS - 1)).toEqual({
+        phase: 'HOLDING_END',
+        tick: 10,
+        holdLeftMs: 1,
+      });
+      expect(hasEnded(clock, 1100 + POST_END_HOLD_MS - 1)).toBe(false);
+      expect(readClock(clock, 1100 + POST_END_HOLD_MS)).toEqual({ phase: 'ENDED', tick: 10 });
+    });
+
+    it('preserves remaining hold time if speed changes during HOLDING_END', () => {
+      const clock = withSpeed(startClock(WITH_HOLD, 0), 4, 1300);
+      expect(readClock(clock, 1300)).toEqual({
+        phase: 'HOLDING_END',
+        tick: 10,
+        holdLeftMs: POST_END_HOLD_MS - 200,
+      });
+      expect(hasEnded(clock, 1100 + POST_END_HOLD_MS - 1)).toBe(false);
+      expect(readClock(clock, 1100 + POST_END_HOLD_MS)).toEqual({ phase: 'ENDED', tick: 10 });
+    });
+
+    it('is 0ms when reducedMotion is true and skipped immediately on Skip', () => {
+      expect(playbackTimeline(goldenReplay('emo-vs-tech'), FULL_MOTION).postEndHoldMs).toBe(
+        POST_END_HOLD_MS,
+      );
+      expect(
+        playbackTimeline(goldenReplay('emo-vs-tech'), { reducedMotion: true }).postEndHoldMs,
+      ).toBe(0);
+      expect(readClock(skip(startClock(WITH_HOLD, 0)), 1200)).toEqual({
+        phase: 'ENDED',
+        tick: 10,
+      });
     });
   });
 });

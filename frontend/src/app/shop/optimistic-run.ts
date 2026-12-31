@@ -257,13 +257,17 @@ function rearranged(run: RunState, next: Backpack | undefined): Prediction {
   return next === undefined ? LEFT_TO_SERVER : predicted(withBackpack(run, next));
 }
 
-function rolled(run: RunState): Prediction {
+function rolled(run: RunState, catalog: GameCatalog): Prediction {
   const { shop } = run;
   if (shop.freeRolls > 0)
     return predicted({ ...run, shop: { ...shop, freeRolls: shop.freeRolls - 1 } });
-  return run.gold < shop.rollCost
-    ? LEFT_TO_SERVER
-    : predicted({ ...run, gold: run.gold - shop.rollCost });
+  if (run.gold < shop.rollCost) return LEFT_TO_SERVER;
+  const { step, cap } = catalog.rules.rollCost;
+  return predicted({
+    ...run,
+    gold: run.gold - shop.rollCost,
+    shop: { ...shop, rollCost: Math.min(cap, shop.rollCost + step) },
+  });
 }
 export function applyOptimistic(
   run: RunState,
@@ -277,7 +281,7 @@ export function applyOptimistic(
     case 'SELL':
       return sold(run, command.body.instanceId, catalog);
     case 'ROLL':
-      return rolled(run);
+      return rolled(run, catalog);
     case 'RESERVE': {
       const { slotIndex, reserved } = command.body;
       const slots = run.shop.slots.map((slot) =>

@@ -830,6 +830,34 @@
 @utility star-lit-glow {
   filter: drop-shadow(0 0 5px var(--color-ember));
 }
+@utility star-deduped {
+  fill: #5a6988;
+  stroke: var(--color-night);
+  stroke-width: 2px;
+  stroke-dasharray: 3 3;
+  stroke-linejoin: round;
+  opacity: 0.65;
+}
+@utility star-incoming {
+  fill: #2ce8f5;
+  stroke: var(--color-night);
+  stroke-width: 2.5px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+@utility star-incoming-glow {
+  filter: drop-shadow(0 0 4px #2ce8f5);
+}
+@utility craft-hint-undiscovered {
+  filter: drop-shadow(2px 0 0 #2ce8f5) drop-shadow(-2px 0 0 #2ce8f5) drop-shadow(0 2px 0 #2ce8f5)
+    drop-shadow(0 -2px 0 #2ce8f5);
+  animation: craft-hint-pulse 600ms steps(2, end) infinite;
+}
+@utility craft-hint-discovered {
+  filter: drop-shadow(2px 0 0 #feae34) drop-shadow(-2px 0 0 #feae34) drop-shadow(0 2px 0 #feae34)
+    drop-shadow(0 -2px 0 #feae34);
+  animation: craft-hint-pulse 600ms steps(2, end) infinite;
+}
 @utility item-outline {
   filter: drop-shadow(1px 0 0 #c0cbdc) drop-shadow(-1px 0 0 #c0cbdc) drop-shadow(0 1px 0 #c0cbdc)
     drop-shadow(0 -1px 0 #c0cbdc);
@@ -941,6 +969,15 @@
   }
   50% {
     opacity: 0.55;
+  }
+}
+@keyframes craft-hint-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.65;
   }
 }
 @keyframes link-draw {
@@ -1124,7 +1161,10 @@
   .btn-pixel[data-released],
   .fight-fuse-stroke,
   .roll-rope[data-released] .roll-tag,
-  .evolution-banner {
+  .evolution-banner,
+  .star-pulse,
+  .craft-hint-undiscovered,
+  .craft-hint-discovered {
     animation: none;
   }
   .ambient-lamp,

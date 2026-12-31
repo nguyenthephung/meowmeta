@@ -209,8 +209,8 @@ class RelicDslTest {
         List<BattleEvent> events = simulate(LEFT_FIRST_SEED, left, empty(HUGE_HP));
         assertThat(attacks("electro1", events).getFirst().rawDamage()).isBetween(10, 12);
         assertThat(attacks("duster01", events).getFirst().rawDamage()).isBetween(3, 4);
-        assertThat(atTick(0, events)).contains(changed(0, Side.LEFT, StatusType.BLOCK, 37, 37, "spiked01"),
-                changed(0, Side.LEFT, StatusType.BLOCK, 12, 49, "helmet01"));
+        assertThat(atTick(0, events)).contains(changed(0, Side.LEFT, StatusType.BLOCK, 45, 45, "spiked01"),
+                changed(0, Side.LEFT, StatusType.BLOCK, 16, 61, "helmet01"));
     }
 
     @Test

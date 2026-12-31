@@ -89,24 +89,55 @@ describe('backpackView', () => {
     expect(bottom.edges).toEqual({ top: false, right: true, bottom: true, left: true });
   });
 
-  it('shows the grey star cells of Pop Cat and no off-grid or locked ones', () => {
-    expect(chaos.stars.map(({ x, y, lit }) => ({ x, y, lit }))).toEqual([
-      { x: 5, y: 2, lit: false },
-      { x: 7, y: 2, lit: false },
-      { x: 5, y: 3, lit: false },
-      { x: 7, y: 3, lit: false },
+  it('shows no stars when idle (focus is undefined)', () => {
+    expect(chaos.stars).toEqual([]);
+  });
+
+  it('shows outgoing stars of a hovered item and no off-grid or locked ones', () => {
+    const view = backpackView(
+      backpackOf([
+        { id: 'item0001', code: 'POP_CAT', x: 6, y: 2 },
+        { id: 'item0002', code: 'HONEYCOMB_SANDAL', x: 7, y: 2 },
+      ]),
+      realCatalog,
+      { kind: 'HOVER', itemId: instanceId('item0001') },
+    );
+    expect(view.stars.map(({ x, y, role, state, lit }) => ({ x, y, role, state, lit }))).toEqual([
+      { x: 5, y: 2, role: 'outgoing', state: 'idle', lit: false },
+      { x: 7, y: 2, role: 'outgoing', state: 'idle', lit: false },
+      { x: 5, y: 3, role: 'outgoing', state: 'idle', lit: false },
+      { x: 7, y: 3, role: 'outgoing', state: 'idle', lit: false },
     ]);
   });
 
-  it('lights a star covered by a matching item', () => {
+  it('shows incoming stars shining onto a hovered item from another item', () => {
     const view = backpackView(
       backpackOf([
         { id: 'item0001', code: 'POP_CAT', x: 6, y: 2 },
         { id: 'item0003', code: 'BIRD_EYE_CHILI', x: 5, y: 2 },
       ]),
       realCatalog,
+      { kind: 'HOVER', itemId: instanceId('item0003') },
     );
-    expect(view.stars.find((star) => star.x === 5 && star.y === 2)?.lit).toBe(true);
+    expect(view.stars.map(({ x, y, role, state, lit }) => ({ x, y, role, state, lit }))).toEqual([
+      { x: 5, y: 2, role: 'incoming', state: 'lit', lit: true },
+    ]);
+  });
+
+  it('lights a star covered by a matching item when hovered', () => {
+    const view = backpackView(
+      backpackOf([
+        { id: 'item0001', code: 'POP_CAT', x: 6, y: 2 },
+        { id: 'item0003', code: 'BIRD_EYE_CHILI', x: 5, y: 2 },
+      ]),
+      realCatalog,
+      { kind: 'HOVER', itemId: instanceId('item0001') },
+    );
+    expect(view.stars.find((star) => star.x === 5 && star.y === 2)).toMatchObject({
+      role: 'outgoing',
+      state: 'lit',
+      lit: true,
+    });
   });
 
   it('draws a recipe line between the two item centres in the link colour', () => {
@@ -142,38 +173,52 @@ describe('backpackView', () => {
     ]);
   });
 
-  it('counts star links per item for the X/Y ★ active tooltip, a 2×2 on two stars of one item once', () => {
+  it('counts star links per item for the X/Y ★ active tooltip, marking the second star of a 2×2 DEDUPED', () => {
     const view = backpackView(
       backpackOf([
         { id: 'item0004', code: 'PIGGY_BANK', x: 4, y: 4 },
         { id: 'item0005', code: 'MOTORBIKE_HELMET', x: 4, y: 2 },
       ]),
       realCatalog,
+      { kind: 'HOVER', itemId: instanceId('item0004') },
     );
     const piggy = view.items.find((item) => item.code === 'PIGGY_BANK');
     expect(piggy?.stars).toEqual({ active: 1, total: 4 });
-    expect(view.stars.filter((star) => star.lit).map(({ x, y }) => ({ x, y }))).toEqual([
-      { x: 4, y: 3 },
-      { x: 5, y: 3 },
-    ]);
+    expect(view.stars.filter((star) => star.state === 'lit').map(({ x, y }) => ({ x, y }))).toEqual(
+      [{ x: 4, y: 3 }],
+    );
+    expect(
+      view.stars.filter((star) => star.state === 'deduped').map(({ x, y }) => ({ x, y })),
+    ).toEqual([{ x: 5, y: 3 }]);
   });
 
-  it('lights the stars a held item would light at its ghost anchor, without the item it would swap out', () => {
+  it('shows matching incoming stars when holding without a grid ghost, and lights them at a valid ghost', () => {
     const backpack = backpackOf([
       { id: 'item0001', code: 'POP_CAT', x: 6, y: 2 },
       { id: 'item0002', code: 'HONEYCOMB_SANDAL', x: 7, y: 2 },
     ]);
-    const chili = boardItem(
-      catalogItem('BIRD_EYE_CHILI'),
-      instanceId('heldpreview'),
-      { x: 7, y: 3 },
-      0,
-    );
-    const view = backpackView(backpack, realCatalog, {
-      held: chili,
-      displaced: instanceId('item0002'),
+    const chiliDef = catalogItem('BIRD_EYE_CHILI');
+    const offGrid = backpackView(backpack, realCatalog, {
+      kind: 'HOLDING',
+      tags: chiliDef.tags,
     });
-    expect(view.stars.find((star) => star.x === 7 && star.y === 3)?.lit).toBe(true);
+    expect(offGrid.stars).toHaveLength(4);
+    expect(offGrid.stars.every((s) => s.role === 'incoming' && s.state === 'idle')).toBe(true);
+
+    const chili = boardItem(chiliDef, instanceId('heldpreview'), { x: 7, y: 3 }, 0);
+    const view = backpackView(backpack, realCatalog, {
+      kind: 'HOLDING',
+      tags: chiliDef.tags,
+      preview: {
+        held: chili,
+        displaced: instanceId('item0002'),
+      },
+    });
+    expect(view.stars.find((star) => star.x === 7 && star.y === 3)).toMatchObject({
+      role: 'incoming',
+      state: 'lit',
+      lit: true,
+    });
     expect(view.items.find((item) => item.code === 'POP_CAT')?.stars).toEqual({
       active: 1,
       total: 4,

@@ -232,6 +232,9 @@ describe('shopkeeperLine', () => {
     expect(() => parseShopkeeperLines(broken({ unnamed: 'Ghép ra {result} đi' }))).toThrowError(
       ContractViolation,
     );
+    expect(() =>
+      parseShopkeeperLines(broken({ unnamed: 'Ghép với {ingredient} đi' })),
+    ).toThrowError(ContractViolation);
   });
 
   it('gives the same line for the same run, round and action count', () => {
@@ -259,17 +262,18 @@ describe('shopkeeperLine', () => {
     ['LOST_LAST', 'Hàng mới về nè!'],
     ['STREAK_WIN', 'Hàng mới về nè!'],
     ['INTEREST', 'Hàng mới về nè!'],
-    ['RECIPE_HINT', 'Pop Cat'],
   ])('every %s line says "%s"', (kind, phrase) => {
     for (let count = 0; count < 32; count++) {
       expect(shopkeeperLine(eventOf(kind), seed(count))).toContain(phrase);
     }
   });
 
-  it('says the GDD recipe hint with the ingredient name', () => {
+  it('hints at crafting without naming the ingredient or result when undiscovered', () => {
     const said = Array.from({ length: 32 }, (_, count) => shopkeeperLine(HINT, seed(count)));
-    expect(said).toContain('Món này ghép với Pop Cat ra món ngon lắm nghen');
-    for (const line of said) expect(line).not.toContain('Phun Lửa');
+    for (const line of said) {
+      expect(line).not.toContain('Pop Cat');
+      expect(line).not.toContain('Phun Lửa');
+    }
   });
   it('names the result in every hint line once the recipe is discovered', () => {
     const said = Array.from({ length: 32 }, (_, count) => shopkeeperLine(NAMED_HINT, seed(count)));

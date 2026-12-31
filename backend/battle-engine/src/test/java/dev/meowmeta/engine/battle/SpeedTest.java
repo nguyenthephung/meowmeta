@@ -34,9 +34,17 @@ class SpeedTest {
     }
 
     @Test
-    void gdd4_hasteCapsTheNetSpeedAtThreeThousandPermille() {
-        assertThat(Speed.of(book(StatusType.HASTE, 101))).isEqualTo(new Permille(3_000));
-        assertThat(Speed.of(book(StatusType.HASTE, Integer.MAX_VALUE))).isEqualTo(new Permille(3_000));
+    void gdd4_hasteCapsTheHeroSpeedAtSeventeenFiftyPermille() {
+        assertThat(Speed.of(book(StatusType.HASTE, 38))).isEqualTo(new Permille(1_750));
+        assertThat(Speed.of(book(StatusType.HASTE, Integer.MAX_VALUE))).isEqualTo(new Permille(1_750));
+    }
+
+    @Test
+    void gdd4_combinedCooldownSpeedIsClampedBetweenTwoFiftyAndTwoThousandPermille() {
+        assertThat(Speed.cooldownPerTick(new Permille(1_500), new Permille(1_750)).value()).isEqualTo(200);
+        assertThat(Speed.cooldownPerTick(new Permille(2_500), new Permille(1_000)).value()).isEqualTo(200);
+        assertThat(Speed.cooldownPerTick(new Permille(500), new Permille(250)).value()).isEqualTo(25);
+        assertThat(Speed.staminaPerTick().value()).isEqualTo(100);
     }
 
     private static StatusBook book(StatusType status, int stacks) {

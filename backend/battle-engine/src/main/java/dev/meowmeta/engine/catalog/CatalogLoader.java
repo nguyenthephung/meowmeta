@@ -97,8 +97,9 @@ public final class CatalogLoader {
                 heroHp(JsonObject.of(json.required("heroHp"), json.at("heroHp"))),
                 fatigue(JsonObject.of(json.required("fatigue"), json.at("fatigue"))),
                 json.integer("subclassPickRound", 2, 10),
-                economy(JsonObject.of(json.required("economy"), json.at("economy")))),
-                "foodCombo", "heroHp", "fatigue", "subclassPickRound", "economy");
+                economy(JsonObject.of(json.required("economy"), json.at("economy"))),
+                shop(JsonObject.of(json.required("shop"), json.at("shop")))),
+                "foodCombo", "heroHp", "fatigue", "subclassPickRound", "economy", "shop");
     }
 
     private static JsonNode read(Path file) {
@@ -222,7 +223,12 @@ public final class CatalogLoader {
         return json.with(() -> new FoodComboRule(json.permille("speedBonusPermille")), "speedBonusPermille");
     }
     private static HeroHpCurve heroHp(JsonObject json) {
-        return json.with(() -> new HeroHpCurve(json.amount("base"), json.integer("perRound", 0, 500)), "base", "perRound");
+        return json.with(() -> new HeroHpCurve(
+                json.amount("base"),
+                json.integer("earlyRounds", 0, 17),
+                json.integer("earlyPerRound", 0, 500),
+                json.integer("latePerRound", 0, 500)),
+                "base", "earlyRounds", "earlyPerRound", "latePerRound");
     }
     private static FatigueRule fatigue(JsonObject json) {
         return json.with(() -> new FatigueRule(new Tick(json.integer("startTick", 1, EngineLimits.MAX_TICKS))), "startTick");
@@ -233,8 +239,9 @@ public final class CatalogLoader {
                 roundGold(JsonObject.of(json.required("roundGold"), json.at("roundGold"))),
                 interest(JsonObject.of(json.required("interest"), json.at("interest"))),
                 json.list("streakGold", 1, UNBOUNDED, CatalogLoader::streakTier),
-                freeRoll(JsonObject.of(json.required("freeRoll"), json.at("freeRoll")))),
-                "roundGold", "interest", "streakGold", "freeRoll");
+                freeRoll(JsonObject.of(json.required("freeRoll"), json.at("freeRoll"))),
+                rollCost(JsonObject.of(json.required("rollCost"), json.at("rollCost")))),
+                "roundGold", "interest", "streakGold", "freeRoll", "rollCost");
     }
     private static EconomyRule.RoundGold roundGold(JsonObject json) {
         return json.with(() -> new EconomyRule.RoundGold(json.gold("base"), json.integer("roundCap", 1, 18)), "base", "roundCap");
@@ -259,6 +266,40 @@ public final class CatalogLoader {
     }
     private static EconomyRule.FreeRoll freeRoll(JsonObject json) {
         return json.with(() -> new EconomyRule.FreeRoll(json.integer("minLossStreak", 1, 18)), "minLossStreak");
+    }
+    private static EconomyRule.RollCost rollCost(JsonObject json) {
+        return json.with(() -> new EconomyRule.RollCost(json.gold("base"), json.gold("step"), json.gold("cap")),
+                "base", "step", "cap");
+    }
+    private static ShopRule shop(JsonObject json) {
+        return json.with(() -> new ShopRule(
+                json.integer("baseOnSalePermille", 0, 1_000),
+                json.integer("onSaleCapPermille", 0, 1_000),
+                json.list("tiers", 1, 18, CatalogLoader::shopTier)),
+                "baseOnSalePermille", "onSaleCapPermille", "tiers");
+    }
+    private static ShopRule.Tier shopTier(JsonNode node, String path) {
+        JsonObject json = JsonObject.of(node, path);
+        return json.with(() -> new ShopRule.Tier(
+                json.integer("maxRound", 1, 18),
+                json.integer("bagChancePermille", 0, 1_000),
+                rarityWeights(JsonObject.of(json.required("bagRarityWeights"), json.at("bagRarityWeights"))),
+                rarityWeights(JsonObject.of(json.required("itemRarityWeights"), json.at("itemRarityWeights")))),
+                "maxRound", "bagChancePermille", "bagRarityWeights", "itemRarityWeights");
+    }
+    private static Map<Rarity, Integer> rarityWeights(JsonObject json) {
+        if (json.fieldNames().isEmpty()) {
+            throw new CatalogException(json.at("*"), "expected at least one rarity weight");
+        }
+        Map<Rarity, Integer> weights = new EnumMap<>(Rarity.class);
+        for (String field : json.fieldNames()) {
+            Rarity rarity = JsonObject.enumOf(StringNode.valueOf(field), json.at(field), Rarity.class);
+            if (rarity == Rarity.UNIQUE) {
+                throw new CatalogException(json.at(field), "UNIQUE cannot appear in shop rarity weights");
+            }
+            weights.put(rarity, json.integer(field, 0, 1_000));
+        }
+        return weights;
     }
     private static LocalizedName name(JsonObject owner) {
         JsonObject json = JsonObject.of(owner.required("name"), owner.at("name"));

@@ -216,4 +216,57 @@ KPI Subclass (mục 3): tỉ lệ thắng gộp trước 3 Class kia, và các C
 Chênh lệch lớn nhất giữa 3 Subclass cùng Class: Round 5 `CHAOS` `14.3` điểm, `RICH` `13.2`, `EMO` `11.2`, `TECH` `13.9`; Round 10 `CHAOS` `12.8`, `RICH` `11.4`, `EMO` `2.6`, `TECH` `10.9`. Mọi chênh lệch `≤ 15`, không Subclass nào thắng cả 3 Class.
 ### 5.4. Kiểm chứng
 - 4 golden replay cũ (`chaos-vs-rich`, `rich-vs-emo`, `emo-vs-tech`, `tech-vs-chaos`) giống từng byte: `git status` thư mục `golden/` chỉ có 2 file mới.
-- 2 golden mới: `overclocker-vs-immortal-hat.json` (Laser năng lượng, Divine Shield) và `zero-day-vs-supreme-gigachad.json` (đóng băng món đắt nhất, hồi sinh). `EndGameGoldenTest` assert từng byte và assert các event đó có mặt.
+---
+
+## 6. Kết quả Phase 6.5 (Cân bằng 92 món, Kinh tế & Nhịp trận Late-Game)
+
+### 6.1. Thay đổi thông số lõi (`catalog/rules.json` & `battle-engine`)
+- **Đường cong Máu 2 độ dốc (`HeroHpCurve`):** `base = 90`, `earlyRounds = 4`, `earlyPerRound = 12`, `latePerRound = 30` → R1 `90`, R5 `138`, R8 `228`, R10 `288`, R15 `438`, R18 `528`.
+- **Fatigue:** `fatigue.startTick` nâng từ `180` (`18.0s`) → **`210` (`21.0s`)**.
+- **Stamina, Tốc độ & `BLIND` (`2A`):**
+  - `HeroState.regenerateStamina` cộng cố định `100` milli-stamina/tick (`1.0 / giây`), tách hoàn toàn khỏi `HASTE`/`COLD`.
+  - Trần tốc độ kép: `MAX_HERO_SPEED = 1750` (`1.75×`), `MAX_COMBINED_SPEED = 2000` (`2.0×`), `MIN_SPEED = 250`.
+  - `OUT_OF_STAMINA_BACKOFF` nâng `500ms → 700ms`.
+  - `BLIND` tiêu hao `1` stack mỗi khi đòn đánh `isMissed: true` (`StatusChanged(BLIND, -1)`).
+- **Kho đồ:** Tinh chỉnh 20+ món gốc/ghép, 3 Subclass Relic, 8 món Giáp/Khiên và bổ sung **12 món Polyomino phi chữ nhật mới** (`80 → 92 món cốt lõi`, `26 → 30 công thức`), cập nhật mẫu `bots.json` bậc `LATE`. Chi tiết trong `docs/DESIGN_PHASE_6.5.md` mục 2.
+
+### 6.2. KPI Balance Simulator (`backend/battle-engine/build/reports/balance/kpi.md`, 200 seed/cặp có thứ tự)
+
+Từ Phase 6.5, **cả 4 Round `1, 5, 10, 15`** đều qua cổng cứng trong `BalanceKpiTest` (bỏ ngoại lệ report-only của Round 15):
+
+| Round | Max HP | Trận | Thời lượng TB (tick) | Trận dài nhất (tick) | `DRAW` | Ngưỡng TB | Cổng |
+|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:--|
+| 1 | 90 | 2 400 | `213` | `295` | `3.6%` | `[160, 240]` | **PASS** |
+| 5 | 138 | 2 400 | `164` | `251` | `0.2%` | `[160, 240]` | **PASS** |
+| 10 | 288 | 2 400 | `247` | `350` | `2.7%` | `[180, 280]` | **PASS** |
+| 15 | 438 | 2 400 | `234` | `331` | `0.2%` | `[180, 280]` | **PASS** |
+
+Ma trận tỉ lệ thắng theo Class (gộp cả 2 phía ngồi; mỗi Class thắng `1–2` Class khác ở cả 4 Round):
+
+| Round | Class | CHAOS | RICH | EMO | TECH | Thắng |
+|:-:|:--|:-:|:-:|:-:|:-:|:--|
+| 1 | CHAOS | — | 45.7% | 67.5% | 15.7% | EMO |
+| 1 | RICH | 53.5% | — | 0.0% | 10.7% | CHAOS |
+| 1 | EMO | 18.0% | 100.0% | — | 99.7% | RICH, TECH |
+| 1 | TECH | 83.0% | 84.2% | 0.0% | — | CHAOS, RICH |
+| 5 | CHAOS | — | 46.0% | 100.0% | 0.0% | EMO |
+| 5 | RICH | 53.7% | — | 0.0% | 0.0% | CHAOS |
+| 5 | EMO | 0.0% | 100.0% | — | 94.2% | RICH, TECH |
+| 5 | TECH | 100.0% | 99.7% | 5.0% | — | CHAOS, RICH |
+| 10 | CHAOS | — | 45.0% | 100.0% | 0.0% | EMO |
+| 10 | RICH | 52.7% | — | 0.0% | 0.0% | CHAOS |
+| 10 | EMO | 0.0% | 100.0% | — | 66.5% | RICH, TECH |
+| 10 | TECH | 100.0% | 100.0% | 19.5% | — | CHAOS, RICH |
+| 15 | CHAOS | — | 100.0% | 0.0% | 0.0% | RICH |
+| 15 | RICH | 0.0% | — | 9.2% | 97.5% | TECH |
+| 15 | EMO | 100.0% | 90.7% | — | 4.0% | CHAOS, RICH |
+| 15 | TECH | 100.0% | 1.7% | 95.5% | — | CHAOS, EMO |
+
+KPI 12 Subclass (Round 5 và Round 10, `1 200` trận/Subclass): không Subclass nào thắng cả 3 Class; chênh lệch giữa 3 Subclass cùng Class đều `≤ 15` điểm:
+- **Round 5:** `CHAOS` `4.2` điểm (`48.4–52.6%`), `RICH` `4.4` (`16.5–20.9%`), `EMO` `8.9` (`57.5–66.4%`), `TECH` `8.7` (`60.2–68.9%`).
+- **Round 10:** `CHAOS` `11.0` điểm (`47.6–58.6%`), `RICH` `5.2` (`17.0–22.2%`), `EMO` `8.8` (`57.5–66.3%`), `TECH` `10.4` (`62.5–72.9%`).
+
+### 6.3. Stress Test Nhịp Trận Late-Game (`LateGameStressPacingTest`)
+- 4 đội hình full đồ ghép cấp người chơi ở Round 15 (`438 HP`, full túi mở rộng) đấu vòng tròn `200` seed/cặp có thứ tự (`2 400` trận).
+- **Cổng pass:** thời lượng trung bình nằm trong `[160, 320]` ticks (`16–32s`), và không trận nào kết thúc dưới `100` ticks (`< 10s`).
+- 6 golden replay được sinh lại và giữ nguyên mọi showcase event (`DivineShieldChanged`, `Laser`, `ItemFrozen`, `HeroRevived`) và `ReplayHeroFold`.

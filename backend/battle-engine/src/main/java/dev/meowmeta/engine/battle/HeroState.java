@@ -55,7 +55,7 @@ final class HeroState {
         if (tick.value() < staminaFrozenUntilTick) {
             return;
         }
-        MilliStamina regenerated = milliStamina.plus(Speed.staminaPerTick(Speed.of(statuses)));
+        MilliStamina regenerated = milliStamina.plus(Speed.staminaPerTick());
         milliStamina = regenerated.value() < STAMINA_CAP.value() ? regenerated : STAMINA_CAP;
     }
 

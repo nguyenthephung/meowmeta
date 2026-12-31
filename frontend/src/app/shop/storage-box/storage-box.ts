@@ -13,9 +13,10 @@ import { SpriteLeaf } from '../sprite-leaf/sprite-leaf';
 import type { InstanceId } from '../../api/contract';
 import { STORAGE_CAPACITY } from '../../api/contract-limits';
 import type { StoredItem } from '../../api/run-state';
-import type { GameCatalog } from '../../catalog/catalog-parser';
+import type { GameCatalog, ItemDef } from '../../catalog/catalog-parser';
 import type { StorageGhost } from '../interaction/drag-scene';
 import { PRIMARY_BUTTON } from '../interaction/pointer-drag';
+import { craftPartners, type CraftHintKind } from '../market/craft-hint';
 import { pieceDef } from '../board';
 import type { RecipeCode } from '../discovered-recipes';
 import {
@@ -47,6 +48,7 @@ export class StorageBox {
   readonly storage = input.required<readonly StoredItem[]>();
   readonly catalog = input.required<GameCatalog>();
   readonly discovered = input.required<ReadonlySet<RecipeCode>>();
+  readonly heldItem = input<ItemDef>();
   readonly holding = input(false);
   readonly ghost = input<StorageGhost>();
   readonly grab = output<StoredGrab>();
@@ -67,6 +69,16 @@ export class StorageBox {
   protected readonly frame = STORAGE_SLOT_FRAME;
   protected readonly pocketPatch = `url(${pocketPatchSrc('ALL')})`;
   protected readonly lonePatch = pocketPatchPosition(LONE_POCKET_PATCH, CELL_PX);
+  protected readonly craftHints = computed((): ReadonlyMap<InstanceId, CraftHintKind> => {
+    const held = this.heldItem();
+    if (!this.holding() || held === undefined) return new Map();
+    return craftPartners(
+      held.code,
+      { items: [], storage: this.storage() },
+      this.catalog().recipes,
+      this.discovered(),
+    ).storage;
+  });
   protected readonly entries = computed(() =>
     this.storage().map((stored, index) => {
       const thumbnail = pieceThumbnail(this.catalog(), stored.itemCode, STORAGE_SLOT_FRAME);
@@ -75,6 +87,7 @@ export class StorageBox {
       return {
         id: stored.instanceId,
         ...thumbnail,
+        craftHint: this.craftHints().get(stored.instanceId),
         rest: this.still() ? undefined : restLook(piece.rarity, fxColor, index, thumbnail.sprite),
       };
     }),

@@ -40,17 +40,27 @@
           }
           <span
             class="flex w-36 items-center gap-1"
-            [attr.data-item-code]="item.code"
+            [attr.data-item-code]="item.revealed ? item.code : null"
             [attr.data-owned]="item.owned"
+            [attr.data-revealed]="item.revealed"
             data-testid="recipe-book-ingredient"
           >
-            <img
-              class="pixelated size-10 shrink-0 object-contain"
-              [src]="item.src"
-              alt=""
-              width="40"
-              height="40"
-            />
+            @if (item.src; as src) {
+              <img
+                class="pixelated size-10 shrink-0 object-contain"
+                [src]="src"
+                alt=""
+                width="40"
+                height="40"
+              />
+            } @else {
+              <span
+                class="flex size-10 shrink-0 items-center justify-center border-2 border-night bg-[#3a4466] font-display text-ui text-parchment"
+                aria-hidden="true"
+                data-testid="recipe-book-unknown-icon"
+                >?</span
+              >
+            }
             <span class="flex flex-col items-start">
               <span data-testid="recipe-book-ingredient-name">{{ item.name }}</span>
               @if (item.owned) {
@@ -66,18 +76,26 @@
         <span class="font-display text-body" aria-hidden="true">→</span>
         <span
           class="flex w-36 items-center gap-1"
-          [attr.data-item-code]="entry.result.code"
+          [attr.data-item-code]="entry.result.discovered ? entry.result.code : null"
           [attr.data-discovered]="entry.result.discovered"
           data-testid="recipe-book-result"
         >
-          <img
-            class="pixelated size-10 shrink-0 object-contain"
-            [class.silhouette]="!entry.result.discovered"
-            [src]="entry.result.src"
-            alt=""
-            width="40"
-            height="40"
-          />
+          @if (entry.result.src; as src) {
+            <img
+              class="pixelated size-10 shrink-0 object-contain"
+              [src]="src"
+              alt=""
+              width="40"
+              height="40"
+            />
+          } @else {
+            <span
+              class="flex size-10 shrink-0 items-center justify-center border-2 border-night bg-[#3a4466] font-display text-ui text-parchment"
+              aria-hidden="true"
+              data-testid="recipe-book-unknown-icon"
+              >?</span
+            >
+          }
           <span>{{ entry.result.name }}</span>
         </span>
       </li>

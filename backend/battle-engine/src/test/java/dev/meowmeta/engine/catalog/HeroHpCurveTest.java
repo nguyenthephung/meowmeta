@@ -8,20 +8,25 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 class HeroHpCurveTest {
+    private static final HeroHpCurve PHASE_65 = new HeroHpCurve(90, 4, 12, 30);
+
     @ParameterizedTest
-    @CsvSource({"1, 35", "5, 83", "10, 143", "18, 239"})
-    void gdd1_1_maxHpIsBasePlusRoundMinusOneTimesPerRound(int round, int expected) {
-        assertThat(new HeroHpCurve(35, 12).maxHp(round)).isEqualTo(new Hp(expected));
+    @CsvSource({"1, 90", "2, 102", "5, 138", "8, 228", "10, 288", "15, 438", "18, 528"})
+    void gdd1_1_twoSlopeMaxHpAppliesEarlySlopeThenLateSlope(int round, int expected) {
+        assertThat(PHASE_65.maxHp(round)).isEqualTo(new Hp(expected));
     }
 
     @Test
     void gdd1_1_roundsStartAtOne() {
-        assertThatThrownBy(() -> new HeroHpCurve(35, 12).maxHp(0)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> PHASE_65.maxHp(0)).isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
-    void rulesSchema_baseMustBePositiveAndPerRoundNonNegative() {
-        assertThatThrownBy(() -> new HeroHpCurve(0, 12)).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new HeroHpCurve(35, -1)).isInstanceOf(IllegalArgumentException.class);
+    void rulesSchema_baseMustBePositiveAndSlopesAndEarlyRoundsInBounds() {
+        assertThatThrownBy(() -> new HeroHpCurve(0, 4, 12, 30)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new HeroHpCurve(90, -1, 12, 30)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new HeroHpCurve(90, 18, 12, 30)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new HeroHpCurve(90, 4, -1, 30)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new HeroHpCurve(90, 4, 12, -1)).isInstanceOf(IllegalArgumentException.class);
     }
 }

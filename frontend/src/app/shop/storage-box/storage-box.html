@@ -23,6 +23,7 @@
         [attr.aria-label]="entry.name"
         [attr.data-item-code]="entry.code"
         [attr.data-instance-id]="entry.id"
+        [attr.data-craft-hint]="entry.craftHint ?? null"
         data-testid="stored-entry"
         (pointerdown)="onPointerDown(entry.id, $event)"
         (pointerenter)="onHover(entry.id, slot)"
@@ -33,7 +34,10 @@
           [class]="entry.border"
         ></span>
         <mm-sprite-leaf
-          class="item-outline pointer-events-none relative shrink-0"
+          class="pointer-events-none relative shrink-0"
+          [class.item-outline]="entry.craftHint === undefined"
+          [class.craft-hint-undiscovered]="entry.craftHint === 'undiscovered'"
+          [class.craft-hint-discovered]="entry.craftHint === 'discovered'"
           [src]="entry.sprite.src"
           [width]="entry.sprite.width"
           [height]="entry.sprite.height"
@@ -41,6 +45,16 @@
           [live]="true"
           data-testid="stored-sprite"
         />
+        @if (entry.craftHint !== undefined) {
+          <span
+            class="pointer-events-none absolute top-0.5 right-0.5 z-[2] bg-night px-0.5 font-display text-body leading-4"
+            [class.text-[#2ce8f5]]="entry.craftHint === 'undiscovered'"
+            [class.text-ember]="entry.craftHint === 'discovered'"
+            aria-hidden="true"
+            data-testid="craft-hint-badge"
+            >✦</span
+          >
+        }
       </li>
     }
     @for (slot of emptySlots(); track slot.index) {

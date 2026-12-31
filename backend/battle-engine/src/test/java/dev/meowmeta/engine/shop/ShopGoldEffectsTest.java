@@ -35,11 +35,12 @@ class ShopGoldEffectsTest {
         assertThat(ShopGoldEffects.shopEnd(loadout)).isZero();
     }
     @Test
-    void gdd6_3_starTargetCountAtLeast_piggyBankWithTwoItemsOnItsStarsEarnsOneMoreGold() {
+    void gdd6_3_starTargetCountAtLeast_piggyBankWithThreeItemsOnItsStarsEarnsOneMoreGold() {
         Loadout loadout = loadout(List.of(STARTER_AT_ORIGIN),
                 placed("piggy001", "PIGGY_BANK", 0, 1),
                 placed("fish0001", "DRIED_FISH", 0, 0),
-                placed("fish0002", "DRIED_FISH", 1, 2));
+                placed("fish0002", "DRIED_FISH", 1, 2),
+                placed("chili001", "BIRD_EYE_CHILI", 0, 2));
         assertThat(ShopGoldEffects.shopStart(loadout)).isEqualTo(2);
     }
     @Test
@@ -71,9 +72,9 @@ class ShopGoldEffectsTest {
                 .isEqualTo(2);
     }
     @Test
-    void gdd5_6_tycoonBelugaEarnsThreeGoldAtShopStart() {
+    void gdd5_6_tycoonBelugaEarnsTwoGoldAtShopStart() {
         Loadout loadout = loadout(List.of(STARTER_AT_ORIGIN), placed("tycoon01", "TYCOON_BELUGA", 0, 0));
-        assertThat(ShopGoldEffects.shopStart(loadout)).isEqualTo(3);
+        assertThat(ShopGoldEffects.shopStart(loadout)).isEqualTo(2);
         assertThat(ShopGoldEffects.shopEnd(loadout)).isZero();
     }
     @Test

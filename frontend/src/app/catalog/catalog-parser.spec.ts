@@ -144,11 +144,13 @@ describe('parseCatalog', () => {
       ]),
     );
   });
-  it('reads the LASER or LIGHTNING beam of the 7 tech items and none elsewhere (GDD 7.1 "Canvas VFX")', () => {
+  it('reads the LASER or LIGHTNING beam of the declared beam items and none elsewhere (GDD 7.1 "Canvas VFX")', () => {
     const beams = new Map([
       ['NYAN_CAT', 'LASER'],
       ['GALAXY_NYAN_CAT', 'LASER'],
       ['OVERCLOCKER', 'LASER'],
+      ['SCOOTER_EXHAUST_L', 'LASER'],
+      ['NITRO_EXHAUST_BAZOOKA_L', 'LASER'],
       ['ELECTRIC_FEATHER_DUSTER', 'LIGHTNING'],
       ['MECHANICAL_KEYBOARD', 'LIGHTNING'],
       ['GODLY_GAMING_GEAR', 'LIGHTNING'],
@@ -252,8 +254,9 @@ describe('parseCatalog', () => {
     ]);
     expect(catalog.rules).toEqual({
       heroHp: { base: 90 },
-      roundGold: { base: 6, roundCap: 5 },
-      interest: { cap: 3, classCap: new Map([['RICH', 5]]) },
+      roundGold: { base: 6, roundCap: 4 },
+      interest: { cap: 0, classCap: new Map([['RICH', 3]]) },
+      rollCost: { base: 2, step: 1, cap: 6 },
     });
   });
 

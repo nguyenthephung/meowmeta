@@ -5,8 +5,8 @@
     "Ê, chưa trả tiền nha! Dì thấy hết á."
   ],
   "ROLL_REFUSED": [
-    "Bày lại tốn 2 đồng, con hổng đủ rồi.",
-    "Thôi thôi, giật hoài dì hổng bày nữa đâu."
+    "Con hổng đủ vàng để dì bày lại sạp rồi.",
+    "Thôi thôi, đủ vàng rồi giật dây dì bày lại cho nghen."
   ],
   "BROKE": [
     "Hết tiền rồi hả con?",
@@ -27,15 +27,15 @@
   "RARE_REVEAL": ["Ồ, thùng này có hàng hiếm nè!", "Trời, mở thùng ra đồ xịn luôn nha con!"],
   "RECIPE_HINT": [
     {
-      "unnamed": "Món này ghép với {ingredient} ra món ngon lắm nghen",
+      "unnamed": "Món này có duyên với đồ trong balo đó, nhấc lên coi nó sáng cộng hưởng kìa!",
       "named": "Món này ghép với {ingredient} ra {result} đó nghen"
     },
     {
-      "unnamed": "Nhỏ nhỏ nè: đem ghép với {ingredient} là hết sảy.",
+      "unnamed": "Nhỏ nhỏ nè: nhấc món này lên coi món nào trong balo phát sáng nghen.",
       "named": "Nhỏ nhỏ nè: đem ghép với {ingredient} là ra {result} liền."
     },
     {
-      "unnamed": "Con có {ingredient} rồi, mua thêm món này ghép thử đi.",
+      "unnamed": "Hình như trong balo con có món hợp rơ với cái này, nhấc lên thử coi!",
       "named": "Con có {ingredient} rồi, mua thêm món này ghép ra {result} đi."
     }
   ],

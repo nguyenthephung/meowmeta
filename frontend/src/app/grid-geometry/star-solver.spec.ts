@@ -74,15 +74,16 @@ describe('solveStars', () => {
     expect(solution.links).toEqual([{ source: bongo.id, target: huhCat.id, matchedTags: ['CAT'] }]);
   });
 
-  it('counts a 2x2 touching 2 stars of the same item as 1 link', () => {
+  it('counts a 2x2 touching 2 stars of the same item as 1 link and marks the second star DEDUPED', () => {
     const piggy = item('piggybank1', 'PIGGY_BANK', { x: 2, y: 2 });
     const helmet = item('helmet0001', 'MOTORBIKE_HELMET', { x: 2, y: 3 });
     const solution = solveStars(buildGridLayout({ bags: starterBags, items: [piggy, helmet] }));
 
     const lit = starsOf(solution.cells, piggy).filter((star) => star.state.kind === 'LIT');
-    expect(lit.map((star) => star.position)).toEqual([
-      { x: 2, y: 3 },
-      { x: 3, y: 3 },
+    const deduped = starsOf(solution.cells, piggy).filter((star) => star.state.kind === 'DEDUPED');
+    expect(lit).toEqual([{ position: { x: 2, y: 3 }, state: { kind: 'LIT', target: helmet.id } }]);
+    expect(deduped).toEqual([
+      { position: { x: 3, y: 3 }, state: { kind: 'DEDUPED', target: helmet.id } },
     ]);
     expect(solution.links).toEqual([
       { source: piggy.id, target: helmet.id, matchedTags: ['ARMOR'] },
@@ -141,8 +142,11 @@ describe('solveStars', () => {
     const solution = solveStars(buildGridLayout({ bags: starterBags, items: [ruby, spikedHook] }));
 
     expect(starsOf(solution.cells, ruby).filter((star) => star.state.kind === 'LIT')).toHaveLength(
-      2,
+      1,
     );
+    expect(
+      starsOf(solution.cells, ruby).filter((star) => star.state.kind === 'DEDUPED'),
+    ).toHaveLength(1);
     expect(solution.links).toEqual([
       { source: ruby.id, target: spikedHook.id, matchedTags: ['WEAPON', 'ARMOR'] },
     ]);

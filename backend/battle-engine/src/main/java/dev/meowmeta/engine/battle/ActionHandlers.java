@@ -104,6 +104,10 @@ final class ActionHandlers {
             events.add(new DivineShieldChanged(tick, defender.side(), -1, defender.hero().divineShieldCharges()));
         }
         events.add(strike.event());
+        if (strike.blindConsumed()) {
+            events.add(new StatusChanged(tick, attacker.side(), StatusType.BLIND, -1,
+                    attacker.hero().statuses().stacks(StatusType.BLIND), Optional.empty()));
+        }
         item.ifPresent(runtime -> {
             runtime.recordDamage(strike.event().hpLost());
             runtime.recordHealed(strike.event().vampirismHealed());

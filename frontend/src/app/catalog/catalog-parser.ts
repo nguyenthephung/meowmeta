@@ -87,6 +87,7 @@ export interface GameRules {
     readonly cap: number;
     readonly classCap: ReadonlyMap<ClassCode, number>;
   };
+  readonly rollCost: Readonly<Schemas['RollCost']>;
 }
 
 export type CatalogPiece = ItemDef | BagDef;
@@ -237,6 +238,7 @@ function rules(json: JsonReader): GameRules {
   const economy = json.field('economy');
   const roundGold = economy.field('roundGold');
   const interest = economy.field('interest');
+  const rollCost = economy.field('rollCost');
   const gold = (field: JsonReader) => field.int({ min: 0, max: MAX_GOLD });
   return {
     heroHp: { base: json.field('heroHp').field('base').int({ min: 1, max: MAX_HP }) },
@@ -261,6 +263,11 @@ function rules(json: JsonReader): GameRules {
           }),
         ),
       ),
+    },
+    rollCost: {
+      base: gold(rollCost.field('base')),
+      step: gold(rollCost.field('step')),
+      cap: gold(rollCost.field('cap')),
     },
   };
 }

@@ -22,7 +22,7 @@ final class AttackResolver {
             Permille incomingCritReduction, IntSupplier incomingDamageReduction) {
     }
 
-    record Strike(AttackResolved event, boolean defenderBlockDepleted, boolean attackerBlockDepleted) {
+    record Strike(AttackResolved event, boolean defenderBlockDepleted, boolean attackerBlockDepleted, boolean blindConsumed) {
         boolean divineShieldBroken() {
             return event.divineShieldBroken();
         }
@@ -48,7 +48,9 @@ final class AttackResolver {
         boolean weaponOrCat = swing.weaponOrCat();
         AttackRoll rolled = roll(swing.damage(), hitChance(attacker.statuses()), critChance(attacker.statuses(), swing.critBonus()), rng);
         if (rolled instanceof AttackRoll.Miss) {
-            return new Strike(new AttackResolved(tick, side, sourceId, 0, false, true, false, 0, 0, 0, 0, 0, 0), false, false);
+            boolean blindConsumed = attacker.statuses().remove(StatusType.BLIND, 1) > 0;
+            return new Strike(new AttackResolved(tick, side, sourceId, 0, false, true, false, 0, 0, 0, 0, 0, 0),
+                    false, false, blindConsumed);
         }
         int empower = weaponOrCat ? attacker.statuses().stacks(StatusType.EMPOWER) : 0;
         AttackRoll attack = rolled.withFlatBonus(Math.addExact(swing.damageBonus(), empower)).amplified(swing.damageAmplify());
@@ -64,7 +66,7 @@ final class AttackResolver {
         HeroState.DamageTaken reflected = attacker.takeDamage(thornsReflected);
         AttackResolved event = new AttackResolved(tick, side, sourceId, attack.rawDamage(), attack.isCrit(), false,
                 shieldBroken, taken.blockAbsorbed(), taken.hpLost(), vampirismHealed, thornsReflected, reflected.blockAbsorbed(), reflected.hpLost());
-        return new Strike(event, taken.blockDepleted(), reflected.blockDepleted());
+        return new Strike(event, taken.blockDepleted(), reflected.blockDepleted(), false);
     }
 
     static AttackRoll roll(Action.Damage damage, Permille hitChance, Permille critChance, SeededRng rng) {

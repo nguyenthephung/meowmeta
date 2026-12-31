@@ -34,7 +34,7 @@ class RoundProgressionTest {
         assertThat(next.round()).isEqualTo(LAST_ROUND);
         assertThat(next.status()).isEqualTo(RunStatus.IN_PROGRESS);
         assertThat(next.phase()).isEqualTo(RunPhase.SHOP);
-        assertThat(next.gold()).isEqualTo(GOLD + 11 + 1);
+        assertThat(next.gold()).isEqualTo(GOLD + 10);
     }
     @Test
     void t0b_gdd1_2_stm1_round1CreditsBaseSevenOnlyWithNoStreakAndNoFreeRoll() {
@@ -43,21 +43,32 @@ class RoundProgressionTest {
         assertThat(fresh.economy()).isEqualTo(new RunEconomy(0, 0, new RoundIncome(7, 0, 0)));
         assertThat(fresh.freeRolls()).isZero();
         assertThat(fresh.shopRolls()).isZero();
+        assertThat(fresh.paidShopRolls()).isZero();
     }
     @ParameterizedTest
-    @CsvSource({"2, 8", "3, 9", "4, 10", "5, 11", "6, 11", "7, 11", "8, 11", "9, 11", "10, 11", "11, 11", "12, 11", "13, 11",
-        "14, 11", "15, 11", "16, 11", "17, 11", "18, 11"})
-    void t0b_gdd1_2_roundIncomeAtZeroGoldIsSixPlusMinRoundFive(int round, int base) {
+    @CsvSource({"2, 8", "3, 9", "4, 10", "5, 10", "6, 10", "7, 10", "8, 10", "9, 10", "10, 10", "11, 10", "12, 10", "13, 10",
+        "14, 10", "15, 10", "16, 10", "17, 10", "18, 10"})
+    void phase65_gdd1_2_roundIncomeAtZeroGoldIsSixPlusMinRoundFour(int round, int base) {
         Run next = nextRound(standardRun(new Round(round - 1), 5, 0, 0).withSubclass(new SubclassCode("DRIFT_KING")), BattleOutcome.DRAW);
         assertThat(next.round()).isEqualTo(new Round(round));
         assertThat(next.gold()).isEqualTo(base);
         assertThat(next.economy().lastIncome()).isEqualTo(new RoundIncome(base, 0, 0));
     }
     @ParameterizedTest
-    @CsvSource({"CHAOS, 14, 2", "CHAOS, 15, 3", "EMO, 40, 3", "RICH, 40, 5"})
-    void t0b_gdd1_2_interestIsOnTheGoldHeldWhenTheBattleResultIsRecorded(ClassCode classCode, int held, int interest) {
+    @CsvSource({
+        "CHAOS, 14, 0",
+        "CHAOS, 30, 0",
+        "EMO, 40, 0",
+        "TECH, 50, 0",
+        "RICH, 9, 0",
+        "RICH, 10, 1",
+        "RICH, 24, 2",
+        "RICH, 30, 3",
+        "RICH, 50, 3"
+    })
+    void phase65_1a_onlyRichEarnsInterestOnTheGoldHeldWhenTheBattleResultIsRecorded(ClassCode classCode, int held, int interest) {
         Run run = new Run(RunId.random(), new RunSeed(1L), classCode, new Round(3), 5, 0, held, RunStatus.IN_PROGRESS, RunPhase.SHOP,
-                RunEconomy.START, 0, 0, Optional.empty(), Optional.empty());
+                RunEconomy.START, 0, 0, 0, Optional.empty(), Optional.empty());
         Run next = nextRound(run, BattleOutcome.DRAW);
         assertThat(next.economy().lastIncome()).isEqualTo(new RoundIncome(10, interest, 0));
         assertThat(next.gold()).isEqualTo(held + 10 + interest);
@@ -102,10 +113,19 @@ class RoundProgressionTest {
         assertThat(afterLosses.freeRolls()).isZero();
     }
     @Test
-    void t0b_gdd2_5_enteringARoundResetsTheRollCountForSubSeedK() {
-        Run rolled = standardRun(new Round(4), 5, 0, GOLD).afterRoll(2).afterRoll(2);
-        assertThat(rolled.shopRolls()).isEqualTo(2);
-        assertThat(RoundProgression.afterBattle(rolled, BattleOutcome.WIN, RULES).run().shopRolls()).isZero();
+    void phase65_5a_enteringARoundResetsBothShopRollsAndPaidShopRolls() {
+        Run withFreeAndPaid = new Run(RunId.random(), new RunSeed(1L), ClassCode.CHAOS, new Round(4), 5, 0, 20,
+                RunStatus.IN_PROGRESS, RunPhase.SHOP, RunEconomy.START, 0, 0, 1, Optional.empty(), Optional.empty())
+                .afterRoll(RULES.economy())
+                .afterRoll(RULES.economy())
+                .afterRoll(RULES.economy());
+        assertThat(withFreeAndPaid.shopRolls()).isEqualTo(3);
+        assertThat(withFreeAndPaid.paidShopRolls()).isEqualTo(2);
+        assertThat(withFreeAndPaid.gold()).isEqualTo(20 - 2 - 3);
+        Run next = RoundProgression.afterBattle(withFreeAndPaid, BattleOutcome.WIN, RULES).run();
+        assertThat(next.shopRolls()).isZero();
+        assertThat(next.paidShopRolls()).isZero();
+        assertThat(next.paidRollCost(RULES.economy())).isEqualTo(2);
     }
     @Test
     void t0b_gdd1_2_aRunThatEndsStillRecordsItsStreakButCreditsNoIncome() {
@@ -117,14 +137,16 @@ class RoundProgressionTest {
     }
     @Test
     void t3_gdd1_2_stm1_enteringRoundFiveWithoutASubclassOpensTheSubclassPickAfterTheRoundIncome() {
-        RoundProgression.RoundResult result = RoundProgression.afterBattle(standardRun(new Round(4), 5, 2, 14), BattleOutcome.WIN, RULES);
+        Run rich = new Run(RunId.random(), new RunSeed(1L), ClassCode.RICH, new Round(4), 5, 2, 24, RunStatus.IN_PROGRESS, RunPhase.SHOP,
+                RunEconomy.START, 0, 0, 0, Optional.empty(), Optional.empty());
+        RoundProgression.RoundResult result = RoundProgression.afterBattle(rich, BattleOutcome.WIN, RULES);
         assertThat(result).isInstanceOf(RoundProgression.RoundResult.SubclassSelect.class);
         Run picking = result.run();
         assertThat(picking.round()).isEqualTo(new Round(5));
         assertThat(picking.phase()).isEqualTo(RunPhase.SUBCLASS_SELECT);
         assertThat(picking.status()).isEqualTo(RunStatus.IN_PROGRESS);
-        assertThat(picking.economy().lastIncome()).isEqualTo(new RoundIncome(11, 2, 0));
-        assertThat(picking.gold()).isEqualTo(14 + 11 + 2);
+        assertThat(picking.economy().lastIncome()).isEqualTo(new RoundIncome(10, 2, 0));
+        assertThat(picking.gold()).isEqualTo(24 + 10 + 2);
         assertThat(picking.subclass()).isEmpty();
     }
     @Test
@@ -169,9 +191,10 @@ class RoundProgressionTest {
         assertThat(survival.round()).isEqualTo(new Round(13));
         assertThat(survival.trophies()).isEqualTo(10);
         assertThat(survival.hearts()).isEqualTo(4);
-        assertThat(survival.economy().lastIncome()).isEqualTo(new RoundIncome(11, 1, 0));
-        assertThat(survival.gold()).isEqualTo(GOLD + 11 + 1);
+        assertThat(survival.economy().lastIncome()).isEqualTo(new RoundIncome(10, 0, 0));
+        assertThat(survival.gold()).isEqualTo(GOLD + 10);
         assertThat(survival.shopRolls()).isZero();
+        assertThat(survival.paidShopRolls()).isZero();
     }
     @Test
     void t3_gdd1_1_aSurvivalWinKeepsCountingTrophiesPastTenAndOpensTheNextSurvivalRound() {
@@ -217,7 +240,7 @@ class RoundProgressionTest {
     }
     private static Run standardRun(Round round, int hearts, int trophies, int gold) {
         return new Run(RunId.random(), new RunSeed(1L), ClassCode.CHAOS, round, hearts, trophies, gold, RunStatus.IN_PROGRESS, RunPhase.SHOP,
-                RunEconomy.START, 0, 0, Optional.empty(), Optional.empty());
+                RunEconomy.START, 0, 0, 0, Optional.empty(), Optional.empty());
     }
     private static void assertEnded(Run ended, RunStatus status, int hearts, int trophies) {
         assertThat(ended.status()).isEqualTo(status);

@@ -1,3 +1,19 @@
+# Handoff Phase 6.5
+## Trạng thái
+- **Các ticket đã triển khai trên nhánh `feat/phase-6.5`:**
+  - **`6.5-T1` (`edd3d01`):** Backend kinh tế (`roundGold` `6 + min(r, 4)`, lãi suất độc quyền `RICH` `1A`, giá Roll leo thang `2g–6g` qua Flyway `V8__paid_shop_rolls.sql` `5A`, `ShopRoller` tách pool Túi/Món `DRAWS_PER_SLOT = 4`, trần On Sale `40%`), OpenAPI + generated Angular DTOs đồng bộ.
+  - **`6.5-T2` (`1e4b53d`, `c54558d`):** Engine nhịp trận (đường cong HP 2 độ dốc R1 `90` → R15 `438` → R18 `528`, `fatigue.startTick = 210`, tách `HASTE`/`COLD` khỏi hồi Stamina, trần tốc độ `1.75×`/`2.0×`, `OUT_OF_STAMINA_BACKOFF = 700ms`, `BLIND` tiêu hao `1` stack khi trượt `2A`); cân bằng 80 món + nạp **12 món Polyomino phi chữ nhật** + **4 công thức `#27–#30`** (`80 → 92 món`, `26 → 30 công thức`); `BalanceKpiTest` pass cả 4 Round `1, 5, 10, 15` (`213 / 164 / 247 / 234` ticks, `DRAW < 5%`, RPS ở cả 4 Round) + 12 Subclass + `LateGameStressPacingTest` (`[160, 320]` ticks, không trận `< 100` ticks); 6 golden replays sinh lại.
+  - **`6.5-T3` (`cbabe95`, `c1c3507`):** Frontend UX Sao chọn lọc (`DEDUPED` + idle `0` sao + hover/holding focus), Ghép đồ Tự khám phá `3A` (Sổ Công Thức `???` ẩn tiến bộ `#3a4466`, `craft-hint` `#2ce8f5`/`#feae34`, tia nét đứt dự kiến, Tooltip ẩn đối tác), Post-KO Hold `700ms` (`HOLDING_END`) + 4-stage `round-result` reveal, đồng bộ UI 92 món / 30 công thức / `RICH`-only interest / escalating `rollCost`.
+  - **`6.5-T4` (commit hiện tại):** Audit diff Phase 6.5 (`ee86f07..HEAD`, `0` narration comments / `0` workarounds), đồng bộ toàn bộ tài liệu gốc (`GDD.md`, `BALANCE_NOTES.md`, `STATECHART.md`, `FEATURE_MAP.md`, `ROADMAP.md`, `HANDOFF.md`, `phase-6.5.md`) cùng blueprint Phase 7.5.
+- **Cổng thoát Phase 6.5 đã hoàn tất & sẵn sàng merge vào `main`:**
+  - `./scripts/verify.sh --full < /dev/null`: exit `0` (`54s`, `1700` Python tests, toàn bộ backend tests, `1217` frontend unit tests, `ng build`, OpenAPI, Mermaid).
+  - Stack deploy local (`MEOWMETA_WEB_PORT=18080 docker compose -f docker-compose.yml -f compose.deploy.yml up -d --build`): `8/8` service `healthy`; `POST /api/test-fixtures/runs` trả `404`.
+  - E2E trên stack deploy (`class-select`, `economy`, `tooltips-recipes`, `share-replay`, `full-run`): `22 passed (1.3m)`, `0` failed.
+  - Đối soát Prometheus ↔ PostgreSQL trên `18` trận mới: `CHAOS × WIN = 7/7`, `CHAOS × LOSS = 8/8`, `CHAOS × DRAW = 3/3` (lệch `0`); `analytics_outbox` `63 PUBLISHED`, `0 PENDING`; `meowmeta_analytics_rejected_total = 0`.
+  - `docs/ROADMAP.md` đã đánh dấu `[x]` Phase 6 & Phase 6.5 theo chỉ thị user.
+
+---
+
 # Handoff Phase 6
 ## Trạng thái
 - **Cổng thoát Phase 6 hoàn tất tại commit `3b51139` (phạm vi `35481e3..3b51139`):** toàn bộ 6 ticket **T1–T6 đã xong** và tick trong `docs/tickets/phase-6.md`. Kết luận `qa-slop-hunter`: **READY TO MERGE** (`0` finding; `comment-sicko` `44/44` file CLEAN).

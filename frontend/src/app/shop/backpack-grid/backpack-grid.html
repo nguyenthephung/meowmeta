@@ -83,6 +83,7 @@
   </div>
   <div class="absolute inset-0" data-layer="L2" [class.opacity-40]="bagMode()">
     @for (item of view().items; track item.id) {
+      @let hint = craftHints().get(item.id);
       <div
         role="img"
         [attr.aria-label]="item.name + ' (' + item.anchor.x + ',' + item.anchor.y + ')'"
@@ -90,10 +91,14 @@
         [attr.data-item-code]="item.code"
         [attr.data-anchor]="item.anchor.x + ',' + item.anchor.y"
         [attr.data-rotation]="item.rotation"
+        [attr.data-craft-hint]="hint ?? null"
         [style.transform-origin]="pivotOf(item.box)"
       >
         <mm-sprite-leaf
-          class="item-outline pointer-events-none absolute"
+          class="pointer-events-none absolute"
+          [class.item-outline]="hint === undefined"
+          [class.craft-hint-undiscovered]="hint === 'undiscovered'"
+          [class.craft-hint-discovered]="hint === 'discovered'"
           [src]="item.sprite.src"
           [width]="item.sprite.width"
           [height]="item.sprite.height"
@@ -104,6 +109,18 @@
           [style.transform]="item.sprite.transform"
           data-testid="item-sprite"
         />
+        @if (hint !== undefined) {
+          <span
+            class="pointer-events-none absolute z-[2] bg-night px-0.5 font-display text-body leading-4"
+            [class.text-[#2ce8f5]]="hint === 'undiscovered'"
+            [class.text-ember]="hint === 'discovered'"
+            [style.left.px]="(item.box.x + item.box.width) * cellPx - 16"
+            [style.top.px]="item.box.y * cellPx + 2"
+            aria-hidden="true"
+            data-testid="craft-hint-badge"
+            >✦</span
+          >
+        }
         @for (cell of item.cells; track $index) {
           <div
             class="absolute"
@@ -127,36 +144,53 @@
     aria-hidden="true"
     data-layer="L3"
   >
-    @if (holding()) {
-      @for (star of view().stars; track star.key) {
-        <g
-          [attr.transform]="
-            'translate(' +
-            (star.x * cellPx + cellPx / 2) +
-            ',' +
-            (star.y * cellPx + cellPx / 2) +
-            ')'
-          "
-          [class.star-lit-glow]="star.lit"
-        >
-          @if (!star.lit) {
-            <polygon
-              points="0,-18 5.2,-6.8 17.5,-5.7 8.2,2.8 10.8,14.8 0,8.5 -10.8,14.8 -8.2,2.8 -17.5,-5.7 -5.2,-6.8"
-              class="star-idle-halo"
-            />
-          }
+    @for (star of view().stars; track star.key) {
+      @let isCyan =
+        star.state !== 'deduped' &&
+        star.role === 'incoming' &&
+        (!holding() || star.state === 'idle');
+      @let isGold = star.state === 'lit' && !isCyan;
+      <g
+        [attr.transform]="
+          'translate(' + (star.x * cellPx + cellPx / 2) + ',' + (star.y * cellPx + cellPx / 2) + ')'
+        "
+        [class.star-lit-glow]="isGold"
+        [class.star-incoming-glow]="isCyan"
+      >
+        @if (star.state === 'idle' && !isCyan) {
           <polygon
             points="0,-18 5.2,-6.8 17.5,-5.7 8.2,2.8 10.8,14.8 0,8.5 -10.8,14.8 -8.2,2.8 -17.5,-5.7 -5.2,-6.8"
-            [class.star-outline]="star.lit"
-            [class.star-idle-dash]="!star.lit"
-            [class.fill-star-idle]="!star.lit"
-            [class.fill-link-gold]="star.lit"
-            [class.star-pulse]="star.lit"
-            [attr.data-star]="star.lit ? 'lit' : 'idle'"
-            [attr.data-cell]="star.x + ',' + star.y"
+            class="star-idle-halo"
           />
-        </g>
-      }
+        }
+        <polygon
+          points="0,-18 5.2,-6.8 17.5,-5.7 8.2,2.8 10.8,14.8 0,8.5 -10.8,14.8 -8.2,2.8 -17.5,-5.7 -5.2,-6.8"
+          [class.star-outline]="isGold"
+          [class.fill-link-gold]="isGold"
+          [class.star-pulse]="isGold"
+          [class.star-incoming]="isCyan"
+          [class.star-idle-dash]="star.state === 'idle' && !isCyan"
+          [class.fill-star-idle]="star.state === 'idle' && !isCyan"
+          [class.star-deduped]="star.state === 'deduped'"
+          [attr.data-star]="star.state"
+          [attr.data-star-role]="star.role"
+          [attr.data-cell]="star.x + ',' + star.y"
+        />
+      </g>
+    }
+    @for (line of projectedLines(); track line.key) {
+      <line
+        [attr.x1]="line.from.x * cellPx"
+        [attr.y1]="line.from.y * cellPx"
+        [attr.x2]="line.to.x * cellPx"
+        [attr.y2]="line.to.y * cellPx"
+        stroke-width="4"
+        stroke-linecap="round"
+        stroke-dasharray="6 4"
+        [attr.stroke]="line.kind === 'discovered' ? '#feae34' : '#2ce8f5'"
+        [attr.data-projected-craft]="line.kind"
+        data-testid="projected-craft-line"
+      />
     }
   </svg>
 

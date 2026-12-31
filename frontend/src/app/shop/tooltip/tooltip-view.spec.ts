@@ -56,11 +56,14 @@ describe('tooltipView', () => {
     ).toEqual(['Ghép từ Pop Cat + Ớt Chỉ Thiên']);
   });
 
-  it('hides the result of an undiscovered recipe behind ???, keeping the partner name', () => {
+  it('collapses undiscovered recipes into one secret-count line without leaking partner names', () => {
     const known = new Set(['FROST_POP_CAT']);
     expect(tooltipView(catalogItem('POP_CAT'), realCatalog.recipes, known).recipes).toEqual([
-      'Ghép với Ớt Chỉ Thiên → ???',
       'Ghép với Kem Chuối → Pop Cat Băng Giá',
+      '✦ Có thể dung hợp (còn 1 công thức bí mật)',
+    ]);
+    expect(tooltipView(catalogItem('POP_CAT'), realCatalog.recipes, new Set()).recipes).toEqual([
+      '✦ Có thể dung hợp (còn 2 công thức bí mật)',
     ]);
   });
   it('shows a bag with the BAG tag and no item-only fields', () => {

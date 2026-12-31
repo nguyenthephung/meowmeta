@@ -877,7 +877,7 @@ test.describe('Dì Tư Mèo (T4b)', () => {
     await rolled;
     expect(errors).toEqual([]);
   });
-  test('hovering a Bird Eye Chili offer in a CHAOS run whispers the owned Pop Cat', async ({
+  test('hovering a Bird Eye Chili offer in a CHAOS run whispers a recipe hint without leaking Pop Cat when undiscovered', async ({
     page,
   }) => {
     const errors = collectErrorsWithImages(page);
@@ -890,7 +890,8 @@ test.describe('Dì Tư Mèo (T4b)', () => {
     });
     await page.locator('[data-item-code="BIRD_EYE_CHILI"][data-slot]').first().hover();
     await expectMood(page, 'whisper');
-    await expect(bubbleOf(page)).toContainText('Pop Cat');
+    await expect(bubbleOf(page)).not.toHaveText('');
+    await expect(bubbleOf(page)).not.toContainText('Pop Cat');
     expect(errors).toEqual([]);
   });
   test('after 20s without input she dozes off, and the next move wakes her', async ({ page }) => {

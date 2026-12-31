@@ -39,7 +39,7 @@ class SubclassPickIntegrationTest extends BattleIntegrationTest {
         assertThat(strings(after.get("subclassOffer"))).containsExactlyElementsOf(EMO_OFFER);
         assertThat(after.has("subclassCode")).isFalse();
         JsonNode income = after.get("economy").get("lastIncome");
-        assertThat(income.get("base").asInt()).isEqualTo(11);
+        assertThat(income.get("base").asInt()).isEqualTo(10);
         int credited = income.get("base").asInt() + income.get("interest").asInt() + income.get("streak").asInt();
         assertThat(after.get("gold").asInt()).isEqualTo(before.get("gold").asInt() + credited);
         assertThat(after.get("shop")).isEqualTo(before.get("shop"));

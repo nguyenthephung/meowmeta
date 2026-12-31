@@ -15,23 +15,33 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 class RunStateMapperTest {
     private static final GameCatalog CATALOG = GameCatalog.load(Path.of("../../catalog"));
     private static final RunStateMapper MAPPER = new RunStateMapper(CATALOG);
     @Test
     void t2_gdd2_3_recipeLinksComeFromTheEngineRecipeCrafter() {
-        RunState state = MAPPER.toState(popCatNextToChili());
+        RunState state = MAPPER.toState(popCatNextToChili(0, 0, 0));
         assertThat(state.backpack().recipeLinks()).containsExactly(
                 new RunState.RecipeLink("POP_CAT_FLAMETHROWER", "popcat01", "chili001", "GOLD", false));
     }
     @Test
     void t2_gdd7_1_buildStatsComeFromTheEngineWithTheChiliOnAPopCatStar() {
-        RunState state = MAPPER.toState(popCatNextToChili());
+        RunState state = MAPPER.toState(popCatNextToChili(0, 0, 0));
         assertThat(state.buildStats()).isEqualTo(new RunState.BuildStats(2_200, 440, 1_000));
     }
-    private static RunSnapshot popCatNextToChili() {
+    @ParameterizedTest
+    @CsvSource({"0, 0, 0, 2", "1, 0, 1, 2", "1, 1, 0, 3", "2, 2, 0, 4", "4, 4, 0, 6", "6, 5, 0, 6"})
+    void phase65_5a_shopRollCostReflectsNextPaidRollCostFromPaidShopRolls(
+            int shopRolls, int paidShopRolls, int freeRolls, int expectedRollCost) {
+        RunState state = MAPPER.toState(popCatNextToChili(shopRolls, paidShopRolls, freeRolls));
+        assertThat(state.shop().rollCost()).isEqualTo(expectedRollCost);
+        assertThat(state.shop().freeRolls()).isEqualTo(freeRolls);
+    }
+    private static RunSnapshot popCatNextToChili(int shopRolls, int paidShopRolls, int freeRolls) {
         Run run = new Run(RunId.random(), new RunSeed(1L), ClassCode.CHAOS, Round.FIRST, 5, 0, 7, RunStatus.IN_PROGRESS, RunPhase.SHOP,
-                RunEconomy.START, 0, 0, Optional.empty(), Optional.empty());
+                RunEconomy.START, shopRolls, paidShopRolls, freeRolls, Optional.empty(), Optional.empty());
         List<OwnedPiece> inventory = List.of(
                 grid("backpak1", OwnedPiece.Kind.BAG, "STARTER_BACKPACK", 2, 2),
                 grid("popcat01", OwnedPiece.Kind.ITEM, "POP_CAT", 2, 2),

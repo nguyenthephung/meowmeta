@@ -1,7 +1,7 @@
 import type { Rarity, Schemas } from '../api/contract';
 import type { ShownStatus } from '../arena/replay/replay-frames';
 export const STATUS_RULES: Readonly<Record<ShownStatus, string>> = {
-  HASTE: 'Mỗi stack tăng 2% tốc độ hồi chiêu và hồi Thể lực.',
+  HASTE: 'Mỗi stack tăng 2% tốc độ hồi chiêu (không tăng hồi Thể lực).',
   EMPOWER: 'Mỗi stack cộng 1 sát thương cho mọi đòn của Vũ khí và Mèo.',
   REGEN: 'Mỗi 2 giây hồi Máu bằng số stack.',
   LUCK: 'Mỗi stack tăng 5% độ chính xác và 3% tỉ lệ Bạo kích.',
@@ -9,8 +9,8 @@ export const STATUS_RULES: Readonly<Record<ShownStatus, string>> = {
   THORNS: 'Bị đánh cận chiến thì phản lại sát thương bằng số stack, tối đa bằng sát thương nhận.',
   POISON: 'Mỗi 2 giây mất Máu bằng số stack, xuyên Block.',
   BURN: 'Mỗi 1.5 giây mất Máu bằng số stack rồi giảm 1 stack; mỗi stack giảm 3% hồi Máu.',
-  BLIND: 'Mỗi stack giảm 5% độ chính xác, tỉ lệ trúng tối thiểu 20%.',
-  COLD: 'Mỗi stack giảm 2% tốc độ hồi chiêu và hồi Thể lực.',
+  BLIND: 'Mỗi stack giảm 5% độ chính xác (tối thiểu 20%); mỗi đòn đánh Trượt tiêu hao 1 stack.',
+  COLD: 'Mỗi stack giảm 2% tốc độ hồi chiêu (không giảm hồi Thể lực).',
 };
 export const RARITY_NAMES: Readonly<Record<Rarity, string>> = {
   COMMON: 'Thường',
@@ -47,10 +47,11 @@ export const COMMON_TEXT = {
 export const CLASS_SELECT_TEXT = {
   tagline: 'Chợ Cóc · Đấu Balo 2D',
   title: 'Chọn 1 trong 4 nhân vật',
-  stats: '80 món · 26 công thức · 12 thánh vật',
+  stats: '92 món · 30 công thức · 12 thánh vật',
   starterKit: 'Đồ khởi đầu',
   hpHearts: (hp: number, hearts: number) => `${hp} Máu · ${hearts} Tim`,
-  goldNote: (gold: number, interestCap: number) => `${gold}g đầu trận · Lãi tối đa ${interestCap}g`,
+  goldNote: (gold: number, interestCap: number) =>
+    interestCap > 0 ? `${gold}g đầu trận · Lãi tối đa ${interestCap}g` : `${gold}g đầu trận`,
   catalogFailed: 'Không tải được catalog.',
   switchHero: 'Đổi Mèo',
   playNow: 'VÀO CHỢ NGAY!',
@@ -170,6 +171,7 @@ export const TOOLTIP_TEXT = {
   starSlots: (count: number, tags: string) => `${count} ô ★ nhận ${tags}`,
   craftedFrom: (primary: string, secondary: string) => `Ghép từ ${primary} + ${secondary}`,
   craftsWith: (partner: string, result: string) => `Ghép với ${partner} → ${result}`,
+  secretRecipes: (count: number) => `✦ Có thể dung hợp (còn ${count} công thức bí mật)`,
   fx: (preset: string) => `Hiệu ứng: ${preset}`,
 } as const;
 export const RECIPE_TEXT = {

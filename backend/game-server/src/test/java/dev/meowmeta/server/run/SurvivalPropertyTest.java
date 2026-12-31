@@ -22,7 +22,7 @@ class SurvivalPropertyTest {
             @ForAll @IntRange(min = 0, max = 200) int gold,
             @ForAll @Size(LAST_ROUND) List<BattleOutcome> outcomes) {
         Run standard = new Run(RunId.random(), new RunSeed(victoryRound), classCode, new Round(victoryRound), hearts, 9, gold,
-                RunStatus.IN_PROGRESS, RunPhase.SHOP, RunEconomy.START, 0, 0, Optional.empty(), Optional.of(new SubclassCode("PICKED")));
+                RunStatus.IN_PROGRESS, RunPhase.SHOP, RunEconomy.START, 0, 0, 0, Optional.empty(), Optional.of(new SubclassCode("PICKED")));
         RoundProgression.RoundResult tenth = RoundProgression.afterBattle(standard, BattleOutcome.WIN, RULES);
         assertThat(tenth).isInstanceOf(RoundProgression.RoundResult.VictoryChoice.class);
         Run run = RoundProgression.survival(tenth.run(), RULES.economy());

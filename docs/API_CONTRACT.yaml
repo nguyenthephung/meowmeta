@@ -152,7 +152,7 @@ paths:
       tags: [Shop]
       operationId: rollShop
       summary: Re-roll every unreserved shop slot, free while shop.freeRolls > 0, otherwise for shop.rollCost gold.
-      description: While shop.freeRolls > 0 a roll costs 0 gold and decrements freeRolls; at freeRolls 0 it costs rollCost (2) and returns 422 NOT_ENOUGH_GOLD when gold < rollCost. The k-th roll of the Round (k from 1, free and paid rolls counted together) uses subSeed(1, round, k) (GDD 1.2, 2.5).
+      description: While shop.freeRolls > 0 a roll costs 0 gold, decrements freeRolls, and leaves paidShopRolls unchanged; at freeRolls 0 it costs shop.rollCost (escalating per paid roll in the Round up to economy.rollCost.cap) and returns 422 NOT_ENOUGH_GOLD when gold < shop.rollCost. The k-th roll of the Round (k from 1, free and paid rolls counted together) uses subSeed(1, round, k) (GDD 1.2, 2.5).
       parameters:
         - $ref: '#/components/parameters/RunIdPath'
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -851,10 +851,10 @@ components:
       required: [base, interest, streak]
       properties:
         base:
-          description: 6 + min(round, 5) (catalog/rules.json economy.roundGold).
+          description: 6 + min(round, 4) (catalog/rules.json economy.roundGold).
           $ref: '#/components/schemas/Gold'
         interest:
-          description: min(floor(G / 5), 3), cap 5 for RICH, where G is the gold held once the previous Round's battle result was applied (economy.interest).
+          description: min(floor(G / 10), cap) with cap 0 by default and 3 for RICH, where G is the gold held once the previous Round's battle result was applied (catalog/rules.json economy.interest).
           $ref: '#/components/schemas/Gold'
         streak:
           description: 1 for a win or loss streak of 2-3, 2 for 4 or more, else 0 (economy.streakGold).
@@ -971,7 +971,7 @@ components:
           items:
             $ref: '#/components/schemas/ShopSlot'
         rollCost:
-          description: Gold a roll costs when freeRolls is 0.
+          description: Gold the next paid roll costs when freeRolls is 0 (min(cap, base + paidShopRolls * step) from catalog/rules.json economy.rollCost; resets to base each Round and does not increase when a free roll is spent).
           $ref: '#/components/schemas/Gold'
         freeRolls:
           description: Free rolls left this Round. Set to 1 on entering a Round when economy.lossStreak >= 3, otherwise 0; never carried over (GDD 1.2).

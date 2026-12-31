@@ -40,7 +40,7 @@ stateDiagram-v2
 
 - Win `+1` trophy, loss `-1` heart, draw changes neither (GDD 1.1).
 - Streaks are updated with trophies and hearts, at `BattleEnded` (GDD 1.2): `WIN` sets `winStreak += 1`, `lossStreak = 0`; `LOSS` sets `lossStreak += 1`, `winStreak = 0`; `DRAW` sets both to `0`.
-- "Credit round income" (GDD 1.2) happens exactly once per new Round, on the transition that does `round += 1`, and before that Round's `SHOP_START`. In one step the server reads `G` = current gold, adds `base = 6 + min(round, 5)` (new round), `interest = min(floor(G / 5), 3)` (`5` for `RICH`) and `streak` (`+1` for a streak of `2–3`, `+2` for `4+`), stores the three parts in `economy.lastIncome`, and sets `shop.freeRolls` to `1` if `lossStreak >= 3`, else `0`. Nothing between `SHOP_END` of the previous Shop and this step changes gold: battle, auto-craft, subclass pick and victory choice leave it alone. So `G` is the gold held when the battle result is recorded, `SHOP_END` gold included, and `SHOP_START` gold of the new Round comes after interest. Round 1 (run creation) credits `base = 7` only. A run that ends (`VICTORY` or `GAME_OVER`) credits nothing.
+- "Credit round income" (GDD 1.2) happens exactly once per new Round, on the transition that does `round += 1`, and before that Round's `SHOP_START`. In one step the server reads `G` = current gold, adds `base = 6 + min(round, 4)` (new round), `interest = min(floor(G / 10), cap)` (`cap = 0` by default, `3` for `RICH`) and `streak` (`+1` for a streak of `2–3`, `+2` for `4+`), stores the three parts in `economy.lastIncome`, resets `paidShopRolls = 0` (so the first paid roll of the new Round costs `economy.rollCost.base = 2g`), and sets `shop.freeRolls` to `1` if `lossStreak >= 3`, else `0`. Nothing between `SHOP_END` of the previous Shop and this step changes gold: battle, auto-craft, subclass pick and victory choice leave it alone. So `G` is the gold held when the battle result is recorded, `SHOP_END` gold included, and `SHOP_START` gold of the new Round comes after interest. Round 1 (run creation) credits `base = 7` only. A run that ends (`VICTORY` or `GAME_OVER`) credits nothing.
 - In every phase, a standard run (`status IN_PROGRESS`) that finishes Round 18 with `hearts > 0` and `trophies < 10` ends with `status GAME_OVER`, `phase ENDED` (GDD 1.1). Every Round-18 result therefore leaves through an explicit branch, so `otherwise` only fires with `round < 18`.
 - N2: once Victory is reached at 10 trophies, Survival can only end in `VICTORY`, never `GAME_OVER`.
 - Survival rounds reuse the same `Shop → Battle → PostBattleCraft` loop with `status = SURVIVAL`; trophies keep counting (GDD 1.1).
@@ -120,8 +120,8 @@ stateDiagram-v2
     state "Tick 0: coin toss (SeededRng), star matrix, bag effects, BATTLE_START then AFTER_BATTLE_START effects per side in (y,x)" as Tick0
     Tick0 --> Stamina
     state "t = 1..600" as Loop {
-        state "1. Stamina regen (skip if StaminaFrozen)" as Stamina
-        state "2. Cooldown progress (skip if ItemFrozen)" as Cooldown
+        state "1. Stamina regen (+100 milli-stamina fixed, skip if StaminaFrozen)" as Stamina
+        state "2. Cooldown progress (combinedSpeed capped at 2000, skip if ItemFrozen)" as Cooldown
         state "3. Trigger ready items: first side, then other; each side (y,x); max 1 per item per tick; progress -= cooldownMs" as Trigger
         state "4. Status ticks in order BURN (t%15), POISON (t%20, or ENEMY_STATUS_TICK_INTERVAL of the other side), REGEN (t%20); first side first" as Status
         state "5. Fatigue (t >= fatigue.startTick from catalog/rules.json, every 10 ticks, less FATIGUE_DAMAGE_REDUCTION)" as Fatigue
@@ -140,7 +140,7 @@ stateDiagram-v2
     Ended --> [*]
 ```
 
-- Inside step 3 an attack resolves: stamina check (`OutOfStamina` only, no `ItemTriggered`, no stamina spent, progress `-= 500`, retried once progress reaches `cooldownMs` again) → accuracy (`AttackResolved.isMissed`) → crit → DivineShield → Block → HP → Vampirism, Thorns → `ON_CRIT` on a crit → gem on-hit. `ON_OWN_ITEM_TRIGGERED` runs after the whole activation (GDD 6.3).
+- Inside step 3 an attack resolves: stamina check (`OutOfStamina` only, no `ItemTriggered`, no stamina spent, progress `-= 700`, retried once progress reaches `cooldownMs` again) → accuracy (`AttackResolved.isMissed`; on miss with `BLIND > 0`, consumes `1` stack of `BLIND` and emits `StatusChanged(BLIND, -1)`) → crit → DivineShield → Block → HP → Vampirism, Thorns → `ON_CRIT` on a crit → gem on-hit. `ON_OWN_ITEM_TRIGGERED` runs after the whole activation (GDD 6.3).
 - Subclass relics have no engine branch: Abyssal Cry and Fatigue Monarch behave through `ENEMY_STATUS_TICK_INTERVAL` and `FATIGUE_DAMAGE_REDUCTION` in their catalog data (GDD Phụ lục C).
 - HP floors at `0`. Death is only evaluated at step 6, so both heroes can reach `0` HP in the same tick (DRAW).
 
@@ -191,6 +191,7 @@ stateDiagram-v2
     state "Playing (100ms per tick at 1x, 50ms at 2x, 25ms at 4x)" as Playing
     state "Hitstop (clock held 60ms real time per crit)" as Hitstop
     state "Finisher (last 3 ticks of a won battle, 200ms real time per tick)" as Finisher
+    state "HoldingEnd (HOLDING_END, 700ms post-KO hold at totalTicks, 0ms on Skip or reduced motion)" as HoldingEnd
     state "NewRunConfirm (in-page dialog, Shop input locked)" as NewRunConfirm
     state "Ended (state of BattleEnded leftFinal and rightFinal)" as Ended
     state "ReadRun (GET /api/runs/runId, sent at Ended)" as ReadRun
@@ -219,11 +220,14 @@ stateDiagram-v2
     Hitstop --> Playing: 60ms per crit of that tick elapsed
     Playing --> Finisher: clock reaches tick max(1, totalTicks - 2), winner LEFT or RIGHT, no reduced motion
     Finisher --> Finisher: crit holds the clock 60ms, speed change kept
-    Finisher --> Ended: clock passes totalTicks
+    Finisher --> HoldingEnd: clock passes totalTicks, no reduced motion
     Finisher --> Ended: Skip
-    Playing --> Ended: clock passes totalTicks
+    Playing --> HoldingEnd: clock passes totalTicks, no reduced motion
+    Playing --> Ended: clock passes totalTicks with reduced motion
     Playing --> Ended: Skip
     Hitstop --> Ended: Skip, remaining hitstop dropped
+    HoldingEnd --> Ended: 700ms elapsed
+    HoldingEnd --> Ended: Skip
     Ended --> ReadRun
     ReadRun --> RoundResult: RunState parsed
     ReadRun --> Halted: reply breaks docs/API_CONTRACT.yaml
@@ -256,7 +260,8 @@ stateDiagram-v2
 - `Finisher` is GDD 7.1 "Đòn kết liễu" (Q9, Phase 5 T6): when `BattleEnded.winner` is `LEFT` or `RIGHT`, ticks `max(1, totalTicks − 2) .. totalTicks` play at `200ms` real time each at every speed, crit hitstop still adds `60ms`. A `DRAW`, Skip or `prefers-reduced-motion: reduce` never enters it. It changes only the clock; events, hero state and `leftFinal` / `rightFinal` are unchanged.
 - `NewRunConfirm` is GDD 7.1 "Ván mới" (QU9): the HUD button sends no request; only "Bỏ Run" leaves for the class screen, where picking a class sends `POST /api/runs`. The end screens' new-run button goes to the class screen without this dialog, because the run is already `ENDED`.
 - `FightCountdown` is GDD 7.1 "Nút chính ĐÁNH!" (QV8, Phase 5 V4): FIGHT starts a `3000ms` Shop timer instead of sending the request; the button reads "Hủy · 3/2/1". Pressing it again or `Esc` returns to `Shop` with no request and the run unchanged. While counting, every Shop and Grid input of section 2 is refused (no piece lifts, no Roll, Reserve or Bag Mode) and the "Ván mới" and "Công thức" buttons are disabled. `prefers-reduced-motion: reduce` still counts the full `3000ms`. A reload during the countdown reopens the Shop with no battle. This is the only exception to R2 (GDD 7.1.1).
-- `RoundResult` here is the client screen of GDD 7.1 "Màn kết quả Round" (QV12, Phase 5 V6); it is not the server choice of the same name in section 1. It adds no mutation. `ReadRun` now runs right at `Ended` so the screen can show `economy.lastIncome`. "Continue" (`round-result-continue`) goes on the way closing the Combat Log did before V6; "Battle log" (`round-result-log`) opens the Combat Log, and closing it returns to `RoundResult` in its final state. The round income line is shown only when the parsed `RunState` has `phase` `SHOP` or `SUBCLASS_SELECT`: `ENDED` credits no income, and `VICTORY_CHOICE` credits it only on Survival (section 1), so its `lastIncome` is the previous Round's.
+- `HoldingEnd` (Phase 6.5, GDD 7.1 "Nhịp phát"): after `totalTicks`, `BattleReplayScheduler` holds at `lastTick` for `700ms` real time (`postEndHoldMs = 700`) so the HP drain and KO state settle before entering `Ended`. `Skip` or `prefers-reduced-motion: reduce` sets `postEndHoldMs = 0` and enters `Ended` immediately.
+- `RoundResult` here is the client screen of GDD 7.1 "Màn kết quả Round" (QV12, Phase 5 V6; upgraded to a 4-stage WAAPI reveal in Phase 6.5: Banner `0–450ms` → Trophy/Heart `550–1450ms` → Income+Coins `1550–2150ms` → Buttons `2200–2450ms`, or `1550ms` without income); it is not the server choice of the same name in section 1. It adds no mutation. `ReadRun` now runs right at `Ended` so the screen can show `economy.lastIncome`. "Continue" (`round-result-continue`) goes on the way closing the Combat Log did before V6; "Battle log" (`round-result-log`) opens the Combat Log, and closing it returns to `RoundResult` in its final state. The round income line is shown only when the parsed `RunState` has `phase` `SHOP` or `SUBCLASS_SELECT`: `ENDED` credits no income, and `VICTORY_CHOICE` credits it only on Survival (section 1), so its `lastIncome` is the previous Round's.
 - `CraftOverlay` is entered only when `BattleReplay.crafted` is not empty.
 - `POST /battles` advances the run on the server before it replies, so a reload anywhere from `Fighting` to `CraftOverlay`, `RoundResult` included, opens straight from the current `RunState`: the replay, round result, Combat Log and overlay are not shown again. A reload on `Victory` or `GameOver` shows the same screen.
 - `RunCheck` covers every `phase` of section 1. A reload on `SubclassModal` or `VictoryChoiceModal` opens the same modal from `RunState`, so both are reached either after a battle or straight from a reload.

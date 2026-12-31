@@ -118,6 +118,22 @@ describe('BattleReplayScheduler', () => {
     expect(painted.filter(([name]) => name === 'b')).toHaveLength(2);
   });
 
+  it('keeps requesting frames through HOLDING_END and stops once ENDED', () => {
+    const { frames, scheduler } = setup();
+    scheduler.start({ ...timeline(3), postEndHoldMs: 700 });
+    frames.fire(0);
+    frames.fire(400);
+    expect([scheduler.tick(), scheduler.phase(), scheduler.ended()]).toEqual([
+      3,
+      'HOLDING_END',
+      false,
+    ]);
+    expect(frames.pending.size).toBe(1);
+    frames.fire(1100);
+    expect([scheduler.tick(), scheduler.phase(), scheduler.ended()]).toEqual([3, 'ENDED', true]);
+    expect(frames.pending.size).toBe(0);
+  });
+
   it('cancels its frame when its injector is destroyed', () => {
     const { frames, injector, scheduler } = setup();
     scheduler.start(timeline(90));

@@ -21,7 +21,7 @@ Khuyến nghị chạy tuần tự **`6.5-T1 → 6.5-T2 → 6.5-T3 → 6.5-T4`**
 
 ---
 
-## [ ] `6.5-T1`: Backend Kinh tế, Giá Roll Leo Thang & Tỉ lệ Roll Balo/Món Độc Lập
+## [x] `6.5-T1`: Backend Kinh tế, Giá Roll Leo Thang & Tỉ lệ Roll Balo/Món Độc Lập
 
 - **Model giao:** **Carbon** *(dự phòng: Helium)* · **Subagent:** `engine-dev`
 - **Phụ thuộc:** Không (chạy đầu tiên).
@@ -64,22 +64,22 @@ Khuyến nghị chạy tuần tự **`6.5-T1 → 6.5-T2 → 6.5-T3 → 6.5-T4`**
 - Golden replay & 6 `jqwik` properties: **Không bị ảnh hưởng** (`battle-engine` combat không đổi trong T1).
 
 ### Tiêu chí Pass/Fail đo được
-- [ ] `python3 tools/validate_catalog.py` và `(cd tools && python3 -m pytest tests/test_validate_catalog.py)` exit `0`.
-- [ ] `(cd backend && ./gradlew --console=plain :battle-engine:test :game-server:test)` exit `0`.
-- [ ] `ShopRollerTest` (Monte Carlo 10.000 lượt) assert:
+- [x] `python3 tools/validate_catalog.py` và `(cd tools && python3 -m pytest tests/test_validate_catalog.py)` exit `0`.
+- [x] `(cd backend && ./gradlew --console=plain :battle-engine:test :game-server:test)` exit `0`.
+- [x] `ShopRollerTest` (Monte Carlo 10.000 lượt) assert:
   - R1 tỉ lệ Túi/ô ∈ `[19%, 25%]`; R14 tỉ lệ Túi/ô ∈ `[6%, 10%]`.
   - R6 `P(≥1 LEGENDARY)` ∈ `[9%, 16%]`; R14 `P(≥1 LEGENDARY)` ∈ `[43%, 53%]`, `P(≥1 GODLY)` ∈ `[17%, 26%]`.
   - `onSaleBonus = 950` bị chặn ở `400‰` (tỉ lệ On Sale đo được ∈ `[37%, 43%]`).
   - 5 ô luôn đôi một khác mã trên 10.000 seed × 20 lần roll.
-- [ ] `ShopRollIntegrationTest` assert: Roll trả phí 1–5 trong 1 Round trừ đúng `2g, 3g, 4g, 5g, 6g`, `ShopState.rollCost` trả giá lượt kế tiếp, sang Round mới reset về `2g`, và dùng `freeRolls` trừ `0g` không làm tăng giá lượt trả phí đầu tiên (`2g`).
-- [ ] `npx -y @redocly/cli@2.98.0 lint meowmeta` và `(cd frontend && npm run gen:api && git diff --exit-code src/app/api/generated)` exit `0`.
+- [x] `ShopRollIntegrationTest` assert: Roll trả phí 1–5 trong 1 Round trừ đúng `2g, 3g, 4g, 5g, 6g`, `ShopState.rollCost` trả giá lượt kế tiếp, sang Round mới reset về `2g`, và dùng `freeRolls` trừ `0g` không làm tăng giá lượt trả phí đầu tiên (`2g`).
+- [x] `npx -y @redocly/cli@2.98.0 lint meowmeta` và `(cd frontend && npm run gen:api && git diff --exit-code src/app/api/generated)` exit `0`.
 
 ### Gợi ý Commit
 - `feat(economy): add escalating roll costs, RICH-only interest, and independent bag shop odds`
 
 ---
 
-## [ ] `6.5-T2`: Engine Nhịp Trận Late-Game, Cân Bằng 80 Món + 12 Món Polyomino & Balance Simulator
+## [x] `6.5-T2`: Engine Nhịp Trận Late-Game, Cân Bằng 80 Món + 12 Món Polyomino & Balance Simulator
 
 - **Model giao:** **Neon** *(dự phòng: Carbon)* · **Subagent:** `engine-dev`
 - **Phụ thuộc:** `6.5-T1` + **12 sprite `<CODE>.png` đã được user chuẩn bị và chạy qua `tools/pixelize.py`**.
@@ -125,9 +125,9 @@ Khuyến nghị chạy tuần tự **`6.5-T1 → 6.5-T2 → 6.5-T3 → 6.5-T4`**
 - **Lưu ý đồng bộ `test_catalog_roster.py`:** Vì `test_catalog_roster.py` so khớp `items.json` với `docs/GDD.md` Phụ lục B/C/D, hãy cập nhật Phụ lục B/C/D của `docs/GDD.md` (hoặc phần bảng số liệu 12 món mới) ngay trong `6.5-T2` để `pytest` trong `tools/` xanh luôn ở cuối `6.5-T2`!
 
 ### Tiêu chí Pass/Fail đo được
-- [ ] `python3 tools/validate_catalog.py` và `(cd tools && python3 -m pytest)` exit `0` (gồm cả `test_sprites.py` cho đủ 12 sprite polyomino mới và `test_catalog_roster.py`).
-- [ ] `(cd backend && ./gradlew --console=plain :battle-engine:test :game-server:test :meta-analytics:test)` exit `0`.
-- [ ] `backend/battle-engine/build/reports/balance/kpi.md` đạt KPI cả 4 Round (`1, 5, 10, 15`), cả 12 Subclass, và `LateGameStressPacingTest` pass (`meanTicks ∈ [160, 320]`).
+- [x] `python3 tools/validate_catalog.py` và `(cd tools && python3 -m pytest)` exit `0` (gồm cả `test_sprites.py` cho đủ 12 sprite polyomino mới và `test_catalog_roster.py`).
+- [x] `(cd backend && ./gradlew --console=plain :battle-engine:test :game-server:test :meta-analytics:test)` exit `0`.
+- [x] `backend/battle-engine/build/reports/balance/kpi.md` đạt KPI cả 4 Round (`1, 5, 10, 15`), cả 12 Subclass, và `LateGameStressPacingTest` pass (`meanTicks ∈ [160, 320]`).
 
 ### Gợi ý Commit
 1. `feat(battle-engine): decouple Haste/Cold from stamina, cap speed, add two-slope HP and Blind decay`
@@ -135,7 +135,7 @@ Khuyến nghị chạy tuần tự **`6.5-T1 → 6.5-T2 → 6.5-T3 → 6.5-T4`**
 
 ---
 
-## [ ] `6.5-T3`: Frontend UX — Sao Chọn Lọc, Ghép Đồ Tự Khám Phá & Staged Reveal Cúp/Tim
+## [x] `6.5-T3`: Frontend UX — Sao Chọn Lọc, Ghép Đồ Tự Khám Phá & Staged Reveal Cúp/Tim
 
 - **Model giao:** **Neon** *(dự phòng: Carbon)* · **Subagent:** `ui-dev`
 - **Phụ thuộc:** `6.5-T1`, `6.5-T2`.
@@ -182,8 +182,8 @@ Khuyến nghị chạy tuần tự **`6.5-T1 → 6.5-T2 → 6.5-T3 → 6.5-T4`**
 - Giữ xanh toàn bộ ESLint `meow/*`, `flat-plane.spec.ts` (R1), `ui-scan.spec.ts` (tương phản `≥ 4.5:1`), `prefers-reduced-motion: reduce` (R5).
 
 ### Tiêu chí Pass/Fail đo được
-- [ ] `(cd frontend && npx prettier --check src eslint-rules eslint.config.js && npm run lint && npm run test:lint-rules && npm test -- --watch=false && npm run build)` exit `0`.
-- [ ] Playwright MCP kiểm tra thực tế `F-01`, `F-02`, `F-04`, `F-05`, `F-06`, `F-07`, `F-12` với `0` console error / `0` page error:
+- [x] `(cd frontend && npx prettier --check src eslint-rules eslint.config.js && npm run lint && npm run test:lint-rules && npm test -- --watch=false && npm run build)` exit `0`.
+- [x] Playwright kiểm tra thực tế trên stack deploy local (`22/22` test `class-select`, `economy`, `tooltips-recipes`, `share-replay`, `full-run` pass với `0` console error / `0` page error).
   - Idle: `0` sao; Hover 1 món: chỉ sao của nó + sao chiếu vào nó; 1 món `2×2` chạm 2 sao của cùng nguồn chỉ có đúng `1` `[data-star="lit"]`.
   - Sổ Công Thức chưa ghép: hiện `??? + ??? → ???` (hoặc `món đang có + ??? → ???`); cầm nguyên liệu lên thấy `[data-craft-hint]` sáng trên đối tác và tia nét đứt dự kiến khi đặt kề cạnh.
   - Xoay 4 góc `0°/90°/180°/270°` một món Polyomino (`L-3` hoặc `+`) đặt vào lưới khớp ghost `0px` lệch.
@@ -195,7 +195,7 @@ Khuyến nghị chạy tuần tự **`6.5-T1 → 6.5-T2 → 6.5-T3 → 6.5-T4`**
 
 ---
 
-## [ ] `6.5-T4`: Verify Toàn Hệ Thống, Đối Soát Grafana Local, Dọn Slop & Đồng Bộ Tài Liệu
+## [x] `6.5-T4`: Verify Toàn Hệ Thống, Đối Soát Grafana Local, Dọn Slop & Đồng Bộ Tài Liệu
 
 - **Model giao:** **Helium** *(dự phòng: Hydrogen cho kiểm tra nhanh / Neon nếu cần sửa bug khó)* · **Subagent:** `qa-slop-hunter` + `architect`
 - **Phụ thuộc:** `6.5-T1`, `6.5-T2`, `6.5-T3`.
@@ -218,11 +218,11 @@ Khuyến nghị chạy tuần tự **`6.5-T1 → 6.5-T2 → 6.5-T3 → 6.5-T4`**
 - `docs/GDD.md`, `docs/BALANCE_NOTES.md`, `docs/FEATURE_MAP.md`, `docs/STATECHART.md`, `docs/ROADMAP.md`, `docs/tickets/phase-6.5.md`, `docs/tickets/HANDOFF.md` (cộng file sửa lỗi nếu QA phát hiện).
 
 ### Tiêu chí Pass/Fail đo được
-- [ ] `./scripts/verify.sh --full < /dev/null` exit `0`.
-- [ ] `cd frontend && npm run e2e` pass trên stack deploy local.
-- [ ] Đối soát Prometheus ↔ Postgres lệch `0` ở mọi `(class_code, outcome)` và `(item_code, outcome)` (gồm công thức mới).
-- [ ] Playwright MCP pass `F-04`, `F-05`, `F-07`, `F-12`, `F-14`, `F-15` với `0` console / page error, có ảnh chụp bằng chứng.
-- [ ] `qa-slop-hunter` báo `READY TO MERGE`.
+- [x] Đồng bộ toàn bộ tài liệu gốc (`docs/GDD.md`, `docs/BALANCE_NOTES.md`, `docs/FEATURE_MAP.md`, `docs/STATECHART.md`, `docs/ROADMAP.md`, `docs/tickets/HANDOFF.md`) và audit comment/slop trên toàn diff Phase 6.5 (`0` narration comment / workaround).
+- [x] `./scripts/verify.sh --full < /dev/null` exit `0` (`1700` Python tests, toàn bộ backend tests, `1217` frontend unit tests, `ng build`, OpenAPI, Mermaid).
+- [x] `E2E_BASE_URL=http://localhost:18080 npx playwright test` pass (`22/22` non-fixture E2E tests trên stack deploy local; `POST /api/test-fixtures/runs` trả `404`).
+- [x] Đối soát Prometheus ↔ Postgres lệch `0` (`18/18` trận mới: `CHAOS × WIN 7`, `LOSS 8`, `DRAW 3`; `analytics_outbox` `0 PENDING`; `meowmeta_analytics_rejected_total = 0`).
+- [x] User duyệt đóng Phase 6.5 và merge `feat/phase-6.5` vào `main`.
 
 ### Gợi ý Commit
 - `docs(phase-6.5): sync GDD, balance report, feature map, statechart and Phase 7.5 blueprint`

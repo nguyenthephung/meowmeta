@@ -68,7 +68,7 @@ final class BattleFixtures {
     static BattleRules fatigueFrom(int startTick) {
         Rules catalog = LayoutFixtures.CATALOG.rules();
         return new BattleRules(new Rules(catalog.foodCombo(), catalog.heroHp(), new FatigueRule(new Tick(startTick)), catalog.subclassPickRound(),
-                catalog.economy()),
+                catalog.economy(), catalog.shop()),
                 RULES.craftedItems());
     }
     static SeededRng afterCoinToss(long seed) {

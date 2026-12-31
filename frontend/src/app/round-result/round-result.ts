@@ -29,10 +29,25 @@ function byTestId(testId: string): string {
   return `[data-testid="${testId}"]`;
 }
 export const ROUND_RESULT_MOTION = {
-  banner: { delayMs: 0, durationMs: 200 },
-  tally: { delayMs: 200, durationMs: 800 },
-  coins: { delayMs: 300 },
+  backdrop: { delayMs: 0, durationMs: 200 },
+  banner: { delayMs: 0, durationMs: 450 },
+  hp: { delayMs: 250, durationMs: 200 },
+  tally: { delayMs: 550, durationMs: 900 },
+  trophy: { delayMs: 650, durationMs: 600 },
+  heartShake: { delayMs: 600, durationMs: 200 },
+  heartCrack: { delayMs: 800, durationMs: 550 },
+  income: { delayMs: 1550, durationMs: 200 },
+  coins: { delayMs: 1600, durationMs: 500 },
+  actions: { delayWithIncomeMs: 2200, delayWithoutIncomeMs: 1550, durationMs: 250 },
 } as const;
+const BACKDROP_FADE: Keyframe[] = [{ opacity: 0 }, { opacity: 1 }];
+const HEART_SHAKE_FRAMES: Keyframe[] = [
+  { transform: 'translateX(0)' },
+  { transform: 'translateX(-4px)' },
+  { transform: 'translateX(4px)' },
+  { transform: 'translateX(-4px)' },
+  { transform: 'translateX(0)' },
+];
 const HEART_BREAK_FRAMES = [
   HEART_SRC.FULL,
   'assets/ui/round/heart-crack-1.png',
@@ -41,11 +56,17 @@ const HEART_BREAK_FRAMES = [
   HEART_SRC.BROKEN,
 ].map((src) => ({ backgroundImage: `url(${src})` }));
 const TROPHY_FLY_IN: Keyframe[] = [
-  { transform: 'translate(0, -160px) scale(2)', opacity: 0 },
-  { transform: 'none', opacity: 1 },
+  { transform: 'translate(0, -160px) scale(2)', opacity: 0, filter: 'none' },
+  { transform: 'none', opacity: 1, filter: 'drop-shadow(0 0 8px #fee761)' },
+  { transform: 'none', opacity: 1, filter: 'none' },
 ];
 const BANNER_POP: Keyframe[] = [
   { transform: 'scale(0.6)', opacity: 0 },
+  { transform: 'scale(1.06)', opacity: 1 },
+  { transform: 'none', opacity: 1 },
+];
+const FADE_SLIDE_UP: Keyframe[] = [
+  { transform: 'translateY(8px)', opacity: 0 },
   { transform: 'none', opacity: 1 },
 ];
 @Component({
@@ -86,37 +107,77 @@ export class RoundResult implements OnInit {
     }
   }
   private play({ outcome, trophies, hearts, incomeGold }: RoundResultView): void {
-    const { banner, tally } = ROUND_RESULT_MOTION;
+    const { backdrop, banner, hp, tally, trophy, heartShake, heartCrack, income, actions } =
+      ROUND_RESULT_MOTION;
+    this.find(byTestId('round-result')).animate(BACKDROP_FADE, {
+      delay: backdrop.delayMs,
+      duration: backdrop.durationMs,
+      easing: 'steps(4, end)',
+      fill: 'backwards',
+    });
     this.find(byTestId('round-result-banner')).animate(BANNER_POP, {
       delay: banner.delayMs,
       duration: banner.durationMs,
-      easing: 'ease-out',
+      easing: 'steps(6, end)',
       fill: 'backwards',
     });
-    const timing: KeyframeAnimationOptions = {
+    this.find(byTestId('round-result-hp')).animate(FADE_SLIDE_UP, {
+      delay: hp.delayMs,
+      duration: hp.durationMs,
+      easing: 'steps(4, end)',
+      fill: 'backwards',
+    });
+    const tallyTiming: KeyframeAnimationOptions = {
       delay: tally.delayMs,
       duration: tally.durationMs,
       fill: 'backwards',
     };
     switch (outcome) {
       case 'WIN':
-        this.flyTrophyIn(trophies.after, timing);
-        this.count('round-trophy-count', trophies, timing);
+        this.flyTrophyIn(trophies.after, {
+          delay: trophy.delayMs,
+          duration: trophy.durationMs,
+          fill: 'backwards',
+        });
+        this.count('round-trophy-count', trophies, tallyTiming);
         break;
-      case 'LOSS':
-        this.find(`${byTestId('round-heart-slot')}[data-index="${hearts.after}"]`).animate(
-          HEART_BREAK_FRAMES,
-          {
-            ...timing,
-            easing: 'steps(4, end)',
-          },
+      case 'LOSS': {
+        const lostHeart = this.find(
+          `${byTestId('round-heart-slot')}[data-index="${hearts.after}"]`,
         );
-        this.count('round-heart-count', hearts, timing);
+        lostHeart.animate(HEART_SHAKE_FRAMES, {
+          delay: heartShake.delayMs,
+          duration: heartShake.durationMs,
+          easing: 'steps(4, end)',
+          fill: 'backwards',
+        });
+        lostHeart.animate(HEART_BREAK_FRAMES, {
+          delay: heartCrack.delayMs,
+          duration: heartCrack.durationMs,
+          easing: 'steps(4, end)',
+          fill: 'backwards',
+        });
+        this.count('round-heart-count', hearts, tallyTiming);
         break;
+      }
       case 'DRAW':
         break;
     }
-    if (incomeGold !== undefined) this.flyCoins(incomeGold);
+    if (incomeGold !== undefined) {
+      this.find(byTestId('round-result-income')).animate(FADE_SLIDE_UP, {
+        delay: income.delayMs,
+        duration: income.durationMs,
+        easing: 'steps(4, end)',
+        fill: 'backwards',
+      });
+      this.flyCoins(incomeGold);
+    }
+    this.find(byTestId('round-result-actions')).animate(FADE_SLIDE_UP, {
+      delay: incomeGold === undefined ? actions.delayWithoutIncomeMs : actions.delayWithIncomeMs,
+      duration: actions.durationMs,
+      easing: 'steps(4, end)',
+      fill: 'backwards',
+    });
   }
   private flyTrophyIn(trophies: number, timing: KeyframeAnimationOptions): void {
     const target =
