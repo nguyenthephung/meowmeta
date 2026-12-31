@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "battleId": "22222222-2222-4222-8222-222222222222",
+  "runId": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+  "round": 5,
+  "classCode": "EMO",
+  "subclassCode": "NIGHT_OWL",
+  "craftedItemCodes": [
+    "VENOM_KING_BANANA_CAT"
+  ],
+  "outcome": "LOSS",
+  "opponentKind": "GHOST",
+  "recordedAt": "2026-12-31T03:05:12.123456Z"
+}

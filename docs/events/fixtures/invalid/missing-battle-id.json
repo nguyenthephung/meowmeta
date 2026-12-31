@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "runId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  "round": 1,
+  "classCode": "CHAOS",
+  "subclassCode": "NONE",
+  "craftedItemCodes": [],
+  "outcome": "WIN",
+  "opponentKind": "BOT",
+  "recordedAt": "2026-12-31T03:00:00Z"
+}

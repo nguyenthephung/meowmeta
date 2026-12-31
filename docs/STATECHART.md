@@ -285,3 +285,21 @@ stateDiagram-v2
 
 - The route never calls `/api/runs/**` and never changes a run: closing the Combat Log returns to `SharedEnded`, not to a Shop (GDD 7.1 "Chia sẻ replay").
 - `PublicReplay` has no `runId`, `crafted` or run-progress fields, so a link holder cannot address a run (`docs/API_CONTRACT.yaml`).
+
+## 6. Analytics outbox row lifecycle (Phase 6, Q4)
+
+```mermaid
+stateDiagram-v2
+    state "PENDING (published_at NULL)" as Pending
+    state "PUBLISHED (published_at set)" as Published
+
+    [*] --> Pending: battle transaction commits (battles, runs, idempotency_records, analytics_outbox)
+    Pending --> Pending: relay publish fails or times out, attempts += 1, last_error recorded
+    Pending --> Published: Kafka broker acks message keyed by battleId, attempts += 1, last_error cleared
+    Published --> [*]
+```
+
+- One `analytics_outbox` row is inserted in the same PostgreSQL transaction as `POST /api/runs/{runId}/battles` (`BattleService.fight`). Replaying the same `Idempotency-Key` returns the stored `201` response without inserting a second outbox row (GDD 7.3).
+- When Kafka is down, `POST /battles` still commits and returns `201` with the outbox row in `PENDING`. The background relay polls batches of `PENDING` rows ordered by `created_at ASC` using `FOR UPDATE SKIP LOCKED` and retries until Kafka acknowledges the record.
+- Delivery is at-least-once: a crash after broker ack before the `PUBLISHED` update leaves the row `PENDING` and causes a resend on the next poll. `meta-analytics` deduplicates by `battleId` so winrate counters increment at most once per battle (GDD 7.3).
+

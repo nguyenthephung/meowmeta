@@ -13,13 +13,16 @@ Stack: Pure Java 21 (`battle-engine`), Spring Boot 4 (`game-server`), PostgreSQL
 - **Run / Shop / Battle / Crafting state transitions:** `docs/STATECHART.md`
 - **REST & Replay payloads (source for Angular DTOs):** `docs/API_CONTRACT.yaml`
 - **Catalog data shapes and shared enums:** `catalog/schema/`
+- **Kafka event schemas & fixtures (Phase 6):** `docs/events/`
 - **E2E flows required before claiming done:** `docs/FEATURE_MAP.md`
 
 ## Monorepo Boundaries
 - `backend/battle-engine/` — Pure Java 21 deterministic tick simulation (`100ms/tick`, fixed-point integers, `SeededRng`). Zero Spring/JPA imports.
 - `backend/game-server/` — Spring Boot 4 API, Redisson lock + idempotency for Shop/Grid mutations, Ghost Matchmaking + Bot Fallback, Flyway migrations.
+- `backend/meta-analytics/` — Spring Boot 4 Kafka consumer & Micrometer/Prometheus metrics for Meta Winrate (no game REST).
 - `frontend/` — Angular 21 UI, 2D `7×9` backpack grid, Star (`★`) preview, recipe lines, `BattleReplayScheduler`.
 - `catalog/` — Data-driven JSON for items, bags, recipes, classes, subclasses.
+- `ops/` — Prometheus scrape config and provisioned Grafana datasources/dashboards.
 - `tools/` — `pixelize.py` sprite pipeline (`raw-assets/` → `frontend/public/assets/sprites/`), catalog validator, agent mirror check, hooks.
 
 ## Core Engineering Principles
@@ -44,7 +47,7 @@ Stack: Pure Java 21 (`battle-engine`), Spring Boot 4 (`game-server`), PostgreSQL
 
 ## Subagents (`.kiro/agents/`, mirrored in `.agents/agents/`)
 - `architect` — contracts in `docs/` and `catalog/schema/`.
-- `engine-dev` — `backend/battle-engine`, `backend/gradle`, `catalog/` (schema changes need `architect` review), `tools/`.
+- `engine-dev` — `backend/battle-engine`, `backend/game-server`, `backend/meta-analytics`, `backend/gradle`, `catalog/` (schema changes need `architect` review), `ops/`, `tools/`.
 - `ui-dev` — `frontend/`.
 - `qa-slop-hunter` — read-only gate: verify, Playwright, `comment-sicko`, unslop.
 - Edit an agent or steering file in `.kiro/` and its mirror in `.agents/` together; `tools/check_agent_mirror.py` fails on drift.

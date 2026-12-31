@@ -1,0 +1,156 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meowmeta.dev/schemas/events/battle-recorded.v1.schema.json",
+  "title": "BattleRecorded v1",
+  "description": "Kafka event published to topic meowmeta.battle-recorded.v1 after a player battle is recorded by game-server. Counted once for the player (left) side only (GDD 7.3, Q2-Q4).",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "battleId",
+    "runId",
+    "round",
+    "classCode",
+    "subclassCode",
+    "craftedItemCodes",
+    "outcome",
+    "opponentKind",
+    "recordedAt"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "description": "Event schema version. Fixed to 1 for v1.",
+      "type": "integer",
+      "const": 1
+    },
+    "battleId": {
+      "description": "Canonical lowercase UUID of the recorded battle. Also used as the Kafka message key and consumer deduplication key.",
+      "$ref": "#/$defs/CanonicalUuid"
+    },
+    "runId": {
+      "description": "Canonical lowercase UUID of the player's active run.",
+      "$ref": "#/$defs/CanonicalUuid"
+    },
+    "round": {
+      "description": "Round number fought (1..18), before post-battle round progression.",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 18
+    },
+    "classCode": {
+      "description": "Player's chosen Hero Class (4 values from catalog/classes.json).",
+      "$ref": "#/$defs/ClassCode"
+    },
+    "subclassCode": {
+      "description": "Player's chosen Subclass (12 values from catalog/subclasses.json) or NONE before the Round 5 subclass pick.",
+      "$ref": "#/$defs/SubclassCodeOrNone"
+    },
+    "craftedItemCodes": {
+      "description": "Distinct crafted item codes (from catalog/recipes.json result values) present in the player's backpack grid at FIGHT time (matching GhostSnapshot). Multiple copies count once; post-battle auto-crafted items are excluded. Sorted lexicographically.",
+      "type": "array",
+      "maxItems": 26,
+      "uniqueItems": true,
+      "items": { "$ref": "#/$defs/CraftedItemCode" }
+    },
+    "outcome": {
+      "description": "Battle outcome for the player (left) side.",
+      "$ref": "#/$defs/BattleOutcome"
+    },
+    "opponentKind": {
+      "description": "Whether the matched opponent was a saved player Ghost or a Bot fallback.",
+      "$ref": "#/$defs/OpponentKind"
+    },
+    "recordedAt": {
+      "description": "UTC RFC 3339 timestamp when the battle was recorded by game-server.",
+      "type": "string",
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?Z$"
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "classCode": { "const": "CHAOS" } } },
+      "then": { "properties": { "subclassCode": { "enum": ["NONE", "DRIFT_KING", "PYRO_CAT", "NITRO_CHAOS"] } } }
+    },
+    {
+      "if": { "properties": { "classCode": { "const": "RICH" } } },
+      "then": { "properties": { "subclassCode": { "enum": ["NONE", "SHARK_TYCOON", "GODFATHER", "GEM_MOGUL"] } } }
+    },
+    {
+      "if": { "properties": { "classCode": { "const": "EMO" } } },
+      "then": { "properties": { "subclassCode": { "enum": ["NONE", "ABYSSAL_CRY", "NIGHT_OWL", "FATIGUE_MONARCH"] } } }
+    },
+    {
+      "if": { "properties": { "classCode": { "const": "TECH" } } },
+      "then": { "properties": { "subclassCode": { "enum": ["NONE", "OVERCLOCKER", "ZERO_DAY_CAT", "MECHA_FORGER"] } } }
+    }
+  ],
+  "additionalProperties": false,
+  "$defs": {
+    "CanonicalUuid": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "ClassCode": {
+      "type": "string",
+      "enum": ["CHAOS", "RICH", "EMO", "TECH"]
+    },
+    "SubclassCodeOrNone": {
+      "type": "string",
+      "enum": [
+        "NONE",
+        "DRIFT_KING",
+        "PYRO_CAT",
+        "NITRO_CHAOS",
+        "SHARK_TYCOON",
+        "GODFATHER",
+        "GEM_MOGUL",
+        "ABYSSAL_CRY",
+        "NIGHT_OWL",
+        "FATIGUE_MONARCH",
+        "OVERCLOCKER",
+        "ZERO_DAY_CAT",
+        "MECHA_FORGER"
+      ]
+    },
+    "CraftedItemCode": {
+      "type": "string",
+      "enum": [
+        "COSMIC_MAXWELL_CAT",
+        "DJ_BONGO_CAT",
+        "ELECTRIC_FEATHER_DUSTER",
+        "FROST_POP_CAT",
+        "FROST_POT_LID_SHIELD",
+        "FULLSTACK_DEV_CAT",
+        "GALAXY_NYAN_CAT",
+        "GODFATHER_MAFIA_CAT",
+        "GODLY_GAMING_GEAR",
+        "IMMORTAL_CONICAL_HAT",
+        "INVINCIBLE_THUMBS_UP_CAT",
+        "KEYBOARD_WARRIOR",
+        "LEGENDARY_SANDAL",
+        "MIND_HACK_HUH_CAT",
+        "POP_CAT_FLAMETHROWER",
+        "ROYAL_PEARL_COFFEE",
+        "SACRED_FLAME_SANDAL",
+        "SPECIAL_NOODLE_PHO",
+        "SPICY_BANH_MI",
+        "SPIKED_HELMET",
+        "SUPREME_GIGACHAD_CAT",
+        "TURBO_GRAB_JACKET",
+        "TYCOON_BELUGA",
+        "VAMPIRE_EL_GATO",
+        "VENOM_KING_BANANA_CAT",
+        "VENOM_PIG_SPEAR"
+      ]
+    },
+    "BattleOutcome": {
+      "type": "string",
+      "enum": ["WIN", "LOSS", "DRAW"]
+    },
+    "OpponentKind": {
+      "type": "string",
+      "enum": ["GHOST", "BOT"]
+    }
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "battleId": "33333333-3333-4333-8333-333333333333",
+  "runId": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+  "round": 12,
+  "classCode": "TECH",
+  "subclassCode": "OVERCLOCKER",
+  "craftedItemCodes": [
+    "ELECTRIC_FEATHER_DUSTER",
+    "GODLY_GAMING_GEAR",
+    "MIND_HACK_HUH_CAT"
+  ],
+  "outcome": "DRAW",
+  "opponentKind": "GHOST",
+  "recordedAt": "2026-12-31T03:12:45.5Z"
+}

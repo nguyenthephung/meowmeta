@@ -34,6 +34,8 @@ An agent may report UI work done only after walking every flow of the `[ACTIVE]`
 | F-11 | Open a replay link | 5 |
 | F-12 | Round result | 5 |
 | F-13 | Audio: channels, music, ducking, foley | 5 |
+| F-14 | Stack deploy chơi được | 6 |
+| F-15 | Meta Winrate Dashboard | 6 |
 
 **Fixture setup (F-09, F-10, `npm run e2e` since Phase 5 T3):** start the backend with the `e2e` profile, `cd backend && ./gradlew :game-server:bootRun --args='--spring.profiles.active=e2e'`. `POST /api/test-fixtures/runs` (`docs/API_CONTRACT.yaml` `createFixtureRun`) then creates a run in the Shop of a later Round; open the app on that run the way `frontend/e2e/` does. Without the profile the route answers `404`.
 
@@ -238,3 +240,30 @@ An agent cannot hear. This walk checks what the page exposes: `localStorage`, `a
    - Expect one row per cue of the manifest, grouped by channel, each with its `source`, `path` and license; every `SYNTH_PLACEHOLDER` row labelled "tạm". Press 3 rows of different channels; expect no console error. Copy the list of `SYNTH_PLACEHOLDER` cues into the report.
 7. With the e2e manifest fixture that changes the `path` of one cue, reload and trigger that cue.
    - Expect the request to go to the new URL and none to the old one.
+
+## F-14 Stack deploy chơi được (Phase 6)
+Rules: GDD 7.3 "Topology Deploy".
+Setup: create `.env` from `.env.example`, start the production deploy stack with `docker compose -f docker-compose.yml -f compose.deploy.yml up -d --build`, wait until `docker compose -f docker-compose.yml -f compose.deploy.yml ps` reports every service `healthy`, viewport `1280×720`, open `http://localhost:${MEOWMETA_WEB_PORT:-8080}` (default `http://localhost:8080`).
+1. Open `http://localhost:8080/`.
+   - Expect the class screen rendered cleanly, `GET /api/catalog` answered `200` through the nginx `/api/` proxy, no `404` on `/assets/**`, and `0` console errors / `0` page errors.
+2. Verify the `e2e` profile is disabled in deploy: send `POST http://localhost:8080/api/test-fixtures/runs` with a valid `Idempotency-Key` and body.
+   - Expect HTTP `404`.
+3. Pick a class, enter Round 1 Shop, press FIGHT, wait out the countdown, watch or Skip the replay until `round-result` shows, and record `battleId` from the `201` reply of `POST /api/runs/{runId}/battles`.
+4. Open `http://localhost:8080/replays/<battleId>` directly in a fresh browser context (no stored run).
+   - Expect nginx SPA fallback to serve `index.html`, `GET /api/battles/<battleId>/replay` answered `200`, the shared replay playing to `BattleEnded` with `0` console errors and `0` page errors. Take a screenshot.
+
+## F-15 Meta Winrate Dashboard (Phase 6)
+Rules: GDD 7.3 "Pipeline Analytics, Bảng Metric & Topology Deploy" (Q1–Q4).
+Setup: dev stack (`docker compose up -d` + `bootRun` for `game-server` and `meta-analytics` + `cd frontend && npm start`) or deploy stack (`docker compose -f docker-compose.yml -f compose.deploy.yml up -d --build`). Open Grafana at `http://localhost:${MEOWMETA_GRAFANA_PORT:-3000}` (default `http://localhost:3000`) and sign in with the credentials from `.env` (`GF_SECURITY_ADMIN_USER` / `GF_SECURITY_ADMIN_PASSWORD`).
+1. Play battles in the UI and record the exact player-side counts by `class_code`, `subclass_code`, `item_code` (crafted items in the backpack grid at FIGHT time, excluding post-battle `crafted[]`), `outcome`, and `opponent_kind`.
+   - With `1–2` battles recorded for a Class, open Grafana's provisioned dashboard **Meta Winrate** at default `min_samples = 3`; expect that Class NOT to show a noisy winrate row yet, while **Total Battles** reflects the exact battle count.
+   - Continue playing until `>= 3` battles are recorded for a Class (and for full 3-panel verification at default `min_samples = 3`, craft 1 item after Round 1 and play `>= 3` battles with that crafted item equipped in the grid at FIGHT time, or play into Round 5+ to also exercise a chosen `subclass_code` alongside `NONE`). Wait one Prometheus scrape interval.
+2. In Grafana, open the provisioned dashboard **Meta Winrate** (zero manual datasource or dashboard setup).
+   - Expect `0` console errors, `0` page errors, and every panel rendered without Prometheus query errors:
+     - **Total Battles** (`meowmeta_battles_total`) equals the total number of battles played.
+     - **Rejected Events (DLT)** (`meowmeta_analytics_rejected_total`) shows `0` for valid gameplay battles.
+     - **Class Winrate** (`meowmeta_battles_total`, labels `class_code`, `outcome`, `opponent_kind`) displays each Class with `>= min_samples` battles, showing both battle count and winrate `WIN / (WIN + LOSS + DRAW)` matching the battles played.
+     - **Subclass Winrate** (`meowmeta_battles_total`, labels `subclass_code`, `outcome`, `opponent_kind`) displays each Subclass (including `NONE` for pre-Round-5 battles) with `>= min_samples` battles, matching the battles played.
+     - **Crafted Item Winrate** (`meowmeta_crafted_item_battles_total`, labels `item_code`, `outcome`, `opponent_kind`) displays each crafted item equipped in the grid at FIGHT time across `>= min_samples` battles, matching the battles played (multiple copies in one battle counted once; post-battle auto-crafts excluded).
+3. Switch the `opponent_kind` dashboard variable between `All`, `GHOST`, and `BOT`; expect **Total Battles** and all 3 winrate panels to filter strictly to battles matching the selected `opponent_kind`. Take a screenshot.
+

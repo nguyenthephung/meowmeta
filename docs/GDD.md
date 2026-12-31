@@ -758,8 +758,82 @@ Mục này chốt cách engine chạy mọi Trigger, Condition và Action của 
   - `tools/pixelize.py` (pipeline chuẩn hóa pixel art Endesga 32).
   - `backend/battle-engine`: Pure Java 21 (zero Spring/JPA, fixed-point integer math).
   - `backend/game-server`: Spring Boot 4, PostgreSQL + Flyway, Redis + Redisson (Distributed Lock cho Shop/Grid API: `tryLock` không chờ theo `runId`, tranh chấp trả `409 RUN_LOCKED`; Ghost Matchmaking cache + Bot Fallback). Bản ghi Idempotency nằm trong bảng Postgres, ghi cùng transaction DB với mutation.
-  - Phase 6: Kafka + Prometheus/Grafana dựng **Meta Winrate Dashboard** (Winrate theo Class, Subclass, Crafted Item).
+  - `docs/events/`: JSON Schema và fixture cho sự kiện Kafka Phase 6 (`battle-recorded.v1.schema.json`).
+  - `backend/meta-analytics`: Spring Boot 4 Kafka consumer + Spring Boot Actuator (`health`, `prometheus`) cho Meta Winrate Dashboard (không REST gameplay, không kết nối Postgres/Redis — Q1).
+  - `ops/`: cấu hình scrape Prometheus (`ops/prometheus/`) và datasource / dashboard Grafana provision sẵn (`ops/grafana/`).
   - `frontend`: Angular 21 (Standalone, Signals, OnPush, Tailwind CSS).
+- **Phase 6 — Pipeline Analytics, Bảng Metric & Topology Deploy (Q1–Q5 đã khóa):**
+  - **Quy tắc chung (Q1–Q5):** Không đổi `battle-engine`, `catalog/`, `catalog/schema/` hay REST trong `docs/API_CONTRACT.yaml`. Sự kiện được dựng ở `game-server` sau khi trận chạy xong.
+    - **Luật đếm (Q2):** Mỗi trận đếm đúng `1` lần cho bên người chơi (bên trái, `Run` đang `FIGHT`). Không đếm bên ghost (ghost là snapshot cũ của `Run` khác và `Run` đó đã được đếm ở trận của chính nó). Trận gặp `BOT` vẫn được đếm và gắn nhãn `opponent_kind` (`GHOST` / `BOT`) để dashboard lọc.
+    - **Luật đếm Crafted Item (Q3):** Trận được tính cho món ghép `X` khi `X` nằm trong lưới Balo của người chơi lúc `FIGHT` (khớp tập mảnh của `GhostSnapshot.of(fighting)`, không tính Storage Box); nhiều bản `X` trong lưới chỉ tính `1`. Món vừa tự động ghép sau trận (`crafted[]`) không tính cho trận đó. Công thức winrate chung: `WIN / (WIN + LOSS + DRAW)` (`DRAW` tính là không thắng).
+    - **Giao nhận & Khử trùng lặp (Q4):** `game-server` ghi `1` dòng vào bảng `analytics_outbox` (Flyway `V7`) trong **cùng transaction PostgreSQL** với `runs.save(after)`, `replays.insert(...)` và `idempotency_records`. Gửi lại `POST /api/runs/{runId}/battles` cùng `Idempotency-Key` trả response đã lưu và không ghi dòng outbox mới. Khi Kafka sập, `POST /battles` vẫn commit và trả `201` với dòng outbox ở `PENDING`. Relay nền định kỳ đọc batch `PENDING` theo `created_at ASC` với `FOR UPDATE SKIP LOCKED`, gửi lên Kafka khóa `battleId` (`acks=all`), nhận broker ack thì cập nhật `PUBLISHED` và `published_at`; lỗi giữ `PENDING`, tăng `attempts` và lưu `last_error` (vòng đời ở `docs/STATECHART.md` mục 6). Giao nhận **at-least-once**; `meta-analytics` khử trùng lặp theo `battleId` trong in-memory state store cùng vòng đời với counter Micrometer (khi xóa consumer group offset `meowmeta-meta-analytics` và khởi động lại `meta-analytics`, cả counter lẫn tập `battleId` khởi tạo sạch để dựng lại toàn bộ metric từ topic mà không đụng `game-server` — Q1).
+  - **Sự kiện `BattleRecorded` v1 (`docs/events/battle-recorded.v1.schema.json`):**
+    - Topic chính: `meowmeta.battle-recorded.v1` · Dead-letter topic (DLT): `meowmeta.battle-recorded.v1.dlt` · Khóa message: `battleId` (UTF-8 canonical lowercase UUID) · Payload: JSON UTF-8, `additionalProperties: false`.
+    - Consumer `meta-analytics` kiểm tra schema & miền đóng ở biên; payload sai không tăng counter thắng / thua, tăng `meowmeta_analytics_rejected_total`, đẩy bản ghi gốc sang `meowmeta.battle-recorded.v1.dlt`, commit offset và xử lý tiếp.
+
+    | Field | Kiểu & Ràng buộc đóng | Nguồn dữ liệu trong `BattleService.fight(RunId)` |
+    | :-- | :-- | :-- |
+    | `schemaVersion` | `integer`, `const: 1` | Hằng số `BattleRecorded.SCHEMA_VERSION = 1`. |
+    | `battleId` | `string`, canonical lowercase UUID | `battleId.toString()` từ `BattleId.random()` (trùng `battles.battle_id` và `BattleReplay.battleId`). |
+    | `runId` | `string`, canonical lowercase UUID | `runId.toString()` (`Run.runId()`, trùng `battles.run_id`). |
+    | `round` | `integer`, `1..18` | `run.round().value()` từ `atFight.run().round()` (Round vừa đánh, trước `RoundProgression.afterBattle`, trùng `battles.round`). |
+    | `classCode` | `enum` (`CHAOS`, `RICH`, `EMO`, `TECH`) | `run.classCode().name()` từ `atFight.run().classCode()` (4 mã trong `catalog/classes.json`). |
+    | `subclassCode` | `enum` (`NONE` + 12 mã trong `catalog/subclasses.json`; phải thuộc `classCode` nếu khác `NONE`) | `run.subclass().map(SubclassCode::value).orElse("NONE")` từ `atFight.run().subclass()` (`NONE` trước Round 5; giữ nguyên sau khi chọn kể cả khi bán relic). |
+    | `craftedItemCodes` | `array<enum>` (duy nhất, tối đa 26, sắp xếp từ điển; phần tử thuộc 26 `result` của `catalog/recipes.json`) | Lọc `fighting.inventory()` (cùng tập với `GhostSnapshot.of(fighting)`) có `kind == ITEM`, `location instanceof OwnedPiece.Location.Grid` và `code` nằm trong tập `Recipe::result` của `catalog.catalog().recipes()`, `distinct()`, sắp xếp theo `ItemCode::value`; tính trước `craft.craft(fighting)`. |
+    | `outcome` | `enum` (`WIN`, `LOSS`, `DRAW`) | `outcome.name()` từ `BattleOutcome.forLeftSide(ended.winner())`. |
+    | `opponentKind` | `enum` (`GHOST`, `BOT`) | `opponent.kind().name()` từ `GhostMatchmaker.Opponent.kind()` (`BattleReplay.Opponent.Kind`). |
+    | `recordedAt` | `string`, UTC RFC 3339 (`YYYY-MM-DDTHH:MM:SS(.fffffffff)?Z`) | `Instant.now(clock).toString()` lúc ghi trận trong `BattleService.fight` (khớp `battles.created_at`). |
+
+  - **Bảng Metric Prometheus & Công thức PromQL (Dashboard Grafana "Meta Winrate", F-15):**
+    - Mọi nhãn đều thuộc tập giá trị đóng (tối đa `96 + 156 + 1 = 253` chuỗi thời gian); tuyệt đối không dùng nhãn mở (`runId`, `battleId`, tên người chơi...).
+    - Tập giá trị đóng của các nhãn:
+      - `class_code` (4): `CHAOS`, `RICH`, `EMO`, `TECH`.
+      - `subclass_code` (13): `NONE`, `DRIFT_KING`, `PYRO_CAT`, `NITRO_CHAOS`, `SHARK_TYCOON`, `GODFATHER`, `GEM_MOGUL`, `ABYSSAL_CRY`, `NIGHT_OWL`, `FATIGUE_MONARCH`, `OVERCLOCKER`, `ZERO_DAY_CAT`, `MECHA_FORGER`.
+      - `item_code` (26, đủ 26 `result` của `catalog/recipes.json`): `COSMIC_MAXWELL_CAT`, `DJ_BONGO_CAT`, `ELECTRIC_FEATHER_DUSTER`, `FROST_POP_CAT`, `FROST_POT_LID_SHIELD`, `FULLSTACK_DEV_CAT`, `GALAXY_NYAN_CAT`, `GODFATHER_MAFIA_CAT`, `GODLY_GAMING_GEAR`, `IMMORTAL_CONICAL_HAT`, `INVINCIBLE_THUMBS_UP_CAT`, `KEYBOARD_WARRIOR`, `LEGENDARY_SANDAL`, `MIND_HACK_HUH_CAT`, `POP_CAT_FLAMETHROWER`, `ROYAL_PEARL_COFFEE`, `SACRED_FLAME_SANDAL`, `SPECIAL_NOODLE_PHO`, `SPICY_BANH_MI`, `SPIKED_HELMET`, `SUPREME_GIGACHAD_CAT`, `TURBO_GRAB_JACKET`, `TYCOON_BELUGA`, `VAMPIRE_EL_GATO`, `VENOM_KING_BANANA_CAT`, `VENOM_PIG_SPEAR`.
+      - `outcome` (3): `WIN`, `LOSS`, `DRAW`.
+      - `opponent_kind` (2): `GHOST`, `BOT`.
+
+    | Metric Prometheus (Micrometer) | Kiểu | Nhãn (tập đóng) | Ý nghĩa & Panel F-15 sử dụng |
+    | :-- | :-- | :-- | :-- |
+    | `meowmeta_battles_total` (`meowmeta.battles`) | Counter | `class_code`, `subclass_code`, `outcome`, `opponent_kind` | `+1` cho mỗi trận hợp lệ, chưa trùng `battleId`. Dùng bởi **Total Battles**, **Class Winrate**, **Subclass Winrate**, kiểm tra T4 (`sum(meowmeta_battles_total)`) và đối soát T6 (`sum by (class_code, outcome)`). |
+    | `meowmeta_crafted_item_battles_total` (`meowmeta.crafted.item.battles`) | Counter | `item_code`, `outcome`, `opponent_kind` | `+1` cho mỗi `item_code` duy nhất trong `craftedItemCodes` của trận hợp lệ. Dùng bởi **Crafted Item Winrate**. |
+    | `meowmeta_analytics_rejected_total` (`meowmeta.analytics.rejected`) | Counter | *(không có nhãn)* | `+1` cho mỗi record trên `meowmeta.battle-recorded.v1` lỗi parse/schema và bị đẩy sang DLT. Dùng bởi **Rejected Events (DLT)**. |
+
+    - **Biến lọc Dashboard Grafana:**
+      - `opponent_kind`: biến Custom (`All` → `GHOST|BOT` mặc định, `GHOST`, `BOT`).
+      - `min_samples`: ngưỡng mẫu tối thiểu (`1`, `3`, `5`, `10`, `20`; **mặc định `3`** để không hiển thị winrate nhiễu của `1–2` trận).
+    - **Công thức PromQL các panel F-15** (nhánh `or (0 * ...)` đảm bảo hạng mục có `0` trận `WIN` và `>= $min_samples` trận vẫn hiển thị `0%` thay vì rỗng):
+      - **Total Battles (Stat):** `sum(meowmeta_battles_total{opponent_kind=~"$opponent_kind"}) or vector(0)`
+      - **Rejected Events (DLT) (Stat):** `sum(meowmeta_analytics_rejected_total) or vector(0)`
+      - **Class Winrate (Table — cột Battles & Winrate):**
+        - Battles: `sum by (class_code) (meowmeta_battles_total{opponent_kind=~"$opponent_kind"}) >= $min_samples`
+        - Winrate: `(sum by (class_code) (meowmeta_battles_total{outcome="WIN", opponent_kind=~"$opponent_kind"}) or (0 * sum by (class_code) (meowmeta_battles_total{opponent_kind=~"$opponent_kind"}))) / (sum by (class_code) (meowmeta_battles_total{opponent_kind=~"$opponent_kind"}) >= $min_samples)`
+      - **Subclass Winrate (Table — cột Battles & Winrate, gồm cả `NONE` cho Round 1–4):**
+        - Battles: `sum by (subclass_code) (meowmeta_battles_total{opponent_kind=~"$opponent_kind"}) >= $min_samples`
+        - Winrate: `(sum by (subclass_code) (meowmeta_battles_total{outcome="WIN", opponent_kind=~"$opponent_kind"}) or (0 * sum by (subclass_code) (meowmeta_battles_total{opponent_kind=~"$opponent_kind"}))) / (sum by (subclass_code) (meowmeta_battles_total{opponent_kind=~"$opponent_kind"}) >= $min_samples)`
+      - **Crafted Item Winrate (Table — cột Battles & Winrate):**
+        - Battles: `sum by (item_code) (meowmeta_crafted_item_battles_total{opponent_kind=~"$opponent_kind"}) >= $min_samples`
+        - Winrate: `(sum by (item_code) (meowmeta_crafted_item_battles_total{outcome="WIN", opponent_kind=~"$opponent_kind"}) or (0 * sum by (item_code) (meowmeta_crafted_item_battles_total{opponent_kind=~"$opponent_kind"}))) / (sum by (item_code) (meowmeta_crafted_item_battles_total{opponent_kind=~"$opponent_kind"}) >= $min_samples)`
+  - **Topology Deploy (`docker-compose.yml` + overlay `compose.deploy.yml`):**
+    - Dev stack (`docker compose up -d`) chạy hạ tầng (`postgres`, `redis`, `kafka`, `prometheus`, `grafana`) và mở cổng host để `bootRun` / `npm start` kết nối.
+    - Production deploy trên máy local (`docker compose -f docker-compose.yml -f compose.deploy.yml up -d --build`) thêm `game-server`, `meta-analytics`, `web` và đặt `ports: !reset []` cho các service nội bộ để **chỉ `web` (nginx) và `grafana`** mở cổng ra host.
+
+    | Service | Image / Build | Cổng nội bộ | Cổng public (Deploy) | Healthcheck | Khởi động sau (`service_healthy`) |
+    | :-- | :-- | :-: | :-: | :-- | :-- |
+    | `postgres` | `postgres:17-alpine` | `5432` | *(nội bộ)* | `pg_isready -U $POSTGRES_USER -d $POSTGRES_DB` | — (Tầng 1) |
+    | `redis` | `redis:7.4-alpine` | `6379` | *(nội bộ)* | `redis-cli ping` | — (Tầng 1) |
+    | `kafka` | `apache/kafka` KRaft 1 broker (pin version) | `29092` (dev host `9092`) | *(nội bộ)* | Broker API readiness (`kafka-broker-api-versions.sh`) | — (Tầng 1) |
+    | `game-server` | `backend/Dockerfile` target `game-server` (JDK 21 → JRE 21, non-root) | `8080` | *(nội bộ)* | `GET http://localhost:8080/actuator/health` | `postgres`, `redis`, `kafka` (Tầng 2) |
+    | `meta-analytics` | `backend/Dockerfile` target `meta-analytics` (JDK 21 → JRE 21, non-root) | `8081` | *(nội bộ)* | `GET http://localhost:8081/actuator/health` | `kafka` (Tầng 2) |
+    | `web` | `frontend/Dockerfile` (Node 22 → nginx unprivileged, non-root) | `8080` | `${MEOWMETA_WEB_PORT:-8080}:8080` | `GET http://localhost:8080/` | `game-server` (Tầng 3) |
+    | `prometheus` | `prom/prometheus` (pin version) | `9090` | *(nội bộ)* | `GET http://localhost:9090/-/healthy` | `meta-analytics` ở deploy (Tầng 3) |
+    | `grafana` | `grafana/grafana` (pin version) | `3000` | `${MEOWMETA_GRAFANA_PORT:-3000}:3000` | `GET http://localhost:3000/api/health` | `prometheus` (Tầng 3) |
+
+    - **Biến môi trường & Secret (`.env`, mẫu ở `.env.example`, không nhúng vào image):**
+      - Secret DB & Grafana: `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` (truyền cho `postgres` và `game-server` qua `MEOWMETA_DB_USER`, `MEOWMETA_DB_PASSWORD`, `MEOWMETA_DB_URL`), `GF_SECURITY_ADMIN_USER`, `GF_SECURITY_ADMIN_PASSWORD`.
+      - Cổng public deploy: `MEOWMETA_WEB_PORT` (`8080`), `MEOWMETA_GRAFANA_PORT` (`3000`). Cổng dev (`docker-compose.yml`): `MEOWMETA_PG_PORT` (`5432`), `MEOWMETA_REDIS_PORT` (`6379`), `MEOWMETA_KAFKA_PORT` (`9092`), `MEOWMETA_PROMETHEUS_PORT` (`9090`).
+      - Cấu hình runtime container: `MEOWMETA_CATALOG_DIR=/app/catalog` (copy `catalog/` vào image runtime của `game-server` và `meta-analytics`), `MEOWMETA_REDIS_HOST=redis`, `MEOWMETA_KAFKA_BOOTSTRAP_SERVERS=kafka:29092`.
+    - **An toàn & Định tuyến:** Cả 3 image tự build chạy user non-root (`Config.User` khác rỗng và khác `root`), stage runtime không chứa JDK, Gradle hay `node_modules`. `game-server` ở deploy **không** bật profile `e2e` (`POST /api/test-fixtures/runs` trả `404`). `meta-analytics` chỉ mở Actuator `health` và `prometheus`. `web` (nginx) phục vụ bundle Angular tĩnh, proxy `/api/` sang `http://game-server:8080/api/` và fallback SPA (`try_files $uri $uri/ /index.html`) để deep link `/replays/<battleId>` mở trực tiếp được.
 - **4 Chốt chặn Deterministic (Shift Left theo Lauren Tan):**
   1. **ArchUnit (Java):** Khóa cứng `battle-engine` không import `org.springframework..`, `jakarta..`, cấm `Math.random()`, `new Random()`, `System.currentTimeMillis()`, cấm dùng `double`/`float` trong công thức combat cốt lõi.
   2. **ESLint Custom / Instructive Rules (Angular):** Cấm `setTimeout`/`setInterval` tự phát và lạm dụng `effect()` trong `arena/` (trỏ sang `BattleReplayScheduler` & `computed()`); chặn comment biện minh (`hack`, `workaround`, `temporary`, `for now`). **N3:** chỉ `frontend/src/app/arena/replay/battle-replay-scheduler.ts` được gọi `requestAnimationFrame`; mọi file khác trong `arena/` bị chặn timer và `effect()`.
