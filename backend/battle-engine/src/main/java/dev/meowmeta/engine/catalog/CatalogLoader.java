@@ -223,7 +223,12 @@ public final class CatalogLoader {
         return json.with(() -> new FoodComboRule(json.permille("speedBonusPermille")), "speedBonusPermille");
     }
     private static HeroHpCurve heroHp(JsonObject json) {
-        return json.with(() -> new HeroHpCurve(json.amount("base"), json.integer("perRound", 0, 500)), "base", "perRound");
+        return json.with(() -> new HeroHpCurve(
+                json.amount("base"),
+                json.integer("earlyRounds", 0, 17),
+                json.integer("earlyPerRound", 0, 500),
+                json.integer("latePerRound", 0, 500)),
+                "base", "earlyRounds", "earlyPerRound", "latePerRound");
     }
     private static FatigueRule fatigue(JsonObject json) {
         return json.with(() -> new FatigueRule(new Tick(json.integer("startTick", 1, EngineLimits.MAX_TICKS))), "startTick");

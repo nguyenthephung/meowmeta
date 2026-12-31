@@ -1451,10 +1451,12 @@ export interface components {
         FoodCombo: {
             speedBonusPermille: components["schemas"]["Permille"];
         };
-        /** @description GDD 1.1: Max HP of every hero (player, ghost, BOT) in Round r is base + (r - 1) x perRound. perRound is capped so Round 18 stays within the API Hp maximum of 9999. */
+        /** @description GDD 1.1: Two-slope Max HP of every hero (player, ghost, BOT) in Round r is base + min(r - 1, earlyRounds) x earlyPerRound + max(0, r - 1 - earlyRounds) x latePerRound. */
         HeroHp: {
             base: components["schemas"]["Amount"];
-            perRound: number;
+            earlyRounds: number;
+            earlyPerRound: number;
+            latePerRound: number;
         };
         /** @description GDD 6.1 step 5: from tick startTick, every 10 ticks both heroes take Fatigue damage through Block equal to (t - startTick) / 10 + 1 (1, 2, 3...). ON_FATIGUE_START fires at tick startTick. */
         Fatigue: {
@@ -1492,10 +1494,12 @@ export interface components {
                 FoodCombo: {
                     speedBonusPermille: components["schemas"]["Permille"];
                 };
-                /** @description GDD 1.1: Max HP of every hero (player, ghost, BOT) in Round r is base + (r - 1) x perRound. perRound is capped so Round 18 stays within the API Hp maximum of 9999. */
+                /** @description GDD 1.1: Two-slope Max HP of every hero (player, ghost, BOT) in Round r is base + min(r - 1, earlyRounds) x earlyPerRound + max(0, r - 1 - earlyRounds) x latePerRound. */
                 HeroHp: {
                     base: components["schemas"]["Amount"];
-                    perRound: number;
+                    earlyRounds: number;
+                    earlyPerRound: number;
+                    latePerRound: number;
                 };
                 /** @description GDD 6.1 step 5: from tick startTick, every 10 ticks both heroes take Fatigue damage through Block equal to (t - startTick) / 10 + 1 (1, 2, 3...). ON_FATIGUE_START fires at tick startTick. */
                 Fatigue: {

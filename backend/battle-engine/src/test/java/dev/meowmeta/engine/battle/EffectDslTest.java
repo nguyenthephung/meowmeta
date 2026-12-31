@@ -59,11 +59,11 @@ class EffectDslTest {
                 triggered(START, Side.LEFT, "suitcas1", "RICH_CASH_SUITCASE", Side.LEFT, 0, FULL_STAMINA),
                 changed(START, Side.LEFT, StatusType.BLOCK, 6, 6, "suitcas1"),
                 triggered(START, Side.LEFT, "helmet01", "MOTORBIKE_HELMET", Side.LEFT, 0, FULL_STAMINA),
-                changed(START, Side.LEFT, StatusType.BLOCK, 12, 18, "helmet01"),
+                changed(START, Side.LEFT, StatusType.BLOCK, 16, 22, "helmet01"),
                 triggered(START, Side.LEFT, "mask0001", "MEDICAL_MASK", Side.LEFT, 0, FULL_STAMINA),
-                changed(START, Side.LEFT, StatusType.BLOCK, 4, 22, "mask0001"));
+                changed(START, Side.LEFT, StatusType.BLOCK, 4, 26, "mask0001"));
         assertThat(((BattleEnded) events.getLast()).combatStatsSummary().left()).containsExactly(
-                new ItemCombatStats(id("helmet01"), code("MOTORBIKE_HELMET"), 1, 0, 12, 0),
+                new ItemCombatStats(id("helmet01"), code("MOTORBIKE_HELMET"), 1, 0, 16, 0),
                 new ItemCombatStats(id("mask0001"), code("MEDICAL_MASK"), 1, 0, 4, 0));
     }
 
@@ -217,18 +217,18 @@ class EffectDslTest {
                 reference.next();
                 boolean crit = reference.below(1_000) < 30 * hits;
                 int raw = rolledDamage(reference, 6, 9);
-                boolean blocked = reference.below(1_000) < 350;
+                boolean blocked = reference.below(1_000) < 400;
                 int dealt = crit ? raw * 3 / 2 : raw;
                 assertThat(attack.isMissed()).isFalse();
                 assertThat(attack.isCrit()).isEqualTo(crit);
                 assertThat(attack.rawDamage()).isEqualTo(raw);
-                assertThat(attack.hpLost()).isEqualTo(blocked ? Math.max(0, dealt - 5) : dealt);
+                assertThat(attack.hpLost()).isEqualTo(blocked ? Math.max(0, dealt - 6) : dealt);
                 if (blocked) {
                     ItemTriggered lid = (ItemTriggered) events.get(index - 2);
                     assertThat(lid).isEqualTo(triggered(attack.tick(), Side.RIGHT, "potlid01", "POT_LID_SHIELD", Side.LEFT, 0, FULL_STAMINA));
                     StaminaChanged drain = (StaminaChanged) events.get(index - 1);
                     assertThat(drain.side()).isEqualTo(Side.LEFT);
-                    assertThat(drain.delta()).isEqualTo(new MilliStaminaDelta(-400));
+                    assertThat(drain.delta()).isEqualTo(new MilliStaminaDelta(-500));
                 } else {
                     assertThat(events.get(index - 1)).isInstanceOf(ItemTriggered.class)
                             .extracting(event -> ((ItemTriggered) event).itemInstanceId()).isEqualTo(id("elgato01"));
@@ -268,13 +268,13 @@ class EffectDslTest {
         Tick tick = events.get(depletedAt).tick();
         assertThat(events.subList(depletedAt + 1, depletedAt + 3)).containsExactly(
                 triggered(tick, Side.RIGHT, "cardbrd1", "CARDBOARD_ARMOR", Side.RIGHT, 0, FULL_STAMINA),
-                changed(tick, Side.RIGHT, StatusType.THORNS, 3, 3, "cardbrd1"));
+                changed(tick, Side.RIGHT, StatusType.THORNS, 4, 4, "cardbrd1"));
         assertThat(triggerTicks("cardbrd1", events)).containsExactly(0, tick.value());
         assertThat(eventsOf(AttackResolved.class, events.subList(depletedAt + 1, events.size())))
                 .filteredOn(attack -> !attack.isMissed())
                 .isNotEmpty()
                 .allSatisfy(attack -> {
-                    assertThat(attack.thornsReflected()).isEqualTo(Math.min(3, attack.blockAbsorbed() + attack.hpLost()));
+                    assertThat(attack.thornsReflected()).isEqualTo(Math.min(4, attack.blockAbsorbed() + attack.hpLost()));
                     assertThat(attack.thornsBlockAbsorbed()).isZero();
                     assertThat(attack.thornsHpLost()).isEqualTo(attack.thornsReflected());
                 });
@@ -291,21 +291,24 @@ class EffectDslTest {
         assertThat(events.subList(depletedAt + 1, depletedAt + 4)).containsExactly(
                 new StatusChanged(tick, Side.RIGHT, StatusType.BURN, -1, ((StatusChanged) events.get(depletedAt + 1)).newTotal(), Optional.empty()),
                 triggered(tick, Side.RIGHT, "cardbrd1", "CARDBOARD_ARMOR", Side.RIGHT, 0, FULL_STAMINA),
-                changed(tick, Side.RIGHT, StatusType.THORNS, 3, 3, "cardbrd1"));
+                changed(tick, Side.RIGHT, StatusType.THORNS, 4, 4, "cardbrd1"));
     }
 
     @Test
     void gdd63_onBlockDepletedFirstRunsRightAfterTheDestroyEnemyBlockThatEmptiedBlock() {
-        long destroyEmptiesBlockSeed = 6L;
-        List<BattleEvent> events = simulate(destroyEmptiesBlockSeed,
-                BattleFixtures.loadout(HUGE_HP, placed("sacred01", "SACRED_FLAME_SANDAL", 0, 0)),
-                BattleFixtures.loadout(HUGE_HP, placed("cardbrd1", "CARDBOARD_ARMOR", 0, 0), placed("potlid01", "POT_LID_SHIELD", 2, 0)));
+        List<BattleEvent> events = simulate(LEFT_FIRST_SEED,
+                BattleFixtures.loadout(HUGE_HP, placed("smudge01", "SMUDGE_CAT", 0, 0)),
+                BattleFixtures.loadout(HUGE_HP, placed("cardbrd1", "CARDBOARD_ARMOR", 0, 0)));
         int depletedAt = depletionIndex(events);
         Tick tick = events.get(depletedAt).tick();
-        assertThat(events.get(depletedAt)).isEqualTo(changed(tick, Side.RIGHT, StatusType.BLOCK, -2, 0, "sacred01"));
+        assertThat(events.get(depletedAt)).isInstanceOfSatisfying(StatusChanged.class, removed -> {
+            assertThat(removed.statusType()).isEqualTo(StatusType.BLOCK);
+            assertThat(removed.newTotal()).isZero();
+            assertThat(removed.sourceItemId()).contains(id("smudge01"));
+        });
         assertThat(events.subList(depletedAt + 1, depletedAt + 3)).containsExactly(
                 triggered(tick, Side.RIGHT, "cardbrd1", "CARDBOARD_ARMOR", Side.RIGHT, 0, FULL_STAMINA),
-                changed(tick, Side.RIGHT, StatusType.THORNS, 3, 3, "cardbrd1"));
+                changed(tick, Side.RIGHT, StatusType.THORNS, 4, 4, "cardbrd1"));
     }
 
     @Test
@@ -322,7 +325,7 @@ class EffectDslTest {
                 triggered(tick, Side.LEFT, "sacred01", "SACRED_FLAME_SANDAL", Side.RIGHT, 0, 4_100),
                 new AttackResolved(tick, Side.LEFT, id("sacred01"), raw, false, false, false, raw, 0, 0, 0, 0, 0),
                 changed(tick, Side.RIGHT, StatusType.BURN, 3, 3, "sacred01"),
-                changed(tick, Side.RIGHT, StatusType.BLOCK, -2, 16 - raw - 2, "sacred01"));
+                changed(tick, Side.RIGHT, StatusType.BLOCK, -2, 20 - raw - 2, "sacred01"));
         assertThat(atTick(18, unblocked)).extracting(event -> event.getClass().getSimpleName())
                 .containsExactly("ItemTriggered", "AttackResolved", "StatusChanged");
     }
@@ -369,17 +372,17 @@ class EffectDslTest {
         List<BattleEvent> events = simulate(LEFT_FIRST_SEED,
                 BattleFixtures.loadout(HUGE_HP, placed("huhcat01", "HUH_CAT", 0, 0)),
                 loadout(List.of(bagAt("chaosbg1", "CHAOS_POTTY_BAG", 0, 0))));
-        Tick first = new Tick(32);
-        Tick second = new Tick(64);
-        assertThat(atTick(32, events)).containsExactly(
+        Tick first = new Tick(36);
+        Tick second = new Tick(72);
+        assertThat(atTick(36, events)).containsExactly(
                 triggered(first, Side.LEFT, "huhcat01", "HUH_CAT", Side.RIGHT, 0, FULL_STAMINA),
-                changed(first, Side.RIGHT, StatusType.BLIND, 2, 2, "huhcat01"),
-                changed(first, Side.RIGHT, StatusType.COLD, 2, 2, "huhcat01"),
+                changed(first, Side.RIGHT, StatusType.BLIND, 1, 1, "huhcat01"),
+                changed(first, Side.RIGHT, StatusType.COLD, 1, 1, "huhcat01"),
                 changed(first, Side.RIGHT, StatusType.HASTE, -1, 0, "huhcat01"));
-        assertThat(atTick(64, events)).containsExactly(
+        assertThat(atTick(72, events)).containsExactly(
                 triggered(second, Side.LEFT, "huhcat01", "HUH_CAT", Side.RIGHT, 0, FULL_STAMINA),
-                changed(second, Side.RIGHT, StatusType.BLIND, 2, 4, "huhcat01"),
-                changed(second, Side.RIGHT, StatusType.COLD, 2, 4, "huhcat01"));
+                changed(second, Side.RIGHT, StatusType.BLIND, 1, 2, "huhcat01"),
+                changed(second, Side.RIGHT, StatusType.COLD, 1, 2, "huhcat01"));
     }
 
     @Test
@@ -389,7 +392,7 @@ class EffectDslTest {
                 loadout(List.of(bagAt("chaosbg1", "CHAOS_POTTY_BAG", 0, 0), bagAt("techbag1", "TECH_CHARGER_BACKPACK", 2, 0))));
         StatusType picked = List.of(StatusType.HASTE, StatusType.EMPOWER).get(afterCoinToss(LEFT_FIRST_SEED).below(2));
         int stacks = picked == StatusType.HASTE ? 1 : 2;
-        assertThat(atTick(32, events).getLast()).isEqualTo(changed(new Tick(32), Side.RIGHT, picked, -stacks, 0, "huhcat01"));
+        assertThat(atTick(36, events).getLast()).isEqualTo(changed(new Tick(36), Side.RIGHT, picked, -stacks, 0, "huhcat01"));
     }
 
     @Test

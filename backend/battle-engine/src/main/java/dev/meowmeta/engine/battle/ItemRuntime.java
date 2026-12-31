@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 final class ItemRuntime {
-    private static final Millis OUT_OF_STAMINA_BACKOFF = new Millis(500);
+    private static final Millis OUT_OF_STAMINA_BACKOFF = new Millis(700);
     private static final long PERMILLE_SCALE = 1_000;
     private static final Permille NO_BONUS = new Permille(0);
     private record TimedSpeedBonus(Permille bonus, int lastTick) {

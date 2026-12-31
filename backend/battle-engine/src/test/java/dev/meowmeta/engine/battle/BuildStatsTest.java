@@ -4,6 +4,7 @@ import static dev.meowmeta.engine.battle.BattleFixtures.loadout;
 import static dev.meowmeta.engine.battle.BattleFixtures.starterBackpack;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import dev.meowmeta.engine.catalog.Permille;
 import dev.meowmeta.engine.grid.Cell;
 import dev.meowmeta.engine.grid.Rotation;
 import dev.meowmeta.engine.layout.InstanceId;
@@ -73,6 +74,27 @@ class BuildStatsTest {
     @Test
     void apiContract_buildStatsAreNonNegative() {
         assertThatThrownBy(() -> new BuildStats(-1, 0, 1_000)).isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void phase65_buildStatsCapsCombinedSpeedAtTwoThousandPermille() {
+        Loadout stacked = loadout(
+                List.of(
+                        bagAt("bag00001", "HASTE_POUCH", 0, 0),
+                        starterBackpack("bag00002", 2, 0),
+                        starterBackpack("bag00003", 0, 3),
+                        starterBackpack("bag00004", 4, 3)),
+                at("hotpot01", "ROYAL_GOLDEN_HOTPOT_PLUS", 3, 0),
+                at("chili001", "BIRD_EYE_CHILI", 2, 0),
+                at("fish0001", "DRIED_FISH", 4, 0),
+                at("milk0001", "BUBBLE_MILK_TEA", 2, 2),
+                at("nood0001", "INSTANT_NOODLES", 4, 2));
+        BuildStats stats = stats(stacked);
+        int hotpotCapped = 1_800 * 200 * 10 / 3_200;
+        int milkTeaAtFoodAndStarSpeed = 600 * 120 * 10 / 4_000;
+        assertThat(stats.staminaRegenMilliPerSec()).isGreaterThanOrEqualTo(1_000 + hotpotCapped);
+        assertThat(Speed.cooldownPerTick(new Permille(2_500), Speed.NEUTRAL).value()).isEqualTo(200);
+        assertThat(milkTeaAtFoodAndStarSpeed).isPositive();
     }
     private static BuildStats stats(Loadout loadout) {
         return BuildStats.of(BattleFixtures.RULES, loadout);

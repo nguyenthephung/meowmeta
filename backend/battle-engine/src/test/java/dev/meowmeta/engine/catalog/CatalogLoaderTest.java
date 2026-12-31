@@ -48,9 +48,9 @@ class CatalogLoaderTest {
     }
 
     @Test
-    void t2_realCatalogLoadsEightyFourItemsNineBagsTwentySixRecipesFourClassesTwelveSubclasses() {
-        assertThat(catalog.items()).hasSize(84);
-        assertThat(catalog.recipes()).hasSize(26);
+    void t2_realCatalogLoadsNinetySixItemsNineBagsThirtyRecipesFourClassesTwelveSubclasses() {
+        assertThat(catalog.items()).hasSize(96);
+        assertThat(catalog.recipes()).hasSize(30);
         assertThat(catalog.subclasses()).hasSize(12).allSatisfy(subclass -> assertThat(subclass.relic().value()).isEqualTo(subclass.code().value()));
         assertThat(catalog.bags()).hasSize(9);
         assertThat(catalog.classes()).extracting(HeroClass::code)
@@ -84,10 +84,10 @@ class CatalogLoaderTest {
     @Test
     void gdd1_1_gdd6_1_rulesParseTheHeroHpCurveAndTheFatigueStartTick() {
         Rules rules = CatalogLoader.parseRules(CatalogFiles.json(
-                "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':35,'perRound':12},'fatigue':{'startTick':185},'subclassPickRound':6,"
+                "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':90,'earlyRounds':4,'earlyPerRound':12,'latePerRound':30},'fatigue':{'startTick':210},'subclassPickRound':6,"
                         + ECONOMY + "," + SHOP + "}"));
         assertThat(rules).isEqualTo(new Rules(
-                new FoodComboRule(new Permille(100)), new HeroHpCurve(35, 12), new FatigueRule(new Tick(185)), 6,
+                new FoodComboRule(new Permille(100)), new HeroHpCurve(90, 4, 12, 30), new FatigueRule(new Tick(210)), 6,
                 EconomyRuleTest.GDD, EXPECTED_SHOP));
     }
     @Test
@@ -98,7 +98,7 @@ class CatalogLoaderTest {
     @CsvSource({"1", "11"})
     void rulesSchema_subclassPickRoundOutsideTwoToTenIsRejected(int round) {
         assertThatThrownBy(() -> CatalogLoader.parseRules(CatalogFiles.json(
-                "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':35,'perRound':12},'fatigue':{'startTick':180},'subclassPickRound':"
+                "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':90,'earlyRounds':4,'earlyPerRound':12,'latePerRound':30},'fatigue':{'startTick':210},'subclassPickRound':"
                         + round + "," + ECONOMY + "," + SHOP + "}")))
                 .isInstanceOf(CatalogException.class)
                 .hasMessageContaining("$.subclassPickRound");
@@ -125,7 +125,7 @@ class CatalogLoaderTest {
     })
     void rulesSchema_invalidEconomyIsRejected(String economy, String messageFragment) {
         assertThatThrownBy(() -> CatalogLoader.parseRules(CatalogFiles.json(
-                "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':35,'perRound':12},'fatigue':{'startTick':180},'subclassPickRound':5,'economy':"
+                "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':90,'earlyRounds':4,'earlyPerRound':12,'latePerRound':30},'fatigue':{'startTick':210},'subclassPickRound':5,'economy':"
                         + economy + "," + SHOP + "}")))
                 .isInstanceOf(CatalogException.class)
                 .hasMessageContaining(messageFragment);
@@ -140,7 +140,7 @@ class CatalogLoaderTest {
     })
     void rulesSchema_invalidShopIsRejected(String shop, String messageFragment) {
         assertThatThrownBy(() -> CatalogLoader.parseRules(CatalogFiles.json(
-                "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':35,'perRound':12},'fatigue':{'startTick':180},'subclassPickRound':5,"
+                "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':90,'earlyRounds':4,'earlyPerRound':12,'latePerRound':30},'fatigue':{'startTick':210},'subclassPickRound':5,"
                         + ECONOMY + ",'shop':" + shop + "}")))
                 .isInstanceOf(CatalogException.class)
                 .hasMessageContaining(messageFragment);
@@ -152,15 +152,17 @@ class CatalogLoaderTest {
     }
     @ParameterizedTest
     @CsvSource(delimiter = '|', value = {
-        "{'foodCombo':{'speedBonusPermille':100},'fatigue':{'startTick':180}}|heroHp",
-        "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':35,'perRound':12},'fatigue':{'startTick':180},'subclassPickRound':5}|economy",
-        "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':35,'perRound':12},'fatigue':{'startTick':180},'subclassPickRound':5," + ECONOMY + "}|shop",
-        "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':35,'perRound':12},'fatigue':{'startTick':180}}|subclassPickRound",
-        "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':35,'perRound':12}}|fatigue",
-        "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':35,'perRound':501},'fatigue':{'startTick':180}}|$.heroHp.perRound",
-        "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':0,'perRound':12},'fatigue':{'startTick':180}}|$.heroHp.base",
-        "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':35,'perRound':12},'fatigue':{'startTick':0}}|$.fatigue.startTick",
-        "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':35,'perRound':12},'fatigue':{'startTick':180,'every':10}}|every",
+        "{'foodCombo':{'speedBonusPermille':100},'fatigue':{'startTick':210}}|heroHp",
+        "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':90,'earlyRounds':4,'earlyPerRound':12,'latePerRound':30},'fatigue':{'startTick':210},'subclassPickRound':5}|economy",
+        "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':90,'earlyRounds':4,'earlyPerRound':12,'latePerRound':30},'fatigue':{'startTick':210},'subclassPickRound':5," + ECONOMY + "}|shop",
+        "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':90,'earlyRounds':4,'earlyPerRound':12,'latePerRound':30},'fatigue':{'startTick':210}}|subclassPickRound",
+        "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':90,'earlyRounds':4,'earlyPerRound':12,'latePerRound':30}}|fatigue",
+        "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':90,'earlyRounds':4,'earlyPerRound':501,'latePerRound':30},'fatigue':{'startTick':210}}|$.heroHp.earlyPerRound",
+        "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':90,'earlyRounds':4,'earlyPerRound':12,'latePerRound':501},'fatigue':{'startTick':210}}|$.heroHp.latePerRound",
+        "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':90,'earlyRounds':18,'earlyPerRound':12,'latePerRound':30},'fatigue':{'startTick':210}}|$.heroHp.earlyRounds",
+        "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':0,'earlyRounds':4,'earlyPerRound':12,'latePerRound':30},'fatigue':{'startTick':210}}|$.heroHp.base",
+        "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':90,'earlyRounds':4,'earlyPerRound':12,'latePerRound':30},'fatigue':{'startTick':0}}|$.fatigue.startTick",
+        "{'foodCombo':{'speedBonusPermille':100},'heroHp':{'base':90,'earlyRounds':4,'earlyPerRound':12,'latePerRound':30},'fatigue':{'startTick':210,'every':10}}|every",
     })
     void rulesSchema_missingOrOutOfRangeHeroHpAndFatigueAreRejected(String json, String messageFragment) {
         assertThatThrownBy(() -> CatalogLoader.parseRules(CatalogFiles.json(json)))

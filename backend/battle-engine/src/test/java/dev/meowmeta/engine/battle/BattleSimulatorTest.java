@@ -95,7 +95,7 @@ class BattleSimulatorTest {
     }
 
     @Test
-    void gdd61_outOfStaminaReplacesItemTriggeredSpendsNothingAndRetriesAfterFiveHundredMs() {
+    void gdd61_outOfStaminaReplacesItemTriggeredSpendsNothingAndRetriesAfterSevenHundredMs() {
         List<BattleEvent> events = simulate(LEFT_FIRST_SEED,
                 loadout(HUGE_HP,
                         placed("spear001", "PIXEL_PIG_SPEAR", 0, 0),
@@ -112,8 +112,7 @@ class BattleSimulatorTest {
                         tuple("ItemTriggered", new Tick(24), "spear002"),
                         tuple("ItemTriggered", new Tick(24), "spear003"),
                         tuple("OutOfStamina", new Tick(24), "spear004"),
-                        tuple("OutOfStamina", new Tick(29), "spear004"),
-                        tuple("ItemTriggered", new Tick(34), "spear004"));
+                        tuple("ItemTriggered", new Tick(31), "spear004"));
     }
 
     @Test
@@ -134,8 +133,7 @@ class BattleSimulatorTest {
                         tuple(new Tick(24), "spear002", 2_200),
                         tuple(new Tick(24), "spear003", 800),
                         tuple(new Tick(24), "spear004", 800),
-                        tuple(new Tick(29), "spear004", 1_300),
-                        tuple(new Tick(34), "spear004", 400));
+                        tuple(new Tick(31), "spear004", 100));
     }
 
     @Test
@@ -324,12 +322,12 @@ class BattleSimulatorTest {
         PlacedItem beluga = placed("beluga01", "BELUGA", 0, 0);
         List<BattleEvent> events = simulate(LEFT_FIRST_SEED, loadout(HUGE_HP, beluga), empty(HUGE_HP));
 
-        assertThat(atTick(35, events)).extracting(event -> event.getClass().getSimpleName())
+        assertThat(atTick(32, events)).extracting(event -> event.getClass().getSimpleName())
                 .containsExactly("ItemTriggered", "AttackResolved", "StatusChanged", "StatusChanged");
-        assertThat(atTick(35, events)).contains(
-                new ItemTriggered(new Tick(35), Side.LEFT, beluga.id(), beluga.code(), Side.RIGHT, 0, new MilliStamina(5_000)),
-                new StatusChanged(new Tick(35), Side.LEFT, StatusType.LUCK, 2, 2, Optional.of(beluga.id())),
-                new StatusChanged(new Tick(35), Side.LEFT, StatusType.BLOCK, 3, 3, Optional.of(beluga.id())));
+        assertThat(atTick(32, events)).contains(
+                new ItemTriggered(new Tick(32), Side.LEFT, beluga.id(), beluga.code(), Side.RIGHT, 0, new MilliStamina(4_500)),
+                new StatusChanged(new Tick(32), Side.LEFT, StatusType.LUCK, 2, 2, Optional.of(beluga.id())),
+                new StatusChanged(new Tick(32), Side.LEFT, StatusType.BLOCK, 3, 3, Optional.of(beluga.id())));
         ItemCombatStats stats = ((BattleEnded) events.getLast()).combatStatsSummary().left().getFirst();
         assertThat(stats.triggers()).isPositive();
         assertThat(stats.blockGained()).isEqualTo(3 * stats.triggers());
@@ -342,8 +340,8 @@ class BattleSimulatorTest {
                 empty(HUGE_HP));
 
         assertThat(eventsOf(ItemTriggered.class, events)).extracting(triggered -> triggered.tick().value())
-                .startsWith(12, 24, 36, 47);
-        assertThat(atTick(12, events)).extracting(event -> event.getClass().getSimpleName())
+                .startsWith(14, 28, 42, 56, 69);
+        assertThat(atTick(28, events)).extracting(event -> event.getClass().getSimpleName())
                 .containsExactly("ItemTriggered", "AttackResolved", "StatusChanged");
     }
 

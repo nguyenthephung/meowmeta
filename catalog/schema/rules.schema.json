@@ -29,12 +29,14 @@
       "additionalProperties": false
     },
     "HeroHp": {
-      "description": "GDD 1.1: Max HP of every hero (player, ghost, BOT) in Round r is base + (r - 1) x perRound. perRound is capped so Round 18 stays within the API Hp maximum of 9999.",
+      "description": "GDD 1.1: Two-slope Max HP of every hero (player, ghost, BOT) in Round r is base + min(r - 1, earlyRounds) x earlyPerRound + max(0, r - 1 - earlyRounds) x latePerRound.",
       "type": "object",
-      "required": ["base", "perRound"],
+      "required": ["base", "earlyRounds", "earlyPerRound", "latePerRound"],
       "properties": {
         "base": { "$ref": "common.schema.json#/$defs/Amount" },
-        "perRound": { "type": "integer", "minimum": 0, "maximum": 500 }
+        "earlyRounds": { "type": "integer", "minimum": 0, "maximum": 17 },
+        "earlyPerRound": { "type": "integer", "minimum": 0, "maximum": 500 },
+        "latePerRound": { "type": "integer", "minimum": 0, "maximum": 500 }
       },
       "additionalProperties": false
     },

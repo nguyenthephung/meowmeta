@@ -68,25 +68,25 @@ class HeroStateTest {
     }
 
     @Test
-    void gdd4_hasteSpeedsUpStaminaRegeneration() {
+    void gdd4_hasteDoesNotChangeStaminaRegeneration() {
         HeroState hero = hero(10);
         hero.pay(new MilliStamina(1_000));
-        hero.statuses().add(StatusType.HASTE, 5);
+        hero.statuses().add(StatusType.HASTE, 20);
 
         hero.regenerateStamina(new Tick(1));
 
-        assertThat(hero.milliStamina()).isEqualTo(new MilliStamina(4_000 + 110));
+        assertThat(hero.milliStamina()).isEqualTo(new MilliStamina(4_000 + 100));
     }
 
     @Test
-    void gdd4_coldSlowsStaminaRegeneration() {
+    void gdd4_coldDoesNotChangeStaminaRegeneration() {
         HeroState hero = hero(10);
         hero.pay(new MilliStamina(1_000));
-        hero.statuses().add(StatusType.COLD, 10);
+        hero.statuses().add(StatusType.COLD, 20);
 
         hero.regenerateStamina(new Tick(1));
 
-        assertThat(hero.milliStamina()).isEqualTo(new MilliStamina(4_000 + 80));
+        assertThat(hero.milliStamina()).isEqualTo(new MilliStamina(4_000 + 100));
     }
 
     @Test

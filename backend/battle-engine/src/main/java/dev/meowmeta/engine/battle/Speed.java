@@ -11,7 +11,9 @@ final class Speed {
     private static final long PERMILLE_SCALE = 1_000;
     private static final long PERMILLE_PER_STACK = 20;
     private static final long MIN_SPEED = 250;
-    private static final long MAX_SPEED = 3_000;
+    private static final long MAX_HERO_SPEED = 1_750;
+    private static final long MAX_COMBINED_SPEED = 2_000;
+    private static final MilliStamina BASE_STAMINA_PER_TICK = new MilliStamina(EngineLimits.TICK_MS);
 
     private Speed() {
     }
@@ -20,19 +22,15 @@ final class Speed {
         long net = NEUTRAL.value()
                 + PERMILLE_PER_STACK * statuses.stacks(StatusType.HASTE)
                 - PERMILLE_PER_STACK * statuses.stacks(StatusType.COLD);
-        return new Permille((int) Math.clamp(net, MIN_SPEED, MAX_SPEED));
+        return new Permille((int) Math.clamp(net, MIN_SPEED, MAX_HERO_SPEED));
     }
 
-    static MilliStamina staminaPerTick(Permille speed) {
-        return new MilliStamina(scaledTick(speed));
+    static MilliStamina staminaPerTick() {
+        return BASE_STAMINA_PER_TICK;
     }
 
     static Millis cooldownPerTick(Permille itemSpeed, Permille heroSpeed) {
-        long combined = (long) itemSpeed.value() * heroSpeed.value() / PERMILLE_SCALE;
+        long combined = Math.clamp((long) itemSpeed.value() * heroSpeed.value() / PERMILLE_SCALE, MIN_SPEED, MAX_COMBINED_SPEED);
         return new Millis(Math.toIntExact(EngineLimits.TICK_MS * combined / PERMILLE_SCALE));
-    }
-
-    private static int scaledTick(Permille speed) {
-        return (int) (EngineLimits.TICK_MS * (long) speed.value() / PERMILLE_SCALE);
     }
 }
