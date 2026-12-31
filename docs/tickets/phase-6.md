@@ -136,3 +136,24 @@ Tiêu chí pass:
 - [x] Đối soát Prometheus ↔ Postgres lệch `0` ở mọi cặp `class_code` × `outcome`.
 - [x] F-14, F-15 pass với `0` console / page error, có ảnh chụp và tóm tắt console.
 - [x] `qa-slop-hunter` báo READY TO MERGE.
+## [ACTIVE] Phase 6.5: Core Balance, Economy & Discovery UX (Pre-Production)
+Output:
+- **Economy & Roll Overhaul (`6.5-T1`):** Escalating per-round Roll cost, tightened Interest/On-Sale caps (fix >50g late-game inflation), independent Bag roll probabilities by Round, tuned `LEGENDARY`/`GODLY` shop odds matching current `shopEligible` pool.
+- **Late-Game Pacing & 80-Item Audit (`6.5-T2`):** Two-slope Hero HP curve + shifted `fatigue.startTick` (target 18–28s late fights), decouple `HASTE` from Stamina regen & cap speed, add Stamina cost to high-damage 0-Stamina items, fix `BELUGA`/`TYCOON_BELUGA` & Round 15 `TECH` dominance, verified via Balance Simulator.
+- **Discovery & Clarity UX (`6.5-T3`):** Selective Star display on hover/drag (synced with 1-link `Star Idempotency`), hidden undiscovered recipe ingredients (`??? + ??? → ???`) with drag-time glowing craft hints, 4-stage Round Result reveal for Trophy/Heart updates.
+- **Verification (`6.5-T4`):** Balance Simulator KPI pass + Grafana local verification + updated `GDD.md` & `BALANCE_NOTES.md`.
+Exit gate: `./scripts/verify.sh --full` xanh, Balance KPI đạt chuẩn trên cả 4 Class.
+
+## [ ] Phase 7: Launch Hardening, Bot Army, In-Game `/meta` & PWA
+Output: Guest Mode (zero-login entry on `play.<domain>`), Redis/Bucket4j Rate Limiting (429 RFC 9457), Bot Ghost Seeder (60–100 snapshots across 4 Classes, Rounds 1–18 built on Phase 6.5 balance), FTUE 3-step coach marks on Round 1, in-game pixel `/meta` page (with external link to `grafana.<domain>`), PWA (`@angular/pwa` + pixel icons), HTTPS subdomain deploy (`play.`, `api.`, `grafana.`).
+Exit gate: Tag `v1.0-live`.
+Out of scope: Marketing landing page (built separately in Phase 8B), Android APK.
+
+## [ ] Phase 7.5 (Post-Launch / v1.2): Gameplay Depth Expansion
+Output: 3-context Gem Socketing (Weapon / Armor / Bag sockets with tiered gem crafting), reactive Potion Chain triggers, mid-run "Hàng Hiếm Dì Tư" Augments (Round 3 & 8), and counterplay expansions driven by live Grafana telemetry.
+
+## [ ] Phase 8: CI/CD, Desktop Releases, Engineering Docs & Cinematic Landing Page
+Output:
+- **8A (Core Repo):** GitHub Actions CI (`./scripts/verify.sh`), Playwright demo recorder (`tools/record_demo.mjs` → `demo-raw.webm` + `demo-preview.gif`), Tauri v2 desktop wrapper + Release workflow (`.dmg`/`.exe`), flagship `README.md`, `docs/ARCHITECTURE.md`, `docs/PORTFOLIO_KIT.md`.
+- **8B (Separate `landing/` project on `<domain>`):** Cinematic showcase website linking to `play.<domain>`, GitHub Releases downloads, `grafana.<domain>`, and GitHub repo.
+Exit gate: Tag `v1.1-showcase`.
