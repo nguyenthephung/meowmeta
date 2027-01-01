@@ -65,14 +65,14 @@ Phạm vi theo `docs/ROADMAP.md` `[ACTIVE] Phase 8`: GitHub Actions CI, Playwrig
 - **Phụ thuộc:** Không *(chạy trước `8A-T3` và `8B-T1` để cung cấp `docs/assets/demo-preview.gif`)*.
 - **Model đề xuất (`Main Agent`):** **Gemini Neon (`Medium`)**.
 - **Phạm vi triển khai:**
-  - [ ] Viết `tools/record_demo.mjs` dùng Playwright (`frontend/node_modules/@playwright/test`) chạy tự động ở viewport `1280×720` với `DEMO_BASE_URL` (mặc định `http://localhost:8080`, hỗ trợ `http://localhost:4200`):
-    - [ ] Cảnh 1 (Class Select): lướt preview ngắn → chọn `CHAOS` → bấm `VÀO CHỢ NGAY!` → đóng nhanh FTUE nếu hiện.
-    - [ ] Cảnh 2 (Shop & Backpack `7×9`): mua món, kéo đặt lên lưới, nhấn `R` xoay món, rê cho sáng ô Sao `★` và hiện tia nối Recipe (ưu tiên ghép được với `POP_CAT`).
-    - [ ] Cảnh 3 (Battle & Result): bấm `ĐÁNH!` (chờ đếm ngược 3s) → bật tốc độ `2x` xem giao tranh + VFX → màn kết quả Round (`round-result`) → mở nhanh Combat Log (`round-result-log`).
-    - [ ] Cảnh 4 (Live Meta): mở nhanh `/meta` hiển thị bảng Winrate.
-  - [ ] Lưu video quay nguyên bản vào `raw-assets/demo-raw.webm` (đã được `.gitignore` loại trừ qua `raw-assets/`).
-  - [ ] Viết `tools/frames_to_gif.py` dùng `Pillow` (`11.3.0` sẵn trong `tools/.venv`, không yêu cầu cài `ffmpeg` trên hệ thống) nhận chuỗi frame PNG chụp ở `15fps` trong cửa sổ highlight `8s` (từ `record_demo.mjs`), resize giữ tỷ lệ `16:9` sắc nét (`NEAREST`/`LANCZOS` phù hợp pixel art, ví dụ `800×450`) và quantize palette tối ưu để xuất `docs/assets/demo-preview.gif` (`8s`, `15fps`, `< 5MB`).
-  - [ ] Viết unit test `tools/test_frames_to_gif.py` kiểm tra pipeline tạo GIF trên synthetic frames trong `tmp_path` (đảm bảo `pytest` trong `tools/` pass mà không cần trình duyệt).
+  - [x] Viết `tools/record_demo.mjs` dùng Playwright (`frontend/node_modules/@playwright/test`) chạy tự động ở viewport `1280×720` với `DEMO_BASE_URL` (mặc định `http://localhost:8080`, hỗ trợ `http://localhost:4200`):
+    - [x] Cảnh 1 (Class Select): lướt preview ngắn → chọn `CHAOS` → bấm `VÀO CHỢ NGAY!` → đóng nhanh FTUE nếu hiện.
+    - [x] Cảnh 2 (Shop & Backpack `7×9`): mua món, kéo đặt lên lưới, nhấn `R` xoay món, rê cho sáng ô Sao `★` và hiện tia nối Recipe (ưu tiên ghép được với `POP_CAT`).
+    - [x] Cảnh 3 (Battle & Result): bấm `ĐÁNH!` (chờ đếm ngược 3s) → bật tốc độ `2x` xem giao tranh + VFX → màn kết quả Round (`round-result`) → mở nhanh Combat Log (`round-result-log`).
+    - [x] Cảnh 4 (Live Meta): mở nhanh `/meta` hiển thị bảng Winrate.
+  - [x] Lưu video quay nguyên bản vào `raw-assets/demo-raw.webm` (đã được `.gitignore` loại trừ qua `raw-assets/`).
+  - [x] Viết `tools/frames_to_gif.py` dùng `Pillow` (`11.3.0` sẵn trong `tools/.venv`, không yêu cầu cài `ffmpeg` trên hệ thống) nhận chuỗi frame PNG chụp ở `15fps` trong cửa sổ highlight `8s` (từ `record_demo.mjs`), resize giữ tỷ lệ `16:9` sắc nét (`NEAREST`/`LANCZOS` phù hợp pixel art, ví dụ `800×450`) và quantize palette tối ưu để xuất `docs/assets/demo-preview.gif` (`8s`, `15fps`, `< 5MB`).
+  - [x] Viết unit test `tools/test_frames_to_gif.py` kiểm tra pipeline tạo GIF trên synthetic frames trong `tmp_path` (đảm bảo `pytest` trong `tools/` pass mà không cần trình duyệt).
   - [ ] Chạy `tools/record_demo.mjs` trên stack local để sinh và kiểm tra trực quan `docs/assets/demo-preview.gif`.
 - **Danh sách file đích danh:**
   - Tạo: `tools/record_demo.mjs`
