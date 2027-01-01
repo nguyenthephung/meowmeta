@@ -4,9 +4,9 @@
 
 **Async PvP 2D Backpack-Battles Meme-Cat Auto-Battler** built with a pure Java 21 deterministic fixed-point tick engine, Spring Boot 4, PostgreSQL + Flyway, Redis + Redisson, Kafka, Prometheus/Grafana, and Angular 21.
 
-- **Play Online:** https://play.meowmeta.thephung.io.vn
+- **Play Online:** https://meowmeta-play.thephung.io.vn
 - **Showcase:** https://meowmeta.thephung.io.vn
-- **Live Meta Dashboard:** https://grafana.meowmeta.thephung.io.vn
+- **Live Meta Dashboard:** https://meowmeta-grafana.thephung.io.vn
 - **Desktop Releases (`.dmg` / `.exe`):** https://github.com/nguyenthephung/meowmeta/releases/latest
 
 ![MeowMeta 8-second gameplay preview](docs/assets/demo-preview.gif)
@@ -22,9 +22,9 @@ flowchart LR
   subgraph Edge["Public Domains (4 Subdomains)"]
     Landing["meowmeta.thephung.io.vn\n(Static Showcase)"]
     Caddy["Caddy 2 Reverse Proxy\nTLS + Routing"]
-    Play["play.meowmeta.thephung.io.vn"]
-    Api["api.meowmeta.thephung.io.vn"]
-    Graf["grafana.meowmeta.thephung.io.vn"]
+    Play["meowmeta-play.thephung.io.vn"]
+    Api["meowmeta-api.thephung.io.vn"]
+    Graf["meowmeta-grafana.thephung.io.vn"]
   end
 
   subgraph Core["Application Services"]

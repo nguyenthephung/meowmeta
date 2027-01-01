@@ -1,18 +1,19 @@
 {
 	email {$MEOWMETA_ACME_EMAIL:ops@meowmeta.local}
+	auto_https {$MEOWMETA_CADDY_AUTO_HTTPS:disable_redirects}
 }
 
-{$MEOWMETA_SCHEME:https}://play.{$MEOWMETA_DOMAIN} {
+{$MEOWMETA_SCHEME:https}://{$MEOWMETA_PLAY_HOST:meowmeta-play.thephung.io.vn} {
 	reverse_proxy web:8080
 }
 
-{$MEOWMETA_SCHEME:https}://api.{$MEOWMETA_DOMAIN} {
+{$MEOWMETA_SCHEME:https}://{$MEOWMETA_API_HOST:meowmeta-api.thephung.io.vn} {
 	reverse_proxy game-server:8080 {
 		header_up X-Forwarded-For {remote_host}
 		header_up X-Forwarded-Proto {scheme}
 	}
 }
 
-{$MEOWMETA_SCHEME:https}://grafana.{$MEOWMETA_DOMAIN} {
+{$MEOWMETA_SCHEME:https}://{$MEOWMETA_GRAFANA_HOST:meowmeta-grafana.thephung.io.vn} {
 	reverse_proxy grafana:3000
 }

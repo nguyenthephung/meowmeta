@@ -1,4 +1,4 @@
-const DEFAULT_PLAY_URL: &str = "https://play.meowmeta.thephung.io.vn";
+const DEFAULT_PLAY_URL: &str = "https://meowmeta-play.thephung.io.vn";
 
 fn resolve_play_url() -> String {
     if let Ok(url) = std::env::var("MEOWMETA_PLAY_URL") {

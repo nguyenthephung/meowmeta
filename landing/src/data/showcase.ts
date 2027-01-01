@@ -11,11 +11,11 @@ const assetExists = (relativePublicPath: string): boolean =>
 
 export const SITE_URLS = {
   site: normalizeUrl(import.meta.env.PUBLIC_SITE_URL, 'https://meowmeta.thephung.io.vn'),
-  play: normalizeUrl(import.meta.env.PUBLIC_PLAY_URL, 'https://play.meowmeta.thephung.io.vn'),
-  api: normalizeUrl(import.meta.env.PUBLIC_API_URL, 'https://api.meowmeta.thephung.io.vn'),
+  play: normalizeUrl(import.meta.env.PUBLIC_PLAY_URL, 'https://meowmeta-play.thephung.io.vn'),
+  api: normalizeUrl(import.meta.env.PUBLIC_API_URL, 'https://meowmeta-api.thephung.io.vn'),
   grafana: normalizeUrl(
     import.meta.env.PUBLIC_GRAFANA_URL,
-    'https://grafana.meowmeta.thephung.io.vn',
+    'https://meowmeta-grafana.thephung.io.vn',
   ),
   releases: normalizeUrl(
     import.meta.env.PUBLIC_RELEASES_URL,

@@ -16,8 +16,8 @@ COMPOSE_FILES = [
 def _merged_prod_compose() -> dict:
     env = {
         **os.environ,
-        "MEOWMETA_DOMAIN": "meowmeta.example",
-        "MEOWMETA_ACME_EMAIL": "ops@meowmeta.example",
+        "MEOWMETA_DOMAIN": "example.io.vn",
+        "MEOWMETA_ACME_EMAIL": "ops@example.io.vn",
     }
     cmd = ["docker", "compose"]
     for file in COMPOSE_FILES:
@@ -75,7 +75,7 @@ def test_grafana_anonymous_readonly_viewer_env() -> None:
     assert env.get("GF_AUTH_ANONYMOUS_ORG_ROLE") == "Viewer"
     assert str(env.get("GF_USERS_ALLOW_SIGN_UP")).lower() == "false"
     assert str(env.get("GF_USERS_ALLOW_ORG_CREATE")).lower() == "false"
-    assert env.get("GF_SERVER_ROOT_URL") == "https://grafana.meowmeta.example"
+    assert env.get("GF_SERVER_ROOT_URL") == "https://meowmeta-grafana.example.io.vn"
 
 
 def test_web_and_game_server_receive_subdomain_urls() -> None:
@@ -83,8 +83,11 @@ def test_web_and_game_server_receive_subdomain_urls() -> None:
     web_env = config["services"]["web"]["environment"]
     server_env = config["services"]["game-server"]["environment"]
 
-    assert web_env.get("MEOWMETA_GRAFANA_URL") == "https://grafana.meowmeta.example"
-    assert server_env.get("MEOWMETA_CORS_ORIGIN") == "https://play.meowmeta.example"
+    assert web_env.get("MEOWMETA_GRAFANA_URL") == "https://meowmeta-grafana.example.io.vn"
+    assert (
+        server_env.get("MEOWMETA_CORS_ORIGIN")
+        == "https://meowmeta-play.example.io.vn,https://meowmeta.example.io.vn"
+    )
 
 
 def test_caddyfile_routes_three_subdomains() -> None:
@@ -92,20 +95,21 @@ def test_caddyfile_routes_three_subdomains() -> None:
     text = CADDYFILE.read_text(encoding="utf-8")
 
     assert "MEOWMETA_ACME_EMAIL" in text
+    assert "auto_https" in text
     assert re.search(
-        r"\{\$MEOWMETA_SCHEME:https\}://play\.\{\$MEOWMETA_DOMAIN\}[^{]*\{[^}]*reverse_proxy\s+web:8080",
+        r"\{\$MEOWMETA_SCHEME:https\}://\{\$MEOWMETA_PLAY_HOST:meowmeta-play\.thephung\.io\.vn\}[^{]*\{[^}]*reverse_proxy\s+web:8080",
         text,
         re.DOTALL,
     )
     assert re.search(
-        r"\{\$MEOWMETA_SCHEME:https\}://api\.\{\$MEOWMETA_DOMAIN\}[^{]*\{[^}]*reverse_proxy\s+game-server:8080",
+        r"\{\$MEOWMETA_SCHEME:https\}://\{\$MEOWMETA_API_HOST:meowmeta-api\.thephung\.io\.vn\}[^{]*\{[^}]*reverse_proxy\s+game-server:8080",
         text,
         re.DOTALL,
     )
     assert "X-Forwarded-For" in text
     assert "X-Forwarded-Proto" in text
     assert re.search(
-        r"\{\$MEOWMETA_SCHEME:https\}://grafana\.\{\$MEOWMETA_DOMAIN\}[^{]*\{[^}]*reverse_proxy\s+grafana:3000",
+        r"\{\$MEOWMETA_SCHEME:https\}://\{\$MEOWMETA_GRAFANA_HOST:meowmeta-grafana\.thephung\.io\.vn\}[^{]*\{[^}]*reverse_proxy\s+grafana:3000",
         text,
         re.DOTALL,
     )

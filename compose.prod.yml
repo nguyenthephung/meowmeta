@@ -1,12 +1,12 @@
 services:
   game-server:
     environment:
-      MEOWMETA_CORS_ORIGIN: ${MEOWMETA_CORS_ORIGIN:-${MEOWMETA_SCHEME:-https}://play.${MEOWMETA_DOMAIN:-meowmeta.local}}
+      MEOWMETA_CORS_ORIGIN: ${MEOWMETA_CORS_ORIGIN:-${MEOWMETA_PUBLIC_SCHEME:-https}://${MEOWMETA_PLAY_HOST:-meowmeta-play.${MEOWMETA_DOMAIN:-thephung.io.vn}},${MEOWMETA_PUBLIC_SCHEME:-https}://${MEOWMETA_LANDING_HOST:-meowmeta.${MEOWMETA_DOMAIN:-thephung.io.vn}}}
 
   web:
     ports: !reset []
     environment:
-      MEOWMETA_GRAFANA_URL: ${MEOWMETA_SCHEME:-https}://grafana.${MEOWMETA_DOMAIN:-meowmeta.local}
+      MEOWMETA_GRAFANA_URL: ${MEOWMETA_PUBLIC_SCHEME:-https}://${MEOWMETA_GRAFANA_HOST:-meowmeta-grafana.${MEOWMETA_DOMAIN:-thephung.io.vn}}
 
   grafana:
     ports: !reset []
@@ -15,7 +15,7 @@ services:
       GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_USERS_ALLOW_ORG_CREATE: "false"
-      GF_SERVER_ROOT_URL: ${MEOWMETA_SCHEME:-https}://grafana.${MEOWMETA_DOMAIN:-meowmeta.local}
+      GF_SERVER_ROOT_URL: ${MEOWMETA_PUBLIC_SCHEME:-https}://${MEOWMETA_GRAFANA_HOST:-meowmeta-grafana.${MEOWMETA_DOMAIN:-thephung.io.vn}}
 
   proxy:
     image: caddy:2-alpine
@@ -24,8 +24,12 @@ services:
       - "${MEOWMETA_HTTP_PORT:-80}:80"
       - "${MEOWMETA_HTTPS_PORT:-443}:443"
     environment:
-      MEOWMETA_DOMAIN: ${MEOWMETA_DOMAIN:-meowmeta.local}
+      MEOWMETA_DOMAIN: ${MEOWMETA_DOMAIN:-thephung.io.vn}
+      MEOWMETA_PLAY_HOST: ${MEOWMETA_PLAY_HOST:-meowmeta-play.${MEOWMETA_DOMAIN:-thephung.io.vn}}
+      MEOWMETA_API_HOST: ${MEOWMETA_API_HOST:-meowmeta-api.${MEOWMETA_DOMAIN:-thephung.io.vn}}
+      MEOWMETA_GRAFANA_HOST: ${MEOWMETA_GRAFANA_HOST:-meowmeta-grafana.${MEOWMETA_DOMAIN:-thephung.io.vn}}
       MEOWMETA_SCHEME: ${MEOWMETA_SCHEME:-https}
+      MEOWMETA_CADDY_AUTO_HTTPS: ${MEOWMETA_CADDY_AUTO_HTTPS:-disable_redirects}
       MEOWMETA_ACME_EMAIL: ${MEOWMETA_ACME_EMAIL:-ops@meowmeta.local}
     volumes:
       - ./ops/caddy/Caddyfile:/etc/caddy/Caddyfile:ro

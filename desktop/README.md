@@ -2,7 +2,7 @@
 
 Remote hosted desktop wrapper for **MeowMeta** (`1280×720` minimum window, identifier `vn.io.thephung.meowmeta`).
 
-On launch, the app loads `desktop/dist/index.html`, checks connectivity to `https://play.meowmeta.thephung.io.vn` (overridable via `MEOWMETA_PLAY_URL`), and redirects straight to the live web app. If the host is unreachable or offline, it displays the local Endesga 32 (`#1F1712`) fallback screen with a **Thử lại** button.
+On launch, the app loads `desktop/dist/index.html`, checks connectivity to `https://meowmeta-play.thephung.io.vn` (overridable via `MEOWMETA_PLAY_URL`), and redirects straight to the live web app. If the host is unreachable or offline, it displays the local Endesga 32 (`#1F1712`) fallback screen with a **Thử lại** button.
 
 ## Prerequisites
 
@@ -22,7 +22,7 @@ Override the target URL at runtime or build time:
 
 ```bash
 MEOWMETA_PLAY_URL=http://localhost:4200 npm run dev
-MEOWMETA_PLAY_URL=https://play.meowmeta.thephung.io.vn npm run build
+MEOWMETA_PLAY_URL=https://meowmeta-play.thephung.io.vn npm run build
 ```
 
 ## Release Workflow (GitHub Releases)

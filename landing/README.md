@@ -25,9 +25,9 @@ All external URLs have production defaults and can be overridden at build time:
 | Variable | Default |
 | :-- | :-- |
 | `PUBLIC_SITE_URL` | `https://meowmeta.thephung.io.vn` |
-| `PUBLIC_PLAY_URL` | `https://play.meowmeta.thephung.io.vn` |
-| `PUBLIC_API_URL` | `https://api.meowmeta.thephung.io.vn` |
-| `PUBLIC_GRAFANA_URL` | `https://grafana.meowmeta.thephung.io.vn` |
+| `PUBLIC_PLAY_URL` | `https://meowmeta-play.thephung.io.vn` |
+| `PUBLIC_API_URL` | `https://meowmeta-api.thephung.io.vn` |
+| `PUBLIC_GRAFANA_URL` | `https://meowmeta-grafana.thephung.io.vn` |
 | `PUBLIC_RELEASES_URL` | `https://github.com/nguyenthephung/meowmeta/releases/latest` |
 | `PUBLIC_REPO_URL` | `https://github.com/nguyenthephung/meowmeta` |
 
