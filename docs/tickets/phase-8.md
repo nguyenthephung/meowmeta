@@ -32,17 +32,17 @@ Phạm vi theo `docs/ROADMAP.md` `[ACTIVE] Phase 8`: GitHub Actions CI, Playwrig
 
 ---
 
-## [ ] `8A-T1`: GitHub Actions CI & Status Badge
+## [x] `8A-T1`: GitHub Actions CI & Status Badge
 - **Phụ thuộc:** Không.
 - **Model đề xuất (`Main Agent`):** **Gemini Neon (`Medium`)**.
 - **Phạm vi triển khai:**
-  - [ ] Tạo `.github/workflows/ci.yml` chạy trên `push` (`main`) và `pull_request`, cấu hình `concurrency` (`cancel-in-progress: true` cho PR).
-  - [ ] Tách **4 job chạy song song** trên `ubuntu-latest` kèm cache Gradle (`gradle/actions/setup-gradle`), npm (`frontend/package-lock.json`) và pip/Python venv (`tools/requirements.txt`):
-    - [ ] `lint-and-contracts` *(nhanh, không cần Docker)*: `tools/check_agent_mirror.py`, `tools/validate_catalog.py`, `(cd tools && pytest)`, `npx -y @redocly/cli@2.98.0 lint meowmeta`, kiểm tra `frontend/src/app/api/generated` đồng bộ `npm run gen:api`, và `docker compose config -q` cho cả 3 file (`docker-compose.yml`, `compose.deploy.yml`, `compose.prod.yml`).
-    - [ ] `frontend` *(nhanh, không cần Docker)*: `npm ci`, `npx prettier --check src eslint-rules eslint.config.js`, `npm run lint`, `npm run test:lint-rules`, `npm test -- --watch=false`, `npm run build`.
-    - [ ] `battle-engine` *(nhanh, pure Java 21, không cần Docker)*: `./gradlew --console=plain -q :battle-engine:test` (ArchUnit + source scan + JUnit 5 + jqwik).
-    - [ ] `backend-integration` *(cần Docker/Testcontainers)*: `./gradlew --console=plain -q :game-server:test :meta-analytics:test`.
-  - [ ] Tạo `README.md` khung tối giản ở root repo gắn badge CI (`https://github.com/nguyenthephung/meowmeta/actions/workflows/ci.yml/badge.svg`) để kiểm chứng badge sớm (`8A-T3` sẽ mở rộng thành Flagship README).
+  - [x] Tạo `.github/workflows/ci.yml` chạy trên `push` (`main`) và `pull_request`, cấu hình `concurrency` (`cancel-in-progress: true` cho PR).
+  - [x] Tách **4 job chạy song song** trên `ubuntu-latest` kèm cache Gradle (`gradle/actions/setup-gradle`), npm (`frontend/package-lock.json`) và pip/Python venv (`tools/requirements.txt`):
+    - [x] `lint-and-contracts` *(nhanh, không cần Docker)*: `tools/check_agent_mirror.py`, `tools/validate_catalog.py`, `(cd tools && pytest)`, `npx -y @redocly/cli@2.98.0 lint meowmeta`, kiểm tra `frontend/src/app/api/generated` đồng bộ `npm run gen:api`, và `docker compose config -q` cho cả 3 file (`docker-compose.yml`, `compose.deploy.yml`, `compose.prod.yml`).
+    - [x] `frontend` *(nhanh, không cần Docker)*: `npm ci`, `npx prettier --check src eslint-rules eslint.config.js`, `npm run lint`, `npm run test:lint-rules`, `npm test -- --watch=false`, `npm run build`.
+    - [x] `battle-engine` *(nhanh, pure Java 21, không cần Docker)*: `./gradlew --console=plain -q :battle-engine:test` (ArchUnit + source scan + JUnit 5 + jqwik).
+    - [x] `backend-integration` *(cần Docker/Testcontainers)*: `./gradlew --console=plain -q :game-server:test :meta-analytics:test`.
+  - [x] Tạo `README.md` khung tối giản ở root repo gắn badge CI (`https://github.com/nguyenthephung/meowmeta/actions/workflows/ci.yml/badge.svg`) để kiểm chứng badge sớm (`8A-T3` sẽ mở rộng thành Flagship README).
 - **Danh sách file đích danh:**
   - Tạo: `.github/workflows/ci.yml`
   - Tạo: `README.md` *(khung header + badge CI tối giản)*

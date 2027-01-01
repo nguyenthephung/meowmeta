@@ -1,0 +1,147 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  lint-and-contracts:
+    name: Lint & Contracts
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Cache Python tools venv
+        id: cache-python-venv
+        uses: actions/cache@v4
+        with:
+          path: tools/.venv
+          key: ${{ runner.os }}-tools-venv-3.12-${{ hashFiles('tools/requirements.txt') }}
+
+      - name: Install Python tools dependencies
+        if: steps.cache-python-venv.outputs.cache-hit != 'true'
+        run: |
+          python -m venv tools/.venv
+          tools/.venv/bin/pip install --upgrade pip
+          tools/.venv/bin/pip install -r tools/requirements.txt
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Check agent mirror
+        run: tools/.venv/bin/python tools/check_agent_mirror.py
+
+      - name: Validate catalog schema and data
+        run: tools/.venv/bin/python tools/validate_catalog.py
+
+      - name: Run Python tool tests
+        working-directory: tools
+        run: ../tools/.venv/bin/python -m pytest
+
+      - name: Lint OpenAPI contract
+        run: npx -y @redocly/cli@2.98.0 lint meowmeta
+
+      - name: Verify generated frontend API types are up to date
+        run: |
+          (cd frontend && npm ci --no-audit --no-fund && npm run --silent gen:api)
+          git diff --exit-code -- frontend/src/app/api/generated
+          test -z "$(git ls-files --others --exclude-standard -- frontend/src/app/api/generated)"
+
+      - name: Validate Docker Compose configurations
+        run: |
+          docker compose config -q
+          docker compose -f docker-compose.yml -f compose.deploy.yml config -q
+          docker compose -f docker-compose.yml -f compose.deploy.yml -f compose.prod.yml config -q
+
+  frontend:
+    name: Frontend
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci --no-audit --no-fund
+
+      - name: Check formatting
+        run: npx prettier --check src eslint-rules eslint.config.js
+
+      - name: Run ESLint
+        run: npm run lint
+
+      - name: Run custom ESLint rule tests
+        run: npm run test:lint-rules
+
+      - name: Run unit tests
+        run: npm test -- --watch=false
+
+      - name: Build production bundle
+        run: npm run build
+
+  battle-engine:
+    name: Battle Engine
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run battle-engine tests
+        working-directory: backend
+        run: ./gradlew --console=plain -q :battle-engine:test
+
+  backend-integration:
+    name: Backend Integration
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Run game-server and meta-analytics tests
+        working-directory: backend
+        run: ./gradlew --console=plain -q :game-server:test :meta-analytics:test
