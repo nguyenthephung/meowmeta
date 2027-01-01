@@ -15,14 +15,22 @@ const STAR_COORDS = [
   { col: 5, row: 3, color: '#2ce8f5' },
   { col: 6, row: 4, color: '#feae34' },
 ];
+
+const MINI_CELLS = Array.from({ length: 25 }, (_, index) => ({
+  col: index % 5,
+  row: Math.floor(index / 5),
+}));
 ---
 
 <section
   id="gameplay"
   data-dive-section
-  class="relative overflow-hidden border-y-2 border-wood-700/80 bg-wood-950"
+  class="relative scroll-mt-20 overflow-hidden border-y-2 border-wood-700/80 bg-wood-950"
 >
-  <div data-dive-stage class="relative flex min-h-[100svh] items-center py-16 lg:py-10">
+  <div
+    data-dive-stage
+    class="relative flex min-h-[100svh] items-center pt-[76px] pb-8 lg:h-[100svh] lg:min-h-[660px] lg:pt-[68px] lg:pb-4"
+  >
     <div class="pointer-events-none absolute inset-0 overflow-hidden">
       <img
         src="/assets/shop-bg.png"
@@ -38,19 +46,41 @@ const STAR_COORDS = [
       />
       <div
         class="absolute inset-0"
-        style="background: radial-gradient(circle at 38% 50%, rgba(18, 13, 10, 0.32), rgba(18, 13, 10, 0.88) 72%, #120d0a 100%);"
+        style="background: radial-gradient(circle at 38% 50%, rgba(18, 13, 10, 0.34), rgba(18, 13, 10, 0.88) 72%, #120d0a 100%);"
       ></div>
     </div>
 
-    <div class="relative z-10 mx-auto grid w-full max-w-7xl items-center gap-10 px-4 sm:px-6 lg:grid-cols-12 lg:gap-10">
-      <div class="backpack-perspective min-w-0 lg:col-span-7">
-        <div class="mb-4 flex items-center justify-between gap-3">
-          <div class="inline-flex items-center gap-2 rounded-md border border-gold-400/40 bg-wood-900/90 px-3 py-1 font-mono text-xs font-bold text-gold-400">
-            <span>CHỢ CÓC · BALO 7×9</span>
+    <div class="relative z-10 mx-auto grid w-full max-w-7xl items-center gap-6 px-4 sm:px-6 lg:grid-cols-12 lg:gap-8">
+      <div data-board-host class="backpack-perspective min-w-0 lg:col-span-7">
+        <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div
+            role="tablist"
+            aria-label="Chế độ xem Balo"
+            class="inline-flex items-center gap-1 rounded-lg border border-wood-600 bg-wood-950/95 p-1"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected="true"
+              data-mode-btn="dive"
+              class="cursor-pointer rounded-md bg-gold-400 px-3 py-1 font-pixel text-[10px] font-bold text-wood-950 transition-colors sm:text-[11px]"
+            >
+              Camera Dive
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected="false"
+              data-mode-btn="sandbox"
+              class="cursor-pointer rounded-md px-3 py-1 font-pixel text-[10px] font-bold text-cyan-400 transition-colors hover:bg-wood-800 sm:text-[11px]"
+            >
+              ★ Thử Tự Xếp Tay
+            </button>
           </div>
+
           <div
             data-dive-phase-pill
-            class="rounded-md border border-cyan-400/40 bg-wood-900/90 px-3 py-1 font-pixel text-[11px] text-cyan-400"
+            class="rounded-md border border-cyan-400/40 bg-wood-900/90 px-2.5 py-1 font-pixel text-[10px] text-cyan-400 sm:text-[11px]"
           >
             NHỊP 01 / 03 · XẾP &amp; XOAY
           </div>
@@ -58,154 +88,283 @@ const STAR_COORDS = [
 
         <div
           data-dive-board
-          class="backpack-board-3d wood-panel relative overflow-hidden rounded-2xl p-3.5 sm:p-5"
+          class="backpack-board-3d wood-panel relative overflow-hidden rounded-2xl p-3 sm:p-4"
         >
-          <div class="mb-3 flex items-center justify-between border-b border-wood-700/80 pb-2.5 font-mono text-[11px] text-parchment-300">
-            <span class="flex items-center gap-2">
-              <span class="h-2 w-2 rounded-full bg-gold-400"></span>
-              <span>POLYOMINO BACKPACK GRID (9×7)</span>
-            </span>
-            <span class="text-gold-400">NHẤN [R] XOAY 90°</span>
-          </div>
-
-          <div class="relative aspect-[9/7] w-full">
-            <div class="grid h-full w-full grid-cols-9 grid-rows-7 gap-1 sm:gap-1.5">
-              {
-                GRID_CELLS.map((cell) => (
-                  <div
-                    class:list={[
-                      'rounded-[4px] border transition-colors',
-                      cell.isBagUnlocked
-                        ? 'border-gold-400/35 bg-wood-800/95 shadow-[inset_0_2px_6px_rgba(0,0,0,0.6)]'
-                        : 'border-wood-700/40 bg-wood-950/65',
-                    ]}
-                  />
-                ))
-              }
+          <div data-dive-view>
+            <div class="mb-2.5 flex items-center justify-between border-b border-wood-700/80 pb-2 font-mono text-[11px] text-parchment-300">
+              <span class="flex items-center gap-2">
+                <span class="h-2 w-2 rounded-full bg-gold-400"></span>
+                <span>POLYOMINO BACKPACK GRID (9×7)</span>
+              </span>
+              <span class="text-gold-400">NHẤN [R] XOAY 90°</span>
             </div>
 
-            <div class="pointer-events-none absolute inset-0 grid grid-cols-9 grid-rows-7 gap-1 sm:gap-1.5">
-              {
-                BACKPACK_DIVE_PIECES.map((piece) => (
-                  <div
-                    data-dive-piece={piece.id}
-                    data-from-x={String(piece.fromX)}
-                    data-from-y={String(piece.fromY)}
-                    data-from-rotate={String(piece.fromRotate)}
-                    style={`grid-column: ${piece.gridColumn}; grid-row: ${piece.gridRow}; border-color: ${piece.accent}99; background: radial-gradient(circle at 50% 50%, ${piece.accent}2c, rgba(24, 17, 12, 0.92));`}
-                    class="relative flex flex-col items-center justify-center rounded-lg border-2 p-1 shadow-[0_8px_20px_rgba(0,0,0,0.65)]"
-                  >
-                    <img
-                      src={piece.src}
-                      alt={piece.label}
-                      width="96"
-                      height="96"
-                      class="pixelated h-[76%] w-[76%] object-contain drop-shadow-[0_4px_6px_rgba(0,0,0,0.75)]"
+            <div class="relative mx-auto aspect-[9/7] w-full max-w-[600px]">
+              <div class="grid h-full w-full grid-cols-9 grid-rows-7 gap-1 sm:gap-1.5">
+                {
+                  GRID_CELLS.map((cell) => (
+                    <div
+                      class:list={[
+                        'rounded-[4px] border transition-colors',
+                        cell.isBagUnlocked
+                          ? 'border-gold-400/35 bg-wood-800/95 shadow-[inset_0_2px_6px_rgba(0,0,0,0.6)]'
+                          : 'border-wood-700/40 bg-wood-950/65',
+                      ]}
                     />
-                    <span class="hidden max-w-full truncate rounded bg-wood-950/90 px-1.5 py-0.5 font-mono text-[9px] font-bold text-parchment-100 sm:block">
-                      {piece.label}
-                    </span>
-                  </div>
-                ))
-              }
-            </div>
+                  ))
+                }
+              </div>
 
-            <div
-              data-dive-stars
-              class="pointer-events-none absolute inset-0 grid grid-cols-9 grid-rows-7 gap-1 sm:gap-1.5"
-            >
-              {
-                STAR_COORDS.map((star) => (
-                  <div
-                    style={`grid-column: ${star.col}; grid-row: ${star.row}; color: ${star.color};`}
-                    class="flex items-center justify-center"
-                  >
-                    <span
-                      class="animate-star-pulse font-pixel text-base sm:text-xl"
-                      style={`text-shadow: 0 0 14px ${star.color}, 0 0 28px ${star.color};`}
+              <div class="pointer-events-none absolute inset-0 grid grid-cols-9 grid-rows-7 gap-1 sm:gap-1.5">
+                {
+                  BACKPACK_DIVE_PIECES.map((piece) => (
+                    <div
+                      data-dive-piece={piece.id}
+                      data-from-x={String(piece.fromX)}
+                      data-from-y={String(piece.fromY)}
+                      data-from-rotate={String(piece.fromRotate)}
+                      style={`grid-column: ${piece.gridColumn}; grid-row: ${piece.gridRow}; border-color: ${piece.accent}99; background: radial-gradient(circle at 50% 50%, ${piece.accent}2c, rgba(24, 17, 12, 0.92));`}
+                      class="relative flex flex-col items-center justify-center rounded-lg border-2 p-1 shadow-[0_8px_20px_rgba(0,0,0,0.65)]"
                     >
-                      ★
-                    </span>
-                  </div>
-                ))
-              }
-
-              <svg
-                class="pointer-events-none absolute inset-0 h-full w-full"
-                viewBox="0 0 900 700"
-                fill="none"
-                aria-hidden="true"
-              >
-                <path
-                  data-recipe-beam
-                  d="M 210 215 Q 305 140 390 215"
-                  stroke="#2ce8f5"
-                  stroke-width="6"
-                  stroke-linecap="round"
-                  stroke-dasharray="14 10"
-                />
-                <circle cx="210" cy="215" r="10" fill="#feae34" />
-                <circle cx="390" cy="215" r="10" fill="#2ce8f5" />
-              </svg>
+                      <img
+                        src={piece.src}
+                        alt={piece.label}
+                        width="96"
+                        height="96"
+                        class="pixelated h-[76%] w-[76%] object-contain drop-shadow-[0_4px_6px_rgba(0,0,0,0.75)]"
+                      />
+                      <span class="hidden max-w-full truncate rounded bg-wood-950/90 px-1.5 py-0.5 font-mono text-[9px] font-bold text-parchment-100 sm:block">
+                        {piece.label}
+                      </span>
+                    </div>
+                  ))
+                }
+              </div>
 
               <div
-                data-recipe-toast
-                class="absolute bottom-2 left-2 right-2 flex items-center gap-3 rounded-xl border-2 border-cyan-400/80 bg-wood-950/95 px-3 py-2 shadow-[0_0_28px_rgba(44,232,245,0.35)] sm:bottom-3 sm:left-3 sm:right-auto"
+                data-dive-stars
+                class="pointer-events-none absolute inset-0 grid grid-cols-9 grid-rows-7 gap-1 sm:gap-1.5"
               >
-                <img
-                  src="/assets/items/POP_CAT_FLAMETHROWER.png"
-                  alt="Pop Cat Flamethrower"
-                  width="44"
-                  height="44"
-                  class="pixelated h-9 w-9 shrink-0 rounded border border-gold-400/50 bg-wood-900 p-1 sm:h-11 sm:w-11"
-                />
-                <div class="min-w-0 text-left">
-                  <p class="font-pixel text-[10px] text-cyan-400">CÔNG THỨC MỞ KHÓA ★</p>
-                  <p class="truncate text-xs font-extrabold text-parchment-100 sm:text-sm">
-                    Pop Cat + Ớt Hiểm → Flamethrower
-                  </p>
+                {
+                  STAR_COORDS.map((star) => (
+                    <div
+                      style={`grid-column: ${star.col}; grid-row: ${star.row}; color: ${star.color};`}
+                      class="flex items-center justify-center"
+                    >
+                      <span
+                        class="animate-star-pulse font-pixel text-base sm:text-xl"
+                        style={`text-shadow: 0 0 14px ${star.color}, 0 0 28px ${star.color};`}
+                      >
+                        ★
+                      </span>
+                    </div>
+                  ))
+                }
+
+                <svg
+                  class="pointer-events-none absolute inset-0 h-full w-full"
+                  viewBox="0 0 900 700"
+                  fill="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    data-recipe-beam
+                    d="M 210 215 Q 305 140 390 215"
+                    stroke="#2ce8f5"
+                    stroke-width="6"
+                    stroke-linecap="round"
+                    stroke-dasharray="14 10"
+                  />
+                  <circle cx="210" cy="215" r="10" fill="#feae34" />
+                  <circle cx="390" cy="215" r="10" fill="#2ce8f5" />
+                </svg>
+
+                <div
+                  data-recipe-toast
+                  class="absolute bottom-2 left-2 right-2 flex items-center gap-3 rounded-xl border-2 border-cyan-400/80 bg-wood-950/95 px-3 py-2 shadow-[0_0_28px_rgba(44,232,245,0.35)] sm:bottom-3 sm:left-3 sm:right-auto"
+                >
+                  <img
+                    src="/assets/items/POP_CAT_FLAMETHROWER.png"
+                    alt="Pop Cat Flamethrower"
+                    width="44"
+                    height="44"
+                    class="pixelated h-9 w-9 shrink-0 rounded border border-gold-400/50 bg-wood-900 p-1 sm:h-10 sm:w-10"
+                  />
+                  <div class="min-w-0 text-left">
+                    <p class="font-pixel text-[10px] text-cyan-400">CÔNG THỨC MỞ KHÓA ★</p>
+                    <p class="truncate text-xs font-extrabold text-parchment-100 sm:text-sm">
+                      Pop Cat + Ớt Hiểm → Flamethrower
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                data-dive-combat
+                class="pointer-events-none absolute inset-0 flex flex-col justify-between rounded-lg bg-gradient-to-t from-wood-950/85 via-transparent to-wood-950/80 p-2.5 sm:p-4"
+              >
+                <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-400/60 bg-wood-950/92 px-3 py-1.5 font-mono text-[10px] sm:text-xs">
+                  <span class="font-pixel text-emerald-400">AUTO-BATTLE · 100MS TICK</span>
+                  <span class="text-gold-400">TICK 042 · SPEED 2X · ASYNC PVP</span>
+                </div>
+
+                <div class="flex items-center justify-around gap-2">
+                  <span class="rounded-md border border-crimson-400 bg-wood-950/95 px-2.5 py-1 font-pixel text-xs text-crimson-400 shadow-[0_0_20px_rgba(228,59,68,0.5)] sm:text-sm">
+                    -38 BURN!
+                  </span>
+                  <span class="rounded-md border border-cyan-400 bg-wood-950/95 px-2.5 py-1 font-pixel text-xs text-cyan-400 shadow-[0_0_20px_rgba(44,232,245,0.45)] sm:text-sm">
+                    +24 SHIELD
+                  </span>
+                  <span class="rounded-md border border-gold-400 bg-wood-950/95 px-2.5 py-1 font-pixel text-xs text-gold-400 shadow-[0_0_20px_rgba(254,174,52,0.5)] sm:text-sm">
+                    CRIT ★
+                  </span>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3 rounded-lg border border-wood-600 bg-wood-950/92 p-2.5">
+                  <div>
+                    <div class="flex justify-between font-mono text-[10px] text-emerald-400">
+                      <span>YOU · CHAOS</span>
+                      <span>HP 84/100</span>
+                    </div>
+                    <div class="mt-1 h-2 overflow-hidden rounded-full bg-wood-800">
+                      <div class="h-full w-[84%] rounded-full bg-emerald-400"></div>
+                    </div>
+                  </div>
+                  <div>
+                    <div class="flex justify-between font-mono text-[10px] text-crimson-400">
+                      <span>GHOST · TECH</span>
+                      <span>HP 31/100</span>
+                    </div>
+                    <div class="mt-1 h-2 overflow-hidden rounded-full bg-wood-800">
+                      <div class="h-full w-[31%] rounded-full bg-crimson-400"></div>
+                    </div>
+                  </div>
                 </div>
               </div>
             </div>
+          </div>
 
-            <div
-              data-dive-combat
-              class="pointer-events-none absolute inset-0 flex flex-col justify-between rounded-lg bg-gradient-to-t from-wood-950/85 via-transparent to-wood-950/80 p-2.5 sm:p-4"
-            >
-              <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-400/60 bg-wood-950/92 px-3 py-1.5 font-mono text-[10px] sm:text-xs">
-                <span class="font-pixel text-emerald-400">AUTO-BATTLE · 100MS TICK</span>
-                <span class="text-gold-400">TICK 042 · SPEED 2X · ASYNC PVP</span>
+          <div data-sandbox-view class="hidden select-none">
+            <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-wood-700/80 pb-2">
+              <div class="flex items-center gap-2 font-mono text-[11px] text-parchment-300">
+                <span class="h-2 w-2 rounded-full bg-cyan-400"></span>
+                <span>MINI-BALO 5×5 · Kéo thả hoặc bấm chọn rồi bấm ô</span>
               </div>
 
-              <div class="flex items-center justify-around gap-2">
-                <span class="rounded-md border border-crimson-400 bg-wood-950/95 px-2.5 py-1 font-pixel text-xs text-crimson-400 shadow-[0_0_20px_rgba(228,59,68,0.5)] sm:text-sm">
-                  -38 BURN!
-                </span>
-                <span class="rounded-md border border-cyan-400 bg-wood-950/95 px-2.5 py-1 font-pixel text-xs text-cyan-400 shadow-[0_0_20px_rgba(44,232,245,0.45)] sm:text-sm">
-                  +24 SHIELD
-                </span>
-                <span class="rounded-md border border-gold-400 bg-wood-950/95 px-2.5 py-1 font-pixel text-xs text-gold-400 shadow-[0_0_20px_rgba(254,174,52,0.5)] sm:text-sm">
-                  CRIT ★
-                </span>
+              <div class="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  data-mini-rotate
+                  class="cursor-pointer rounded-md border border-gold-400/70 bg-wood-900 px-2.5 py-1 font-pixel text-[10px] text-gold-400 transition-colors hover:bg-gold-400/15"
+                >
+                  Xoay 90° [R]
+                </button>
+                <button
+                  type="button"
+                  data-mini-reset
+                  class="cursor-pointer rounded-md border border-wood-600 bg-wood-900 px-2.5 py-1 font-mono text-[10px] font-bold text-parchment-300 transition-colors hover:border-cyan-400 hover:text-cyan-400"
+                >
+                  Xếp lại
+                </button>
               </div>
+            </div>
 
-              <div class="grid grid-cols-2 gap-3 rounded-lg border border-wood-600 bg-wood-950/92 p-2.5">
-                <div>
-                  <div class="flex justify-between font-mono text-[10px] text-emerald-400">
-                    <span>YOU · CHAOS</span>
-                    <span>HP 84/100</span>
+            <div class="grid items-center gap-3 sm:grid-cols-12">
+              <div class="sm:col-span-7">
+                <div
+                  data-mini-grid
+                  class="relative mx-auto aspect-square w-full max-w-[336px] touch-none rounded-xl border-2 border-wood-600 bg-wood-950 p-1.5"
+                >
+                  <div class="grid h-full w-full grid-cols-5 grid-rows-5 gap-1.5">
+                    {
+                      MINI_CELLS.map((cell) => (
+                        <button
+                          type="button"
+                          data-mini-cell={`${cell.col},${cell.row}`}
+                          aria-label={`Ô cột ${cell.col + 1} hàng ${cell.row + 1}`}
+                          class="relative flex cursor-pointer items-center justify-center rounded-md border border-gold-400/25 bg-wood-800/90 transition-colors hover:border-gold-400/60"
+                        />
+                      ))
+                    }
                   </div>
-                  <div class="mt-1 h-2 overflow-hidden rounded-full bg-wood-800">
-                    <div class="h-full w-[84%] rounded-full bg-emerald-400"></div>
+
+                  <div
+                    data-mini-preview-layer
+                    class="pointer-events-none absolute inset-1.5 z-10 grid grid-cols-5 grid-rows-5 gap-1.5"
+                  ></div>
+
+                  <div
+                    data-mini-pieces-layer
+                    class="pointer-events-none absolute inset-1.5 z-20 grid grid-cols-5 grid-rows-5 gap-1.5"
+                  ></div>
+
+                  <div
+                    data-mini-star-layer
+                    class="pointer-events-none absolute inset-1.5 z-30 grid grid-cols-5 grid-rows-5 gap-1.5"
+                  ></div>
+
+                  <svg
+                    data-mini-beam-svg
+                    class="pointer-events-none absolute inset-1.5 z-40 hidden h-[calc(100%-0.75rem)] w-[calc(100%-0.75rem)]"
+                    viewBox="0 0 500 500"
+                    fill="none"
+                    aria-hidden="true"
+                  >
+                    <line
+                      data-mini-beam-line
+                      x1="0"
+                      y1="0"
+                      x2="0"
+                      y2="0"
+                      stroke="#feae34"
+                      stroke-width="10"
+                      stroke-linecap="round"
+                      stroke-dasharray="14 10"
+                    />
+                    <circle data-mini-beam-a cx="0" cy="0" r="11" fill="#ffd479" />
+                    <circle data-mini-beam-b cx="0" cy="0" r="11" fill="#feae34" />
+                  </svg>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-2.5 sm:col-span-5">
+                <div class="rounded-xl border border-wood-700 bg-wood-950/90 p-3">
+                  <p class="font-pixel text-[10px] text-gold-400 uppercase">ĐANG CHỌN</p>
+                  <p data-mini-selected class="mt-1 text-sm font-extrabold text-parchment-100">
+                    Pop Cat (2×1)
+                  </p>
+                  <p data-mini-hint class="mt-1 text-[11px] leading-relaxed text-parchment-300">
+                    Đặt Ớt Hiểm cạnh Pop Cat để kích tia Vàng kim ghép Flamethrower, hoặc phủ ô Sao ★!
+                  </p>
+                </div>
+
+                <div class="rounded-xl border border-wood-700 bg-wood-950/90 p-3">
+                  <div class="flex items-center justify-between font-mono text-[11px]">
+                    <span class="text-parchment-300">Sao ★ kích hoạt</span>
+                    <span data-mini-star-count class="font-pixel text-xs text-cyan-400">0 / 2 ★</span>
+                  </div>
+                  <div class="mt-1.5 flex items-center justify-between font-mono text-[11px]">
+                    <span class="text-parchment-300">Trạng thái công thức</span>
+                    <span data-mini-recipe-state class="font-bold text-parchment-500">Chưa ghép</span>
                   </div>
                 </div>
-                <div>
-                  <div class="flex justify-between font-mono text-[10px] text-crimson-400">
-                    <span>GHOST · TECH</span>
-                    <span>HP 31/100</span>
-                  </div>
-                  <div class="mt-1 h-2 overflow-hidden rounded-full bg-wood-800">
-                    <div class="h-full w-[31%] rounded-full bg-crimson-400"></div>
+
+                <div
+                  data-mini-craft-banner
+                  class="hidden items-center gap-2.5 rounded-xl border-2 border-gold-400 bg-wood-950 p-2.5 animate-craft-glow"
+                >
+                  <img
+                    src="/assets/items/POP_CAT_FLAMETHROWER.png"
+                    alt="Pop Cat Flamethrower"
+                    width="44"
+                    height="44"
+                    class="pixelated h-10 w-10 shrink-0 rounded border border-gold-400/60 bg-wood-900 p-1"
+                  />
+                  <div class="min-w-0">
+                    <p class="font-pixel text-[10px] text-gold-400">GHÉP CÔNG THỨC ★</p>
+                    <p class="truncate text-xs font-extrabold text-parchment-100">
+                      Pop Cat Flamethrower!
+                    </p>
                   </div>
                 </div>
               </div>
@@ -215,30 +374,30 @@ const STAR_COORDS = [
       </div>
 
       <div class="min-w-0 lg:col-span-5">
-        <p class="font-pixel text-xs tracking-widest text-gold-400 uppercase">
+        <p class="font-pixel text-[11px] tracking-widest text-gold-400 uppercase">
           CORE GAMEPLAY LOOP
         </p>
-        <h2 class="mt-2 text-2xl font-black tracking-tight text-parchment-100 sm:text-4xl">
+        <h2 class="mt-1.5 text-2xl font-black tracking-tight text-parchment-100 sm:text-3xl xl:text-4xl">
           Lặn Sâu Vào Chợ Cóc &amp; Balo 7×9
         </h2>
 
-        <div class="mt-4 hidden h-1.5 w-full overflow-hidden rounded-full bg-wood-800 lg:block">
+        <div class="mt-3 hidden h-1.5 w-full overflow-hidden rounded-full bg-wood-800 lg:block">
           <div
             data-dive-progress
             class="h-full w-full origin-left scale-x-[0.33] rounded-full bg-gradient-to-r from-gold-400 via-cyan-400 to-emerald-400"
           ></div>
         </div>
 
-        <div class="mt-6 space-y-3.5">
+        <div class="mt-4 space-y-2.5">
           {
             DIVE_BEATS.map((beat, index) => (
               <article
                 data-beat-card={String(index)}
-                class="wood-panel rounded-xl p-4 transition-all duration-300 sm:p-5"
+                class="wood-panel rounded-xl p-3.5 transition-all duration-300 xl:p-4"
               >
                 <div class="flex items-center justify-between gap-2">
                   <span
-                    class="font-pixel text-lg font-bold"
+                    class="font-pixel text-base font-bold xl:text-lg"
                     style={`color: ${beat.accent};`}
                   >
                     {beat.number}
@@ -251,17 +410,17 @@ const STAR_COORDS = [
                   </span>
                 </div>
 
-                <h3 class="mt-2.5 text-base font-extrabold text-parchment-100 sm:text-lg">
+                <h3 class="mt-1.5 text-sm font-extrabold text-parchment-100 sm:text-base">
                   {beat.title}
                 </h3>
 
-                <p class="mt-1.5 text-xs leading-relaxed text-parchment-300 sm:text-sm">
+                <p class="mt-1 text-xs leading-snug text-parchment-300">
                   {beat.description}
                 </p>
 
-                <ul class="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-wood-700/70 pt-2.5 font-mono text-[11px] text-parchment-300">
+                <ul class="mt-2 flex flex-wrap gap-x-3.5 gap-y-1 border-t border-wood-700/70 pt-2 font-mono text-[10px] text-parchment-300 sm:text-[11px]">
                   {beat.highlights.map((item) => (
-                    <li class="flex items-center gap-1.5">
+                    <li class="flex items-center gap-1">
                       <span style={`color: ${beat.accent};`} aria-hidden="true">
                         ▸
                       </span>

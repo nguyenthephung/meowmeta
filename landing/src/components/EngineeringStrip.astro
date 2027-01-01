@@ -2,8 +2,46 @@
 import { KINETIC_COUNTERS, SITE_URLS } from '../data/showcase';
 ---
 
-<section id="engineering" class="relative overflow-hidden bg-wood-950 py-16 md:py-24">
+<section
+  id="engineering"
+  class="relative scroll-mt-20 overflow-hidden bg-wood-950 pt-24 pb-16 md:pt-28 md:pb-24"
+>
   <div class="relative z-10 mx-auto max-w-7xl px-4 sm:px-6">
+    <div
+      data-meta-ticker
+      data-api-url={SITE_URLS.api}
+      class="mb-8 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-cyan-400/35 bg-wood-900/90 px-4 py-2.5 font-mono text-xs shadow-[0_10px_28px_rgba(0,0,0,0.4)]"
+    >
+      <div class="flex items-center gap-2.5">
+        <span
+          data-ticker-dot
+          class="h-2 w-2 rounded-full bg-gold-400 shadow-[0_0_8px_#feae34]"
+          aria-hidden="true"
+        ></span>
+        <span
+          data-ticker-status
+          class="rounded bg-gold-400/15 px-2 py-0.5 font-pixel text-[10px] text-gold-400 uppercase"
+        >
+          META SNAPSHOT
+        </span>
+        <span data-ticker-lead class="font-bold text-parchment-100">
+          Dẫn đầu Meta: CHAOS · 54.2% WR
+        </span>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-parchment-300">
+        <span data-ticker-battles>Tổng trận ghi nhận: 72 Seeded Ghosts · 100ms Tick</span>
+        <a
+          href={SITE_URLS.grafana}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="font-bold text-cyan-400 transition-colors hover:underline"
+        >
+          Xem biểu đồ Grafana ↗
+        </a>
+      </div>
+    </div>
+
     <div class="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
       <div class="max-w-2xl">
         <p class="font-pixel text-xs tracking-widest text-emerald-400 uppercase">
@@ -103,7 +141,7 @@ import { KINETIC_COUNTERS, SITE_URLS } from '../data/showcase';
       </article>
     </div>
 
-    <div class="relative mt-6 overflow-hidden rounded-2xl border-2 border-gold-400/55 p-6 shadow-[0_24px_60px_rgba(0,0,0,0.65)] sm:p-10">
+    <div class="relative mt-6 overflow-hidden rounded-2xl border-2 border-gold-400/55 p-6 shadow-[0_24px_60px_rgba(0,0,0,0.65)] sm:p-9">
       <img
         src="/assets/title-bg.png"
         alt=""
@@ -111,44 +149,57 @@ import { KINETIC_COUNTERS, SITE_URLS } from '../data/showcase';
       />
       <div
         class="pointer-events-none absolute inset-0"
-        style="background: linear-gradient(90deg, rgba(18, 13, 10, 0.94) 0%, rgba(18, 13, 10, 0.78) 55%, rgba(18, 13, 10, 0.92) 100%);"
+        style="background: linear-gradient(90deg, rgba(18, 13, 10, 0.94) 0%, rgba(18, 13, 10, 0.8) 55%, rgba(18, 13, 10, 0.94) 100%);"
       ></div>
 
-      <div class="relative z-10 flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
-        <div class="max-w-xl">
+      <div class="relative z-10 flex flex-col gap-6">
+        <div class="max-w-2xl">
           <p class="font-pixel text-xs text-gold-400 uppercase">SẴN SÀNG VÀO CHỢ CÓC?</p>
           <h3 class="mt-2 text-2xl font-black text-parchment-100 sm:text-3xl">
             Chơi Ngay Trên Trình Duyệt Hoặc Tải Bản Desktop
           </h3>
           <p class="mt-2 text-sm text-parchment-300">
-            Không cần cài đặt trên web, hoặc tải bản đóng gói Tauri v2 (.dmg / .exe) từ GitHub Releases.
+            Chơi trực tiếp không cần cài đặt, tải ứng dụng Tauri v2 (.dmg / .exe) từ GitHub
+            Releases, hoặc theo dõi tỷ lệ thắng Meta thời gian thực.
           </p>
         </div>
 
-        <div class="flex w-full flex-col gap-3 sm:w-auto sm:flex-row sm:flex-wrap">
+        <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <a
             href={SITE_URLS.play}
             target="_blank"
             rel="noopener noreferrer"
-            class="pixel-btn-primary inline-flex items-center justify-center gap-2 rounded-lg px-6 py-3.5 font-pixel text-xs font-bold uppercase sm:text-sm"
+            class="pixel-btn-primary inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3.5 text-center font-pixel text-xs font-bold uppercase"
           >
             <span>Play Online</span>
             <span aria-hidden="true">▶</span>
           </a>
+
+          <a
+            href={SITE_URLS.releases}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="pixel-btn-secondary inline-flex items-center justify-center gap-2 rounded-lg px-4 py-3.5 text-center font-pixel text-xs font-bold uppercase"
+          >
+            <span>Download Desktop</span>
+            <span class="font-mono text-[10px] text-parchment-100">(.dmg/.exe)</span>
+          </a>
+
           <a
             href={SITE_URLS.grafana}
             target="_blank"
             rel="noopener noreferrer"
-            class="pixel-btn-secondary inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3.5 font-pixel text-xs font-bold uppercase"
+            class="pixel-btn-secondary inline-flex items-center justify-center gap-2 rounded-lg px-4 py-3.5 text-center font-pixel text-xs font-bold uppercase"
           >
             <span>Live Meta Dashboard</span>
             <span aria-hidden="true">↗</span>
           </a>
+
           <a
             href={SITE_URLS.repo}
             target="_blank"
             rel="noopener noreferrer"
-            class="pixel-btn-ghost inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3.5 font-pixel text-xs font-bold uppercase"
+            class="pixel-btn-ghost inline-flex items-center justify-center gap-2 rounded-lg px-4 py-3.5 text-center font-pixel text-xs font-bold uppercase"
           >
             <span>GitHub Repo</span>
             <span aria-hidden="true">↗</span>

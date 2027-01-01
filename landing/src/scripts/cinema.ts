@@ -1,6 +1,9 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
+import { initAudioAndMerchant, type SoundController } from './audio-merchant';
+import { initMetaTicker } from './meta-ticker';
+import { initMiniBackpack } from './mini-backpack';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -90,7 +93,7 @@ function initEmberCanvas(reducedMotion: boolean, getVelocity: () => number): voi
   gsap.ticker.add(tick);
 }
 
-function initTrailerModal(): void {
+function initTrailerModal(sound: SoundController): void {
   const openBtn = document.getElementById('open-trailer-btn');
   const closeBtn = document.getElementById('close-trailer-btn');
   const modal = document.getElementById('trailer-modal');
@@ -107,6 +110,7 @@ function initTrailerModal(): void {
   };
 
   openBtn?.addEventListener('click', () => {
+    sound.playFoley('click');
     modal.showModal();
     if (video instanceof HTMLVideoElement) {
       void video.play().catch(() => {});
@@ -114,6 +118,7 @@ function initTrailerModal(): void {
   });
 
   closeBtn?.addEventListener('click', () => {
+    sound.playFoley('click');
     pauseVideo();
     modal.close();
   });
@@ -168,9 +173,13 @@ function initHeroParallax(reducedMotion: boolean): void {
   });
 }
 
-function initBackpackCameraDive(reducedMotion: boolean): void {
+function initBackpackCameraDive(
+  reducedMotion: boolean,
+  sound: SoundController,
+): void {
   const section = document.querySelector<HTMLElement>('[data-dive-section]');
   const stage = document.querySelector<HTMLElement>('[data-dive-stage]');
+  const boardHost = document.querySelector<HTMLElement>('[data-board-host]');
   const shopBg = document.querySelector<HTMLElement>('[data-dive-shop-bg]');
   const arenaBg = document.querySelector<HTMLElement>('[data-dive-arena-bg]');
   const board = document.querySelector<HTMLElement>('[data-dive-board]');
@@ -185,10 +194,16 @@ function initBackpackCameraDive(reducedMotion: boolean): void {
     return;
   }
 
+  let sandboxActive = false;
+  let activeTimeline: gsap.core.Timeline | null = null;
+
   const pieces = Array.from(section.querySelectorAll<HTMLElement>('[data-dive-piece]'));
   const beatCards = Array.from(section.querySelectorAll<HTMLElement>('[data-beat-card]'));
 
   const setActiveBeat = (activeIndex: number): void => {
+    if (sandboxActive) {
+      return;
+    }
     const labels = [
       'NHỊP 01 / 03 · XẾP & XOAY 90°',
       'NHỊP 02 / 03 · SÁNG SAO ★ & CÔNG THỨC',
@@ -202,14 +217,30 @@ function initBackpackCameraDive(reducedMotion: boolean): void {
       if (idx === activeIndex) {
         card.style.borderColor = '#feae34';
         card.style.opacity = '1';
-        card.style.transform = 'translateX(0px)';
       } else {
         card.style.borderColor = '#5a4232';
         card.style.opacity = '0.52';
-        card.style.transform = 'translateX(0px)';
       }
     });
   };
+
+  initMiniBackpack(sound, (isSandbox) => {
+    sandboxActive = isSandbox;
+    boardHost?.classList.toggle('sandbox-flat-host', isSandbox);
+    board.classList.toggle('sandbox-flat-board', isSandbox);
+
+    if (isSandbox) {
+      gsap.set(board, { clearProps: 'transform' });
+      beatCards.forEach((card) => {
+        card.style.opacity = '1';
+        card.style.borderColor = '#5a4232';
+      });
+    } else if (activeTimeline) {
+      const p = activeTimeline.scrollTrigger?.progress ?? 0;
+      activeTimeline.progress(p);
+      setActiveBeat(p < 0.38 ? 0 : p < 0.72 ? 1 : 2);
+    }
+  });
 
   if (reducedMotion) {
     gsap.set([stars, combat], { opacity: 1 });
@@ -220,9 +251,9 @@ function initBackpackCameraDive(reducedMotion: boolean): void {
 
   mm.add('(min-width: 1024px)', () => {
     gsap.set(board, {
-      rotateX: 28,
-      rotateY: -14,
-      scale: 0.86,
+      rotateX: 24,
+      rotateY: -12,
+      scale: 0.88,
       transformOrigin: 'center center',
     });
 
@@ -258,6 +289,10 @@ function initBackpackCameraDive(reducedMotion: boolean): void {
           if (progressBar) {
             progressBar.style.transform = `scaleX(${Math.max(0.08, self.progress)})`;
           }
+          if (sandboxActive) {
+            gsap.set(board, { clearProps: 'transform' });
+            return;
+          }
           if (self.progress < 0.38) {
             setActiveBeat(0);
           } else if (self.progress < 0.72) {
@@ -268,6 +303,8 @@ function initBackpackCameraDive(reducedMotion: boolean): void {
         },
       },
     });
+
+    activeTimeline = tl;
 
     tl.to(
       shopBg,
@@ -349,7 +386,7 @@ function initBackpackCameraDive(reducedMotion: boolean): void {
       .to(
         board,
         {
-          scale: 1.03,
+          scale: 1.02,
           rotateX: 0,
           duration: 0.32,
           ease: 'power2.out',
@@ -368,6 +405,7 @@ function initBackpackCameraDive(reducedMotion: boolean): void {
       );
 
     return () => {
+      activeTimeline = null;
       beatCards.forEach((card) => {
         card.style.opacity = '1';
         card.style.borderColor = '';
@@ -387,7 +425,7 @@ function initBackpackCameraDive(reducedMotion: boolean): void {
   });
 }
 
-function initClassSpotlight(reducedMotion: boolean): void {
+function initClassSpotlight(reducedMotion: boolean, sound: SoundController): void {
   const section = document.querySelector<HTMLElement>('[data-class-section]');
   const aura = document.querySelector<HTMLElement>('[data-class-aura]');
   const counter = document.querySelector<HTMLElement>('[data-class-counter]');
@@ -407,7 +445,11 @@ function initClassSpotlight(reducedMotion: boolean): void {
 
   const activate = (nextIndex: number): void => {
     const normalized = (nextIndex + tabs.length) % tabs.length;
-    if (normalized === activeIndex && panels[normalized] && !panels[normalized].classList.contains('hidden')) {
+    if (
+      normalized === activeIndex &&
+      panels[normalized] &&
+      !panels[normalized].classList.contains('hidden')
+    ) {
       return;
     }
     activeIndex = normalized;
@@ -449,17 +491,20 @@ function initClassSpotlight(reducedMotion: boolean): void {
   tabs.forEach((tab, idx) => {
     tab.addEventListener('click', () => {
       userSelected = true;
+      sound.playFoley('tab');
       activate(idx);
     });
   });
 
   prevBtn?.addEventListener('click', () => {
     userSelected = true;
+    sound.playFoley('tab');
     activate(activeIndex - 1);
   });
 
   nextBtn?.addEventListener('click', () => {
     userSelected = true;
+    sound.playFoley('tab');
     activate(activeIndex + 1);
   });
 
@@ -554,6 +599,8 @@ export function initMeowMetaCinema(): void {
   const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let scrollVelocity = 0;
 
+  const sound = initAudioAndMerchant(reducedMotion);
+
   if (!reducedMotion) {
     const lenis = new Lenis({
       duration: 1.05,
@@ -582,16 +629,18 @@ export function initMeowMetaCinema(): void {
         const target = document.querySelector<HTMLElement>(href);
         if (target) {
           event.preventDefault();
-          lenis.scrollTo(target, { offset: -64 });
+          sound.playFoley('click');
+          lenis.scrollTo(target, { offset: 0 });
         }
       });
     });
   }
 
   initEmberCanvas(reducedMotion, () => scrollVelocity);
-  initTrailerModal();
+  initTrailerModal(sound);
   initHeroParallax(reducedMotion);
-  initBackpackCameraDive(reducedMotion);
-  initClassSpotlight(reducedMotion);
+  initBackpackCameraDive(reducedMotion, sound);
+  initClassSpotlight(reducedMotion, sound);
   initEngineeringBento(reducedMotion);
+  initMetaTicker();
 }

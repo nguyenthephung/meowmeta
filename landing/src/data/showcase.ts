@@ -12,6 +12,7 @@ const assetExists = (relativePublicPath: string): boolean =>
 export const SITE_URLS = {
   site: normalizeUrl(import.meta.env.PUBLIC_SITE_URL, 'https://meowmeta.thephung.io.vn'),
   play: normalizeUrl(import.meta.env.PUBLIC_PLAY_URL, 'https://play.meowmeta.thephung.io.vn'),
+  api: normalizeUrl(import.meta.env.PUBLIC_API_URL, 'https://api.meowmeta.thephung.io.vn'),
   grafana: normalizeUrl(
     import.meta.env.PUBLIC_GRAFANA_URL,
     'https://grafana.meowmeta.thephung.io.vn',
@@ -134,8 +135,8 @@ export const DIVE_BEATS: readonly DiveBeat[] = [
     badge: '7×9 POLYOMINO',
     title: 'Xếp Balo 7×9 & Xoay Polyomino 90°',
     description:
-      'Mở rộng ô túi, kéo thả vũ khí meme-cat lên lưới 7×9 và nhấn R xoay 4 hướng 90° để tận dụng từng ô trống sát vách.',
-    highlights: ['63 ô lưới chính xác từng tọa độ', 'Xoay 4×90° bảo toàn tâm hình học'],
+      'Mở rộng ô túi, kéo thả vũ khí lên lưới 7×9 và nhấn R xoay 4 hướng 90° để tận dụng từng ô trống.',
+    highlights: ['63 ô lưới chuẩn xác', 'Xoay 4×90° giữ tâm'],
     accent: '#feae34',
   },
   {
@@ -143,8 +144,8 @@ export const DIVE_BEATS: readonly DiveBeat[] = [
     badge: '★ STAR & 30 RECIPES',
     title: 'Bừng Sáng Sao ★ & 30 Công Thức Bí Ẩn',
     description:
-      'Đặt vật phẩm đúng tọa độ sao ★ để cộng hưởng tốc đánh; ghép cặp liền kề như Pop Cat + Ớt Hiểm để rèn vũ khí bậc cao.',
-    highlights: ['Preview ô sao ★ theo thời gian thực', '30 công thức tự khám phá khi ghép liền kề'],
+      'Đặt vật phẩm đúng tọa độ sao ★ để cộng hưởng tốc đánh; ghép Pop Cat + Ớt Hiểm để rèn vũ khí bậc cao.',
+    highlights: ['Preview sao ★ tức thì', '30 công thức liền kề'],
     accent: '#2ce8f5',
   },
   {
@@ -152,8 +153,8 @@ export const DIVE_BEATS: readonly DiveBeat[] = [
     badge: '100MS TICK · ASYNC PVP',
     title: 'Bùng Nổ Giao Tranh 100ms Tick & Async PvP',
     description:
-      'Đấu trường mô phỏng tất định 100ms/tick với replay 1x–4x, đối đầu trực diện đội hình Ghost của người chơi cùng vòng đấu.',
-    highlights: ['Tối đa 600 tick, byte-identical 100%', '72 Bot Ghost dự phòng khi thiếu đối thủ'],
+      'Mô phỏng tất định 100ms/tick với replay 1x–4x, đối đầu trực diện Ghost của người chơi cùng vòng đấu.',
+    highlights: ['≤ 600 tick byte-identical', '72 Bot Ghost dự phòng'],
     accent: '#63c74d',
   },
 ];
@@ -234,6 +235,13 @@ export interface ClassSignatureItem {
   readonly offsetClass: string;
 }
 
+export interface SubclassEntry {
+  readonly code: string;
+  readonly viName: string;
+  readonly enName: string;
+  readonly trait: string;
+}
+
 export interface CatClassSpotlight {
   readonly id: 'CHAOS' | 'RICH' | 'EMO' | 'TECH';
   readonly name: string;
@@ -245,7 +253,7 @@ export interface CatClassSpotlight {
   readonly auraBg: string;
   readonly summary: string;
   readonly signatureHook: string;
-  readonly subclasses: readonly { readonly name: string; readonly trait: string }[];
+  readonly subclasses: readonly SubclassEntry[];
   readonly items: readonly ClassSignatureItem[];
   readonly stats: readonly { readonly label: string; readonly value: number }[];
 }
@@ -259,30 +267,46 @@ export const CAT_CLASSES: readonly CatClassSpotlight[] = [
     badgeSprite: '/assets/CHAOS.png',
     heroSprite: '/assets/heroes/CHAOS.png',
     accent: '#f77622',
-    auraBg: 'radial-gradient(circle at 50% 40%, rgba(247, 118, 34, 0.28), rgba(228, 59, 68, 0.12) 45%, transparent 72%)',
+    auraBg:
+      'radial-gradient(circle at 50% 40%, rgba(247, 118, 34, 0.28), rgba(228, 59, 68, 0.12) 45%, transparent 72%)',
     summary:
       'Dồn sát thương hỗn loạn cực sớm, đốt cháy hàng thủ đối phương bằng chuỗi Burn cộng dồn và nhịp kích hoạt vũ khí điên cuồng.',
     signatureHook: 'Càng nhiều ô lửa liền kề, tốc độ thiêu đốt càng mất kiểm soát.',
     subclasses: [
-      { name: 'Pyro Cat', trait: 'Nhân đôi tầng Burn & nổ nhiệt' },
-      { name: 'Nitro Chaos', trait: 'Bứt tốc cooldown toàn balo' },
-      { name: 'Drift King', trait: 'Né đòn phản công chớp nhoáng' },
+      {
+        code: 'DRIFT_KING',
+        viName: 'Vua Bão Đêm',
+        enName: 'Drift King',
+        trait: 'Tăng tốc đánh & né đòn chớp nhoáng',
+      },
+      {
+        code: 'PYRO_CAT',
+        viName: 'Pháo Thủ Đường Phố',
+        enName: 'Pyro Cat',
+        trait: 'Cộng dồn tầng Burn & bùng nổ nhiệt',
+      },
+      {
+        code: 'NITRO_CHAOS',
+        viName: 'Xăng Pha Nhớt',
+        enName: 'Nitro Chaos',
+        trait: 'Kích nhịp hỗn loạn ép tốc toàn balo',
+      },
     ],
     items: [
       {
         name: 'Pop Cat Flamethrower',
         src: '/assets/items/POP_CAT_FLAMETHROWER.png',
-        offsetClass: '-top-3 -left-3 sm:top-2 sm:left-2',
+        offsetClass: 'top-2.5 left-2.5 sm:top-4 sm:left-4',
       },
       {
         name: 'Sacred Flame Sandal',
         src: '/assets/items/SACRED_FLAME_SANDAL.png',
-        offsetClass: 'top-1/2 -right-3 -translate-y-1/2 sm:right-2',
+        offsetClass: 'top-2.5 right-2.5 sm:top-4 sm:right-4',
       },
       {
         name: 'Spicy Banh Mi',
         src: '/assets/items/SPICY_BANH_MI.png',
-        offsetClass: '-bottom-2 left-6 sm:bottom-3 sm:left-8',
+        offsetClass: 'bottom-20 left-2.5 sm:bottom-24 sm:left-4',
       },
     ],
     stats: [
@@ -299,30 +323,46 @@ export const CAT_CLASSES: readonly CatClassSpotlight[] = [
     badgeSprite: '/assets/RICH.png',
     heroSprite: '/assets/heroes/RICH.png',
     accent: '#feae34',
-    auraBg: 'radial-gradient(circle at 50% 40%, rgba(254, 174, 52, 0.3), rgba(247, 118, 34, 0.1) 45%, transparent 72%)',
+    auraBg:
+      'radial-gradient(circle at 50% 40%, rgba(254, 174, 52, 0.3), rgba(247, 118, 34, 0.1) 45%, transparent 72%)',
     summary:
       'In vàng mỗi vòng shop, xoay cửa hàng liên tục để gom đồ Legendary và gắn đá quý khuếch đại sức mạnh vượt cấp.',
     signatureHook: 'Chênh lệch kinh tế ở vòng 5 biến thành đội hình toàn đồ Godly ở vòng 12.',
     subclasses: [
-      { name: 'Godfather', trait: 'Triệu hồi đàn em Mafia & giáp vàng' },
-      { name: 'Shark Tycoon', trait: 'Lãi kép mỗi lần roll & bán đồ' },
-      { name: 'Gem Mogul', trait: 'Đá quý cộng hưởng toàn bộ ô sao ★' },
+      {
+        code: 'SHARK_TYCOON',
+        viName: 'Cá Mập Phố Wall',
+        enName: 'Shark Tycoon',
+        trait: 'Sinh lãi vàng liên tục qua từng vòng chợ',
+      },
+      {
+        code: 'GODFATHER',
+        viName: 'Ông Trùm Bảo Kê',
+        enName: 'Godfather',
+        trait: 'Dựng bảo kê giáp dày & chỉ huy đàn em',
+      },
+      {
+        code: 'GEM_MOGUL',
+        viName: 'Tỉ Phú Kim Cương',
+        enName: 'Gem Mogul',
+        trait: 'Khuếch đại ngọc quý trên toàn bộ ô sao ★',
+      },
     ],
     items: [
       {
         name: 'Godfather Mafia Cat',
         src: '/assets/items/GODFATHER_MAFIA_CAT.png',
-        offsetClass: '-top-3 -left-3 sm:top-2 sm:left-2',
+        offsetClass: 'top-2.5 left-2.5 sm:top-4 sm:left-4',
       },
       {
         name: 'Piggy Bank',
         src: '/assets/items/PIGGY_BANK.png',
-        offsetClass: 'top-1/2 -right-3 -translate-y-1/2 sm:right-2',
+        offsetClass: 'top-2.5 right-2.5 sm:top-4 sm:right-4',
       },
       {
         name: 'Ruby Gem',
         src: '/assets/items/RUBY_GEM.png',
-        offsetClass: '-bottom-2 left-6 sm:bottom-3 sm:left-8',
+        offsetClass: 'bottom-20 left-2.5 sm:bottom-24 sm:left-4',
       },
     ],
     stats: [
@@ -339,30 +379,46 @@ export const CAT_CLASSES: readonly CatClassSpotlight[] = [
     badgeSprite: '/assets/EMO.png',
     heroSprite: '/assets/heroes/EMO.png',
     accent: '#b55088',
-    auraBg: 'radial-gradient(circle at 50% 40%, rgba(181, 80, 136, 0.32), rgba(104, 56, 108, 0.14) 45%, transparent 72%)',
+    auraBg:
+      'radial-gradient(circle at 50% 40%, rgba(181, 80, 136, 0.32), rgba(104, 56, 108, 0.14) 45%, transparent 72%)',
     summary:
       'Kéo dài trận đấu bằng lớp hồi phục và hút máu dày đặc, tích độc tố và bào mòn đối thủ bất lực trong giai đoạn Fatigue.',
     signatureHook: 'Trận càng kéo dài tới ngưỡng Fatigue, Emo càng bất tử.',
     subclasses: [
-      { name: 'Abyssal Cry', trait: 'Phát tán Poison & giảm tốc đối thủ' },
-      { name: 'Fatigue Monarch', trait: 'Hưởng lợi sát thương khi trận kéo dài' },
-      { name: 'Night Owl', trait: 'Hút máu & hồi phục mỗi nhịp tick' },
+      {
+        code: 'ABYSSAL_CRY',
+        viName: 'Chúa Tể Ưu Tư',
+        enName: 'Abyssal Cry',
+        trait: 'Phát tán độc tố & làm suy yếu đối thủ',
+      },
+      {
+        code: 'NIGHT_OWL',
+        viName: 'Ma Cà Rồng Khuya',
+        enName: 'Night Owl',
+        trait: 'Hút máu & hồi phục bền bỉ theo từng tick',
+      },
+      {
+        code: 'FATIGUE_MONARCH',
+        viName: 'Bất Tử Trầm Luân',
+        enName: 'Fatigue Monarch',
+        trait: 'Càng sâu ngưỡng Fatigue càng áp đảo',
+      },
     ],
     items: [
       {
         name: 'Vampire El Gato',
         src: '/assets/items/VAMPIRE_EL_GATO.png',
-        offsetClass: '-top-3 -left-3 sm:top-2 sm:left-2',
+        offsetClass: 'top-2.5 left-2.5 sm:top-4 sm:left-4',
       },
       {
         name: 'Venom King Banana Cat',
         src: '/assets/items/VENOM_KING_BANANA_CAT.png',
-        offsetClass: 'top-1/2 -right-3 -translate-y-1/2 sm:right-2',
+        offsetClass: 'top-2.5 right-2.5 sm:top-4 sm:right-4',
       },
       {
         name: 'Iced Milk Coffee',
         src: '/assets/items/ICED_MILK_COFFEE.png',
-        offsetClass: '-bottom-2 left-6 sm:bottom-3 sm:left-8',
+        offsetClass: 'bottom-20 left-2.5 sm:bottom-24 sm:left-4',
       },
     ],
     stats: [
@@ -379,30 +435,46 @@ export const CAT_CLASSES: readonly CatClassSpotlight[] = [
     badgeSprite: '/assets/TECH.png',
     heroSprite: '/assets/heroes/TECH.png',
     accent: '#2ce8f5',
-    auraBg: 'radial-gradient(circle at 50% 40%, rgba(44, 232, 245, 0.28), rgba(0, 149, 233, 0.12) 45%, transparent 72%)',
+    auraBg:
+      'radial-gradient(circle at 50% 40%, rgba(44, 232, 245, 0.28), rgba(0, 149, 233, 0.12) 45%, transparent 72%)',
     summary:
-      'Đấu dây mạch sao ★ chuẩn xác để ép xung cooldown, dựng giáp năng lượng liên hoàn và bắn tia laser chính xác từng 100ms.',
+      'Đấu dây mạch sao ★ chuẩn xác để ép xung cooldown, dựng giáp năng lượng liên hoàn và xuyên thủng phòng tuyến bằng thuật toán.',
     signatureHook: 'Mạch túi xếp đúng chuẩn biến cả balo thành cỗ máy xả kỹ năng không nghỉ.',
     subclasses: [
-      { name: 'Overclocker', trait: 'Ép xung Haste & giảm cooldown liên hoàn' },
-      { name: 'Mecha Forger', trait: 'Cộng dồn Shield dày như pháo đài' },
-      { name: 'Keyboard Warrior', trait: 'Combo kích hoạt chéo toàn lưới 7×9' },
+      {
+        code: 'OVERCLOCKER',
+        viName: 'Kiến Trúc Sư Quá Xung',
+        enName: 'Overclocker',
+        trait: 'Ép xung Haste & rút ngắn cooldown liên hoàn',
+      },
+      {
+        code: 'ZERO_DAY_CAT',
+        viName: 'Hacker Mũ Mèo',
+        enName: 'Zero-Day Cat',
+        trait: 'Khai thác lỗ hổng xuyên giáp & ngắt nhịp đối thủ',
+      },
+      {
+        code: 'MECHA_FORGER',
+        viName: 'Kỹ Sư Cơ Khí',
+        enName: 'Mecha Forger',
+        trait: 'Rèn giáp cơ khí & tích Shield dày như pháo đài',
+      },
     ],
     items: [
       {
         name: 'Godly Gaming Gear',
         src: '/assets/items/GODLY_GAMING_GEAR.png',
-        offsetClass: '-top-3 -left-3 sm:top-2 sm:left-2',
+        offsetClass: 'top-2.5 left-2.5 sm:top-4 sm:left-4',
       },
       {
         name: 'Mechanical Keyboard',
         src: '/assets/items/MECHANICAL_KEYBOARD.png',
-        offsetClass: 'top-1/2 -right-3 -translate-y-1/2 sm:right-2',
+        offsetClass: 'top-2.5 right-2.5 sm:top-4 sm:right-4',
       },
       {
         name: 'Turbo Grab Jacket',
         src: '/assets/items/TURBO_GRAB_JACKET.png',
-        offsetClass: '-bottom-2 left-6 sm:bottom-3 sm:left-8',
+        offsetClass: 'bottom-20 left-2.5 sm:bottom-24 sm:left-4',
       },
     ],
     stats: [
