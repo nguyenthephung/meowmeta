@@ -162,20 +162,20 @@ Phạm vi theo `docs/ROADMAP.md` `[ACTIVE] Phase 7`: Guest Mode & Rate Limit, Gh
 
 ---
 
-## [ ] `7-T3`: Frontend `/meta`, FTUE & PWA
+## [x] `7-T3`: Frontend `/meta`, FTUE & PWA
 - **Phụ thuộc:** `7-T1` *(dùng generated DTO từ `docs/API_CONTRACT.yaml` và header `X-Guest-Id`)*.
 - **Model đề xuất (`Main Agent`):** **Gemini Neon (`Medium`)**.
 - **Phạm vi triển khai:**
-  - [ ] **Guest ID & HTTP `429`/`403` client handling:**
+  - [x] **Guest ID & HTTP `429`/`403` client handling:**
     - `guest-id.ts`: sinh/đọc UUID bền vững ở `localStorage["meowmeta.guestId.v1"]` (xử lý an toàn khi `localStorage` bị lỗi/rác).
     - Cập nhật `RunApi`: gắn header `X-Guest-Id` trên mọi request `/api/runs` và `/api/runs/{runId}/**`; bắt HTTP `429` (`RATE_LIMITED`) và `403` (`FORBIDDEN`) sang lỗi có kiểu `RunRejected` để UI hiển thị notice tiếng Việt rõ ràng, `0` uncaught error.
-  - [ ] **Trang `/meta` (Endesga 32 Pixel UI):**
+  - [x] **Trang `/meta` (Endesga 32 Pixel UI):**
     - `meta-api.ts` gọi `GET /api/meta/stats?opponentKind=...`, parse chặt ở biên theo kiểu gen trong `generated/api-contract.ts`.
     - `meta-page.{ts,html}` (Standalone, Signals, `OnPush`, không dùng timer/effect thừa):
       - Route `/meta` trong `app.routes.ts`, có nút mở từ `class-select.html` (`data-testid="open-meta-button"`) và nút quay về `/`.
       - Hiện tổng số trận (`totalBattles`), bộ lọc `Tất cả / Ghost / Bot`, 3 bảng winrate (**Class**, **Subclass**, **Món Ghép**) dùng sprite pixel sẵn có trong `assets/sprites/`, thanh tỉ lệ màu Endesga 32, nhãn trạng thái khi chưa đạt `minSamples`.
       - Nút ngoài mở Grafana (`data-testid="open-grafana-link"`, `target="_blank" rel="noopener noreferrer"`), đọc URL từ `<meta name="meowmeta-grafana-url" content="...">` (mặc định dev `http://localhost:3000`).
-  - [ ] **FTUE 3 bước (Round 1 ván đầu):**
+  - [x] **FTUE 3 bước (Round 1 ván đầu):**
     - `ftue-state.ts` quản lý trạng thái 3 bước và cờ bền vững `localStorage["meowmeta.ftue.v1"]` (`"done"` khi hoàn tất, bấm Bỏ qua, hoặc sang Round `>= 2`).
     - `ftue-coach.{ts,html}` gắn tại `shop-screen.html`, chỉ render khi `run.round === 1 && !ftue.done()`:
       1. Kéo món từ sạp vào Balo (`R` / chuột phải để xoay).
@@ -183,11 +183,11 @@ Phạm vi theo `docs/ROADMAP.md` `[ACTIVE] Phase 7`: Guest Mode & Rate Limit, Gh
       3. Bấm **ĐÁNH!** khi sẵn sàng vào trận.
     - Có nút **Tiếp** (`data-testid="ftue-next"`) và **Bỏ qua** (`data-testid="ftue-skip"`).
     - **Giữ chặt bất biến `R1–R6`:** mọi vùng nền/khung highlight của FTUE dùng `pointer-events: none` (chỉ thẻ tooltip nhỏ nhận click), tuyệt đối không đặt `transform`, `perspective`, hay `filter` lên bất kỳ tổ tiên nào của lưới `7×9`, không chặn kéo-thả món.
-  - [ ] **PWA (`@angular/pwa`) & Pixel Icons:**
+  - [x] **PWA (`@angular/pwa`) & Pixel Icons:**
     - Cài `@angular/service-worker` khớp Angular `21.2.x`; tạo `frontend/ngsw-config.json` (prefetch app shell, lazy cache `/assets/**`, không cache `/api/**`).
     - Viết `tools/build_pwa_icons.py` tạo 3 icon mèo pixel Endesga 32 (`192×192`, `512×512`, `512×512` maskable, scale nearest-neighbor sắc nét) vào `frontend/public/assets/icons/`.
     - Tạo `frontend/public/manifest.webmanifest`, khai báo `<link rel="manifest">` + `theme-color` `#1F1712` trong `frontend/src/index.html`, bật `serviceWorker` trong `frontend/angular.json`, đăng ký `provideServiceWorker` trong `frontend/src/app/app.config.ts`, và thêm `Cache-Control: no-cache` cho `ngsw-worker.js`, `ngsw.json`, `manifest.webmanifest` trong `frontend/nginx.conf`.
-  - [ ] Playwright E2E `frontend/e2e/phase7-meta-ftue-pwa.spec.ts` kiểm chứng trọn luồng Guest → FTUE Round 1 (ẩn ở Round 2) → `/meta` khớp `GET /api/meta/stats` → PWA manifest & icons `200`.
+  - [x] Playwright E2E `frontend/e2e/phase7-meta-ftue-pwa.spec.ts` kiểm chứng trọn luồng Guest → FTUE Round 1 (ẩn ở Round 2) → `/meta` khớp `GET /api/meta/stats` → PWA manifest & icons `200`.
 - **Danh sách file đích danh:**
   - *Sửa:*
     - `frontend/package.json` & `frontend/package-lock.json`
@@ -222,8 +222,8 @@ Phạm vi theo `docs/ROADMAP.md` `[ACTIVE] Phase 7`: Guest Mode & Rate Limit, Gh
     && npx playwright test e2e/phase7-meta-ftue-pwa.spec.ts)
   ```
 - **Tiêu chí Pass/Fail đo được:**
-  - [ ] `prettier --check`, `npm run lint` (`meow/*`), `npm test`, và `npm run build` đều exit `0`; thư mục `frontend/dist/frontend/browser/` có đủ `ngsw-worker.js`, `ngsw.json`, `manifest.webmanifest` và 3 file icon PNG.
-  - [ ] Playwright `phase7-meta-ftue-pwa.spec.ts` pass với `0` console error và `0` page error:
+  - [x] `prettier --check`, `npm run lint` (`meow/*`), `npm test`, và `npm run build` đều exit `0`; thư mục `frontend/dist/frontend/browser/` có đủ `ngsw-worker.js`, `ngsw.json`, `manifest.webmanifest` và 3 file icon PNG.
+  - [x] Playwright `phase7-meta-ftue-pwa.spec.ts` pass với `0` console error và `0` page error:
     - Profile sạch tự cấp `localStorage["meowmeta.guestId.v1"]` và gửi `X-Guest-Id` trên `POST /api/runs`.
     - Round 1 ván đầu hiện FTUE bước 1/3, vẫn kéo thả món vào lưới được trong lúc FTUE mở (`R2`), bấm `ftue-skip` hoặc qua Round 2 thì FTUE không hiện lại kể cả sau reload.
     - Trang `/meta` render đúng dữ liệu trả về từ `GET /api/meta/stats`, chuyển lọc `ALL`/`GHOST`/`BOT` cập nhật đúng bảng, nút Grafana có `href` hợp lệ.

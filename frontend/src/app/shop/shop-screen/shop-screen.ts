@@ -82,6 +82,8 @@ import { commandEvent, isBroke, type ShopkeeperEvent } from '../market/shopkeepe
 import { Shopkeeper } from '../market/shopkeeper/shopkeeper';
 import { SellZone } from '../sell-zone/sell-zone';
 import { RecipeBook } from '../recipe-book/recipe-book';
+import { FtueCoach } from '../ftue/ftue-coach';
+import { FtueState } from '../ftue/ftue-state';
 import { HALTED_TEXT, dragNoticeText, failureText, type DragNotice } from '../shop-notice';
 import { StorageBox, type StoredGrab } from '../storage-box/storage-box';
 
@@ -128,6 +130,7 @@ function parseRunId(routeParam: string): RunId | undefined {
     GameOverSummary,
     SubclassSelect,
     RecipeBook,
+    FtueCoach,
     ShopAtmosphere,
     AudioScreenDirective,
   ],
@@ -147,6 +150,7 @@ export class ShopScreen {
 
   private readonly document = inject(DOCUMENT);
   private readonly discovered = inject(DiscoveredRecipes);
+  protected readonly ftue = inject(FtueState);
   private bannerTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly store = new RunStore(
     () => this.runId(),
@@ -281,6 +285,11 @@ export class ShopScreen {
     if (screen === undefined || check?.kind !== 'SUBCLASS_SELECT') return undefined;
     return { offer: check.offer, hasRoom: relicHasRoom(screen.run, screen.catalog) };
   });
+  protected readonly ftueStep = computed(() => {
+    const run = this.screen()?.run;
+    if (run === undefined || run.round !== 1 || this.ftue.done()) return undefined;
+    return this.ftue.step();
+  });
   protected readonly subclassName = computed(() => {
     const screen = this.screen();
     const code = screen?.run.subclassCode;
@@ -362,6 +371,7 @@ export class ShopScreen {
     const battle = this.store.battle();
     this.store.leaveBattle();
     const run = this.store.state();
+    if (run !== undefined) this.ftue.observeRound(run.round);
     if (battle?.kind !== 'REPLAY' || this.store.battle() !== undefined || run === undefined) return;
     if (this.fullScreen() !== undefined) return;
     this.fx.rewarded(battle.before.gold, run.gold);

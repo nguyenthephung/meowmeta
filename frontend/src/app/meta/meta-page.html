@@ -1,0 +1,290 @@
+<div
+  class="flex min-h-screen items-start justify-center bg-wood px-4 py-6 font-display text-parchment"
+>
+  <main
+    class="pixel-panel flex w-[1240px] max-w-full flex-col gap-5 px-6 py-5"
+    data-testid="meta-page"
+  >
+    <header class="flex flex-wrap items-center justify-between gap-4 border-b-2 border-bark pb-4">
+      <div class="flex items-center gap-4">
+        <a routerLink="/" class="btn-pixel h-10 text-ui" data-testid="meta-back-button">
+          {{ text.back }}
+        </a>
+        <div>
+          <h1 class="pixel-title text-title leading-none font-bold text-butter">
+            {{ text.title }}
+          </h1>
+          <p class="mt-1 text-body text-peach">{{ text.subtitle }}</p>
+        </div>
+      </div>
+      <a
+        [href]="grafanaUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="btn-pixel btn-ember h-10 gap-1.5 text-ui"
+        data-testid="open-grafana-link"
+      >
+        <span>{{ text.openGrafana }}</span>
+        <span aria-hidden="true">↗</span>
+      </a>
+    </header>
+
+    <section
+      class="flex flex-wrap items-center justify-between gap-3"
+      [attr.aria-label]="text.filterLabel"
+    >
+      <div class="flex items-center gap-2" role="group" [attr.aria-label]="text.filterLabel">
+        @for (kind of filters; track kind) {
+          @let active = opponentKind() === kind;
+          <button
+            type="button"
+            class="btn-pixel h-9 text-ui"
+            [class.btn-blue]="active"
+            [attr.aria-pressed]="active"
+            [attr.data-testid]="'meta-filter-' + kind"
+            (click)="selectFilter(kind)"
+          >
+            {{ text.filters[kind] }}
+          </button>
+        }
+      </div>
+
+      @if (stats(); as current) {
+        <div class="flex flex-wrap items-center gap-3">
+          <span class="pixel-well px-3 py-1 text-ui text-butter" data-testid="meta-total-battles">
+            {{ text.totalBattles(current.totalBattles) }}
+          </span>
+          <span class="text-body text-tan">
+            {{ text.minSamplesHint(current.minSamples) }}
+          </span>
+        </div>
+      }
+    </section>
+
+    @let state = loadState();
+    @if (state.kind === 'LOADING') {
+      <p class="pixel-well py-8 text-center text-ui text-butter" role="status">
+        {{ text.loading }}
+      </p>
+    } @else if (state.kind === 'FAILED') {
+      <div class="pixel-well flex flex-col items-center gap-3 py-6" role="alert">
+        <p class="text-ui text-danger">{{ state.message }}</p>
+        <button type="button" class="btn-pixel btn-ember h-9 text-ui" (click)="reload()">
+          {{ text.retry }}
+        </button>
+      </div>
+    } @else {
+      <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <section class="panel-parchment flex flex-col gap-3 px-4 py-3 text-plum">
+          <h2 class="border-b-2 border-tan pb-1 text-title leading-none">
+            {{ text.sections.classes }}
+          </h2>
+          @if (classRows().length === 0) {
+            <p class="py-4 text-body text-bark">{{ text.empty }}</p>
+          } @else {
+            <table class="w-full border-collapse text-left" data-testid="meta-classes-table">
+              <thead>
+                <tr class="border-b border-tan text-body text-bark">
+                  <th class="py-1 pr-2 font-normal">{{ text.columns.name }}</th>
+                  <th class="py-1 pr-2 font-normal">{{ text.columns.winrate }}</th>
+                  <th class="py-1 text-right font-normal">{{ text.columns.record }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of classRows(); track row.classCode) {
+                  <tr
+                    class="border-b border-tan/50"
+                    [attr.data-class-code]="row.classCode"
+                    data-testid="meta-class-row"
+                  >
+                    <td class="py-2 pr-2">
+                      <div class="flex items-center gap-2">
+                        <img
+                          class="pixelated size-10 shrink-0 object-contain"
+                          [src]="row.sprite"
+                          alt=""
+                          width="40"
+                          height="40"
+                        />
+                        <div class="flex flex-col">
+                          <span class="text-ui leading-5">{{ row.name }}</span>
+                          @if (row.lowSample) {
+                            <span
+                              class="text-body leading-4 text-bark"
+                              data-testid="meta-low-sample"
+                            >
+                              {{ text.lowSample(state.stats.minSamples) }}
+                            </span>
+                          }
+                        </div>
+                      </div>
+                    </td>
+                    <td class="w-48 py-2 pr-2">
+                      <div class="flex flex-col gap-1">
+                        <span class="text-ui leading-none" data-testid="meta-winrate">
+                          {{ row.percentText }}
+                        </span>
+                        <div class="h-3 w-full border border-plum bg-night/80">
+                          <div
+                            class="h-full"
+                            [style.width.%]="row.barWidthPercent"
+                            [style.background-color]="row.barColor"
+                          ></div>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="py-2 text-right text-body text-bark">
+                      <div>{{ row.recordText }}</div>
+                      <div>{{ row.battles }}</div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </section>
+
+        <section class="panel-parchment flex flex-col gap-3 px-4 py-3 text-plum">
+          <h2 class="border-b-2 border-tan pb-1 text-title leading-none">
+            {{ text.sections.subclasses }}
+          </h2>
+          @if (subclassRows().length === 0) {
+            <p class="py-4 text-body text-bark">{{ text.empty }}</p>
+          } @else {
+            <table class="w-full border-collapse text-left" data-testid="meta-subclasses-table">
+              <thead>
+                <tr class="border-b border-tan text-body text-bark">
+                  <th class="py-1 pr-2 font-normal">{{ text.columns.name }}</th>
+                  <th class="py-1 pr-2 font-normal">{{ text.columns.winrate }}</th>
+                  <th class="py-1 text-right font-normal">{{ text.columns.record }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of subclassRows(); track row.subclassCode) {
+                  <tr
+                    class="border-b border-tan/50"
+                    [attr.data-subclass-code]="row.subclassCode"
+                    data-testid="meta-subclass-row"
+                  >
+                    <td class="py-2 pr-2">
+                      <div class="flex items-center gap-2">
+                        <img
+                          class="pixelated size-10 shrink-0 object-contain"
+                          [src]="row.sprite"
+                          alt=""
+                          width="40"
+                          height="40"
+                        />
+                        <div class="flex flex-col">
+                          <span class="text-ui leading-5">{{ row.name }}</span>
+                          <span class="text-body leading-4 text-bark">
+                            {{ row.className }}
+                          </span>
+                          @if (row.lowSample) {
+                            <span
+                              class="text-body leading-4 text-crimson"
+                              data-testid="meta-low-sample"
+                            >
+                              {{ text.lowSample(state.stats.minSamples) }}
+                            </span>
+                          }
+                        </div>
+                      </div>
+                    </td>
+                    <td class="w-44 py-2 pr-2">
+                      <div class="flex flex-col gap-1">
+                        <span class="text-ui leading-none" data-testid="meta-winrate">
+                          {{ row.percentText }}
+                        </span>
+                        <div class="h-3 w-full border border-plum bg-night/80">
+                          <div
+                            class="h-full"
+                            [style.width.%]="row.barWidthPercent"
+                            [style.background-color]="row.barColor"
+                          ></div>
+                        </div>
+                      </div>
+                    </td>
+                    <td class="py-2 text-right text-body text-bark">
+                      <div>{{ row.recordText }}</div>
+                      <div>{{ row.battles }}</div>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </section>
+      </div>
+
+      <section class="panel-parchment flex flex-col gap-3 px-4 py-3 text-plum">
+        <h2 class="border-b-2 border-tan pb-1 text-title leading-none">
+          {{ text.sections.craftedItems }}
+        </h2>
+        @if (craftedRows().length === 0) {
+          <p class="py-4 text-body text-bark">{{ text.empty }}</p>
+        } @else {
+          <table class="w-full border-collapse text-left" data-testid="meta-crafted-table">
+            <thead>
+              <tr class="border-b border-tan text-body text-bark">
+                <th class="py-1 pr-2 font-normal">{{ text.columns.name }}</th>
+                <th class="py-1 pr-2 font-normal">{{ text.columns.winrate }}</th>
+                <th class="py-1 text-right font-normal">{{ text.columns.record }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (row of craftedRows(); track row.itemCode) {
+                <tr
+                  class="border-b border-tan/50"
+                  [attr.data-item-code]="row.itemCode"
+                  data-testid="meta-crafted-row"
+                >
+                  <td class="py-2 pr-2">
+                    <div class="flex items-center gap-2">
+                      <img
+                        class="pixelated size-10 shrink-0 object-contain"
+                        [src]="row.sprite"
+                        alt=""
+                        width="40"
+                        height="40"
+                      />
+                      <div class="flex flex-col">
+                        <span class="text-ui leading-5">{{ row.name }}</span>
+                        @if (row.lowSample) {
+                          <span
+                            class="text-body leading-4 text-crimson"
+                            data-testid="meta-low-sample"
+                          >
+                            {{ text.lowSample(state.stats.minSamples) }}
+                          </span>
+                        }
+                      </div>
+                    </div>
+                  </td>
+                  <td class="w-60 py-2 pr-2">
+                    <div class="flex flex-col gap-1">
+                      <span class="text-ui leading-none" data-testid="meta-winrate">
+                        {{ row.percentText }}
+                      </span>
+                      <div class="h-3 w-full border border-plum bg-night/80">
+                        <div
+                          class="h-full"
+                          [style.width.%]="row.barWidthPercent"
+                          [style.background-color]="row.barColor"
+                        ></div>
+                      </div>
+                    </div>
+                  </td>
+                  <td class="py-2 text-right text-body text-bark">
+                    <div>{{ row.recordText }}</div>
+                    <div>{{ row.battles }}</div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </section>
+    }
+  </main>
+</div>
