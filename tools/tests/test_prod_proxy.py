@@ -19,7 +19,7 @@ def _merged_prod_compose() -> dict:
         "MEOWMETA_DOMAIN": "example.io.vn",
         "MEOWMETA_ACME_EMAIL": "ops@example.io.vn",
     }
-    cmd = ["docker", "compose"]
+    cmd = ["docker", "compose", "--env-file", os.devnull]
     for file in COMPOSE_FILES:
         cmd.extend(["-f", file])
     cmd.extend(["config", "--format", "json"])
@@ -78,29 +78,24 @@ def test_grafana_anonymous_readonly_viewer_env() -> None:
     assert env.get("GF_SERVER_ROOT_URL") == "https://meowmeta-grafana.example.io.vn"
 
 
-def test_web_and_game_server_receive_subdomain_urls() -> None:
+def test_game_server_receives_cors_origins_and_web_is_excluded() -> None:
     config = _merged_prod_compose()
-    web_env = config["services"]["web"]["environment"]
+    assert "web" not in config["services"]
     server_env = config["services"]["game-server"]["environment"]
 
-    assert web_env.get("MEOWMETA_GRAFANA_URL") == "https://meowmeta-grafana.example.io.vn"
     assert (
         server_env.get("MEOWMETA_CORS_ORIGIN")
         == "https://meowmeta-play.example.io.vn,https://meowmeta.example.io.vn"
     )
 
 
-def test_caddyfile_routes_three_subdomains() -> None:
+def test_caddyfile_routes_api_and_grafana_subdomains() -> None:
     assert CADDYFILE.is_file(), f"Missing {CADDYFILE}"
     text = CADDYFILE.read_text(encoding="utf-8")
 
     assert "MEOWMETA_ACME_EMAIL" in text
     assert "auto_https" in text
-    assert re.search(
-        r"\{\$MEOWMETA_SCHEME:https\}://\{\$MEOWMETA_PLAY_HOST:meowmeta-play\.thephung\.io\.vn\}[^{]*\{[^}]*reverse_proxy\s+web:8080",
-        text,
-        re.DOTALL,
-    )
+    assert "web:8080" not in text
     assert re.search(
         r"\{\$MEOWMETA_SCHEME:https\}://\{\$MEOWMETA_API_HOST:meowmeta-api\.thephung\.io\.vn\}[^{]*\{[^}]*reverse_proxy\s+game-server:8080",
         text,

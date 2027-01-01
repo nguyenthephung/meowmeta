@@ -3,11 +3,6 @@ services:
     environment:
       MEOWMETA_CORS_ORIGIN: ${MEOWMETA_CORS_ORIGIN:-${MEOWMETA_PUBLIC_SCHEME:-https}://${MEOWMETA_PLAY_HOST:-meowmeta-play.${MEOWMETA_DOMAIN:-thephung.io.vn}},${MEOWMETA_PUBLIC_SCHEME:-https}://${MEOWMETA_LANDING_HOST:-meowmeta.${MEOWMETA_DOMAIN:-thephung.io.vn}}}
 
-  web:
-    ports: !reset []
-    environment:
-      MEOWMETA_GRAFANA_URL: ${MEOWMETA_PUBLIC_SCHEME:-https}://${MEOWMETA_GRAFANA_HOST:-meowmeta-grafana.${MEOWMETA_DOMAIN:-thephung.io.vn}}
-
   grafana:
     ports: !reset []
     environment:
@@ -25,7 +20,6 @@ services:
       - "${MEOWMETA_HTTPS_PORT:-443}:443"
     environment:
       MEOWMETA_DOMAIN: ${MEOWMETA_DOMAIN:-thephung.io.vn}
-      MEOWMETA_PLAY_HOST: ${MEOWMETA_PLAY_HOST:-meowmeta-play.${MEOWMETA_DOMAIN:-thephung.io.vn}}
       MEOWMETA_API_HOST: ${MEOWMETA_API_HOST:-meowmeta-api.${MEOWMETA_DOMAIN:-thephung.io.vn}}
       MEOWMETA_GRAFANA_HOST: ${MEOWMETA_GRAFANA_HOST:-meowmeta-grafana.${MEOWMETA_DOMAIN:-thephung.io.vn}}
       MEOWMETA_SCHEME: ${MEOWMETA_SCHEME:-https}
@@ -36,8 +30,6 @@ services:
       - caddy-data:/data
       - caddy-config:/config
     depends_on:
-      web:
-        condition: service_healthy
       game-server:
         condition: service_healthy
       grafana:

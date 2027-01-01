@@ -3,11 +3,6 @@
 	auto_https {$MEOWMETA_CADDY_AUTO_HTTPS:disable_redirects}
 }
 
-{$MEOWMETA_SCHEME:https}://{$MEOWMETA_PLAY_HOST:meowmeta-play.thephung.io.vn} {
-	encode zstd gzip
-	reverse_proxy web:8080
-}
-
 {$MEOWMETA_SCHEME:https}://{$MEOWMETA_API_HOST:meowmeta-api.thephung.io.vn} {
 	reverse_proxy game-server:8080 {
 		header_up X-Forwarded-For {remote_host}
