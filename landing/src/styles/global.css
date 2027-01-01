@@ -164,6 +164,111 @@
   will-change: auto;
 }
 
+.mm-frame-wood {
+  border: 8px solid transparent;
+  border-image: url('/assets/ui/frame-wood.png') 16 fill / 16px round;
+  image-rendering: pixelated;
+}
+
+.mm-well-hollow {
+  border: 2px solid transparent;
+  border-image: url('/assets/ui/frame-well.png') 8 / 8px round;
+  image-rendering: pixelated;
+  background-color: #181425;
+}
+
+.mm-cell-locked {
+  background-image: url('/assets/ui/cell-locked.png');
+  background-size: 100% 100%;
+  image-rendering: pixelated;
+  opacity: 0.34;
+}
+
+.mm-pocket-patch {
+  background-size: 400% 400%;
+  background-origin: border-box;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+
+.mm-bag-flap {
+  background: url('/assets/ui/bag-flap.png') no-repeat center / contain;
+  image-rendering: pixelated;
+}
+
+.mm-item-outline {
+  filter: drop-shadow(1px 0 0 #c0cbdc) drop-shadow(-1px 0 0 #c0cbdc)
+    drop-shadow(0 1px 0 #c0cbdc) drop-shadow(0 -1px 0 #c0cbdc);
+}
+
+.mm-craft-hint-gold {
+  filter: drop-shadow(2px 0 0 #feae34) drop-shadow(-2px 0 0 #feae34)
+    drop-shadow(0 2px 0 #feae34) drop-shadow(0 -2px 0 #feae34);
+}
+
+.mm-craft-hint-cyan {
+  filter: drop-shadow(2px 0 0 #2ce8f5) drop-shadow(-2px 0 0 #2ce8f5)
+    drop-shadow(0 2px 0 #2ce8f5) drop-shadow(0 -2px 0 #2ce8f5);
+}
+
+.mm-held-lift {
+  filter: drop-shadow(0 6px 0 rgba(24, 20, 37, 0.85))
+    drop-shadow(0 10px 18px rgba(0, 0, 0, 0.55));
+}
+
+.mm-star-outline {
+  fill: #feae34;
+  stroke: #181425;
+  stroke-width: 3.2px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.mm-star-lit-glow {
+  filter: drop-shadow(0 0 5px #feae34);
+}
+
+.mm-star-incoming {
+  fill: #2ce8f5;
+  stroke: #181425;
+  stroke-width: 2.6px;
+  stroke-linejoin: round;
+  paint-order: stroke;
+}
+
+.mm-star-incoming-glow {
+  filter: drop-shadow(0 0 5px #2ce8f5);
+}
+
+.mm-star-idle-halo {
+  fill: none;
+  stroke: #c0cbdc;
+  stroke-width: 5.5px;
+  stroke-linejoin: round;
+  opacity: 0.78;
+}
+
+.mm-star-idle-dash {
+  fill: #8b9bb4;
+  stroke: #181425;
+  stroke-width: 2.5px;
+  stroke-dasharray: 5 3;
+  stroke-linejoin: round;
+}
+
+.mm-star-deduped {
+  fill: #5a6988;
+  stroke: #181425;
+  stroke-width: 2px;
+  stroke-dasharray: 3 3;
+  stroke-linejoin: round;
+  opacity: 0.65;
+}
+
+.mm-cursor-grab {
+  cursor: url('/assets/ui/cursor-grab.png') 15 18, grabbing;
+}
+
 .class-stage-perspective {
   perspective: 1100px;
 }

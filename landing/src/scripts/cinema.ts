@@ -441,7 +441,6 @@ function initClassSpotlight(reducedMotion: boolean, sound: SoundController): voi
   const tiltStages = Array.from(section.querySelectorAll<HTMLElement>('[data-tilt-stage]'));
 
   let activeIndex = 0;
-  let userSelected = false;
 
   const activate = (nextIndex: number): void => {
     const normalized = (nextIndex + tabs.length) % tabs.length;
@@ -490,20 +489,17 @@ function initClassSpotlight(reducedMotion: boolean, sound: SoundController): voi
 
   tabs.forEach((tab, idx) => {
     tab.addEventListener('click', () => {
-      userSelected = true;
       sound.playFoley('tab');
       activate(idx);
     });
   });
 
   prevBtn?.addEventListener('click', () => {
-    userSelected = true;
     sound.playFoley('tab');
     activate(activeIndex - 1);
   });
 
   nextBtn?.addEventListener('click', () => {
-    userSelected = true;
     sound.playFoley('tab');
     activate(activeIndex + 1);
   });
@@ -511,22 +507,6 @@ function initClassSpotlight(reducedMotion: boolean, sound: SoundController): voi
   if (reducedMotion) {
     return;
   }
-
-  const mm = gsap.matchMedia();
-  mm.add('(min-width: 1024px)', () => {
-    ScrollTrigger.create({
-      trigger: section,
-      start: 'top 60%',
-      end: 'bottom 45%',
-      onUpdate: (self) => {
-        if (userSelected) {
-          return;
-        }
-        const idx = Math.min(tabs.length - 1, Math.floor(self.progress * tabs.length));
-        activate(idx);
-      },
-    });
-  });
 
   for (const stage of tiltStages) {
     stage.addEventListener('pointermove', (event) => {

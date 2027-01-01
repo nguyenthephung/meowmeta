@@ -1,25 +1,84 @@
 ---
 import { BACKPACK_DIVE_PIECES, DIVE_BEATS } from '../data/showcase';
 
-const GRID_CELLS = Array.from({ length: 63 }, (_, index) => {
-  const row = Math.floor(index / 9) + 1;
-  const col = (index % 9) + 1;
-  const isBagUnlocked = row >= 2 && row <= 6 && col >= 2 && col <= 7;
-  return { row, col, isBagUnlocked };
+interface BagTile {
+  readonly col: number;
+  readonly row: number;
+  readonly pocketUrl: string;
+  readonly bgPos: string;
+  readonly borderTop: boolean;
+  readonly borderRight: boolean;
+  readonly borderBottom: boolean;
+  readonly borderLeft: boolean;
+}
+
+function buildBagTiles(
+  cells: readonly { col: number; row: number }[],
+  pocketUrl: string,
+): BagTile[] {
+  const has = (c: number, r: number): boolean => cells.some((pt) => pt.col === c && pt.row === r);
+  return cells.map(({ col, row }) => {
+    const north = has(col, row - 1);
+    const east = has(col + 1, row);
+    const south = has(col, row + 1);
+    const west = has(col - 1, row);
+    const mask = (north ? 1 : 0) + (east ? 2 : 0) + (south ? 4 : 0) + (west ? 8 : 0);
+    const atlasCol = mask % 4;
+    const atlasRow = Math.floor(mask / 4);
+    return {
+      col,
+      row,
+      pocketUrl,
+      bgPos: `${(atlasCol / 3) * 100}% ${(atlasRow / 3) * 100}%`,
+      borderTop: !north,
+      borderRight: !east,
+      borderBottom: !south,
+      borderLeft: !west,
+    };
+  });
+}
+
+function rectCells(startCol: number, startRow: number, w: number, h: number) {
+  const out: { col: number; row: number }[] = [];
+  for (let r = 0; r < h; r += 1) {
+    for (let c = 0; c < w; c += 1) {
+      out.push({ col: startCol + c, row: startRow + r });
+    }
+  }
+  return out;
+}
+
+const DIVE_STARTER_TILES = buildBagTiles(rectCells(1, 1, 4, 3), '/assets/ui/pocket-patch-all.png');
+const DIVE_CHAOS_TILES = buildBagTiles(rectCells(5, 1, 2, 2), '/assets/ui/pocket-patch-chaos.png');
+const DIVE_EXTRA_TILES = buildBagTiles(rectCells(1, 4, 6, 1), '/assets/ui/pocket-patch-all.png');
+const DIVE_OPEN_SET = new Set(
+  [...DIVE_STARTER_TILES, ...DIVE_CHAOS_TILES, ...DIVE_EXTRA_TILES].map(
+    (t) => `${t.col},${t.row}`,
+  ),
+);
+const DIVE_CELLS = Array.from({ length: 63 }, (_, index) => {
+  const col = index % 9;
+  const row = Math.floor(index / 9);
+  return { col, row, open: DIVE_OPEN_SET.has(`${col},${row}`) };
 });
 
-const STAR_COORDS = [
-  { col: 2, row: 1, color: '#feae34' },
-  { col: 3, row: 1, color: '#feae34' },
-  { col: 4, row: 4, color: '#2ce8f5' },
-  { col: 5, row: 3, color: '#2ce8f5' },
-  { col: 6, row: 4, color: '#feae34' },
+const DIVE_STARS = [
+  { col: 1, row: 1, lit: false },
+  { col: 3, row: 1, lit: true },
+  { col: 1, row: 2, lit: false },
+  { col: 3, row: 2, lit: false },
 ];
 
-const MINI_CELLS = Array.from({ length: 25 }, (_, index) => ({
-  col: index % 5,
-  row: Math.floor(index / 5),
-}));
+const MINI_STARTER_TILES = buildBagTiles(rectCells(1, 1, 4, 3), '/assets/ui/pocket-patch-all.png');
+const MINI_CHAOS_TILES = buildBagTiles(rectCells(5, 1, 2, 2), '/assets/ui/pocket-patch-chaos.png');
+const MINI_OPEN_SET = new Set(
+  [...MINI_STARTER_TILES, ...MINI_CHAOS_TILES].map((t) => `${t.col},${t.row}`),
+);
+const MINI_CELLS = Array.from({ length: 35 }, (_, index) => {
+  const col = index % 7;
+  const row = Math.floor(index / 7);
+  return { col, row, open: MINI_OPEN_SET.has(`${col},${row}`) };
+});
 ---
 
 <section
@@ -88,34 +147,54 @@ const MINI_CELLS = Array.from({ length: 25 }, (_, index) => ({
 
         <div
           data-dive-board
-          class="backpack-board-3d wood-panel relative overflow-hidden rounded-2xl p-3 sm:p-4"
+          class="backpack-board-3d mm-frame-wood relative w-full overflow-hidden rounded-xl p-2.5 sm:p-3.5"
         >
           <div data-dive-view>
-            <div class="mb-2.5 flex items-center justify-between border-b border-wood-700/80 pb-2 font-mono text-[11px] text-parchment-300">
+            <div class="mb-2 flex items-center justify-between border-b border-wood-700/80 pb-1.5 font-mono text-[11px] text-parchment-300">
               <span class="flex items-center gap-2">
                 <span class="h-2 w-2 rounded-full bg-gold-400"></span>
-                <span>POLYOMINO BACKPACK GRID (9×7)</span>
+                <span>BALO CHỢ CÓC (9×7) · TÚI THẬT TRONG GAME</span>
               </span>
               <span class="text-gold-400">NHẤN [R] XOAY 90°</span>
             </div>
 
-            <div class="relative mx-auto aspect-[9/7] w-full max-w-[600px]">
-              <div class="grid h-full w-full grid-cols-9 grid-rows-7 gap-1 sm:gap-1.5">
+            <div class="mm-well-hollow relative mx-auto aspect-[9/7] w-full max-w-[590px]">
+              <div class="grid h-full w-full grid-cols-9 grid-rows-7">
                 {
-                  GRID_CELLS.map((cell) => (
+                  DIVE_CELLS.map((cell) => (
+                    <div class:list={[!cell.open && 'mm-cell-locked']} />
+                  ))
+                }
+              </div>
+
+              <div class="pointer-events-none absolute inset-0">
+                <div
+                  class="mm-bag-flap absolute z-[2]"
+                  style="left: 22.22%; top: 10.2%; width: 22.22%; height: 5.5%;"
+                  aria-hidden="true"
+                ></div>
+
+                {
+                  [...DIVE_STARTER_TILES, ...DIVE_CHAOS_TILES, ...DIVE_EXTRA_TILES].map((tile) => (
                     <div
                       class:list={[
-                        'rounded-[4px] border transition-colors',
-                        cell.isBagUnlocked
-                          ? 'border-gold-400/35 bg-wood-800/95 shadow-[inset_0_2px_6px_rgba(0,0,0,0.6)]'
-                          : 'border-wood-700/40 bg-wood-950/65',
+                        'mm-pocket-patch absolute border-[#181425]',
+                        tile.borderTop && 'border-t-2',
+                        tile.borderRight && 'border-r-2',
+                        tile.borderBottom && 'border-b-2',
+                        tile.borderLeft && 'border-l-2',
+                        tile.borderTop && tile.borderLeft && 'rounded-tl-[8px]',
+                        tile.borderTop && tile.borderRight && 'rounded-tr-[8px]',
+                        tile.borderBottom && tile.borderLeft && 'rounded-bl-[8px]',
+                        tile.borderBottom && tile.borderRight && 'rounded-br-[8px]',
                       ]}
+                      style={`left: ${(tile.col / 9) * 100}%; top: ${(tile.row / 7) * 100}%; width: ${100 / 9}%; height: ${100 / 7}%; background-image: url('${tile.pocketUrl}'); background-position: ${tile.bgPos};`}
                     />
                   ))
                 }
               </div>
 
-              <div class="pointer-events-none absolute inset-0 grid grid-cols-9 grid-rows-7 gap-1 sm:gap-1.5">
+              <div class="pointer-events-none absolute inset-0 grid grid-cols-9 grid-rows-7">
                 {
                   BACKPACK_DIVE_PIECES.map((piece) => (
                     <div
@@ -123,77 +202,74 @@ const MINI_CELLS = Array.from({ length: 25 }, (_, index) => ({
                       data-from-x={String(piece.fromX)}
                       data-from-y={String(piece.fromY)}
                       data-from-rotate={String(piece.fromRotate)}
-                      style={`grid-column: ${piece.gridColumn}; grid-row: ${piece.gridRow}; border-color: ${piece.accent}99; background: radial-gradient(circle at 50% 50%, ${piece.accent}2c, rgba(24, 17, 12, 0.92));`}
-                      class="relative flex flex-col items-center justify-center rounded-lg border-2 p-1 shadow-[0_8px_20px_rgba(0,0,0,0.65)]"
+                      style={`grid-column: ${piece.gridColumn}; grid-row: ${piece.gridRow};`}
+                      class="relative flex items-center justify-center p-0.5"
                     >
                       <img
                         src={piece.src}
                         alt={piece.label}
                         width="96"
                         height="96"
-                        class="pixelated h-[76%] w-[76%] object-contain drop-shadow-[0_4px_6px_rgba(0,0,0,0.75)]"
+                        class="pixelated mm-item-outline h-[92%] w-[92%] object-contain"
                       />
-                      <span class="hidden max-w-full truncate rounded bg-wood-950/90 px-1.5 py-0.5 font-mono text-[9px] font-bold text-parchment-100 sm:block">
-                        {piece.label}
-                      </span>
                     </div>
                   ))
                 }
               </div>
 
-              <div
-                data-dive-stars
-                class="pointer-events-none absolute inset-0 grid grid-cols-9 grid-rows-7 gap-1 sm:gap-1.5"
-              >
-                {
-                  STAR_COORDS.map((star) => (
-                    <div
-                      style={`grid-column: ${star.col}; grid-row: ${star.row}; color: ${star.color};`}
-                      class="flex items-center justify-center"
-                    >
-                      <span
-                        class="animate-star-pulse font-pixel text-base sm:text-xl"
-                        style={`text-shadow: 0 0 14px ${star.color}, 0 0 28px ${star.color};`}
-                      >
-                        ★
-                      </span>
-                    </div>
-                  ))
-                }
-
+              <div data-dive-stars class="pointer-events-none absolute inset-0">
                 <svg
-                  class="pointer-events-none absolute inset-0 h-full w-full"
-                  viewBox="0 0 900 700"
+                  class="h-full w-full"
+                  viewBox="0 0 576 448"
                   fill="none"
                   aria-hidden="true"
                 >
-                  <path
+                  {
+                    DIVE_STARS.map((star) => (
+                      <g
+                        transform={`translate(${star.col * 64 + 32}, ${star.row * 64 + 32})`}
+                        class={star.lit ? 'mm-star-lit-glow' : ''}
+                      >
+                        {!star.lit && (
+                          <polygon
+                            points="0,-18 5.2,-6.8 17.5,-5.7 8.2,2.8 10.8,14.8 0,8.5 -10.8,14.8 -8.2,2.8 -17.5,-5.7 -5.2,-6.8"
+                            class="mm-star-idle-halo"
+                          />
+                        )}
+                        <polygon
+                          points="0,-18 5.2,-6.8 17.5,-5.7 8.2,2.8 10.8,14.8 0,8.5 -10.8,14.8 -8.2,2.8 -17.5,-5.7 -5.2,-6.8"
+                          class={star.lit ? 'mm-star-outline' : 'mm-star-idle-dash'}
+                        />
+                      </g>
+                    ))
+                  }
+                  <line
                     data-recipe-beam
-                    d="M 210 215 Q 305 140 390 215"
-                    stroke="#2ce8f5"
-                    stroke-width="6"
+                    x1="160"
+                    y1="128"
+                    x2="224"
+                    y2="96"
+                    stroke="#feae34"
+                    stroke-width="4"
                     stroke-linecap="round"
-                    stroke-dasharray="14 10"
                   />
-                  <circle cx="210" cy="215" r="10" fill="#feae34" />
-                  <circle cx="390" cy="215" r="10" fill="#2ce8f5" />
                 </svg>
 
                 <div
                   data-recipe-toast
-                  class="absolute bottom-2 left-2 right-2 flex items-center gap-3 rounded-xl border-2 border-cyan-400/80 bg-wood-950/95 px-3 py-2 shadow-[0_0_28px_rgba(44,232,245,0.35)] sm:bottom-3 sm:left-3 sm:right-auto"
+                  class="absolute bottom-2 left-2 right-2 flex items-center gap-3 rounded-xl border-2 border-gold-400/90 bg-wood-950/95 px-3 py-2 shadow-[0_0_28px_rgba(254,174,52,0.35)] sm:bottom-3 sm:left-3 sm:right-auto"
                 >
                   <img
                     src="/assets/items/POP_CAT_FLAMETHROWER.png"
                     alt="Pop Cat Flamethrower"
                     width="44"
                     height="44"
-                    class="pixelated h-9 w-9 shrink-0 rounded border border-gold-400/50 bg-wood-900 p-1 sm:h-10 sm:w-10"
+                    class="pixelated mm-item-outline h-9 w-9 shrink-0 sm:h-10 sm:w-10"
                   />
                   <div class="min-w-0 text-left">
-                    <p class="font-pixel text-[10px] text-cyan-400">CÔNG THỨC MỞ KHÓA ★</p>
+                    <p class="font-pixel text-[10px] text-gold-400">LIÊN KẾT CÔNG THỨC 🔓</p>
                     <p class="truncate text-xs font-extrabold text-parchment-100 sm:text-sm">
-                      Pop Cat + Ớt Hiểm → Flamethrower
+                      Pop Cat + Ớt Chỉ Thiên → Flamethrower
                     </p>
                   </div>
                 </div>
@@ -201,7 +277,7 @@ const MINI_CELLS = Array.from({ length: 25 }, (_, index) => ({
 
               <div
                 data-dive-combat
-                class="pointer-events-none absolute inset-0 flex flex-col justify-between rounded-lg bg-gradient-to-t from-wood-950/85 via-transparent to-wood-950/80 p-2.5 sm:p-4"
+                class="pointer-events-none absolute inset-0 flex flex-col justify-between bg-gradient-to-t from-wood-950/85 via-transparent to-wood-950/80 p-2.5 sm:p-4"
               >
                 <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-400/60 bg-wood-950/92 px-3 py-1.5 font-mono text-[10px] sm:text-xs">
                   <span class="font-pixel text-emerald-400">AUTO-BATTLE · 100MS TICK</span>
@@ -245,10 +321,10 @@ const MINI_CELLS = Array.from({ length: 25 }, (_, index) => ({
           </div>
 
           <div data-sandbox-view class="hidden select-none">
-            <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2 border-b border-wood-700/80 pb-2">
+            <div class="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-wood-700/80 pb-2">
               <div class="flex items-center gap-2 font-mono text-[11px] text-parchment-300">
                 <span class="h-2 w-2 rounded-full bg-cyan-400"></span>
-                <span>MINI-BALO 5×5 · Kéo thả hoặc bấm chọn rồi bấm ô</span>
+                <span>Kéo thả món (nhấn R hoặc chuột phải khi đang cầm để xoay 90°)</span>
               </div>
 
               <div class="flex items-center gap-1.5">
@@ -269,104 +345,102 @@ const MINI_CELLS = Array.from({ length: 25 }, (_, index) => ({
               </div>
             </div>
 
-            <div class="grid items-center gap-3 sm:grid-cols-12">
-              <div class="sm:col-span-7">
-                <div
-                  data-mini-grid
-                  class="relative mx-auto aspect-square w-full max-w-[336px] touch-none rounded-xl border-2 border-wood-600 bg-wood-950 p-1.5"
-                >
-                  <div class="grid h-full w-full grid-cols-5 grid-rows-5 gap-1.5">
-                    {
-                      MINI_CELLS.map((cell) => (
-                        <button
-                          type="button"
-                          data-mini-cell={`${cell.col},${cell.row}`}
-                          aria-label={`Ô cột ${cell.col + 1} hàng ${cell.row + 1}`}
-                          class="relative flex cursor-pointer items-center justify-center rounded-md border border-gold-400/25 bg-wood-800/90 transition-colors hover:border-gold-400/60"
-                        />
-                      ))
-                    }
-                  </div>
-
-                  <div
-                    data-mini-preview-layer
-                    class="pointer-events-none absolute inset-1.5 z-10 grid grid-cols-5 grid-rows-5 gap-1.5"
-                  ></div>
-
-                  <div
-                    data-mini-pieces-layer
-                    class="pointer-events-none absolute inset-1.5 z-20 grid grid-cols-5 grid-rows-5 gap-1.5"
-                  ></div>
-
-                  <div
-                    data-mini-star-layer
-                    class="pointer-events-none absolute inset-1.5 z-30 grid grid-cols-5 grid-rows-5 gap-1.5"
-                  ></div>
-
-                  <svg
-                    data-mini-beam-svg
-                    class="pointer-events-none absolute inset-1.5 z-40 hidden h-[calc(100%-0.75rem)] w-[calc(100%-0.75rem)]"
-                    viewBox="0 0 500 500"
-                    fill="none"
-                    aria-hidden="true"
-                  >
-                    <line
-                      data-mini-beam-line
-                      x1="0"
-                      y1="0"
-                      x2="0"
-                      y2="0"
-                      stroke="#feae34"
-                      stroke-width="10"
-                      stroke-linecap="round"
-                      stroke-dasharray="14 10"
-                    />
-                    <circle data-mini-beam-a cx="0" cy="0" r="11" fill="#ffd479" />
-                    <circle data-mini-beam-b cx="0" cy="0" r="11" fill="#feae34" />
-                  </svg>
+            <div class="relative mx-auto w-full max-w-[448px]">
+              <div
+                data-mini-grid
+                class="mm-well-hollow relative aspect-[7/5] w-full touch-none overflow-hidden"
+              >
+                <div class="grid h-full w-full grid-cols-7 grid-rows-5" data-layer="L1">
+                  {
+                    MINI_CELLS.map((cell) => (
+                      <div
+                        data-mini-cell={`${cell.col},${cell.row}`}
+                        data-open={cell.open ? 'true' : 'false'}
+                        class:list={[!cell.open && 'mm-cell-locked']}
+                      />
+                    ))
+                  }
                 </div>
+
+                <div class="pointer-events-none absolute inset-0" data-layer="L1-bags">
+                  <div
+                    class="mm-bag-flap absolute z-[1]"
+                    style="left: 28.57%; top: 14.5%; width: 28.57%; height: 7%;"
+                    aria-hidden="true"
+                  ></div>
+                  {
+                    [...MINI_STARTER_TILES, ...MINI_CHAOS_TILES].map((tile) => (
+                      <div
+                        class:list={[
+                          'mm-pocket-patch absolute border-[#181425]',
+                          tile.borderTop && 'border-t-2',
+                          tile.borderRight && 'border-r-2',
+                          tile.borderBottom && 'border-b-2',
+                          tile.borderLeft && 'border-l-2',
+                          tile.borderTop && tile.borderLeft && 'rounded-tl-[10px]',
+                          tile.borderTop && tile.borderRight && 'rounded-tr-[10px]',
+                          tile.borderBottom && tile.borderLeft && 'rounded-bl-[10px]',
+                          tile.borderBottom && tile.borderRight && 'rounded-br-[10px]',
+                        ]}
+                        style={`left: ${(tile.col / 7) * 100}%; top: ${(tile.row / 5) * 100}%; width: ${100 / 7}%; height: ${100 / 5}%; background-image: url('${tile.pocketUrl}'); background-position: ${tile.bgPos};`}
+                      />
+                    ))
+                  }
+                </div>
+
+                <div
+                  data-mini-pieces-layer
+                  class="pointer-events-none absolute inset-0 z-10"
+                  data-layer="L2"
+                ></div>
+
+                <svg
+                  data-mini-svg-layer
+                  class="pointer-events-none absolute inset-0 z-20 h-full w-full"
+                  viewBox="0 0 448 320"
+                  fill="none"
+                  aria-hidden="true"
+                  data-layer="L3"
+                ></svg>
+
+                <div
+                  data-mini-lock-layer
+                  class="pointer-events-none absolute inset-0 z-30"
+                ></div>
+
+                <div
+                  data-mini-ghost-layer
+                  class="pointer-events-none absolute inset-0 z-40"
+                  data-layer="L4"
+                ></div>
+              </div>
+            </div>
+
+            <div class="mt-2.5 grid gap-2 sm:grid-cols-12">
+              <div class="flex h-11 min-w-0 items-center justify-between gap-2 overflow-hidden rounded-lg border border-wood-700 bg-wood-950/90 px-3 font-mono text-[11px] sm:col-span-6">
+                <span class="min-w-0 truncate text-parchment-300">
+                  Chọn: <strong data-mini-selected class="text-gold-400">Pop Cat (1×2)</strong>
+                </span>
+                <span data-mini-star-count class="shrink-0 font-pixel text-[11px] text-cyan-400">
+                  0 / 4 ★
+                </span>
               </div>
 
-              <div class="flex flex-col gap-2.5 sm:col-span-5">
-                <div class="rounded-xl border border-wood-700 bg-wood-950/90 p-3">
-                  <p class="font-pixel text-[10px] text-gold-400 uppercase">ĐANG CHỌN</p>
-                  <p data-mini-selected class="mt-1 text-sm font-extrabold text-parchment-100">
-                    Pop Cat (2×1)
-                  </p>
-                  <p data-mini-hint class="mt-1 text-[11px] leading-relaxed text-parchment-300">
-                    Đặt Ớt Hiểm cạnh Pop Cat để kích tia Vàng kim ghép Flamethrower, hoặc phủ ô Sao ★!
-                  </p>
-                </div>
-
-                <div class="rounded-xl border border-wood-700 bg-wood-950/90 p-3">
-                  <div class="flex items-center justify-between font-mono text-[11px]">
-                    <span class="text-parchment-300">Sao ★ kích hoạt</span>
-                    <span data-mini-star-count class="font-pixel text-xs text-cyan-400">0 / 2 ★</span>
-                  </div>
-                  <div class="mt-1.5 flex items-center justify-between font-mono text-[11px]">
-                    <span class="text-parchment-300">Trạng thái công thức</span>
-                    <span data-mini-recipe-state class="font-bold text-parchment-500">Chưa ghép</span>
-                  </div>
-                </div>
-
-                <div
-                  data-mini-craft-banner
-                  class="hidden items-center gap-2.5 rounded-xl border-2 border-gold-400 bg-wood-950 p-2.5 animate-craft-glow"
-                >
-                  <img
-                    src="/assets/items/POP_CAT_FLAMETHROWER.png"
-                    alt="Pop Cat Flamethrower"
-                    width="44"
-                    height="44"
-                    class="pixelated h-10 w-10 shrink-0 rounded border border-gold-400/60 bg-wood-900 p-1"
-                  />
-                  <div class="min-w-0">
-                    <p class="font-pixel text-[10px] text-gold-400">GHÉP CÔNG THỨC ★</p>
-                    <p class="truncate text-xs font-extrabold text-parchment-100">
-                      Pop Cat Flamethrower!
-                    </p>
-                  </div>
-                </div>
+              <div
+                data-mini-status-box
+                class="flex h-11 min-w-0 items-center gap-2 overflow-hidden rounded-lg border border-wood-700 bg-wood-950/90 px-3 sm:col-span-6"
+              >
+                <img
+                  data-mini-craft-icon
+                  src="/assets/items/POP_CAT_FLAMETHROWER.png"
+                  alt="Pop Cat Flamethrower"
+                  width="28"
+                  height="28"
+                  class="pixelated mm-item-outline h-7 w-7 shrink-0 opacity-0 transition-opacity duration-150"
+                />
+                <span data-mini-recipe-state class="min-w-0 truncate font-mono text-[11px] font-bold text-parchment-300">
+                  Đặt Ớt Chỉ Thiên cạnh Pop Cat
+                </span>
               </div>
             </div>
           </div>
