@@ -47,13 +47,13 @@ Rule: Chỉ code trong phạm vi Phase đang Active. Mọi tính năng thuộc P
 - Out of scope: Marketing landing page (Phase 8B), Android APK, đăng nhập OAuth/mật khẩu, cơ chế Phase 7.5 (Khảm Ngọc, Potion Chain, Augments).
 - Exit gate: `./scripts/verify.sh --full < /dev/null` exit 0; Rate Limit trả `429` RFC 9457 khi spam; DB seed sẵn `72` Bot Ghost `balance_version = 6.5` (Ghost rác bị chặn không vào pool); Playwright pass luồng Guest → FTUE Round 1 (Round 2 không hiện lại) → `/meta` khớp `GET /api/meta/stats` → PWA manifest hợp lệ với `0` console error; gắn tag `v1.0-live` sau khi smoke test trên domain thật.
 Out of scope: Marketing landing page (built separately in Phase 8B), Android APK.
-## [ACTIVE] Phase 7.5: Gem Socketing, Potion Chains, Vouchers & Armor Interlock
+## [PAUSE] Phase 7.5: Gem Socketing, Potion Chains, Vouchers & Armor Interlock
 - Định hướng khung (CHƯA kích hoạt, xem `docs/DESIGN_PHASE_6.5.md` mục 6):
   1. Khảm Ngọc 3 Ngữ Cảnh (`socketCapacity: 0..3`, `socketContext: WEAPON | ARMOR | BAG`, nâng cấp Ngọc 3 bậc dùng lại `RecipeCrafter`).
   2. Chuỗi Đồ Uống Phản Ứng (`ON_HP_BELOW` + `RETRIGGER` dọc theo sao mũi tên).
   3. Rổ Hàng Gầm Bàn của Dì Tư (`phase AUGMENT_SELECT` ở Round 3 & 8).
   4. Liên Kết Giáp (Armor Interlock từ `4A`) & 3 Túi Chuyên Dụng `EPIC` (Túi Giữ Nhiệt `FOOD`, Túi Cách Điện, Hộp Đựng Ngọc) vào Pool Túi tách riêng.
-## [ ] Phase 8: CI/CD, Desktop Releases, Engineering Docs & Cinematic Landing Page
+## [ACTIVE] Phase 8: CI/CD, Desktop Releases, Engineering Docs & Cinematic Landing Page
 Output:
 - **8A (Core Repo):** GitHub Actions CI (`./scripts/verify.sh`), Playwright demo recorder (`tools/record_demo.mjs` → `demo-raw.webm` + `demo-preview.gif`), Tauri v2 desktop wrapper + Release workflow (`.dmg`/`.exe`), flagship `README.md`, `docs/ARCHITECTURE.md`, `docs/PORTFOLIO_KIT.md`.
 - **8B (Separate `landing/` project on `<domain>`):** Cinematic showcase website linking to `play.<domain>`, GitHub Releases downloads, `grafana.<domain>`, and GitHub repo.
