@@ -109,3 +109,25 @@ def test_caddyfile_routes_three_subdomains() -> None:
         text,
         re.DOTALL,
     )
+
+
+def test_web_dockerfile_and_nginx_preserve_pwa_hashes_with_runtime_config() -> None:
+    dockerfile = (REPO_ROOT / "frontend" / "Dockerfile").read_text(encoding="utf-8")
+    nginx_conf = (REPO_ROOT / "frontend" / "nginx.conf").read_text(encoding="utf-8")
+    ngsw_config = json.loads((REPO_ROOT / "frontend" / "ngsw-config.json").read_text(encoding="utf-8"))
+
+    assert "ngsw-config.json" in dockerfile
+    assert "sub_filter" not in nginx_conf
+    assert re.search(
+        r"location\s*=\s*/runtime-config\.json\s*\{[^}]*MEOWMETA_GRAFANA_URL[^}]*\}",
+        nginx_conf,
+        re.DOTALL,
+    )
+
+    cached_files = [
+        pattern
+        for group in ngsw_config.get("assetGroups", [])
+        for pattern in group.get("resources", {}).get("files", [])
+    ]
+    assert "/runtime-config.json" not in cached_files
+

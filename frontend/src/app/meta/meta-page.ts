@@ -1,3 +1,4 @@
+import { HttpClient } from '@angular/common/http';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -7,6 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import {
   META_OPPONENT_KINDS,
   type ClassCode,
@@ -23,6 +25,7 @@ import { subclassName } from '../subclass-select/subclass-view';
 
 const DEFAULT_GRAFANA_URL = 'http://localhost:3000';
 const GRAFANA_META_NAME = 'meowmeta-grafana-url';
+const RUNTIME_CONFIG_PATH = '/runtime-config.json';
 const HIGH_WINRATE_PERMILLE = 550;
 const MID_WINRATE_PERMILLE = 450;
 
@@ -40,6 +43,26 @@ export function readGrafanaUrl(document: Document): string {
   return content;
 }
 
+export function parseRuntimeGrafanaUrl(raw: unknown): string | undefined {
+  if (typeof raw !== 'object' || raw === null || !('grafanaUrl' in raw)) {
+    return undefined;
+  }
+  const value = (raw as { readonly grafanaUrl: unknown }).grafanaUrl;
+  if (typeof value !== 'string') {
+    return undefined;
+  }
+  const trimmed = value.trim();
+  if (
+    trimmed === '' ||
+    trimmed.startsWith('__') ||
+    trimmed.includes('${') ||
+    (!trimmed.startsWith('http://') && !trimmed.startsWith('https://'))
+  ) {
+    return undefined;
+  }
+  return trimmed;
+}
+
 export function winrateBarColor(winratePermille: number, lowSample: boolean): string {
   if (lowSample) return '#8b9bb4';
   if (winratePermille >= HIGH_WINRATE_PERMILLE) return '#63c74d';
@@ -54,9 +77,10 @@ export function winrateBarColor(winratePermille: number, lowSample: boolean): st
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class MetaPage {
+  private readonly http = inject(HttpClient);
   private readonly metaApi = inject(MetaApi);
   private readonly catalog = inject(CatalogStore).catalog;
-  protected readonly grafanaUrl = readGrafanaUrl(inject(DOCUMENT));
+  protected readonly grafanaUrl = signal<string>(readGrafanaUrl(inject(DOCUMENT)));
   protected readonly text = META_TEXT;
   protected readonly filters = META_OPPONENT_KINDS;
   protected readonly opponentKind = signal<MetaOpponentKind>('ALL');
@@ -130,6 +154,7 @@ export class MetaPage {
 
   constructor() {
     void this.load('ALL');
+    void this.loadRuntimeConfig();
   }
 
   protected selectFilter(kind: MetaOpponentKind): void {
@@ -168,6 +193,18 @@ export class MetaPage {
           ? META_TEXT.rateLimited
           : META_TEXT.loadFailed;
       this.loadState.set({ kind: 'FAILED', message });
+    }
+  }
+
+  private async loadRuntimeConfig(): Promise<void> {
+    try {
+      const raw = await firstValueFrom(this.http.get<unknown>(RUNTIME_CONFIG_PATH));
+      const url = parseRuntimeGrafanaUrl(raw);
+      if (url !== undefined) {
+        this.grafanaUrl.set(url);
+      }
+    } catch {
+      return;
     }
   }
 }

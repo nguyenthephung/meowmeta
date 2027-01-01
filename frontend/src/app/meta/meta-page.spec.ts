@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { afterEach, describe, expect, it } from 'vitest';
-import { MetaPage, readGrafanaUrl, winrateBarColor } from './meta-page';
+import { MetaPage, parseRuntimeGrafanaUrl, readGrafanaUrl, winrateBarColor } from './meta-page';
 
 const SAMPLE_STATS = {
   totalBattles: 18,
@@ -69,6 +69,16 @@ describe('MetaPage helpers', () => {
     expect(winrateBarColor(500, false)).toBe('#feae34');
     expect(winrateBarColor(400, false)).toBe('#e43b44');
   });
+
+  it('parses Grafana URL from /runtime-config.json and rejects invalid values', () => {
+    expect(parseRuntimeGrafanaUrl({ grafanaUrl: 'https://grafana.meowmeta.gg' })).toBe(
+      'https://grafana.meowmeta.gg',
+    );
+    expect(parseRuntimeGrafanaUrl({ grafanaUrl: '${MEOWMETA_GRAFANA_URL}' })).toBeUndefined();
+    expect(parseRuntimeGrafanaUrl({ grafanaUrl: '' })).toBeUndefined();
+    expect(parseRuntimeGrafanaUrl({ grafanaUrl: 'javascript:alert(1)' })).toBeUndefined();
+    expect(parseRuntimeGrafanaUrl(null)).toBeUndefined();
+  });
 });
 
 describe('MetaPage component', () => {
@@ -87,6 +97,8 @@ describe('MetaPage component', () => {
 
     const initialReq = http.expectOne('/api/meta/stats?opponentKind=ALL');
     initialReq.flush(SAMPLE_STATS);
+    const runtimeConfigReq = http.expectOne('/runtime-config.json');
+    runtimeConfigReq.flush({ grafanaUrl: 'https://grafana.meowmeta.gg' });
     await Promise.resolve();
     await Promise.resolve();
     fixture.detectChanges();
@@ -99,7 +111,7 @@ describe('MetaPage component', () => {
     expect(root.querySelectorAll('[data-testid="meta-low-sample"]').length).toBe(2);
 
     const grafanaLink = root.querySelector<HTMLAnchorElement>('[data-testid="open-grafana-link"]');
-    expect(grafanaLink?.getAttribute('href')).toBe('http://localhost:3000');
+    expect(grafanaLink?.getAttribute('href')).toBe('https://grafana.meowmeta.gg');
     expect(grafanaLink?.getAttribute('target')).toBe('_blank');
 
     const ghostBtn = root.querySelector<HTMLButtonElement>('[data-testid="meta-filter-GHOST"]');
