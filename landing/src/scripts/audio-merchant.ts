@@ -164,6 +164,35 @@ export function initAudioAndMerchant(reducedMotion: boolean): SoundController {
     }
   });
 
+  const silenceForGameLaunch = (): void => {
+    if (!enabled) {
+      return;
+    }
+    enabled = false;
+    syncToggleUi();
+    bgm?.pause();
+  };
+
+  document.querySelectorAll<HTMLAnchorElement>('a[href*="meowmeta-play"], a[href*="play.meowmeta"]').forEach((link) => {
+    link.addEventListener('click', silenceForGameLaunch);
+  });
+
+  document.addEventListener('visibilitychange', () => {
+    if (!bgm) {
+      return;
+    }
+    if (document.hidden) {
+      bgm.pause();
+    } else if (enabled) {
+      applyBgmVolume();
+      void bgm.play().catch(() => {});
+    }
+  });
+
+  window.addEventListener('pagehide', () => {
+    bgm?.pause();
+  });
+
   const controller: SoundController = {
     isEnabled: () => enabled,
     playFoley,
