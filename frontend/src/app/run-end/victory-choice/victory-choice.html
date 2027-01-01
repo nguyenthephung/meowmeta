@@ -1,7 +1,7 @@
 @let end = view();
 <div class="flex min-h-screen items-center justify-center">
   <main
-    class="pixelated relative h-[720px] w-[1280px] shrink-0 overflow-hidden bg-[url('/assets/ui/arena-bg.png')] bg-[length:1280px_720px] bg-top-left bg-no-repeat font-display"
+    class="pixelated relative h-[720px] w-[1280px] shrink-0 overflow-hidden bg-[url('/assets/ui/arena-bg.webp')] bg-[length:1280px_720px] bg-top-left bg-no-repeat font-display"
     [attr.aria-label]="text.choiceLabel"
     data-testid="victory-choice"
     mmAudioScreen="SHOP"
@@ -17,7 +17,7 @@
         <h2 id="victory-choice-title" class="ribbon-banner w-72 text-title tracking-wider">
           {{ text.choiceTitle(reason) }}
         </h2>
-        <img
+        <img loading="lazy" decoding="async"
           class="pixelated"
           [src]="end.icon"
           alt=""
@@ -40,7 +40,7 @@
               </dt>
               <dd class="flex items-center gap-1 text-ui leading-none">
                 @if (stat.icon; as icon) {
-                  <img class="pixelated" [src]="icon" alt="" width="16" height="16" />
+                  <img loading="lazy" decoding="async" class="pixelated" [src]="icon" alt="" width="16" height="16" />
                 }
                 {{ stat.text }}
               </dd>

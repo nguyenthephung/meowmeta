@@ -237,7 +237,7 @@ test.describe('Audio manager (F-13, GDD 7.1.1 "Âm thanh")', () => {
     await openShop(page);
     const toggle = page.getByTestId('sfx-toggle');
     await expect(toggle).toHaveAttribute('aria-pressed', 'true');
-    await expect(toggle.locator('img')).toHaveAttribute('src', 'assets/ui/icon-sfx-off.png');
+    await expect(toggle.locator('img')).toHaveAttribute('src', 'assets/ui/icon-sfx-off.webp');
     const keys = () =>
       page.evaluate((key) => {
         const stored: unknown = JSON.parse(localStorage.getItem(key) ?? 'null');

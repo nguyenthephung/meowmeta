@@ -4,6 +4,7 @@
 }
 
 {$MEOWMETA_SCHEME:https}://{$MEOWMETA_PLAY_HOST:meowmeta-play.thephung.io.vn} {
+	encode zstd gzip
 	reverse_proxy web:8080
 }
 

@@ -48,9 +48,9 @@ describe('subclassCards', () => {
       new Set(),
     );
     expect(cards.map(({ code, name, sprite }) => [code, name, sprite])).toEqual([
-      ['ABYSSAL_CRY', 'Chúa Tể Ưu Tư', 'assets/sprites/ABYSSAL_CRY.png'],
-      ['NIGHT_OWL', 'Ma Cà Rồng Khuya', 'assets/sprites/NIGHT_OWL.png'],
-      ['FATIGUE_MONARCH', 'Bất Tử Trầm Luân', 'assets/sprites/FATIGUE_MONARCH.png'],
+      ['ABYSSAL_CRY', 'Chúa Tể Ưu Tư', 'assets/sprites/ABYSSAL_CRY.webp'],
+      ['NIGHT_OWL', 'Ma Cà Rồng Khuya', 'assets/sprites/NIGHT_OWL.webp'],
+      ['FATIGUE_MONARCH', 'Bất Tử Trầm Luân', 'assets/sprites/FATIGUE_MONARCH.webp'],
     ]);
     const nightOwl = cards[1]?.tooltip;
     expect(nightOwl?.rarity).toBe('UNIQUE');

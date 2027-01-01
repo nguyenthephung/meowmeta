@@ -29,6 +29,6 @@ export class SfxToggle {
   });
 
   protected readonly icon = computed(() =>
-    this.audio.masterMuted() ? 'assets/ui/icon-sfx-off.png' : 'assets/ui/icon-sfx-on.png',
+    this.audio.masterMuted() ? 'assets/ui/icon-sfx-off.webp' : 'assets/ui/icon-sfx-on.webp',
   );
 }

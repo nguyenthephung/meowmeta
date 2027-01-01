@@ -52,7 +52,7 @@ test('F-09 picks 1 of 3 Subclass relics on entering Round 5', async ({ page }) =
     const card = cards.nth(index);
     await expect(card).toHaveAttribute('data-subclass-code', code);
     const sprite = card.locator('img');
-    await expect(sprite).toHaveAttribute('src', `assets/sprites/${code}.png`);
+    await expect(sprite).toHaveAttribute('src', `assets/sprites/${code}.webp`);
     expect(await sprite.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(
       0,
     );

@@ -9,7 +9,7 @@
   [style.outline-offset.px]="flashOutline() === null ? null : -14"
 >
   <h2 class="ribbon-banner w-[352px] gap-1.5 self-center text-ui">
-    <img class="pixelated" src="assets/ui/icon-crossed-swords.png" alt="" width="32" height="32" />
+    <img loading="lazy" decoding="async" class="pixelated" src="assets/ui/icon-crossed-swords.webp" alt="" width="32" height="32" />
     <span class="truncate" data-testid="hero-name">{{ name() }}</span>
   </h2>
   <div class="flex items-center gap-2">
@@ -18,7 +18,7 @@
       role="img"
       [attr.aria-label]="text.block(hero().block)"
     >
-      <img class="pixelated" src="assets/ui/status/BLOCK.png" alt="" width="32" height="32" />
+      <img loading="lazy" decoding="async" class="pixelated" src="assets/ui/status/BLOCK.webp" alt="" width="32" height="32" />
       <span class="font-display text-ui" data-testid="hero-block">{{ hero().block }}</span>
     </span>
     <div

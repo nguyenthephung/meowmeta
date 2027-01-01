@@ -17,19 +17,19 @@ export const METRICS = [
   {
     key: 'damage',
     label: COMBAT_LOG_TEXT.damage,
-    icon: 'assets/ui/icon-crossed-swords.png',
+    icon: 'assets/ui/icon-crossed-swords.webp',
     fill: 'bg-danger',
   },
   {
     key: 'block',
     label: COMBAT_LOG_TEXT.block,
-    icon: 'assets/ui/status/BLOCK.png',
+    icon: 'assets/ui/status/BLOCK.webp',
     fill: 'bg-link-blue',
   },
   {
     key: 'heal',
     label: COMBAT_LOG_TEXT.heal,
-    icon: 'assets/ui/status/REGEN.png',
+    icon: 'assets/ui/status/REGEN.webp',
     fill: 'bg-stamina',
   },
 ] as const;

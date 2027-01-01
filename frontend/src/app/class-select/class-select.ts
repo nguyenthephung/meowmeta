@@ -68,11 +68,11 @@ export class ClassSelect {
   protected readonly state = signal<CreateRunState>({ kind: 'IDLE' });
 
   protected heroSprite(code: ClassCode): string {
-    return `assets/sprites/heroes/${code}.png`;
+    return `assets/sprites/heroes/${code}.webp`;
   }
 
   protected bannerBackground(code: ClassCode): string {
-    return `url('/assets/ui/title/banner-${code}.png')`;
+    return `url('/assets/ui/title/banner-${code}.webp')`;
   }
 
   protected stepHero(step: 1 | -1): void {

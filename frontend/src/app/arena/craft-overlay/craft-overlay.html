@@ -10,7 +10,7 @@
       id="craft-overlay-title"
       class="ribbon-banner w-72 gap-2 self-center text-title tracking-wider"
     >
-      <img class="pixelated" src="assets/ui/icon-craft.png" alt="" width="32" height="32" />
+      <img loading="lazy" decoding="async" class="pixelated" src="assets/ui/icon-craft.webp" alt="" width="32" height="32" />
       {{ text.title }}
     </h2>
     <ol class="min-h-0 flex-1 overflow-y-auto pr-1">
@@ -21,7 +21,7 @@
           [attr.data-item-code]="line.itemCode"
           [attr.data-placed-in]="line.placedIn"
         >
-          <img
+          <img loading="lazy" decoding="async"
             class="pixelated size-16 shrink-0 object-contain"
             [src]="line.sprite"
             alt=""

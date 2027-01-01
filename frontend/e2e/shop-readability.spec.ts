@@ -230,7 +230,7 @@ test('the tooltip writes every Rarity in parchment with its symbol and a 2px und
     await expect(line).toHaveCSS('border-bottom-color', RARITY_COLOUR[rarity]);
     underlines.push(await line.evaluate((element) => getComputedStyle(element).borderBottomColor));
     const symbol = page.getByTestId('tooltip-rarity-symbol');
-    await expect(symbol).toHaveAttribute('src', `assets/ui/rarity-${rarity.toLowerCase()}.png`);
+    await expect(symbol).toHaveAttribute('src', `assets/ui/rarity-${rarity.toLowerCase()}.webp`);
     expect(
       await symbol.evaluate((image: HTMLImageElement) => {
         const { width, height } = image.getBoundingClientRect();

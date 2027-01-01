@@ -57,8 +57,8 @@ describe('arenaBackpackView', () => {
       const view = arenaBackpackView(leftGrid, realCatalog, cellPx);
       const shop = backpackView({ ...leftGrid, storage: [], recipeLinks: [] }, realCatalog);
       expect(view.bags.map((bag) => bag.pocket)).toEqual([
-        'assets/ui/pocket-patch-all.png',
-        'assets/ui/pocket-patch-chaos.png',
+        'assets/ui/pocket-patch-all.webp',
+        'assets/ui/pocket-patch-chaos.webp',
       ]);
       expect(view.bags.map((bag) => bag.pocket)).toEqual(shop.bags.map((bag) => bag.pocket));
       expect(view.pocketAtlasPx).toBe(4 * cellPx);

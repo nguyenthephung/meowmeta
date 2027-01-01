@@ -20,11 +20,11 @@ import { COIN_SIZE_PX, coinFlights, rectCentre } from '../shop/fx/coin-flight/co
 import { HEART_SRC, RoundTally } from './round-tally/round-tally';
 import type { RoundResultView, Tally } from './round-result-view';
 const BANNER_SRC: Readonly<Record<BattleOutcome, string>> = {
-  WIN: 'url(/assets/ui/round/banner-win.png)',
-  LOSS: 'url(/assets/ui/round/banner-lose.png)',
-  DRAW: 'url(/assets/ui/round/banner-draw.png)',
+  WIN: 'url(/assets/ui/round/banner-win.webp)',
+  LOSS: 'url(/assets/ui/round/banner-lose.webp)',
+  DRAW: 'url(/assets/ui/round/banner-draw.webp)',
 };
-const COIN_SRC = 'assets/ui/icon-gold.png';
+const COIN_SRC = 'assets/ui/icon-gold.webp';
 function byTestId(testId: string): string {
   return `[data-testid="${testId}"]`;
 }
@@ -50,8 +50,8 @@ const HEART_SHAKE_FRAMES: Keyframe[] = [
 ];
 const HEART_BREAK_FRAMES = [
   HEART_SRC.FULL,
-  'assets/ui/round/heart-crack-1.png',
-  'assets/ui/round/heart-crack-2.png',
+  'assets/ui/round/heart-crack-1.webp',
+  'assets/ui/round/heart-crack-2.webp',
   HEART_SRC.BROKEN,
   HEART_SRC.BROKEN,
 ].map((src) => ({ backgroundImage: `url(${src})` }));

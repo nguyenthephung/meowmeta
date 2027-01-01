@@ -172,7 +172,7 @@ export class MetaPage {
   }
 
   private subclassSprite(code: SubclassCode): string {
-    return `assets/sprites/${code}.png`;
+    return `assets/sprites/${code}.webp`;
   }
 
   private itemSprite(code: ItemCode): string {

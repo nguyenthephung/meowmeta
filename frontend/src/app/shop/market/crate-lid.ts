@@ -3,7 +3,7 @@ import type { ShopSlotIndex } from '../../api/run-command';
 import type { ShopState } from '../../api/run-state';
 const CRATE_RARITIES = ['EPIC', 'LEGENDARY', 'GODLY'] as const satisfies readonly Rarity[];
 export type CrateRarity = (typeof CRATE_RARITIES)[number];
-export type CrateLidSrc = `assets/ui/market/crate-lid-${Lowercase<CrateRarity>}.png`;
+export type CrateLidSrc = `assets/ui/market/crate-lid-${Lowercase<CrateRarity>}.webp`;
 export type CrateReveal = 'OPEN' | 'SWEEP';
 export interface CrateLid {
   readonly slotIndex: ShopSlotIndex;
@@ -12,9 +12,9 @@ export interface CrateLid {
   readonly src: CrateLidSrc;
 }
 const LID_SRC: Readonly<Record<CrateRarity, CrateLidSrc>> = {
-  EPIC: 'assets/ui/market/crate-lid-epic.png',
-  LEGENDARY: 'assets/ui/market/crate-lid-legendary.png',
-  GODLY: 'assets/ui/market/crate-lid-godly.png',
+  EPIC: 'assets/ui/market/crate-lid-epic.webp',
+  LEGENDARY: 'assets/ui/market/crate-lid-legendary.webp',
+  GODLY: 'assets/ui/market/crate-lid-godly.webp',
 };
 export const LID_OPEN_DELAY_MS: Readonly<Record<CrateReveal, number>> = { OPEN: 0, SWEEP: 140 };
 export const LID_OPEN_MS = 320;

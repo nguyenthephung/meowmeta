@@ -10,7 +10,7 @@ describe('CraftOverlay', () => {
     const title: HTMLElement | null = fixture.nativeElement.querySelector('#craft-overlay-title');
     const icon = title?.querySelector('img');
     expect(title?.textContent?.trim()).toBe('Ghép đồ');
-    expect(icon?.getAttribute('src')).toBe('assets/ui/icon-craft.png');
+    expect(icon?.getAttribute('src')).toBe('assets/ui/icon-craft.webp');
     expect(icon?.getAttribute('alt')).toBe('');
     expect([icon?.getAttribute('width'), icon?.getAttribute('height')]).toEqual(['32', '32']);
   });

@@ -16,13 +16,13 @@ describe('crateLids', () => {
         slotIndex: 0,
         itemCode: 'DRIED_FISH',
         rarity: 'EPIC',
-        src: 'assets/ui/market/crate-lid-epic.png',
+        src: 'assets/ui/market/crate-lid-epic.webp',
       },
       {
         slotIndex: 2,
         itemCode: 'LEATHER_POUCH',
         rarity: 'GODLY',
-        src: 'assets/ui/market/crate-lid-godly.png',
+        src: 'assets/ui/market/crate-lid-godly.webp',
       },
     ]);
   });

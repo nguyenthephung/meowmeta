@@ -202,14 +202,14 @@ test('text and sprites cannot be selected or dragged, and the pixel cursors are 
   const sprite = page.getByTestId('item-sprite').first();
   expect(await styleOf(sprite, '-webkit-user-drag')).toBe('none');
   expect(await styleOf(page.locator('body'), 'cursor')).toMatch(
-    /^url\("[^"]*\/assets\/ui\/cursor-default\.png"\) 0 0, auto$/,
+    /^url\("[^"]*\/assets\/ui\/cursor-default\.webp"\) 0 0, auto$/,
   );
   const placedCell = page.locator('[data-testid="backpack-item"] > div').first();
   expect(await styleOf(placedCell, 'cursor')).toMatch(
-    /^url\("[^"]*\/assets\/ui\/cursor-grab\.png"\) 15 18, grab$/,
+    /^url\("[^"]*\/assets\/ui\/cursor-grab\.webp"\) 15 18, grab$/,
   );
   const card = page.locator('article[data-item-code]').first();
-  expect(await styleOf(card, 'cursor')).toMatch(/cursor-grab\.png/);
+  expect(await styleOf(card, 'cursor')).toMatch(/cursor-grab\.webp/);
   const box = await placedCell.boundingBox();
   if (box === null) throw new Error('the first placed item cell has no box');
   const origin = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
@@ -217,7 +217,7 @@ test('text and sprites cannot be selected or dragged, and the pixel cursors are 
   await page.mouse.down();
   await page.mouse.move(origin.x - 40, origin.y + 200, { steps: 4 });
   await expect(page.getByTestId('held-piece')).toHaveCount(1);
-  expect(await styleOf(page.getByTestId('shop-screen'), 'cursor')).toMatch(/cursor-grab\.png/);
+  expect(await styleOf(page.getByTestId('shop-screen'), 'cursor')).toMatch(/cursor-grab\.webp/);
   await page.mouse.move(origin.x, origin.y, { steps: 4 });
   await page.mouse.up();
   await expect(page.getByTestId('held-piece')).toHaveCount(0);
@@ -274,7 +274,7 @@ test('placed items drop the rarity border for the #c0cbdc outline while stall it
   for (const slot of await page.locator('article[data-item-code]').all()) {
     await expect(slot.getByTestId('slot-cloth')).toHaveAttribute(
       'src',
-      /^assets\/ui\/market\/cloth-(common|rare|epic|legendary|godly|unique)\.png$/,
+      /^assets\/ui\/market\/cloth-(common|rare|epic|legendary|godly|unique)\.webp$/,
     );
   }
   expect(errors).toEqual([]);

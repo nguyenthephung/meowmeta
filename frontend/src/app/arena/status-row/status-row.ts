@@ -49,7 +49,7 @@ export function rowStatuses(
 ): ShownStatus[] {
   return types.filter((type) => stacks[type] > 0 || expireAge.has(type));
 }
-export type StatusIconSrc = `assets/ui/status/${ShownStatus}.png`;
+export type StatusIconSrc = `assets/ui/status/${ShownStatus}.webp`;
 
 @Component({
   selector: 'mm-status-row',
@@ -84,7 +84,7 @@ export class StatusRow {
         sizePx,
         scale: sizePx === STATUS_ICON_PX ? null : sizePx / STATUS_ICON_PX,
         rule: STATUS_RULES[type],
-        src: `assets/ui/status/${type}.png` satisfies StatusIconSrc,
+        src: `assets/ui/status/${type}.webp` satisfies StatusIconSrc,
         numbers: numbers
           .filter((number) => number.status === type)
           .map(({ key, amount, age, status }) => ({

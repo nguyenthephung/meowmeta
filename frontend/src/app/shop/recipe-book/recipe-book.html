@@ -46,7 +46,7 @@
             data-testid="recipe-book-ingredient"
           >
             @if (item.src; as src) {
-              <img
+              <img loading="lazy" decoding="async"
                 class="pixelated size-10 shrink-0 object-contain"
                 [src]="src"
                 alt=""
@@ -81,7 +81,7 @@
           data-testid="recipe-book-result"
         >
           @if (entry.result.src; as src) {
-            <img
+            <img loading="lazy" decoding="async"
               class="pixelated size-10 shrink-0 object-contain"
               [src]="src"
               alt=""

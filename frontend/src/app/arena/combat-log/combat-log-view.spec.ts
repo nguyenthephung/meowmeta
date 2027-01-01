@@ -31,7 +31,7 @@ describe('combatLogView', () => {
     expect(popCat).toEqual(
       expect.objectContaining({
         name: 'Pop Cat',
-        sprite: 'assets/sprites/POP_CAT.png',
+        sprite: 'assets/sprites/POP_CAT.webp',
       }),
     );
   });

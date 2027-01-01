@@ -65,7 +65,7 @@ for (const viewed of CLASS_CODES) {
     const arrow = page.getByTestId('class-select-arrow');
     await expect(arrow).toHaveCount(1);
     await expect(banner(page, viewed).getByTestId('class-select-arrow')).toHaveCount(1);
-    await expect(arrow).toHaveAttribute('src', 'assets/ui/select-arrow.png');
+    await expect(arrow).toHaveAttribute('src', 'assets/ui/select-arrow.webp');
     const [arrowBox, bannerBox] = await Promise.all([
       arrow.boundingBox(),
       banner(page, viewed).boundingBox(),
@@ -207,7 +207,7 @@ test('one starter frame lists the class Bag and every starter item of the class 
       const piece = pieces.nth(index);
       await expect(piece).toHaveAttribute('data-item-code', code);
       const sprite = piece.getByTestId('starter-kit-sprite');
-      await expect(sprite).toHaveAttribute('src', `assets/sprites/${code}.png`);
+      await expect(sprite).toHaveAttribute('src', `assets/sprites/${code}.webp`);
       expect(await sprite.evaluate((image: HTMLImageElement) => image.decode())).toBeUndefined();
       const name = piece.getByTestId('starter-kit-name');
       await expect(name).toHaveText(nameOf.get(code) ?? '');

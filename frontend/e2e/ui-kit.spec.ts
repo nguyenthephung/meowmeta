@@ -48,7 +48,7 @@ async function expectButtonStates(
   name: string,
 ): Promise<void> {
   const expectState = async (state: ButtonState) => {
-    expect(await frameFile(button)).toBe(`btn-${set}-${state}.png`);
+    expect(await frameFile(button)).toBe(`btn-${set}-${state}.webp`);
     await expectFlatButton(button);
     await snap(button, `${name}-${state}`);
   };
@@ -173,7 +173,7 @@ test('every stall slot is 128×160 on its rarity cloth and the HUD counters use 
     expect({ width, height }).toEqual(STALL_SLOT);
     const cloth = slot.getByTestId('slot-cloth');
     const rarity = (await cloth.getAttribute('data-rarity'))?.toLowerCase();
-    await expect(cloth).toHaveAttribute('src', `assets/ui/market/cloth-${rarity}.png`);
+    await expect(cloth).toHaveAttribute('src', `assets/ui/market/cloth-${rarity}.webp`);
     expect(await cloth.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(128);
     expect(
       fileOf(
@@ -181,11 +181,11 @@ test('every stall slot is 128×160 on its rarity cloth and the HUD counters use 
           .locator('.price-tag')
           .evaluate((element) => getComputedStyle(element).borderImageSource),
       ),
-    ).toBe('price-tag-24.png');
+    ).toBe('price-tag-24.webp');
   }
-  await expectHudIcon(page.getByTestId('hud-gold'), 'icon-gold.png', /^Vàng \d+$/);
-  await expectHudIcon(page.getByTestId('hud-hearts'), 'icon-heart.png', /^Tim \d+\/\d+$/);
-  await expectHudIcon(page.getByTestId('hud-trophies'), 'icon-trophy.png', /^Cúp \d+\/\d+$/);
+  await expectHudIcon(page.getByTestId('hud-gold'), 'icon-gold.webp', /^Vàng \d+$/);
+  await expectHudIcon(page.getByTestId('hud-hearts'), 'icon-heart.webp', /^Tim \d+\/\d+$/);
+  await expectHudIcon(page.getByTestId('hud-trophies'), 'icon-trophy.webp', /^Cúp \d+\/\d+$/);
   await snap(page.getByTestId('dock-row'), 'shop-dock');
   expect(errors).toEqual([]);
 });
@@ -210,7 +210,7 @@ test('a sale offer carries the carton -50% sign and strikes its list price', asy
   await expect(slot.getByTestId('slot-sale')).toHaveCount(1);
   await expect(sign).toHaveText('-50%');
   expect(fileOf(await sign.evaluate((element) => getComputedStyle(element).backgroundImage))).toBe(
-    'sale-sign.png',
+    'sale-sign.webp',
   );
   expect((await rectOf(sign)).slice(2)).toEqual([48, 28]);
   await expect(slot.locator('s[data-testid="slot-list-price"]')).toHaveCount(1);
@@ -225,7 +225,7 @@ test('the sell basket swaps to sell-basket-active while a held item is over it',
   const sell = page.getByTestId('sell-zone');
   const basket = async () =>
     fileOf(await sell.evaluate((element) => getComputedStyle(element).backgroundImage));
-  expect(await basket()).toBe('sell-basket.png');
+  expect(await basket()).toBe('sell-basket.webp');
   const catalog: { bags: readonly { code: string }[] } = await (
     await page.request.get('/api/catalog')
   ).json();
@@ -240,12 +240,12 @@ test('the sell basket swaps to sell-basket-active while a held item is over it',
     steps: 8,
   });
   await expect(sell).toHaveAttribute('data-sell', 'NOT_OWNED');
-  expect(await basket()).toBe('sell-basket-active.png');
+  expect(await basket()).toBe('sell-basket-active.webp');
   await snap(sell, 'sell-basket-active');
   await page.mouse.move(slotBox.x + slotBox.width / 2, slotBox.y + 60, { steps: 8 });
   await page.mouse.up();
   await expect(sell).toHaveAttribute('data-sell', 'IDLE');
-  expect(await basket()).toBe('sell-basket.png');
+  expect(await basket()).toBe('sell-basket.webp');
   await expect(page.getByTestId('hud-gold')).toHaveAttribute('aria-label', 'Vàng 7');
   expect(errors).toEqual([]);
 });
@@ -274,20 +274,20 @@ test('Battle buttons draw their sets and a disabled button uses btn-disabled', a
   await startFight(page);
   await expect(page.getByTestId('battle-controls')).toBeVisible();
   await expect(page.getByTestId('speed-1x')).toHaveAttribute('aria-pressed', 'true');
-  expect(await frameFile(page.getByTestId('speed-1x'))).toBe('btn-gold-idle.png');
-  expect(await frameFile(page.getByTestId('speed-2x'))).toBe('btn-wood-idle.png');
+  expect(await frameFile(page.getByTestId('speed-1x'))).toBe('btn-gold-idle.webp');
+  expect(await frameFile(page.getByTestId('speed-2x'))).toBe('btn-wood-idle.webp');
   const openLog = page.getByTestId('open-log');
   await expect(openLog).toBeDisabled();
   await openLog.hover({ force: true });
-  expect(await frameFile(openLog)).toBe('btn-disabled.png');
+  expect(await frameFile(openLog)).toBe('btn-disabled.webp');
   await snap(openLog, 'open-log-disabled');
-  await expectHudIcon(page.getByTestId('arena-trophies'), 'icon-trophy.png', /^Cúp \d+\/\d+$/);
-  await expectHudIcon(page.getByTestId('arena-hearts'), 'icon-heart.png', /^Tim \d+\/\d+$/);
+  await expectHudIcon(page.getByTestId('arena-trophies'), 'icon-trophy.webp', /^Cúp \d+\/\d+$/);
+  await expectHudIcon(page.getByTestId('arena-hearts'), 'icon-heart.webp', /^Tim \d+\/\d+$/);
   await expectButtonStates(page, page.getByTestId('skip-button'), 'blue', 'skip');
   await page.getByTestId('skip-button').click();
   await page.getByTestId('round-result-log').click();
   await expect(page.getByTestId('combat-log')).toBeVisible();
-  expect(await frameFile(page.getByTestId('combat-log-close'))).toBe('btn-wood-idle.png');
+  expect(await frameFile(page.getByTestId('combat-log-close'))).toBe('btn-wood-idle.webp');
   await snap(page.getByTestId('arena-screen'), 'combat-log');
   expect(errors).toEqual([]);
 });

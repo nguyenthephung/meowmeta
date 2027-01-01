@@ -29,9 +29,9 @@ describe('RecipeBook', () => {
     expect(
       [...(first?.querySelectorAll('img') ?? [])].map((img) => img.getAttribute('src')),
     ).toEqual([
-      'assets/sprites/POP_CAT.png',
-      'assets/sprites/BIRD_EYE_CHILI.png',
-      'assets/sprites/POP_CAT_FLAMETHROWER.png',
+      'assets/sprites/POP_CAT.webp',
+      'assets/sprites/BIRD_EYE_CHILI.webp',
+      'assets/sprites/POP_CAT_FLAMETHROWER.webp',
     ]);
     expect(
       [...(first?.querySelectorAll('[data-item-code]') ?? [])].map((part) =>

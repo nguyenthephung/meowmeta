@@ -51,23 +51,23 @@ describe('App routes', () => {
       harness.routeNativeElement
         ?.querySelector<HTMLImageElement>('[data-testid="title-hero"]')
         ?.getAttribute('src');
-    expect(hero()).toBe('assets/sprites/heroes/CHAOS.png');
+    expect(hero()).toBe('assets/sprites/heroes/CHAOS.webp');
     harness.routeNativeElement
       ?.querySelector<HTMLButtonElement>('button[data-class-code="TECH"]')
       ?.dispatchEvent(new Event('pointerenter'));
     harness.detectChanges();
-    expect(hero()).toBe('assets/sprites/heroes/CHAOS.png');
+    expect(hero()).toBe('assets/sprites/heroes/CHAOS.webp');
     harness.routeNativeElement
       ?.querySelector<HTMLButtonElement>('[data-testid="switch-hero-button"]')
       ?.click();
     harness.detectChanges();
-    expect(hero()).toBe('assets/sprites/heroes/RICH.png');
+    expect(hero()).toBe('assets/sprites/heroes/RICH.webp');
     const tech = harness.routeNativeElement?.querySelector<HTMLButtonElement>(
       'button[data-class-code="TECH"]',
     );
     tech?.click();
     harness.detectChanges();
-    expect(hero()).toBe('assets/sprites/heroes/TECH.png');
+    expect(hero()).toBe('assets/sprites/heroes/TECH.webp');
     expect(tech?.getAttribute('aria-pressed')).toBe('true');
     const http = TestBed.inject(HttpTestingController);
     http.expectOne(MANIFEST_URL);

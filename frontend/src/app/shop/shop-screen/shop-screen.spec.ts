@@ -290,8 +290,8 @@ describe('ShopScreen', () => {
       item.textContent?.trim(),
     ]);
     expect(items).toEqual([
-      ['MOTORBIKE_HELMET', 'Mũ Bảo Hiểm (6,2)', 'assets/sprites/MOTORBIKE_HELMET.png', ''],
-      ['BELUGA', 'Beluga (2,2)', 'assets/sprites/BELUGA.png', ''],
+      ['MOTORBIKE_HELMET', 'Mũ Bảo Hiểm (6,2)', 'assets/sprites/MOTORBIKE_HELMET.webp', ''],
+      ['BELUGA', 'Beluga (2,2)', 'assets/sprites/BELUGA.webp', ''],
     ]);
   });
   it('draws bag cells as pocket tiles by class pool and full bag sprites only in Bag Mode', async () => {
@@ -300,8 +300,8 @@ describe('ShopScreen', () => {
     const pockets = [...root.querySelectorAll<HTMLElement>('[data-testid="pocket-tile"]')];
     expect(bagLayer()?.querySelector('img')).toBeNull();
     expect(pockets.map((cell) => cell.style.backgroundImage)).toEqual([
-      ...Array<string>(12).fill('url("assets/ui/pocket-patch-all.png")'),
-      ...Array<string>(4).fill('url("assets/ui/pocket-patch-rich.png")'),
+      ...Array<string>(12).fill('url("assets/ui/pocket-patch-all.webp")'),
+      ...Array<string>(4).fill('url("assets/ui/pocket-patch-rich.webp")'),
     ]);
     expect(pockets.slice(12).map((cell) => cell.style.backgroundPosition)).toEqual([
       '-128px -64px',
@@ -313,7 +313,7 @@ describe('ShopScreen', () => {
     await settle();
     expect(
       [...(bagLayer()?.querySelectorAll('img') ?? [])].map((img) => img.getAttribute('src')),
-    ).toEqual(['assets/sprites/STARTER_BACKPACK.png', 'assets/sprites/RICH_CASH_SUITCASE.png']);
+    ).toEqual(['assets/sprites/STARTER_BACKPACK.webp', 'assets/sprites/RICH_CASH_SUITCASE.webp']);
     expect(root.querySelector('[data-testid="pocket-tile"]')).toBeNull();
   });
   it('draws shop offers and stored items as sprites with no tag colour fill', async () => {
@@ -327,14 +327,14 @@ describe('ShopScreen', () => {
     const sources = (selector: string) =>
       [...root.querySelectorAll(selector)].map((leaf) => leaf.getAttribute('data-sprite-src'));
     expect(sources('[data-testid="shop-dock"] [data-testid="slot-sprite"]')).toEqual([
-      'assets/sprites/PIGGY_BANK.png',
-      'assets/sprites/RUBY_GEM.png',
-      'assets/sprites/LEATHER_POUCH.png',
-      'assets/sprites/DRIED_FISH.png',
-      'assets/sprites/BELUGA.png',
+      'assets/sprites/PIGGY_BANK.webp',
+      'assets/sprites/RUBY_GEM.webp',
+      'assets/sprites/LEATHER_POUCH.webp',
+      'assets/sprites/DRIED_FISH.webp',
+      'assets/sprites/BELUGA.webp',
     ]);
     expect(sources('[data-testid="storage-box"] [data-testid="stored-sprite"]')).toEqual([
-      'assets/sprites/PIXEL_PIG_SPEAR.png',
+      'assets/sprites/PIXEL_PIG_SPEAR.webp',
     ]);
     const pieces = root.querySelectorAll(
       '[data-layer="L2"], [data-testid="shop-dock"], [data-testid="storage-box"]',
@@ -370,11 +370,11 @@ describe('ShopScreen', () => {
         cloth.getAttribute('src'),
       ),
     ).toEqual([
-      'assets/ui/market/cloth-common.png',
-      'assets/ui/market/cloth-rare.png',
-      'assets/ui/market/cloth-common.png',
-      'assets/ui/market/cloth-common.png',
-      'assets/ui/market/cloth-common.png',
+      'assets/ui/market/cloth-common.webp',
+      'assets/ui/market/cloth-rare.webp',
+      'assets/ui/market/cloth-common.webp',
+      'assets/ui/market/cloth-common.webp',
+      'assets/ui/market/cloth-common.webp',
     ]);
   });
   it('keeps the cage with no cat and covers a bought slot with the sold-out sign', async () => {
@@ -440,7 +440,7 @@ describe('ShopScreen', () => {
     it('greets a fresh Round with Hàng mới về nè! in a polite live bubble', async () => {
       const root = await openRun(richRoundOne);
       expect(mood(root)).toBe('idle');
-      expect(shownSprites(root)).toEqual(['assets/ui/market/shopkeeper-idle.png']);
+      expect(shownSprites(root)).toEqual(['assets/ui/market/shopkeeper-idle.webp']);
       const bubble = root.querySelector('[data-testid="shopkeeper-bubble"]');
       expect(bubble?.getAttribute('aria-live')).toBe('polite');
       expect(text(root, 'shopkeeper-bubble')).toContain('Hàng mới về nè!');
@@ -449,12 +449,12 @@ describe('ShopScreen', () => {
       const root = await openRun(broke);
       const before = sprites(root);
       expect(sources(before)).toEqual(
-        SHOPKEEPER_MOODS.map((name) => `assets/ui/market/shopkeeper-${name}.png`),
+        SHOPKEEPER_MOODS.map((name) => `assets/ui/market/shopkeeper-${name}.webp`),
       );
-      expect(shownSprites(root)).toEqual(['assets/ui/market/shopkeeper-sad.png']);
+      expect(shownSprites(root)).toEqual(['assets/ui/market/shopkeeper-sad.webp']);
       pullRope(root);
       await settle();
-      expect(shownSprites(root)).toEqual(['assets/ui/market/shopkeeper-angry.png']);
+      expect(shownSprites(root)).toEqual(['assets/ui/market/shopkeeper-angry.webp']);
       const after = sprites(root);
       expect(after).toHaveLength(before.length);
       expect(after.every((image, index) => image === before[index])).toBe(true);
@@ -553,7 +553,7 @@ describe('ShopScreen', () => {
       '[data-testid="market-cage"] [data-testid="cage-empty"]',
     );
     expect(empty?.textContent.trim()).toBe('Mèo đi vắng');
-    expect(empty?.querySelector('img')?.getAttribute('src')).toBe('assets/ui/market/fish-bowl.png');
+    expect(empty?.querySelector('img')?.getAttribute('src')).toBe('assets/ui/market/fish-bowl.webp');
     expect(root.querySelector('[data-testid="cage-door"]')?.getAttribute('data-door')).toBe('SHUT');
   });
   it('opens the cage door while a cat is held out of the cage', async () => {
@@ -880,7 +880,7 @@ describe('ShopScreen', () => {
       click(root, 'round-result-log');
       await settle();
       const share = root.querySelector('[data-testid="share-replay"]');
-      expect(share?.querySelector('img')?.getAttribute('src')).toBe('/assets/ui/icon-share.png');
+      expect(share?.querySelector('img')?.getAttribute('src')).toBe('/assets/ui/icon-share.webp');
       click(root, 'share-replay');
       await settle();
       expect(writeText).toHaveBeenCalledWith(
@@ -1108,9 +1108,9 @@ describe('ShopScreen', () => {
         img.getAttribute('src'),
       );
       expect(sprites).toEqual([
-        'assets/sprites/SHARK_TYCOON.png',
-        'assets/sprites/GODFATHER.png',
-        'assets/sprites/GEM_MOGUL.png',
+        'assets/sprites/SHARK_TYCOON.webp',
+        'assets/sprites/GODFATHER.webp',
+        'assets/sprites/GEM_MOGUL.webp',
       ]);
       expect(root.querySelector('[data-testid="subclass-no-room"]')).toBeNull();
       expect(root.querySelector<HTMLButtonElement>('[data-testid="fight-button"]')?.disabled).toBe(
@@ -1245,7 +1245,7 @@ describe('ShopScreen', () => {
       expect(text(root, 'victory-modal')).toContain('Chiến thắng!');
       expect(text(root, 'run-end-class')).toBe('Tư Bản · RICH');
       expect(root.querySelector('[data-testid="run-end-class-icon"]')?.getAttribute('src')).toBe(
-        'assets/sprites/RICH.png',
+        'assets/sprites/RICH.webp',
       );
       expect(text(root, 'run-end-round')).toBe('Round 13');
       const screen = root.querySelector('[data-testid="run-end"]');

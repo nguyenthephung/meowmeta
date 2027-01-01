@@ -34,14 +34,14 @@ import {
 import { MARKET_TEXT } from '../../../i18n/strings.vi';
 import { REDUCED_MOTION } from '../../../motion/reduced-motion';
 
-export type ShopkeeperSrc = `assets/ui/market/shopkeeper-${ShopkeeperMood}.png`;
+export type ShopkeeperSrc = `assets/ui/market/shopkeeper-${ShopkeeperMood}.webp`;
 interface MoodSprite {
   readonly mood: ShopkeeperMood;
   readonly src: ShopkeeperSrc;
 }
 const MOOD_SPRITES: readonly MoodSprite[] = SHOPKEEPER_MOODS.map((mood): MoodSprite => ({
   mood,
-  src: `assets/ui/market/shopkeeper-${mood}.png`,
+  src: `assets/ui/market/shopkeeper-${mood}.webp`,
 }));
 
 interface Talk {

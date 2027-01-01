@@ -11,52 +11,52 @@ export const RARITY_BORDER: Readonly<Record<Rarity, string>> = {
   GODLY: 'border-rarity-godly',
   UNIQUE: 'border-rarity-unique',
 };
-export type RarityClothSrc = `assets/ui/market/cloth-${Lowercase<Rarity>}.png`;
+export type RarityClothSrc = `assets/ui/market/cloth-${Lowercase<Rarity>}.webp`;
 export const RARITY_CLOTH: Readonly<Record<Rarity, RarityClothSrc>> = {
-  COMMON: 'assets/ui/market/cloth-common.png',
-  RARE: 'assets/ui/market/cloth-rare.png',
-  EPIC: 'assets/ui/market/cloth-epic.png',
-  LEGENDARY: 'assets/ui/market/cloth-legendary.png',
-  GODLY: 'assets/ui/market/cloth-godly.png',
-  UNIQUE: 'assets/ui/market/cloth-unique.png',
+  COMMON: 'assets/ui/market/cloth-common.webp',
+  RARE: 'assets/ui/market/cloth-rare.webp',
+  EPIC: 'assets/ui/market/cloth-epic.webp',
+  LEGENDARY: 'assets/ui/market/cloth-legendary.webp',
+  GODLY: 'assets/ui/market/cloth-godly.webp',
+  UNIQUE: 'assets/ui/market/cloth-unique.webp',
 };
-export type RaritySymbolSrc = `assets/ui/rarity-${Lowercase<Rarity>}.png`;
+export type RaritySymbolSrc = `assets/ui/rarity-${Lowercase<Rarity>}.webp`;
 export interface RaritySymbol {
   readonly src: RaritySymbolSrc;
   readonly label: string;
 }
 const RARITY_SYMBOLS: Readonly<Record<Rarity, RaritySymbol>> = {
-  COMMON: { src: 'assets/ui/rarity-common.png', label: RARITY_NAMES.COMMON },
-  RARE: { src: 'assets/ui/rarity-rare.png', label: RARITY_NAMES.RARE },
-  EPIC: { src: 'assets/ui/rarity-epic.png', label: RARITY_NAMES.EPIC },
-  LEGENDARY: { src: 'assets/ui/rarity-legendary.png', label: RARITY_NAMES.LEGENDARY },
-  GODLY: { src: 'assets/ui/rarity-godly.png', label: RARITY_NAMES.GODLY },
-  UNIQUE: { src: 'assets/ui/rarity-unique.png', label: RARITY_NAMES.UNIQUE },
+  COMMON: { src: 'assets/ui/rarity-common.webp', label: RARITY_NAMES.COMMON },
+  RARE: { src: 'assets/ui/rarity-rare.webp', label: RARITY_NAMES.RARE },
+  EPIC: { src: 'assets/ui/rarity-epic.webp', label: RARITY_NAMES.EPIC },
+  LEGENDARY: { src: 'assets/ui/rarity-legendary.webp', label: RARITY_NAMES.LEGENDARY },
+  GODLY: { src: 'assets/ui/rarity-godly.webp', label: RARITY_NAMES.GODLY },
+  UNIQUE: { src: 'assets/ui/rarity-unique.webp', label: RARITY_NAMES.UNIQUE },
 };
 export function raritySymbol(rarity: Rarity): RaritySymbol {
   return RARITY_SYMBOLS[rarity];
 }
-export type PriceTagSymbolSrc = `assets/ui/rarity-${Lowercase<Rarity>}-24.png`;
+export type PriceTagSymbolSrc = `assets/ui/rarity-${Lowercase<Rarity>}-24.webp`;
 export interface PriceTagSymbol {
   readonly src: PriceTagSymbolSrc;
   readonly label: string;
 }
 const PRICE_TAG_SYMBOLS: Readonly<Record<Rarity, PriceTagSymbol>> = {
-  COMMON: { src: 'assets/ui/rarity-common-24.png', label: RARITY_NAMES.COMMON },
-  RARE: { src: 'assets/ui/rarity-rare-24.png', label: RARITY_NAMES.RARE },
-  EPIC: { src: 'assets/ui/rarity-epic-24.png', label: RARITY_NAMES.EPIC },
-  LEGENDARY: { src: 'assets/ui/rarity-legendary-24.png', label: RARITY_NAMES.LEGENDARY },
-  GODLY: { src: 'assets/ui/rarity-godly-24.png', label: RARITY_NAMES.GODLY },
-  UNIQUE: { src: 'assets/ui/rarity-unique-24.png', label: RARITY_NAMES.UNIQUE },
+  COMMON: { src: 'assets/ui/rarity-common-24.webp', label: RARITY_NAMES.COMMON },
+  RARE: { src: 'assets/ui/rarity-rare-24.webp', label: RARITY_NAMES.RARE },
+  EPIC: { src: 'assets/ui/rarity-epic-24.webp', label: RARITY_NAMES.EPIC },
+  LEGENDARY: { src: 'assets/ui/rarity-legendary-24.webp', label: RARITY_NAMES.LEGENDARY },
+  GODLY: { src: 'assets/ui/rarity-godly-24.webp', label: RARITY_NAMES.GODLY },
+  UNIQUE: { src: 'assets/ui/rarity-unique-24.webp', label: RARITY_NAMES.UNIQUE },
 };
 export function priceTagSymbol(rarity: Rarity): PriceTagSymbol {
   return PRICE_TAG_SYMBOLS[rarity];
 }
 export const CELL_PX = 64;
 const THUMBNAIL_CELL_PX = [CELL_PX, CELL_PX / 2, CELL_PX / 4] as const;
-export type SpriteSrc = `assets/sprites/${string}.png`;
+export type SpriteSrc = `assets/sprites/${string}.webp`;
 export function spriteSrc(code: ItemCode | ClassCode): SpriteSrc {
-  return `assets/sprites/${code}.png`;
+  return `assets/sprites/${code}.webp`;
 }
 const POCKET_PATCH_FILE = {
   ALL: 'all',
@@ -65,9 +65,9 @@ const POCKET_PATCH_FILE = {
   EMO: 'emo',
   TECH: 'tech',
 } as const satisfies Readonly<Record<ClassPool, string>>;
-export type PocketPatchSrc = `assets/ui/pocket-patch-${(typeof POCKET_PATCH_FILE)[ClassPool]}.png`;
+export type PocketPatchSrc = `assets/ui/pocket-patch-${(typeof POCKET_PATCH_FILE)[ClassPool]}.webp`;
 export function pocketPatchSrc(classPool: ClassPool): PocketPatchSrc {
-  return `assets/ui/pocket-patch-${POCKET_PATCH_FILE[classPool]}.png`;
+  return `assets/ui/pocket-patch-${POCKET_PATCH_FILE[classPool]}.webp`;
 }
 const SAME_BAG_NORTH = 1;
 const SAME_BAG_EAST = 2;

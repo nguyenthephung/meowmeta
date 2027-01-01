@@ -58,8 +58,8 @@
     0 -1px 0 var(--color-night);
   --cursor-default-hotspot: 0 0;
   --cursor-grab-hotspot: 15 18;
-  --cursor-default: url('/assets/ui/cursor-default.png') var(--cursor-default-hotspot), auto;
-  --cursor-grab: url('/assets/ui/cursor-grab.png') var(--cursor-grab-hotspot), grab;
+  --cursor-default: url('/assets/ui/cursor-default.webp') var(--cursor-default-hotspot), auto;
+  --cursor-grab: url('/assets/ui/cursor-grab.webp') var(--cursor-grab-hotspot), grab;
 }
 @utility font-display {
   font-family: var(--font-display);
@@ -83,7 +83,7 @@
   gap: 0.25rem;
   border: 2px solid transparent;
   padding-inline: var(--btn-padding-clear-of-rivets);
-  border-image: var(--btn-idle, url('/assets/ui/btn-wood-idle.png')) 16 fill / 16px round;
+  border-image: var(--btn-idle, url('/assets/ui/btn-wood-idle.webp')) 16 fill / 16px round;
   image-rendering: pixelated;
   color: var(--btn-ink, var(--color-parchment));
   text-shadow: var(--btn-text-shadow, 1px 1px 0 var(--btn-ink-shadow, var(--color-plum)));
@@ -94,11 +94,11 @@
   cursor: pointer;
   user-select: none;
   &:hover:not(:disabled) {
-    border-image-source: var(--btn-hover, url('/assets/ui/btn-wood-hover.png'));
+    border-image-source: var(--btn-hover, url('/assets/ui/btn-wood-hover.webp'));
   }
   &:active:not(:disabled),
   &[data-pressed]:not(:disabled) {
-    border-image-source: var(--btn-pressed, url('/assets/ui/btn-wood-pressed.png'));
+    border-image-source: var(--btn-pressed, url('/assets/ui/btn-wood-pressed.webp'));
     border-top-width: 4px;
     border-bottom-width: 0;
   }
@@ -110,23 +110,23 @@
     outline-offset: 3px;
   }
   &:disabled {
-    border-image-source: url('/assets/ui/btn-disabled.png');
+    border-image-source: url('/assets/ui/btn-disabled.webp');
     color: var(--color-tan);
     text-shadow: var(--text-outline-night);
     cursor: not-allowed;
   }
 }
 @utility btn-ember {
-  --btn-idle: url('/assets/ui/btn-gold-idle.png');
-  --btn-hover: url('/assets/ui/btn-gold-hover.png');
-  --btn-pressed: url('/assets/ui/btn-gold-pressed.png');
+  --btn-idle: url('/assets/ui/btn-gold-idle.webp');
+  --btn-hover: url('/assets/ui/btn-gold-hover.webp');
+  --btn-pressed: url('/assets/ui/btn-gold-pressed.webp');
   --btn-ink: var(--color-wood);
   --btn-ink-shadow: var(--color-butter);
 }
 @utility btn-fight {
-  --btn-idle: url('/assets/ui/btn-fight-idle.png');
-  --btn-hover: url('/assets/ui/btn-fight-hover.png');
-  --btn-pressed: url('/assets/ui/btn-fight-pressed.png');
+  --btn-idle: url('/assets/ui/btn-fight-idle.webp');
+  --btn-hover: url('/assets/ui/btn-fight-hover.webp');
+  --btn-pressed: url('/assets/ui/btn-fight-pressed.webp');
   --btn-ink: var(--color-parchment);
   --btn-text-shadow:
     2px 0 0 var(--color-night), -2px 0 0 var(--color-night), 0 2px 0 var(--color-night),
@@ -155,31 +155,31 @@
   animation: fight-fuse 3000ms linear forwards;
 }
 @utility btn-blue {
-  --btn-idle: url('/assets/ui/btn-blue-idle.png');
-  --btn-hover: url('/assets/ui/btn-blue-hover.png');
-  --btn-pressed: url('/assets/ui/btn-blue-pressed.png');
+  --btn-idle: url('/assets/ui/btn-blue-idle.webp');
+  --btn-hover: url('/assets/ui/btn-blue-hover.webp');
+  --btn-pressed: url('/assets/ui/btn-blue-pressed.webp');
   --btn-ink: var(--color-night);
   --btn-text-shadow: none;
 }
 @utility pixel-panel {
   border: 8px solid transparent;
-  border-image: url('/assets/ui/frame-wood.png') 16 fill / 16px round;
+  border-image: url('/assets/ui/frame-wood.webp') 16 fill / 16px round;
   image-rendering: pixelated;
 }
 @utility pixel-panel-hollow {
   border: 8px solid transparent;
-  border-image: url('/assets/ui/frame-wood.png') 16 / 16px round;
+  border-image: url('/assets/ui/frame-wood.webp') 16 / 16px round;
   image-rendering: pixelated;
 }
 @utility panel-parchment {
   border: 10px solid transparent;
-  border-image: url('/assets/ui/frame-parchment.png') 16 fill / 16px round;
+  border-image: url('/assets/ui/frame-parchment.webp') 16 fill / 16px round;
   image-rendering: pixelated;
   color: var(--color-plum);
 }
 @utility panel-tooltip {
   border: 12px solid transparent;
-  border-image: url('/assets/ui/frame-tooltip.png') 16 fill / 16px round;
+  border-image: url('/assets/ui/frame-tooltip.webp') 16 fill / 16px round;
   image-rendering: pixelated;
   color: var(--color-parchment);
   text-shadow: var(--text-outline-night);
@@ -192,7 +192,7 @@
   border-style: solid;
   border-color: transparent;
   border-width: 0 48px;
-  border-image: url('/assets/ui/ribbon-banner.png') 0 48 fill / 0 48px round;
+  border-image: url('/assets/ui/ribbon-banner.webp') 0 48 fill / 0 48px round;
   image-rendering: pixelated;
   color: var(--color-parchment);
   font-family: var(--font-display);
@@ -204,7 +204,7 @@
   left: -16px;
   width: 1312px;
   height: 736px;
-  background: url('/assets/ui/market/market-bg-far.png') no-repeat;
+  background: url('/assets/ui/market/market-bg-far.webp') no-repeat;
   image-rendering: pixelated;
   filter: saturate(0.65);
 }
@@ -213,7 +213,7 @@
   left: -16px;
   width: 1312px;
   height: 736px;
-  background: url('/assets/ui/market/market-bg-mid.png') no-repeat;
+  background: url('/assets/ui/market/market-bg-mid.webp') no-repeat;
   image-rendering: pixelated;
   filter: saturate(0.65);
 }
@@ -224,7 +224,7 @@
   background-color: rgb(24 20 37 / 0.5);
 }
 @utility title-bg {
-  background: url('/assets/ui/title-bg.png') no-repeat;
+  background: url('/assets/ui/title-bg.webp') no-repeat;
   image-rendering: pixelated;
 }
 @utility title-dim {
@@ -292,11 +292,11 @@
 @utility title-sign-arrow {
   width: 144px;
   height: 44px;
-  background: url('/assets/ui/title/sign-arrow.png') no-repeat;
+  background: url('/assets/ui/title/sign-arrow.webp') no-repeat;
   image-rendering: pixelated;
   cursor: pointer;
   &:hover:not(:disabled) {
-    background-image: url('/assets/ui/title/sign-arrow-hover.png');
+    background-image: url('/assets/ui/title/sign-arrow-hover.webp');
   }
   &:active:not(:disabled) {
     translate: 0 2px;
@@ -309,26 +309,26 @@
 @utility string-lights {
   width: 1280px;
   height: 24px;
-  background: url('/assets/ui/market/string-lights-off.png') repeat-x;
+  background: url('/assets/ui/market/string-lights-off.webp') repeat-x;
   image-rendering: pixelated;
 }
 @utility string-lights-on {
-  background: url('/assets/ui/market/string-lights-on.png') repeat-x;
+  background: url('/assets/ui/market/string-lights-on.webp') repeat-x;
   image-rendering: pixelated;
   animation: string-lights-on 480ms steps(8, end) both;
 }
 @utility market-mat {
   border: 16px solid transparent;
-  border-image: url('/assets/ui/market/mat-frame.png') 16 / 16px round;
+  border-image: url('/assets/ui/market/mat-frame.webp') 16 / 16px round;
   background:
     linear-gradient(rgb(24 20 37 / 0.3), rgb(24 20 37 / 0.3)),
-    url('/assets/ui/market/mat-tile.png') repeat;
+    url('/assets/ui/market/mat-tile.webp') repeat;
   image-rendering: pixelated;
 }
 @utility market-cage {
   border: 16px solid transparent;
-  border-image: url('/assets/ui/market/cage-frame.png') 16 / 16px round;
-  background: url('/assets/ui/market/tarp-tile.png') repeat;
+  border-image: url('/assets/ui/market/cage-frame.webp') 16 / 16px round;
+  background: url('/assets/ui/market/tarp-tile.webp') repeat;
   image-rendering: pixelated;
 }
 @utility cage-sign {
@@ -339,7 +339,7 @@
   justify-content: center;
   width: 128px;
   height: 24px;
-  background: url('/assets/ui/market/cage-sign.png') no-repeat;
+  background: url('/assets/ui/market/cage-sign.webp') no-repeat;
   image-rendering: pixelated;
   color: var(--color-parchment);
   text-shadow: var(--text-outline-night);
@@ -352,13 +352,13 @@
   right: 0;
   left: 0;
   height: 128px;
-  background: url('/assets/ui/market/cage-bars.png') repeat-x;
+  background: url('/assets/ui/market/cage-bars.webp') repeat-x;
   image-rendering: pixelated;
 }
 @utility tarp-sheet {
   position: absolute;
   inset: 0;
-  background: url('/assets/ui/market/tarp-tile.png') repeat;
+  background: url('/assets/ui/market/tarp-tile.webp') repeat;
   image-rendering: pixelated;
   &::before {
     content: '';
@@ -367,7 +367,7 @@
     bottom: 0;
     left: -24px;
     width: 24px;
-    background: url('/assets/ui/market/tarp-hem.png') repeat-y;
+    background: url('/assets/ui/market/tarp-hem.webp') repeat-y;
     image-rendering: pixelated;
   }
 }
@@ -403,11 +403,11 @@
   border-style: solid;
   border-color: transparent;
   border-width: 0 12px;
-  border-image: url('/assets/ui/market/price-tag-24.png') 0 12 fill / 0 12px round;
+  border-image: url('/assets/ui/market/price-tag-24.webp') 0 12 fill / 0 12px round;
   image-rendering: pixelated;
 }
 @utility sale-sign {
-  background: url('/assets/ui/market/sale-sign.png') no-repeat;
+  background: url('/assets/ui/market/sale-sign.webp') no-repeat;
   image-rendering: pixelated;
   color: var(--color-night);
   font-family: var(--font-display);
@@ -415,27 +415,27 @@
   line-height: 1;
 }
 @utility sold-out-sign {
-  background: url('/assets/ui/market/sold-out-sign.png') no-repeat;
+  background: url('/assets/ui/market/sold-out-sign.webp') no-repeat;
   image-rendering: pixelated;
   font-family: var(--font-display);
   font-synthesis-weight: none;
   line-height: 1;
 }
 @utility sell-basket {
-  background: var(--basket, url('/assets/ui/market/sell-basket.png')) no-repeat;
+  background: var(--basket, url('/assets/ui/market/sell-basket.webp')) no-repeat;
   image-rendering: pixelated;
 }
 @utility sell-basket-active {
-  --basket: url('/assets/ui/market/sell-basket-active.png');
+  --basket: url('/assets/ui/market/sell-basket-active.webp');
 }
 @utility chalkboard {
   border: 16px solid transparent;
-  border-image: url('/assets/ui/market/chalkboard.png') 16 fill / 16px round;
+  border-image: url('/assets/ui/market/chalkboard.webp') 16 fill / 16px round;
   image-rendering: pixelated;
 }
 @utility shopkeeper-bubble {
   border: 8px solid transparent;
-  border-image: url('/assets/ui/market/bubble.png') 8 fill / 8px round;
+  border-image: url('/assets/ui/market/bubble.webp') 8 fill / 8px round;
   image-rendering: pixelated;
 }
 @utility shopkeeper-breathe {
@@ -461,11 +461,11 @@
   color: var(--color-plum);
   cursor: pointer;
   &:hover:not([aria-disabled='true']) .roll-tag {
-    --flag: url('/assets/ui/market/roll-flag-hover.png');
+    --flag: url('/assets/ui/market/roll-flag-hover.webp');
   }
   &[data-pressed] .roll-tag {
     translate: 0 2px;
-    --flag: url('/assets/ui/market/roll-flag-pressed.png');
+    --flag: url('/assets/ui/market/roll-flag-pressed.webp');
   }
   &[data-released] .roll-tag {
     animation: tactile-bounce 120ms steps(3, end);
@@ -483,11 +483,11 @@
   }
 }
 @utility roll-cord {
-  background: url('/assets/ui/market/roll-rope.png') repeat-y;
+  background: url('/assets/ui/market/roll-rope.webp') repeat-y;
   image-rendering: pixelated;
 }
 @utility roll-tag {
-  background: var(--flag, url('/assets/ui/market/roll-flag.png')) no-repeat;
+  background: var(--flag, url('/assets/ui/market/roll-flag.webp')) no-repeat;
   image-rendering: pixelated;
   color: var(--color-plum);
   text-shadow: 1px 1px 0 var(--color-parchment);
@@ -501,7 +501,7 @@
 @utility bag-flap {
   width: 128px;
   height: 22px;
-  background: url('/assets/ui/bag-flap.png') no-repeat;
+  background: url('/assets/ui/bag-flap.webp') no-repeat;
   image-rendering: pixelated;
 }
 @property --well-border {
@@ -511,16 +511,16 @@
 }
 @utility pixel-well {
   border: var(--well-border) solid transparent;
-  border-image: url('/assets/ui/frame-well.png') 8 fill / 8px round;
+  border-image: url('/assets/ui/frame-well.webp') 8 fill / 8px round;
   image-rendering: pixelated;
 }
 @utility pixel-well-hollow {
   border: 2px solid transparent;
-  border-image: url('/assets/ui/frame-well.png') 8 / 8px round;
+  border-image: url('/assets/ui/frame-well.webp') 8 / 8px round;
   image-rendering: pixelated;
 }
 @utility pixel-cell-locked {
-  background-image: url('/assets/ui/cell-locked.png');
+  background-image: url('/assets/ui/cell-locked.webp');
   image-rendering: pixelated;
 }
 @utility damage-outline {
@@ -1192,7 +1192,7 @@ html,
 body {
   min-height: 100%;
   background-color: var(--color-wood);
-  background-image: url('/assets/ui/page-bg-tile.png');
+  background-image: url('/assets/ui/page-bg-tile.webp');
   color: var(--color-parchment);
   font-family: var(--font-display);
   font-size: var(--text-body);

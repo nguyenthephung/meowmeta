@@ -29,7 +29,7 @@ describe('ItemTooltip Rarity line (GDD 7.1.1 "Tooltip", W-14)', () => {
     expect(classes).toContain('border-b-2');
     expect(classes).toContain(`border-rarity-${rarity.toLowerCase()}`);
     expect(classes.filter((name) => name.startsWith('text-'))).toEqual(['text-parchment']);
-    expect(symbol.getAttribute('src')).toBe(`assets/ui/rarity-${rarity.toLowerCase()}.png`);
+    expect(symbol.getAttribute('src')).toBe(`assets/ui/rarity-${rarity.toLowerCase()}.webp`);
     expect([symbol.width, symbol.height]).toEqual([16, 16]);
   });
 

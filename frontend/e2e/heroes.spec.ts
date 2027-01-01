@@ -61,7 +61,7 @@ for (const viewport of VIEWPORTS) {
     await page.setViewportSize(viewport);
     await page.goto('/');
     const classIcon = page.locator('button[data-class-code="TECH"] img');
-    await expect(classIcon).toHaveAttribute('src', 'assets/sprites/TECH.png');
+    await expect(classIcon).toHaveAttribute('src', 'assets/sprites/TECH.webp');
     await page.locator('button[data-class-code="TECH"]').click();
     await page.getByTestId('play-now-button').click();
     await expect(page.getByTestId('hud-round')).toHaveText('Round 1');
@@ -80,10 +80,10 @@ for (const viewport of VIEWPORTS) {
 
     const left = page.locator('[data-testid="hero-character"][data-side="LEFT"]');
     const right = page.locator('[data-testid="hero-character"][data-side="RIGHT"]');
-    await expect(left.getByRole('img')).toHaveAttribute('src', 'assets/sprites/heroes/TECH.png');
+    await expect(left.getByRole('img')).toHaveAttribute('src', 'assets/sprites/heroes/TECH.webp');
     await expect(right.getByRole('img')).toHaveAttribute(
       'src',
-      `assets/sprites/heroes/${started.rightHero.classCode}.png`,
+      `assets/sprites/heroes/${started.rightHero.classCode}.webp`,
     );
     for (const hero of [left, right]) {
       const size = await hero
@@ -334,7 +334,7 @@ test('the Battle draws Bag cells from the stitched fabric atlas of the Shop and 
       const mask = sameBag(0, -1, 1) + sameBag(1, 0, 2) + sameBag(0, 1, 4) + sameBag(-1, 0, 8);
       const pool = poolOf.get(pocket.bagCode)?.toLowerCase();
       expect(pool).toBeDefined();
-      expect(pocket.image).toMatch(new RegExp(`/assets/ui/pocket-patch-${pool}\\.png"\\)$`));
+      expect(pocket.image).toMatch(new RegExp(`/assets/ui/pocket-patch-${pool}\\.webp"\\)$`));
       expect(pocket.size).toBe(`${4 * cellPx}px ${4 * cellPx}px`);
       expect(pocket.position).toBe(`${-(mask % 4) * cellPx}px ${-Math.floor(mask / 4) * cellPx}px`);
       expect(pocket.rendering).toBe('pixelated');

@@ -22,7 +22,7 @@ export function runCheck(run: RunState): RunCheck {
       throw new Error(`RunState phase ENDED needs status VICTORY or GAME_OVER, got ${run.status}`);
   }
 }
-export type RunEndIcon = `assets/ui/icon-${'trophy' | 'heart'}.png`;
+export type RunEndIcon = `assets/ui/icon-${'trophy' | 'heart'}.webp`;
 export interface RunEndStat {
   readonly key: 'round' | 'trophies' | 'hearts';
   readonly label: string;
@@ -49,14 +49,14 @@ export function runEndView(run: RunState, heroClass: HeroClassDef): RunEndView {
         label: RUN_END_TEXT.trophies,
         value: run.trophies,
         text: `${run.trophies}/${TROPHY_GOAL}`,
-        icon: 'assets/ui/icon-trophy.png',
+        icon: 'assets/ui/icon-trophy.webp',
       },
       {
         key: 'hearts',
         label: RUN_END_TEXT.hearts,
         value: run.hearts,
         text: `${run.hearts}/${MAX_HEARTS}`,
-        icon: 'assets/ui/icon-heart.png',
+        icon: 'assets/ui/icon-heart.webp',
       },
     ],
   };

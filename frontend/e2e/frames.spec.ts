@@ -8,14 +8,14 @@ interface Frame {
   readonly width: string;
   readonly repeat: string;
 }
-const WOOD: Frame = { file: 'frame-wood.png', slice: '16 fill', width: '16px', repeat: 'round' };
-const PARCHMENT: Frame = { ...WOOD, file: 'frame-parchment.png' };
-const WELL: Frame = { file: 'frame-well.png', slice: '8 fill', width: '8px', repeat: 'round' };
+const WOOD: Frame = { file: 'frame-wood.webp', slice: '16 fill', width: '16px', repeat: 'round' };
+const PARCHMENT: Frame = { ...WOOD, file: 'frame-parchment.webp' };
+const WELL: Frame = { file: 'frame-well.webp', slice: '8 fill', width: '8px', repeat: 'round' };
 const HOLLOW_WOOD: Frame = { ...WOOD, slice: '16' };
 const HOLLOW_WELL: Frame = { ...WELL, slice: '8' };
 const TRANSPARENT = 'rgba(0, 0, 0, 0)';
 const RIBBON: Frame = {
-  file: 'ribbon-banner.png',
+  file: 'ribbon-banner.webp',
   slice: '0 48 fill',
   width: '0 48px',
   repeat: 'round',
@@ -95,7 +95,7 @@ async function expectPageTileOutside(page: Page, scene: Locator): Promise<void> 
   await page.setViewportSize(LARGE_VIEWPORT);
   expect(
     fileOf(await page.locator('body').evaluate((b) => getComputedStyle(b).backgroundImage)),
-  ).toBe('page-bg-tile.png');
+  ).toBe('page-bg-tile.webp');
   const outsideIsBare = await scene.evaluate(
     (frame) => !frame.contains(document.elementFromPoint(40, 40)),
   );
@@ -110,8 +110,8 @@ async function startRun(page: Page): Promise<void> {
 async function expectMarketScene(page: Page, scene: Locator): Promise<void> {
   for (const layer of ['market-bg-far', 'market-bg-mid']) {
     const art = scene.locator(`[data-layer="${layer}"]`);
-    expect(fileOf(await backgroundOf(art))).toBe(`${layer}.png`);
-    expect(await naturalSize(page, `assets/ui/market/${layer}.png`)).toEqual([
+    expect(fileOf(await backgroundOf(art))).toBe(`${layer}.webp`);
+    expect(await naturalSize(page, `assets/ui/market/${layer}.webp`)).toEqual([
       MARKET_BG.width,
       MARKET_BG.height,
     ]);
@@ -161,7 +161,7 @@ test('the Shop draws its blocks with the drawn frames on the market backdrop and
     expect(await frameOf(block)).toEqual(WOOD);
   }
   const emptyStorageSlot = page.locator('li[aria-label="Ô trống"]').first();
-  expect(fileOf(await backgroundOf(emptyStorageSlot))).toBe('pocket-patch-all.png');
+  expect(fileOf(await backgroundOf(emptyStorageSlot))).toBe('pocket-patch-all.webp');
   expect(await backgroundPositionOf(emptyStorageSlot)).toBe('0px 0px');
   expect((await rectOf(emptyStorageSlot)).slice(2)).toEqual([GRID_CELL_PX, GRID_CELL_PX]);
   expect(await frameOf(balo)).toEqual(HOLLOW_WOOD);
@@ -174,13 +174,13 @@ test('the Shop draws its blocks with the drawn frames on the market backdrop and
   expect(await pockets.count()).toBeGreaterThan(0);
   for (const pocket of await pockets.all()) {
     expect(await pocket.evaluate((e) => getComputedStyle(e).opacity)).toBe('1');
-    expect(fileOf(await backgroundOf(pocket))).toMatch(/^pocket-patch-(all|chaos)\.png$/);
+    expect(fileOf(await backgroundOf(pocket))).toMatch(/^pocket-patch-(all|chaos)\.webp$/);
   }
   for (const well of [page.getByTestId('hud-gold'), page.getByTestId('storage-count')]) {
     expect(await frameOf(well)).toEqual(WELL);
   }
   expect(await backgroundOf(page.locator('[data-open="false"]').first())).toMatch(
-    /^url\("[^"]*\/assets\/ui\/cell-locked\.png"\)$/,
+    /^url\("[^"]*\/assets\/ui\/cell-locked\.webp"\)$/,
   );
   await expectPageTileOutside(page, scene);
   await expectMarketScene(page, scene);
@@ -265,7 +265,7 @@ test('the Battle and Combat Log sit on arena-bg with a well controls bar on top'
   await startRun(page);
   await startFight(page);
   const arena = page.getByTestId('arena-screen');
-  await expectSceneFrame(page, arena, 'arena-bg.png');
+  await expectSceneFrame(page, arena, 'arena-bg.webp');
   const controls = page.getByTestId('battle-controls');
   expect(await frameOf(controls)).toEqual(WELL);
   expect((await rectOf(controls))[3]).toBe(48);
@@ -277,7 +277,7 @@ test('the Battle and Combat Log sit on arena-bg with a well controls bar on top'
     expect((await rectOf(ribbon))[3]).toBe(40);
   }
   await expectPageTileOutside(page, arena);
-  await expectSceneFrame(page, arena, 'arena-bg.png');
+  await expectSceneFrame(page, arena, 'arena-bg.webp');
   await page.getByTestId('skip-button').click();
   await page.getByTestId('round-result-log').click();
   const log = page.getByTestId('combat-log');

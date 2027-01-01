@@ -65,7 +65,7 @@ const PRICE_FONT_SIZE = '20px';
 const PRICE_TAG_SYMBOL_PX = 24;
 const RESERVE_HIT_PX = 32;
 const IDLE_MS = 20_000;
-const SLEEPY_IMAGE_PATH = /\/assets\/ui\/market\/shopkeeper-sleepy\.png$/;
+const SLEEPY_IMAGE_PATH = /\/assets\/ui\/market\/shopkeeper-sleepy\.webp$/;
 const CENTRE_OF_STARTER_BACKPACK: GridPoint = { x: 3, y: 3 };
 const CHEAP_REFUND_GOLD = 2;
 const TECH_ROUND_1_FIRST_ROLL_BY_AREA: Record<Area, PinnedOffer> = {
@@ -324,7 +324,7 @@ test('the cage still shows when no offer is a cat, and fills with five cats', as
         await expect(empty).toHaveText('Mèo đi vắng');
         await expect(empty.getByTestId('cage-fish-bowl')).toHaveAttribute(
           'src',
-          'assets/ui/market/fish-bowl.png',
+          'assets/ui/market/fish-bowl.webp',
         );
       } else await expect(empty).toHaveCount(0);
       expect((await cage.boundingBox())?.width).toBeGreaterThanOrEqual(128);
@@ -517,7 +517,7 @@ test.describe('with motion', () => {
       await page
         .locator('[data-ambient="string-lights"] .string-lights-on')
         .evaluate((lights) => getComputedStyle(lights).backgroundImage),
-    ).toContain('string-lights-on.png');
+    ).toContain('string-lights-on.webp');
     const reserved = posted(page, /\/shop\/reserve$/);
     await page.getByTestId('shop-slot-0').getByTestId('reserve-button').click();
     await reserved;
@@ -1140,13 +1140,13 @@ test('Bày lại is a pennant flag attached to the lantern rope above the money 
   await startRun(page);
   const tag = page.getByTestId('roll-button').locator('.roll-tag');
   const flag = () => tag.evaluate((element) => getComputedStyle(element).backgroundImage);
-  expect(await flag()).toMatch(/\/assets\/ui\/market\/roll-flag\.png"\)$/);
+  expect(await flag()).toMatch(/\/assets\/ui\/market\/roll-flag\.webp"\)$/);
   const tagBox = await tag.boundingBox();
   const tinBox = await page.getByTestId('money-tin').boundingBox();
   if (tagBox === null || tinBox === null) throw new Error('Bày lại or money-tin has no box');
   expect(tagBox.y + tagBox.height).toBeLessThan(tinBox.y);
   await page.mouse.move(tagBox.x + tagBox.width / 2, tagBox.y + tagBox.height / 2);
-  await expect.poll(flag).toMatch(/\/assets\/ui\/market\/roll-flag-hover\.png"\)$/);
+  await expect.poll(flag).toMatch(/\/assets\/ui\/market\/roll-flag-hover\.webp"\)$/);
   expect(errors).toEqual([]);
 });
 test('every stall offer shows its 24px rarity symbol, a 20px price, a 32px Giữ hàng button and the footprint of its cells, all inside the stall', async ({
@@ -1161,7 +1161,7 @@ test('every stall offer shows its 24px rarity symbol, a 20px price, a 32px Giữ
     const symbol = slot.getByTestId('slot-rarity');
     await expect(symbol).toHaveAttribute(
       'src',
-      `assets/ui/rarity-${offer.rarity.toLowerCase()}-24.png`,
+      `assets/ui/rarity-${offer.rarity.toLowerCase()}-24.webp`,
     );
     expect(await symbol.evaluate((image: HTMLImageElement) => image.decode())).toBeUndefined();
     expect(

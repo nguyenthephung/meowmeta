@@ -16,7 +16,7 @@ describe('HeroSprite', () => {
     'draws the %s full-body hero at 160×240',
     (classCode) => {
       const image = render(classCode, 'LEFT').querySelector('img');
-      expect(image?.getAttribute('src')).toBe(`assets/sprites/heroes/${classCode}.png`);
+      expect(image?.getAttribute('src')).toBe(`assets/sprites/heroes/${classCode}.webp`);
       expect([image?.getAttribute('width'), image?.getAttribute('height')]).toEqual(['160', '240']);
       expect(image?.getAttribute('alt')).toBe(`Bạn · ${classCode}`);
     },

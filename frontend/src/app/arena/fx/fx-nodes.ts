@@ -224,7 +224,7 @@ function statusIconViews(scene: FxScene, { tick, tickProgress }: FxMoment): Stat
       maxOpaquePx: STATUS_ICON_OPAQUE_PX,
       side,
       status,
-      src: `assets/ui/status/${status}.png`,
+      src: `assets/ui/status/${status}.webp`,
       left: at.x - half,
       top: at.y - half,
     };

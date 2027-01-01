@@ -320,7 +320,7 @@ function impact(overrides: Partial<Impact> = {}): Impact {
     rays: 'RAYS_8',
     rings: 1,
     shards: 10,
-    sprite: { src: 'assets/sprites/POP_CAT.png', rotation: 0, width: 64, height: 64 },
+    sprite: { src: 'assets/sprites/POP_CAT.webp', rotation: 0, width: 64, height: 64 },
     ...overrides,
   };
 }
@@ -522,7 +522,7 @@ describe('opaque-pixel bounds (GDD 7.1 "Ngân sách diện tích")', () => {
   });
   it('bounds every particle shape by the sum of its rectangles', () => {
     const sprite = {
-      src: 'assets/sprites/POP_CAT.png',
+      src: 'assets/sprites/POP_CAT.webp',
       rotation: 0,
       width: 128,
       height: 64,

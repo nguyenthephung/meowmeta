@@ -3,12 +3,12 @@ import { MAX_HEARTS, TROPHY_GOAL } from '../../api/contract-limits';
 import { COMMON_TEXT, ROUND_RESULT_TEXT } from '../../i18n/strings.vi';
 import { tallyRows, type HeartSlot, type TrophySlot } from '../round-result-view';
 export const TROPHY_SRC: Readonly<Record<TrophySlot, string>> = {
-  FULL: 'assets/ui/round/trophy-full.png',
-  EMPTY: 'assets/ui/round/trophy-empty.png',
+  FULL: 'assets/ui/round/trophy-full.webp',
+  EMPTY: 'assets/ui/round/trophy-empty.webp',
 };
 export const HEART_SRC: Readonly<Record<HeartSlot, string>> = {
-  FULL: 'assets/ui/round/heart-full.png',
-  BROKEN: 'assets/ui/round/heart-broken.png',
+  FULL: 'assets/ui/round/heart-full.webp',
+  BROKEN: 'assets/ui/round/heart-broken.webp',
 };
 @Component({
   selector: 'mm-round-tally',

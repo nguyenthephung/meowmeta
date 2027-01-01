@@ -11,9 +11,9 @@
       data-testid="cage-empty-sign"
       >{{ text.cageEmpty }}</span
     >
-    <img
+    <img loading="lazy" decoding="async"
       class="pixelated absolute top-[100px] left-12 max-w-none"
-      src="assets/ui/market/fish-bowl.png"
+      src="assets/ui/market/fish-bowl.webp"
       [alt]="text.fishBowl"
       width="32"
       height="24"
@@ -21,10 +21,10 @@
     />
   </div>
 }
-<img
+<img loading="lazy" decoding="async"
   class="cage-door pixelated pointer-events-none absolute top-0 -right-4 max-w-none origin-right"
   [class.cage-door-swing]="doorOpen()"
-  src="assets/ui/market/cage-door.png"
+  src="assets/ui/market/cage-door.webp"
   alt=""
   width="48"
   height="112"

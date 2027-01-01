@@ -244,7 +244,7 @@ test.describe('with motion', () => {
     if (outcome === 'LOSS') {
       await expect(
         screen.locator(`[data-testid="round-heart-slot"][data-index="${after.hearts}"]`),
-      ).toHaveCSS('background-image', /heart-broken\.png/);
+      ).toHaveCSS('background-image', /heart-broken\.webp/);
     }
     expect(errors).toEqual([]);
   });
@@ -362,7 +362,7 @@ test('F-12 Tiếp tục is the 20px primary button, takes focus when the screen 
   expect(box?.height).toBeGreaterThanOrEqual(PRIMARY_BUTTON.minHeightPx);
   expect(box?.width).toBeGreaterThanOrEqual(PRIMARY_BUTTON.minWidthPx);
   const log = screen.getByTestId('round-result-log');
-  await expect(log).toHaveCSS('border-image-source', /btn-wood-idle\.png/);
+  await expect(log).toHaveCSS('border-image-source', /btn-wood-idle\.webp/);
   expect((await log.boundingBox())?.width).toBeLessThan(box?.width ?? 0);
   await page.keyboard.press('Enter');
   await expect(page.locator('[data-testid="fight-button"]:enabled')).toBeVisible();

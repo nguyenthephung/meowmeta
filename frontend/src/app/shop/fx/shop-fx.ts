@@ -44,7 +44,7 @@ const ITEM_SIGN = {
 } as const;
 export type SignTarget =
   { readonly kind: 'GRID'; readonly anchor: GridPoint } | { readonly kind: 'STORAGE' };
-const COIN_SRC = 'assets/ui/icon-gold.png';
+const COIN_SRC = 'assets/ui/icon-gold.webp';
 const BACKPACK_GRID = '[data-testid="backpack-grid"]';
 const FX_LAYER = '[data-testid="fx-layer"]';
 const GOLD_ICON = '[data-testid="hud-gold-icon"]';

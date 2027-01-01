@@ -3,7 +3,7 @@ import type { ClassCode, Side } from '../../api/contract';
 import type { Squash } from '../replay/fx-curves';
 const FACING: Readonly<Record<Side, number>> = { LEFT: 1, RIGHT: -1 };
 
-export type HeroSpriteSrc = `assets/sprites/heroes/${ClassCode}.png`;
+export type HeroSpriteSrc = `assets/sprites/heroes/${ClassCode}.webp`;
 
 @Component({
   selector: 'mm-hero-sprite',
@@ -38,6 +38,6 @@ export class HeroSprite {
     return facing === 1 && x === 1 && y === 1 ? null : `${facing * x} ${y}`;
   });
   protected readonly src = computed(
-    (): HeroSpriteSrc => `assets/sprites/heroes/${this.classCode()}.png`,
+    (): HeroSpriteSrc => `assets/sprites/heroes/${this.classCode()}.webp`,
   );
 }

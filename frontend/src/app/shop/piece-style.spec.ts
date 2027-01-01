@@ -54,12 +54,12 @@ describe('piece sprites', () => {
   it('uses 64px grid cells', () => {
     expect(CELL_PX).toBe(64);
   });
-  it('maps all 96 items and 9 bags of the catalog to assets/sprites/<CODE>.png', () => {
+  it('maps all 96 items and 9 bags of the catalog to assets/sprites/<CODE>.webp', () => {
     expect(realCatalog.items.size).toBe(96);
     expect(realCatalog.bags.size).toBe(9);
     for (const piece of pieces) {
       const thumbnail = pieceThumbnail(realCatalog, piece.code, STORAGE_SLOT_FRAME);
-      expect(thumbnail.sprite.src).toBe(`assets/sprites/${piece.code}.png`);
+      expect(thumbnail.sprite.src).toBe(`assets/sprites/${piece.code}.webp`);
       expect(thumbnail.border).toMatch(/^border-rarity-[a-z]+$/);
       expect(Object.keys(thumbnail).sort()).toEqual(['border', 'code', 'name', 'sprite']);
     }
@@ -72,7 +72,7 @@ describe('piece sprites', () => {
       origin: { x: 3, y: 1 },
     });
     expect(sprite).toEqual({
-      src: 'assets/sprites/PIXEL_PIG_SPEAR.png',
+      src: 'assets/sprites/PIXEL_PIG_SPEAR.webp',
       left: 192,
       top: 64,
       width: 64,
@@ -167,7 +167,7 @@ describe('piece sprites', () => {
     expect(new Set(symbols.map(({ src }) => src)).size).toBe(6);
     expect(new Set(symbols.map(({ label }) => label)).size).toBe(6);
     for (const [index, rarity] of RARITIES.entries()) {
-      expect(symbols[index].src).toBe(`assets/ui/rarity-${rarity.toLowerCase()}.png`);
+      expect(symbols[index].src).toBe(`assets/ui/rarity-${rarity.toLowerCase()}.webp`);
     }
   });
   it('refuses a sprite that no whole-factor thumbnail fits', () => {
@@ -245,11 +245,11 @@ describe('pocketPatchPosition', () => {
 describe('pocketPatchSrc', () => {
   it('names the atlas of the class pool', () => {
     expect((['ALL', 'CHAOS', 'RICH', 'EMO', 'TECH'] as const).map(pocketPatchSrc)).toEqual([
-      'assets/ui/pocket-patch-all.png',
-      'assets/ui/pocket-patch-chaos.png',
-      'assets/ui/pocket-patch-rich.png',
-      'assets/ui/pocket-patch-emo.png',
-      'assets/ui/pocket-patch-tech.png',
+      'assets/ui/pocket-patch-all.webp',
+      'assets/ui/pocket-patch-chaos.webp',
+      'assets/ui/pocket-patch-rich.webp',
+      'assets/ui/pocket-patch-emo.webp',
+      'assets/ui/pocket-patch-tech.webp',
     ]);
   });
 });

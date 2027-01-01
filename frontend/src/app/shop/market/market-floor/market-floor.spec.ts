@@ -54,7 +54,7 @@ describe('MarketFloor crate lids', () => {
     expect(lidOf(1)?.dataset['rarity']).toBe('GODLY');
     expect(lidOf(2)).toBeNull();
     const lid = lidOf(0)?.querySelector<HTMLImageElement>('img.crate-lid');
-    expect(lid?.getAttribute('src')).toBe('assets/ui/market/crate-lid-epic.png');
+    expect(lid?.getAttribute('src')).toBe('assets/ui/market/crate-lid-epic.webp');
     expect(lid?.style.animationDelay).toBe('140ms');
     expect(lid?.style.animationDuration).toBe('320ms');
   });

@@ -46,12 +46,12 @@ describe('runEndView', () => {
       chaos,
     );
     expect(view.className).toBe('Tổ Lái · CHAOS');
-    expect(view.icon).toBe('assets/sprites/CHAOS.png');
+    expect(view.icon).toBe('assets/sprites/CHAOS.webp');
     expect(view.round).toMatchObject({ key: 'round', value: 12, text: '12' });
     expect(view.round.icon).toBeUndefined();
     expect(view.tally.map(({ key, value, text, icon }) => [key, value, text, icon])).toEqual([
-      ['trophies', 10, '10/10', 'assets/ui/icon-trophy.png'],
-      ['hearts', 3, '3/5', 'assets/ui/icon-heart.png'],
+      ['trophies', 10, '10/10', 'assets/ui/icon-trophy.webp'],
+      ['hearts', 3, '3/5', 'assets/ui/icon-heart.webp'],
     ]);
   });
 });

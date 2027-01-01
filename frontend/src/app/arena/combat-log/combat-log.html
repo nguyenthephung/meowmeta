@@ -8,7 +8,7 @@
   >
     <header class="relative flex h-8 items-center justify-center">
       <h2 id="combat-log-title" class="ribbon-banner w-72 gap-1.5 text-title tracking-wider">
-        <img class="pixelated" src="assets/ui/icon-log-book.png" alt="" width="32" height="32" />
+        <img loading="lazy" decoding="async" class="pixelated" src="assets/ui/icon-log-book.webp" alt="" width="32" height="32" />
         {{ text.title }}
       </h2>
       <span
@@ -29,7 +29,7 @@
             </h3>
             @for (metric of metrics; track metric.key) {
               <span class="flex items-center gap-1 uppercase">
-                <img class="pixelated" [src]="metric.icon" alt="" width="24" height="24" />
+                <img loading="lazy" decoding="async" class="pixelated" [src]="metric.icon" alt="" width="24" height="24" />
                 {{ metric.label }}
               </span>
             }
@@ -45,7 +45,7 @@
                 [attr.data-block]="row.block.value"
                 [attr.data-heal]="row.heal.value"
               >
-                <img
+                <img loading="lazy" decoding="async"
                   class="pixelated size-8 object-contain"
                   [src]="row.sprite"
                   alt=""
@@ -89,7 +89,7 @@
         data-testid="share-replay"
         (click)="copyLink()"
       >
-        <img class="pixelated" src="/assets/ui/icon-share.png" alt="" width="32" height="32" />
+        <img loading="lazy" decoding="async" class="pixelated" src="/assets/ui/icon-share.webp" alt="" width="32" height="32" />
         {{ text.share }}
       </button>
       @if (shareText(); as shareText) {
