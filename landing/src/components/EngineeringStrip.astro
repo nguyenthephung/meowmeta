@@ -1,0 +1,65 @@
+---
+import { ENGINEERING_METRICS, SITE_URLS } from '../data/showcase';
+---
+
+<section id="engineering" class="mx-auto max-w-6xl px-4 py-14 sm:px-6 md:py-20">
+  <div class="wood-panel rounded-2xl p-6 sm:p-8 lg:p-10">
+    <div class="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
+      <div class="max-w-2xl">
+        <p class="font-mono text-xs font-bold tracking-widest text-emerald-400 uppercase">
+          PRODUCTION-GRADE ARCHITECTURE
+        </p>
+        <h2 class="mt-2 text-2xl font-extrabold tracking-tight text-parchment-100 sm:text-4xl">
+          Engine Tất Định &amp; Hệ Thống Meta Thời Gian Thực
+        </h2>
+        <p class="mt-3 text-sm leading-relaxed text-parchment-300 sm:text-base">
+          Tách biệt hoàn toàn lõi mô phỏng Pure Java 21 khỏi Spring Boot REST, khóa giao dịch bằng
+          Redisson và đẩy luồng phân tích tỷ lệ thắng qua Kafka → Prometheus → Grafana.
+        </p>
+      </div>
+
+      <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+        <a
+          href={SITE_URLS.grafana}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="pixel-btn-secondary inline-flex items-center justify-center gap-2 rounded-lg px-5 py-3 text-sm font-extrabold tracking-wide uppercase"
+        >
+          <span>Live Meta Dashboard</span>
+          <span class="font-mono text-xs">↗</span>
+        </a>
+
+        <a
+          href={SITE_URLS.repo}
+          target="_blank"
+          rel="noopener noreferrer"
+          class="inline-flex items-center justify-center gap-2 rounded-lg border-2 border-wood-600 bg-wood-800 px-5 py-3 text-sm font-extrabold tracking-wide text-parchment-100 uppercase transition-colors hover:border-gold-400 hover:text-gold-400"
+        >
+          <span>GitHub Repo</span>
+          <span class="font-mono text-xs">↗</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {
+        ENGINEERING_METRICS.map((metric) => (
+          <div class="rounded-xl border border-wood-700 bg-wood-950/85 p-5">
+            <p class="font-mono text-[11px] font-bold tracking-wider text-parchment-500 uppercase">
+              {metric.label}
+            </p>
+            <p
+              class="mt-2 font-mono text-xl font-extrabold sm:text-2xl"
+              style={`color: ${metric.accent};`}
+            >
+              {metric.value}
+            </p>
+            <p class="mt-2 text-xs leading-relaxed text-parchment-300">
+              {metric.detail}
+            </p>
+          </div>
+        ))
+      }
+    </div>
+  </div>
+</section>

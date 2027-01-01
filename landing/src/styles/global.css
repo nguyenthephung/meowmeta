@@ -1,0 +1,100 @@
+@import "tailwindcss";
+
+@theme {
+  --color-wood-950: #16100c;
+  --color-wood-900: #1f1712;
+  --color-wood-800: #2b2019;
+  --color-wood-700: #3d2d22;
+  --color-wood-600: #5a4232;
+  --color-gold-400: #feae34;
+  --color-gold-500: #f77622;
+  --color-cyan-400: #2ce8f5;
+  --color-crimson-400: #e43b44;
+  --color-emerald-400: #63c74d;
+  --color-violet-400: #b55088;
+  --color-parchment-100: #fff4e0;
+  --color-parchment-300: #d9c3a3;
+  --color-parchment-500: #a68c6e;
+
+  --font-display: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-wood-900);
+    color: var(--color-parchment-100);
+    font-family: var(--font-display);
+    scroll-behavior: smooth;
+    overflow-x: clip;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--color-wood-900);
+    background-image:
+      radial-gradient(circle at 18% 0%, rgba(254, 174, 52, 0.12), transparent 42%),
+      radial-gradient(circle at 86% 12%, rgba(44, 232, 245, 0.1), transparent 38%),
+      linear-gradient(180deg, #1f1712 0%, #16100c 100%);
+    overflow-x: clip;
+  }
+}
+
+.pixelated {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.wood-panel {
+  background: linear-gradient(180deg, rgba(43, 32, 25, 0.94) 0%, rgba(28, 20, 15, 0.98) 100%);
+  border: 2px solid #5a4232;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 244, 224, 0.08),
+    0 10px 28px rgba(0, 0, 0, 0.45);
+}
+
+.pixel-btn-primary {
+  background: linear-gradient(180deg, #feae34 0%, #f77622 100%);
+  color: #1f1712;
+  border: 2px solid #fff4e0;
+  box-shadow: 0 4px 0 #7a3610, 0 10px 24px rgba(254, 174, 52, 0.24);
+  transition: transform 120ms ease, box-shadow 120ms ease, filter 120ms ease;
+}
+
+.pixel-btn-primary:hover {
+  filter: brightness(1.06);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 #7a3610, 0 14px 28px rgba(254, 174, 52, 0.32);
+}
+
+.pixel-btn-primary:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #7a3610;
+}
+
+.pixel-btn-secondary {
+  background: rgba(43, 32, 25, 0.92);
+  color: #2ce8f5;
+  border: 2px solid #2ce8f5;
+  box-shadow: 0 4px 0 #0e5863, 0 10px 24px rgba(44, 232, 245, 0.14);
+  transition: transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
+}
+
+.pixel-btn-secondary:hover {
+  background: rgba(44, 232, 245, 0.12);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 0 #0e5863, 0 14px 28px rgba(44, 232, 245, 0.22);
+}
+
+.pixel-btn-secondary:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 0 #0e5863;
+}
+
+.grid-backdrop {
+  background-image:
+    linear-gradient(to right, rgba(254, 174, 52, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(254, 174, 52, 0.08) 1px, transparent 1px);
+  background-size: 28px 28px;
+}

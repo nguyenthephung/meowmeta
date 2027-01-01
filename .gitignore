@@ -5,6 +5,8 @@ node_modules/
 dist/
 !desktop/dist/
 desktop/src-tauri/target/
+landing/.astro/
+landing/dist/
 .angular/
 .gradle/
 build/

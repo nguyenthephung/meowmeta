@@ -1,0 +1,142 @@
+---
+import '../styles/global.css';
+import { OG_IMAGE_PATH, SITE_META, SITE_URLS } from '../data/showcase';
+
+interface Props {
+  title?: string;
+  description?: string;
+}
+
+const { title = SITE_META.title, description = SITE_META.description } = Astro.props;
+const canonicalUrl = `${SITE_URLS.site}/`;
+const ogImageUrl = `${SITE_URLS.site}${OG_IMAGE_PATH}`;
+---
+
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <meta name="theme-color" content="#1F1712" />
+    <link rel="canonical" href={canonicalUrl} />
+    <link rel="icon" href="/assets/favicon.ico" sizes="any" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="MeowMeta" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImageUrl} />
+
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={ogImageUrl} />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body class="text-parchment-100 antialiased selection:bg-gold-400 selection:text-wood-950">
+    <header class="sticky top-0 z-40 border-b-2 border-wood-700/90 bg-wood-900/92 backdrop-blur-md">
+      <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+        <a href="#top" class="flex items-center gap-3 focus:outline-none">
+          <img
+            src="/assets/CHAOS.png"
+            alt="MeowMeta emblem"
+            width="36"
+            height="36"
+            class="pixelated h-9 w-9 rounded-md border border-wood-600 bg-wood-800 p-0.5"
+          />
+          <div class="leading-tight">
+            <span class="block text-base font-extrabold tracking-wide text-gold-400 sm:text-lg">
+              MEOWMETA
+            </span>
+            <span class="hidden font-mono text-[11px] text-parchment-500 sm:block">
+              BACKPACK AUTO-BATTLER
+            </span>
+          </div>
+        </a>
+
+        <nav class="hidden items-center gap-6 text-sm font-semibold text-parchment-300 md:flex">
+          <a href="#gameplay" class="transition-colors hover:text-gold-400">Gameplay</a>
+          <a href="#classes" class="transition-colors hover:text-gold-400">4 Class &amp; 12 Subclass</a>
+          <a href="#engineering" class="transition-colors hover:text-cyan-400">Engineering</a>
+        </nav>
+
+        <div class="flex items-center gap-2 sm:gap-3">
+          <a
+            href={SITE_URLS.grafana}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="hidden rounded-md border border-wood-600 bg-wood-800 px-3 py-1.5 font-mono text-xs font-bold text-cyan-400 transition-colors hover:border-cyan-400 sm:inline-flex"
+          >
+            Live Meta
+          </a>
+          <a
+            href={SITE_URLS.play}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="pixel-btn-primary rounded-md px-3.5 py-1.5 text-xs font-extrabold tracking-wide uppercase sm:px-4 sm:py-2 sm:text-sm"
+          >
+            Play Online
+          </a>
+        </div>
+      </div>
+    </header>
+
+    <main id="top">
+      <slot />
+    </main>
+
+    <footer class="border-t-2 border-wood-700/80 bg-wood-950/90">
+      <div class="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 py-8 text-xs text-parchment-500 sm:flex-row sm:items-center sm:px-6">
+        <div>
+          <p class="font-bold text-parchment-300">MeowMeta · Async PvP 2D Backpack Auto-Battler</p>
+          <p class="mt-1 font-mono text-[11px]">
+            Endesga 32 Pixel Art · Pure Java 21 · Spring Boot 4 · Angular 21
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-4 font-mono text-xs">
+          <a
+            href={SITE_URLS.play}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-gold-400 transition-colors hover:underline"
+          >
+            Play Online
+          </a>
+          <a
+            href={SITE_URLS.releases}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-parchment-300 transition-colors hover:text-gold-400"
+          >
+            Desktop Releases
+          </a>
+          <a
+            href={SITE_URLS.grafana}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-cyan-400 transition-colors hover:underline"
+          >
+            Live Grafana
+          </a>
+          <a
+            href={SITE_URLS.repo}
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-parchment-300 transition-colors hover:text-parchment-100"
+          >
+            GitHub
+          </a>
+        </div>
+      </div>
+    </footer>
+  </body>
+</html>

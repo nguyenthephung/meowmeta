@@ -1,0 +1,85 @@
+---
+import { CAT_CLASSES } from '../data/showcase';
+---
+
+<section id="classes" class="border-y-2 border-wood-700/70 bg-wood-950/55">
+  <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 md:py-20">
+    <div class="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+      <div class="max-w-2xl">
+        <p class="font-mono text-xs font-bold tracking-widest text-cyan-400 uppercase">
+          4 CLASSES · 12 SUBCLASSES
+        </p>
+        <h2 class="mt-2 text-2xl font-extrabold tracking-tight text-parchment-100 sm:text-4xl">
+          Chọn Hệ Mèo, Rẽ Nhánh 12 Subclass
+        </h2>
+        <p class="mt-3 text-sm leading-relaxed text-parchment-300 sm:text-base">
+          Mỗi Class mở khóa 3 nhánh Subclass chuyên biệt ở giữa trận, định hình hoàn toàn cách xếp
+          túi và combo trang bị cuối game.
+        </p>
+      </div>
+
+      <div class="inline-flex self-start rounded-lg border border-gold-400/40 bg-wood-800/90 px-4 py-2 font-mono text-xs font-bold text-gold-400 md:self-auto">
+        4 Class × 3 Subclass = 12 Build Path
+      </div>
+    </div>
+
+    <div class="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+      {
+        CAT_CLASSES.map((cat) => (
+          <article class="wood-panel flex flex-col justify-between rounded-xl p-5 transition-transform duration-150 hover:-translate-y-1">
+            <div>
+              <div class="flex items-center justify-between gap-2">
+                <span
+                  class="font-mono text-sm font-extrabold tracking-wider"
+                  style={`color: ${cat.accent};`}
+                >
+                  {cat.name}
+                </span>
+                <span class="rounded bg-wood-800 px-2 py-0.5 font-mono text-[11px] text-parchment-300">
+                  3 Subclass
+                </span>
+              </div>
+
+              <div
+                class="mt-4 flex h-32 items-center justify-center rounded-lg border border-wood-700 bg-wood-950/90 p-3"
+                style={`box-shadow: inset 0 0 28px ${cat.accent}1a;`}
+              >
+                <img
+                  src={cat.sprite}
+                  alt={`Sprite mèo hệ ${cat.name}`}
+                  width="96"
+                  height="96"
+                  loading="lazy"
+                  class="pixelated h-24 w-24 object-contain"
+                />
+              </div>
+
+              <p class="mt-4 text-xs font-bold tracking-wide text-gold-400 uppercase">
+                {cat.role}
+              </p>
+              <p class="mt-1.5 text-sm leading-relaxed text-parchment-300">
+                {cat.summary}
+              </p>
+            </div>
+
+            <div class="mt-5 border-t border-wood-700/80 pt-3.5">
+              <p class="font-mono text-[11px] font-bold text-parchment-500 uppercase">
+                Subclasses
+              </p>
+              <div class="mt-2 flex flex-wrap gap-1.5">
+                {cat.subclasses.map((sub) => (
+                  <span
+                    class="rounded border px-2 py-0.5 font-mono text-[11px] font-semibold"
+                    style={`color: ${cat.accent}; border-color: ${cat.accent}44; background-color: ${cat.accent}12;`}
+                  >
+                    {sub}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </article>
+        ))
+      }
+    </div>
+  </div>
+</section>

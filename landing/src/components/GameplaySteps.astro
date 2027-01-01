@@ -1,0 +1,62 @@
+---
+import { GAMEPLAY_STEPS } from '../data/showcase';
+---
+
+<section id="gameplay" class="mx-auto max-w-6xl px-4 py-14 sm:px-6 md:py-20">
+  <div class="max-w-2xl">
+    <p class="font-mono text-xs font-bold tracking-widest text-gold-400 uppercase">
+      CORE GAMEPLAY LOOP
+    </p>
+    <h2 class="mt-2 text-2xl font-extrabold tracking-tight text-parchment-100 sm:text-4xl">
+      3 Bước Làm Chủ Balo &amp; Đấu Trường
+    </h2>
+    <p class="mt-3 text-sm leading-relaxed text-parchment-300 sm:text-base">
+      Mỗi quyết định xoay ô, đặt sao và ghép công thức đều tính toán chính xác bằng số nguyên cố
+      định trước khi bước vào vòng giao tranh.
+    </p>
+  </div>
+
+  <div class="mt-10 grid gap-5 md:grid-cols-3">
+    {
+      GAMEPLAY_STEPS.map((step) => (
+        <article class="wood-panel flex flex-col justify-between rounded-xl p-6">
+          <div>
+            <div class="flex items-center justify-between gap-3">
+              <span
+                class="font-mono text-2xl font-extrabold"
+                style={`color: ${step.accent};`}
+              >
+                {step.number}
+              </span>
+              <span
+                class="rounded border px-2.5 py-0.5 font-mono text-[11px] font-bold tracking-wide"
+                style={`color: ${step.accent}; border-color: ${step.accent}55; background-color: ${step.accent}14;`}
+              >
+                {step.badge}
+              </span>
+            </div>
+
+            <h3 class="mt-4 text-lg font-extrabold text-parchment-100 sm:text-xl">
+              {step.title}
+            </h3>
+
+            <p class="mt-2.5 text-sm leading-relaxed text-parchment-300">
+              {step.description}
+            </p>
+          </div>
+
+          <ul class="mt-5 space-y-2 border-t border-wood-700/80 pt-4">
+            {step.highlights.map((item) => (
+              <li class="flex items-start gap-2 font-mono text-xs text-parchment-300">
+                <span style={`color: ${step.accent};`} aria-hidden="true">
+                  ▸
+                </span>
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </article>
+      ))
+    }
+  </div>
+</section>

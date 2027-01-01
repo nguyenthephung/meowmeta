@@ -168,20 +168,20 @@ Phạm vi theo `docs/ROADMAP.md` `[ACTIVE] Phase 8`: GitHub Actions CI, Playwrig
 
 ---
 
-## [ ] `8B-T1`: Separate Cinematic Landing Page (`landing/`)
+## [x] `8B-T1`: Separate Cinematic Landing Page (`landing/`)
 - **Phụ thuộc:** `8A-T2` *(tái sử dụng `docs/assets/demo-preview.gif`)*.
 - **Model đề xuất (`Main Agent`):** **Gemini Neon (`Medium`)**.
 - **Phạm vi triển khai:**
-  - [ ] Khởi tạo dự án độc lập **Astro + Tailwind CSS** trong `landing/` (lockfile riêng, build tĩnh 100%, sẵn sàng deploy lên **Vercel** hoặc **Cloudflare Pages** cho `https://meowmeta.thephung.io.vn`).
-  - [ ] Hỗ trợ env override lúc build (`PUBLIC_SITE_URL`, `PUBLIC_PLAY_URL`, `PUBLIC_GRAFANA_URL`, `PUBLIC_RELEASES_URL`, `PUBLIC_REPO_URL`) với giá trị mặc định trỏ đúng `meowmeta.thephung.io.vn`, `play.`, `grafana.`, và `nguyenthephung/meowmeta`.
-  - [ ] Sao chép tài sản tĩnh cần thiết sang `landing/public/assets/` (`demo-preview.gif`, 4 sprite mèo Class, favicon) với `image-rendering: pixelated` và bảng màu Dark Wood / Endesga 32 (`#1F1712`, `#feae34`, `#2ce8f5`), không import code từ `frontend/`.
-  - [ ] Xây đủ 4 khu vực trên trang chính:
-    - [ ] **Hero:** Demo preview (`demo-preview.gif`) + 2 CTA nổi bật: **`Play Online`** (`https://play.meowmeta.thephung.io.vn`) và **`Download Desktop`** (`https://github.com/nguyenthephung/meowmeta/releases/latest`, ghi rõ `.dmg` / `.exe`).
-    - [ ] **Gameplay 3 bước:** Xếp Balo `7×9` & Xoay Polyomino → Sáng Sao `★` & Tự khám phá 30 Công thức → Auto-Battle `100ms` Tick & Async PvP.
-    - [ ] **4 Class Showcase:** 4 thẻ `CHAOS`, `RICH`, `EMO`, `TECH` với sprite mèo pixel thật và điểm nhấn 12 Subclass.
-    - [ ] **Engineering Strip:** Dải số liệu thực nghiệm (Pure Java 21, 92 món / 30 công thức, Redisson / Kafka / Prometheus) + 2 nút trỏ **`Live Meta Dashboard`** (`https://grafana.meowmeta.thephung.io.vn`) và **`GitHub Repo`** (`https://github.com/nguyenthephung/meowmeta`).
-  - [ ] Bổ sung SEO / OpenGraph metadata (canonical `https://meowmeta.thephung.io.vn`, `og:image`, `description`), `rel="noopener noreferrer"` cho mọi link ngoài, và `landing/README.md` hướng dẫn deploy Vercel / Cloudflare Pages.
-  - [ ] Cập nhật `.gitignore` bổ sung `landing/.astro/` và `landing/dist/`.
+  - [x] Khởi tạo dự án độc lập **Astro + Tailwind CSS** trong `landing/` (lockfile riêng, build tĩnh 100%, sẵn sàng deploy lên **Vercel** hoặc **Cloudflare Pages** cho `https://meowmeta.thephung.io.vn`).
+  - [x] Hỗ trợ env override lúc build (`PUBLIC_SITE_URL`, `PUBLIC_PLAY_URL`, `PUBLIC_GRAFANA_URL`, `PUBLIC_RELEASES_URL`, `PUBLIC_REPO_URL`) với giá trị mặc định trỏ đúng `meowmeta.thephung.io.vn`, `play.`, `grafana.`, và `nguyenthephung/meowmeta`.
+  - [x] Sao chép tài sản tĩnh cần thiết sang `landing/public/assets/` (`demo-preview.gif`, 4 sprite mèo Class, favicon) với `image-rendering: pixelated` và bảng màu Dark Wood / Endesga 32 (`#1F1712`, `#feae34`, `#2ce8f5`), không import code từ `frontend/`.
+  - [x] Xây đủ 4 khu vực trên trang chính:
+    - [x] **Hero:** Demo preview (`demo-preview.gif`) + 2 CTA nổi bật: **`Play Online`** (`https://play.meowmeta.thephung.io.vn`) và **`Download Desktop`** (`https://github.com/nguyenthephung/meowmeta/releases/latest`, ghi rõ `.dmg` / `.exe`).
+    - [x] **Gameplay 3 bước:** Xếp Balo `7×9` & Xoay Polyomino → Sáng Sao `★` & Tự khám phá 30 Công thức → Auto-Battle `100ms` Tick & Async PvP.
+    - [x] **4 Class Showcase:** 4 thẻ `CHAOS`, `RICH`, `EMO`, `TECH` với sprite mèo pixel thật và điểm nhấn 12 Subclass.
+    - [x] **Engineering Strip:** Dải số liệu thực nghiệm (Pure Java 21, 92 món / 30 công thức, Redisson / Kafka / Prometheus) + 2 nút trỏ **`Live Meta Dashboard`** (`https://grafana.meowmeta.thephung.io.vn`) và **`GitHub Repo`** (`https://github.com/nguyenthephung/meowmeta`).
+  - [x] Bổ sung SEO / OpenGraph metadata (canonical `https://meowmeta.thephung.io.vn`, `og:image`, `description`), `rel="noopener noreferrer"` cho mọi link ngoài, và `landing/README.md` hướng dẫn deploy Vercel / Cloudflare Pages.
+  - [x] Cập nhật `.gitignore` bổ sung `landing/.astro/` và `landing/dist/`.
 - **Danh sách file đích danh:**
   - Tạo: `landing/package.json`, `landing/package-lock.json`, `landing/astro.config.mjs`, `landing/tsconfig.json`, `landing/README.md`
   - Tạo: `landing/src/layouts/BaseLayout.astro`, `landing/src/pages/index.astro`, `landing/src/styles/global.css`, `landing/src/data/showcase.ts`, `landing/src/components/HeroSection.astro`, `landing/src/components/GameplaySteps.astro`, `landing/src/components/ClassShowcase.astro`, `landing/src/components/EngineeringStrip.astro`
