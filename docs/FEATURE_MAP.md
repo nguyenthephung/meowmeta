@@ -36,6 +36,9 @@ An agent may report UI work done only after walking every flow of the `[ACTIVE]`
 | F-13 | Audio: channels, music, ducking, foley | 5 |
 | F-14 | Stack deploy chơi được | 6 |
 | F-15 | Meta Winrate Dashboard | 6 |
+| F-16 | Guest Mode, Rate Limit `429` & FTUE Round 1 | 7 |
+| F-17 | Trang `/meta` khớp API & PWA | 7 |
+| F-18 | Prod Subdomain Proxy & Grafana Anonymous Viewer | 7 |
 
 **Fixture setup (F-09, F-10, `npm run e2e` since Phase 5 T3):** start the backend with the `e2e` profile, `cd backend && ./gradlew :game-server:bootRun --args='--spring.profiles.active=e2e'`. `POST /api/test-fixtures/runs` (`docs/API_CONTRACT.yaml` `createFixtureRun`) then creates a run in the Shop of a later Round; open the app on that run the way `frontend/e2e/` does. Without the profile the route answers `404`.
 
@@ -275,4 +278,35 @@ Setup: dev stack (`docker compose up -d` + `bootRun` for `game-server` and `meta
      - **Subclass Winrate** (`meowmeta_battles_total`, labels `subclass_code`, `outcome`, `opponent_kind`) displays each Subclass (including `NONE` for pre-Round-5 battles) with `>= min_samples` battles, matching the battles played.
      - **Crafted Item Winrate** (`meowmeta_crafted_item_battles_total`, labels `item_code`, `outcome`, `opponent_kind`) displays each crafted item equipped in the grid at FIGHT time across `>= min_samples` battles, matching the battles played (multiple copies in one battle counted once; post-battle auto-crafts excluded).
 3. Switch the `opponent_kind` dashboard variable between `All`, `GHOST`, and `BOT`; expect **Total Battles** and all 3 winrate panels to filter strictly to battles matching the selected `opponent_kind`. Take a screenshot.
+
+## F-16 Guest Mode, Rate Limit `429` & FTUE Round 1 (Phase 7)
+Rules: GDD 7.3 "Phase 7 — Launch Hardening, Bot Army, In-Game `/meta`, PWA & Subdomain Proxy" (Q1).
+1. Open the app in a fresh browser context (`localStorage` empty), pick a class and enter Round 1 Shop.
+   - Expect `localStorage["meowmeta.guestId.v1"]` populated with a canonical UUID and the `POST /api/runs` request carrying header `X-Guest-Id` equal to that UUID.
+   - Expect the FTUE coach card (`data-testid="ftue-coach"`) shown at step `1/3` without blocking backpack drag-and-drop (`R2`: dragging a shop item onto open grid cells succeeds while FTUE is open).
+2. Click `data-testid="ftue-next"` through the steps or click `data-testid="ftue-skip"`.
+   - Expect `localStorage["meowmeta.ftue.v1"] === "done"`, `ftue-coach` hidden, and remaining hidden after reload and in Round `2+`.
+3. With `meowmeta.rate-limit.enabled=true` (non-`e2e` profile), verify ownership and rate limiting via `page.request`:
+   - Sending a mutation on that Run with a different `X-Guest-Id` or without `X-Guest-Id` returns HTTP `403` (`application/problem+json`, `code: "FORBIDDEN"`).
+   - Exceeding `10 req/phút` on `POST /api/runs` returns HTTP `429` (`application/problem+json`, `code: "RATE_LIMITED"`, header `Retry-After >= 1`), and UI displays a Vietnamese notice with `0` uncaught console/page errors.
+
+## F-17 Trang `/meta` khớp API & PWA (Phase 7)
+Rules: GDD 7.3 "Phase 7 — Launch Hardening, Bot Army, In-Game `/meta`, PWA & Subdomain Proxy".
+1. From the class screen, click `data-testid="open-meta-button"` (or open `/meta` directly).
+   - Expect `GET /api/meta/stats?opponentKind=ALL` answered `200`, `totalBattles` and the 3 tables (Class, Subclass, Crafted Item) matching the API payload, and `data-testid="open-grafana-link"` carrying `target="_blank"`, `rel="noopener noreferrer"`, and `href` matching `<meta name="meowmeta-grafana-url">`.
+2. Switch the opponent filter between `ALL`, `GHOST`, and `BOT`.
+   - Expect matching `GET /api/meta/stats?opponentKind=<value>` requests and updated table counts/winrates, with `0` console errors and `0` page errors.
+3. Verify PWA metadata on the production build (`web` container or `dist/frontend/browser`):
+   - `GET /manifest.webmanifest` returns HTTP `200` with `theme_color: "#1F1712"` and valid `icons[]`; every icon URL returns HTTP `200` (`192×192`, `512×512`, `512×512` maskable).
+   - `GET /ngsw-worker.js` and `GET /ngsw.json` return HTTP `200` with `Cache-Control: no-cache`.
+
+## F-18 Prod Subdomain Proxy & Grafana Anonymous Viewer (Phase 7)
+Rules: GDD 7.3 "Phase 7 — Launch Hardening, Bot Army, In-Game `/meta`, PWA & Subdomain Proxy" (Q3).
+Setup: start the production proxy overlay (`docker compose -f docker-compose.yml -f compose.deploy.yml -f compose.prod.yml up -d --build`, using `MEOWMETA_SCHEME=http` and a local domain such as `meowmeta.local` for local HTTP smoke testing).
+1. Send requests through Caddy with `Host: play.<domain>` and `Host: api.<domain>`:
+   - `GET /` with `Host: play.<domain>` serves the Angular app with `<meta name="meowmeta-grafana-url" content="http(s)://grafana.<domain>" />`.
+   - `GET /api/catalog` with `Host: api.<domain>` returns HTTP `200` and honours CORS for `Origin: http(s)://play.<domain>`.
+2. Send requests through Caddy with `Host: grafana.<domain>`:
+   - Opening the home dashboard **Meta Winrate** works without login (Anonymous Read-Only Viewer) with `0` console/page errors.
+   - `POST /api/dashboards/db` with `Host: grafana.<domain>` returns HTTP `401` or `403` (editing locked for anonymous viewers).
 

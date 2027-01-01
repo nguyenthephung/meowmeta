@@ -232,11 +232,11 @@ Phạm vi theo `docs/ROADMAP.md` `[ACTIVE] Phase 7`: Guest Mode & Rate Limit, Gh
 
 ---
 
-## [ ] `7-T4`: Production Subdomain Proxy & Docs
+## [x] `7-T4`: Production Subdomain Proxy & Docs
 - **Phụ thuộc:** `7-T1`, `7-T2`, `7-T3`.
 - **Model đề xuất (`Main Agent`):** **Gemini Neon (`Medium`)**.
 - **Phạm vi triển khai:**
-  - [ ] **Reverse Proxy Caddy 2 (`ops/caddy/Caddyfile`) & `compose.prod.yml`:**
+  - [x] **Reverse Proxy Caddy 2 (`ops/caddy/Caddyfile`) & `compose.prod.yml`:**
     - `compose.prod.yml` là overlay chạy cùng `-f docker-compose.yml -f compose.deploy.yml -f compose.prod.yml`:
       - Thu hồi port host của `web` và `grafana` (`ports: !reset []`); chỉ service `proxy` (`caddy:2-alpine`) publish cổng `80` và `443` ra host kèm volume `caddy-data` / `caddy-config`.
       - `ops/caddy/Caddyfile` định tuyến theo biến `${MEOWMETA_DOMAIN}` (hỗ trợ `${MEOWMETA_SCHEME}` để smoke test local HTTP nếu cần, mặc định tự cấp HTTPS Let's Encrypt bằng `${MEOWMETA_ACME_EMAIL}`):
@@ -251,8 +251,8 @@ Phạm vi theo `docs/ROADMAP.md` `[ACTIVE] Phase 7`: Guest Mode & Rate Limit, Gh
         - `GF_SERVER_ROOT_URL=https://grafana.${MEOWMETA_DOMAIN}`
       - Truyền `MEOWMETA_GRAFANA_URL=https://grafana.${MEOWMETA_DOMAIN}` cho `web` (thay thẻ `<meta name="meowmeta-grafana-url">` qua `nginx.conf` `sub_filter` hoặc template envsubst) để nút mở Grafana trên `/meta` trỏ đúng subdomain thật.
       - Bổ sung `CorsConfig.java` trên `game-server` cho phép origin cấu hình từ `MEOWMETA_CORS_ORIGIN` (`https://play.${MEOWMETA_DOMAIN}`) gọi `api.${MEOWMETA_DOMAIN}`.
-  - [ ] Cập nhật `.env.example`, `scripts/verify.sh` (thêm bước kiểm `docker compose -f docker-compose.yml -f compose.deploy.yml -f compose.prod.yml config -q`), và tạo `tools/tests/test_prod_proxy.py` kiểm cấu trúc `compose.prod.yml` + `ops/caddy/Caddyfile`.
-  - [ ] Cập nhật tài liệu:
+  - [x] Cập nhật `.env.example`, `scripts/verify.sh` (thêm bước kiểm `docker compose -f docker-compose.yml -f compose.deploy.yml -f compose.prod.yml config -q`), và tạo `tools/tests/test_prod_proxy.py` kiểm cấu trúc `compose.prod.yml` + `ops/caddy/Caddyfile`.
+  - [x] Cập nhật tài liệu:
     - `docs/GDD.md` (mục `7.3`): đặc tả đầy đủ Phase 7 (Guest Soft Ownership, `Redisson RRateLimiter` `10/180/60`, `GET /api/meta/stats`, Ghost Sanity Gate `>= 2 ITEM` & `>= min(6 + 3*(r-1), 42)g`, `balance_version = '6.5'` + cửa sổ trượt `r ± 1`, Bot Army Seeder 72 Bot Ghost, `/meta`, FTUE 3 bước, PWA, Caddy 2 Subdomain Proxy + Grafana Anonymous Read-Only Viewer).
     - `docs/FEATURE_MAP.md`: bổ sung `F-16` (Guest Mode, Rate Limit `429` & FTUE Round 1), `F-17` (Trang `/meta` khớp API & PWA), `F-18` (Prod Subdomain Proxy & Grafana Anonymous Viewer).
 - **Danh sách file đích danh:**
@@ -276,8 +276,8 @@ Phạm vi theo `docs/ROADMAP.md` `[ACTIVE] Phase 7`: Guest Mode & Rate Limit, Gh
   ```
   *(Sau khi xong `7-T4`, user tự chạy `./scripts/verify.sh --full < /dev/null` ngoài terminal cho cổng thoát toàn Phase 7.)*
 - **Tiêu chí Pass/Fail đo được:**
-  - [ ] `docker compose -f docker-compose.yml -f compose.deploy.yml -f compose.prod.yml config -q` exit `0`.
-  - [ ] `tools/tests/test_prod_proxy.py` pass: chỉ duy nhất service `proxy` publish port `80`/`443`, `grafana` đặt đủ 4 biến Anonymous Read-Only Viewer (`GF_AUTH_ANONYMOUS_ENABLED=true`, `GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer`, `GF_USERS_ALLOW_SIGN_UP=false`, `GF_USERS_ALLOW_ORG_CREATE=false`), và `ops/caddy/Caddyfile` định tuyến đủ 3 subdomain `play.`, `api.`, `grafana.`.
+  - [x] `docker compose -f docker-compose.yml -f compose.deploy.yml -f compose.prod.yml config -q` exit `0`.
+  - [x] `tools/tests/test_prod_proxy.py` pass: chỉ duy nhất service `proxy` publish port `80`/`443`, `grafana` đặt đủ 4 biến Anonymous Read-Only Viewer (`GF_AUTH_ANONYMOUS_ENABLED=true`, `GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer`, `GF_USERS_ALLOW_SIGN_UP=false`, `GF_USERS_ALLOW_ORG_CREATE=false`), và `ops/caddy/Caddyfile` định tuyến đủ 3 subdomain `play.`, `api.`, `grafana.`.
   - [ ] Smoke test cục bộ qua Caddy: request với `Host: grafana.<domain>` mở được dashboard **Meta Winrate** không cần login, và `POST /api/dashboards/db` trả `401`/`403` (khóa quyền sửa).
-  - [ ] `docs/GDD.md` và `docs/FEATURE_MAP.md` (`F-16`, `F-17`, `F-18`) khớp 100% quyết định Q1–Q3 và code của `7-T1`–`7-T4`.
+  - [x] `docs/GDD.md` và `docs/FEATURE_MAP.md` (`F-16`, `F-17`, `F-18`) khớp 100% quyết định Q1–Q3 và code của `7-T1`–`7-T4`.
 - **Commit đề xuất:** `feat(ops): add Caddy subdomain proxy, production compose overlay, and Phase 7 docs`

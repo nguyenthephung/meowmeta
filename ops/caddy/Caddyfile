@@ -1,0 +1,18 @@
+{
+	email {$MEOWMETA_ACME_EMAIL:ops@meowmeta.local}
+}
+
+{$MEOWMETA_SCHEME:https}://play.{$MEOWMETA_DOMAIN} {
+	reverse_proxy web:8080
+}
+
+{$MEOWMETA_SCHEME:https}://api.{$MEOWMETA_DOMAIN} {
+	reverse_proxy game-server:8080 {
+		header_up X-Forwarded-For {remote_host}
+		header_up X-Forwarded-Proto {scheme}
+	}
+}
+
+{$MEOWMETA_SCHEME:https}://grafana.{$MEOWMETA_DOMAIN} {
+	reverse_proxy grafana:3000
+}

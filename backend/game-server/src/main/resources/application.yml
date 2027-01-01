@@ -61,3 +61,5 @@ meowmeta:
     public-read-per-minute: ${MEOWMETA_RATE_LIMIT_PUBLIC_READ:60}
     trust-forwarded-for: ${MEOWMETA_RATE_LIMIT_TRUST_FORWARDED_FOR:true}
     key-ttl-minutes: ${MEOWMETA_RATE_LIMIT_KEY_TTL_MINUTES:5}
+  cors:
+    allowed-origins: ${MEOWMETA_CORS_ORIGIN:}
