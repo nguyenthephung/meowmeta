@@ -37,10 +37,24 @@ Rule: Chỉ code trong phạm vi Phase đang Active. Mọi tính năng thuộc P
 - Output: Kinh tế mới (`roundGold` `6 + min(r, 4)`, lãi suất độc quyền `RICH` `1A`, giá Roll leo thang `2g–6g` qua Flyway `V8` `5A`, tách pool Túi/Món và trần On Sale `40%`); nhịp trận late-game TTK `18–28s` (đường cong HP 2 độ dốc, `fatigue.startTick = 210`, tách `HASTE`/`COLD` khỏi hồi Stamina, trần tốc độ kép `1.75×`/`2.0×`, `BLIND` tiêu hao khi trượt `2A`); cân bằng 80 món + mở rộng 12 món Polyomino phi chữ nhật (`80 → 92 món`, `26 → 30 công thức`) đạt KPI cả 4 Round `1, 5, 10, 15` + 12 Subclass + `LateGameStressPacingTest`; Frontend UX Sao chọn lọc (`DEDUPED`), Ghép đồ Tự khám phá `3A` (`???` ẩn tiến bộ + `craft-hint` + tia dự kiến nét đứt) và Post-KO Hold `700ms` + 4 chặng Staged Reveal cho `round-result`. Thiết kế: `docs/DESIGN_PHASE_6.5.md`, ticket: `docs/tickets/phase-6.5.md`.
 - Out of scope: Liên Kết Giáp (Armor Interlock `4A`), Khảm Ngọc 3 ngữ cảnh, Chuỗi Đồ Uống phản ứng, Rổ Hàng Gầm Bàn (Vouchers/Augments), Túi `EPIC` mới — để sang Phase 7.5.
 - Exit gate: `./scripts/verify.sh --full < /dev/null` exit 0; `cd frontend && npm run e2e` pass trên stack deploy local; đối soát Prometheus ↔ Postgres lệch `0` (gồm công thức mới `#27–#30`); Playwright MCP pass `F-01`, `F-04`, `F-05`, `F-07`, `F-12`, `F-14`, `F-15` với `0` console / page error; user tự đánh dấu `[x]`.
-
+## [ACTIVE] Phase 7: Launch Hardening, Bot Army, In-Game `/meta` & PWA
+- Output:
+  - **Guest Mode & Rate Limit:** Zero-login entry trên `play.<domain>` (tự cấp `guest_id` lưu `localStorage`, Soft Ownership qua header `X-Guest-Id`); bọc `Redisson RRateLimiter` (Redis Lua token-bucket, `10/180/60 req/phút`) trên `game-server` (vượt ngưỡng trả HTTP `429` chuẩn RFC 9457, tắt ở profile `e2e`).
+  - **Ghost Quality Gate & Bot Army Seeder:** Thêm cổng lọc rác khi lưu Ghost (chỉ vào pool matchmaking khi đạt tối thiểu 2 món `ITEM` trên lưới & tổng giá catalog `>= min(6 + 3*(round-1), 42)` vàng), gắn `balance_version` (`6.5`) + `source` (`PLAYER`/`SEED_BOT`) + cửa sổ trượt `round ± 1`; viết seeder dùng chính `battle-engine` (theo meta 92 món / 30 công thức của Phase 6.5) sinh idempotent `72` Bot Ghost hợp lệ phủ đủ 4 Class × Round `1–18`.
+  - **In-Game `/meta` & FTUE:** Endpoint công khai `GET /api/meta/stats` trên `game-server` (tổng hợp từ Postgres, cache Redis `60s`, không phá ranh giới `meta-analytics`); trang `/meta` giao diện pixel Endesga 32 (Winrate Class/Subclass/Crafted Item + link ngoài tới `grafana.<domain>`); FTUE 3 bước nhắc ngắn ở Round 1 ván đầu (`localStorage`, có nút Bỏ qua, không chặn thao tác `R2`).
+  - **PWA & Subdomain Reverse Proxy:** Cài `@angular/pwa` + manifest/icon mèo pixel Endesga 32; hoàn thiện cấu hình Reverse Proxy (`Caddy 2`) & overlay `compose.prod.yml` định tuyến `play.`, `api.`, `grafana.` (Grafana Anonymous Read-Only Viewer, khóa quyền sửa) sẵn sàng lên VPS bằng `.env`. Ticket: `docs/tickets/phase-7.md`.
+- Ranh giới: Không sửa luật combat `battle-engine` hay chỉ số `catalog/` đã chốt ở Phase 6.5; giữ nguyên mọi chốt chặn ArchUnit, ESLint (`R1–R6`, `N3`) và `verify.sh`.
+- Out of scope: Marketing landing page (Phase 8B), Android APK, đăng nhập OAuth/mật khẩu, cơ chế Phase 7.5 (Khảm Ngọc, Potion Chain, Augments).
+- Exit gate: `./scripts/verify.sh --full < /dev/null` exit 0; Rate Limit trả `429` RFC 9457 khi spam; DB seed sẵn `72` Bot Ghost `balance_version = 6.5` (Ghost rác bị chặn không vào pool); Playwright pass luồng Guest → FTUE Round 1 (Round 2 không hiện lại) → `/meta` khớp `GET /api/meta/stats` → PWA manifest hợp lệ với `0` console error; gắn tag `v1.0-live` sau khi smoke test trên domain thật.
+Out of scope: Marketing landing page (built separately in Phase 8B), Android APK.
 ## [ ] Phase 7.5: Gem Socketing, Potion Chains, Vouchers & Armor Interlock (Blueprint)
 - Định hướng khung (CHƯA kích hoạt, xem `docs/DESIGN_PHASE_6.5.md` mục 6):
   1. Khảm Ngọc 3 Ngữ Cảnh (`socketCapacity: 0..3`, `socketContext: WEAPON | ARMOR | BAG`, nâng cấp Ngọc 3 bậc dùng lại `RecipeCrafter`).
   2. Chuỗi Đồ Uống Phản Ứng (`ON_HP_BELOW` + `RETRIGGER` dọc theo sao mũi tên).
   3. Rổ Hàng Gầm Bàn của Dì Tư (`phase AUGMENT_SELECT` ở Round 3 & 8).
   4. Liên Kết Giáp (Armor Interlock từ `4A`) & 3 Túi Chuyên Dụng `EPIC` (Túi Giữ Nhiệt `FOOD`, Túi Cách Điện, Hộp Đựng Ngọc) vào Pool Túi tách riêng.
+## [ ] Phase 8: CI/CD, Desktop Releases, Engineering Docs & Cinematic Landing Page
+Output:
+- **8A (Core Repo):** GitHub Actions CI (`./scripts/verify.sh`), Playwright demo recorder (`tools/record_demo.mjs` → `demo-raw.webm` + `demo-preview.gif`), Tauri v2 desktop wrapper + Release workflow (`.dmg`/`.exe`), flagship `README.md`, `docs/ARCHITECTURE.md`, `docs/PORTFOLIO_KIT.md`.
+- **8B (Separate `landing/` project on `<domain>`):** Cinematic showcase website linking to `play.<domain>`, GitHub Releases downloads, `grafana.<domain>`, and GitHub repo.
+Exit gate: Tag `v1.1-showcase`.
