@@ -1,0 +1,14 @@
+{
+  "name": "meowmeta-desktop",
+  "version": "1.0.0",
+  "private": true,
+  "description": "MeowMeta Tauri v2 remote hosted desktop wrapper",
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2.5.0"
+  }
+}

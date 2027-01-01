@@ -3,6 +3,8 @@ raw-assets/
 .env
 node_modules/
 dist/
+!desktop/dist/
+desktop/src-tauri/target/
 .angular/
 .gradle/
 build/

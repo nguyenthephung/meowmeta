@@ -1,0 +1,86 @@
+name: Release Desktop
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      play_url:
+        description: 'Optional MEOWMETA_PLAY_URL override for test build'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+jobs:
+  build-desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: macos-latest
+            tauri_args: '--bundles dmg'
+            bundle_dir: 'dmg'
+            artifact_name: 'meowmeta-desktop-macos'
+          - platform: windows-latest
+            tauri_args: '--bundles nsis'
+            bundle_dir: 'nsis'
+            artifact_name: 'meowmeta-desktop-windows'
+
+    runs-on: ${{ matrix.platform }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build artifacts
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './desktop/src-tauri -> target'
+
+      - name: Install desktop CLI dependencies
+        working-directory: desktop
+        run: npm install
+
+      - name: Build and publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MEOWMETA_PLAY_URL: ${{ vars.MEOWMETA_PLAY_URL }}
+        with:
+          projectPath: desktop
+          tagName: ${{ github.ref_name }}
+          releaseName: 'MeowMeta ${{ github.ref_name }}'
+          releaseBody: 'Native desktop builds for MeowMeta (macOS `.dmg` and Windows `.exe` NSIS installer).'
+          releaseDraft: false
+          prerelease: false
+          args: ${{ matrix.tauri_args }}
+
+      - name: Build desktop installer (test run, no release)
+        if: github.event_name == 'workflow_dispatch'
+        uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          MEOWMETA_PLAY_URL: ${{ inputs.play_url || vars.MEOWMETA_PLAY_URL }}
+        with:
+          projectPath: desktop
+          args: ${{ matrix.tauri_args }}
+
+      - name: Upload test build artifact
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: desktop/src-tauri/target/release/bundle/${{ matrix.bundle_dir }}/*
+          if-no-files-found: error

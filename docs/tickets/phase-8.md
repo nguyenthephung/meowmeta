@@ -136,20 +136,20 @@ Phạm vi theo `docs/ROADMAP.md` `[ACTIVE] Phase 8`: GitHub Actions CI, Playwrig
 
 ---
 
-## [ ] `8A-T4`: Tauri v2 Desktop Wrapper & Release Workflow
+## [x] `8A-T4`: Tauri v2 Desktop Wrapper & Release Workflow
 - **Phụ thuộc:** `8A-T1`.
 - **Model đề xuất (`Main Agent`):** **Gemini Neon (`High`)** *(dự phòng: `Claude Sonnet 5.5 Medium`)*.
 - **Phạm vi triển khai:**
-  - [ ] Tạo dự án desktop độc lập trong `desktop/` dùng **Tauri v2** theo hướng **Remote Hosted Wrapper**:
-    - [ ] Cấu hình cửa sổ mặc định `1280×720`, `minWidth: 1280`, `minHeight: 720`, tiêu đề `MeowMeta`, identifier `vn.io.thephung.meowmeta`.
-    - [ ] Điều hướng tới `https://play.meowmeta.thephung.io.vn` (hỗ trợ override qua biến môi trường `MEOWMETA_PLAY_URL` lúc build/dev).
-    - [ ] Tạo trang offline fallback cục bộ nhẹ trong `desktop/dist/index.html` (theme `#1F1712` Endesga 32, báo không kết nối được máy chủ + nút `Thử lại`).
-    - [ ] Sinh bộ icon macOS/Windows (`icns`, `ico`, `png`) từ icon mèo pixel Endesga 32 sẵn có trong `frontend/public/icons/` (không sửa `frontend/`).
-    - [ ] Viết `desktop/README.md` hướng dẫn chạy dev cục bộ và quy trình gắn tag `v*` để release.
-  - [ ] Tạo `.github/workflows/release-desktop.yml`:
-    - [ ] Trigger trên `push.tags: ['v*']` và `workflow_dispatch` (test build không phát hành).
-    - [ ] Matrix `macos-latest` (`.dmg`) và `windows-latest` (`.exe` NSIS) dùng `tauri-apps/tauri-action@v0` đăng artifact lên **GitHub Releases** (kèm `permissions: contents: write`).
-  - [ ] Cập nhật `.gitignore` bổ sung `desktop/src-tauri/target/`.
+  - [x] Tạo dự án desktop độc lập trong `desktop/` dùng **Tauri v2** theo hướng **Remote Hosted Wrapper**:
+    - [x] Cấu hình cửa sổ mặc định `1280×720`, `minWidth: 1280`, `minHeight: 720`, tiêu đề `MeowMeta`, identifier `vn.io.thephung.meowmeta`.
+    - [x] Điều hướng tới `https://play.meowmeta.thephung.io.vn` (hỗ trợ override qua biến môi trường `MEOWMETA_PLAY_URL` lúc build/dev).
+    - [x] Tạo trang offline fallback cục bộ nhẹ trong `desktop/dist/index.html` (theme `#1F1712` Endesga 32, báo không kết nối được máy chủ + nút `Thử lại`).
+    - [x] Sinh bộ icon macOS/Windows (`icns`, `ico`, `png`) từ icon mèo pixel Endesga 32 sẵn có trong `frontend/public/icons/` (không sửa `frontend/`).
+    - [x] Viết `desktop/README.md` hướng dẫn chạy dev cục bộ và quy trình gắn tag `v*` để release.
+  - [x] Tạo `.github/workflows/release-desktop.yml`:
+    - [x] Trigger trên `push.tags: ['v*']` và `workflow_dispatch` (test build không phát hành).
+    - [x] Matrix `macos-latest` (`.dmg`) và `windows-latest` (`.exe` NSIS) dùng `tauri-apps/tauri-action@v0` đăng artifact lên **GitHub Releases** (kèm `permissions: contents: write`).
+  - [x] Cập nhật `.gitignore` bổ sung `desktop/src-tauri/target/`.
 - **Danh sách file đích danh:**
   - Tạo: `desktop/package.json`, `desktop/dist/index.html`, `desktop/README.md`
   - Tạo: `desktop/src-tauri/Cargo.toml`, `desktop/src-tauri/Cargo.lock`, `desktop/src-tauri/build.rs`, `desktop/src-tauri/tauri.conf.json`, `desktop/src-tauri/capabilities/default.json`, `desktop/src-tauri/src/main.rs`, `desktop/src-tauri/src/lib.rs`, `desktop/src-tauri/icons/*`
