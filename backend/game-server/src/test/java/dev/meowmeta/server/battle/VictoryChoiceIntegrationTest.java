@@ -98,8 +98,8 @@ class VictoryChoiceIntegrationTest extends BattleIntegrationTest {
     @Test
     void t3_gdd1_1_aSurvivalWinCountsPastTenTrophiesAndOpensTheNextSurvivalRound() {
         int round = 13;
-        noGhostsInRound(round);
-        ghostFightsIn(round, "CHAOS", RunRows::withoutItems);
+        noGhostsNear(round);
+        seedEmptyGhostIn(round, "CHAOS");
         String runId = createRun("CHAOS");
         rows(runId).survival(round, 10).subclass("DRIFT_KING");
         JsonNode replay = fightOk(runId);
@@ -113,8 +113,8 @@ class VictoryChoiceIntegrationTest extends BattleIntegrationTest {
     }
     @Test
     void t3_n2_survivalRound18EndsInVictory() {
-        noGhostsInRound(LAST_ROUND);
-        ghostFightsIn(LAST_ROUND, "CHAOS", RunRows::withoutItems);
+        noGhostsNear(LAST_ROUND);
+        seedEmptyGhostIn(LAST_ROUND, "CHAOS");
         String runId = createRun("CHAOS");
         rows(runId).survival(LAST_ROUND, 15).subclass("DRIFT_KING");
         JsonNode replay = fightOk(runId);
@@ -127,8 +127,8 @@ class VictoryChoiceIntegrationTest extends BattleIntegrationTest {
     @Test
     void t3_n2_losingTheLastHeartInSurvivalEndsInVictoryNotGameOver() {
         int round = 12;
-        noGhostsInRound(round);
-        ghostFightsIn(round, "CHAOS", rows -> { });
+        noGhostsNear(round);
+        saneGhostFightsIn(round, "CHAOS", rows -> { });
         String runId = createRun("CHAOS");
         rows(runId).survival(round, 10).subclass("DRIFT_KING").hearts(1).withoutItems().storedItem("fish0001", "DRIED_FISH");
         JsonNode replay = fightOk(runId);

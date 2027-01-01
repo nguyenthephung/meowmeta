@@ -1,12 +1,10 @@
 package dev.meowmeta.server.battle;
 import static org.assertj.core.api.Assertions.assertThat;
 import dev.meowmeta.engine.catalog.BotTemplate;
-import dev.meowmeta.server.RunRows;
 import dev.meowmeta.server.catalog.GameCatalog;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Optional;
-import java.util.function.Consumer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -252,24 +250,7 @@ class MatchmakingIntegrationTest extends BattleIntegrationTest {
         assertThat(distantReplay.get("opponent").get("kind").asString()).isEqualTo("BOT");
     }
 
-    private void noGhostsNear(int round) {
-        noGhostsInRange(Math.max(1, round - 1), Math.min(18, round + 1));
-    }
-
     private void noGhostsInRange(int minRound, int maxRound) {
         jdbc.sql("DELETE FROM ghosts WHERE round BETWEEN ? AND ?").params(minRound, maxRound).update();
-    }
-
-    private JsonNode saneGhostFightsIn(int round, String classCode, Consumer<RunRows> arrange) {
-        return ghostFightsIn(round, classCode, rows -> {
-            saneBoard(rows);
-            arrange.accept(rows);
-        });
-    }
-
-    private static RunRows saneBoard(RunRows rows) {
-        return rows
-                .gridItem("sane0001", "SUPREME_GIGACHAD_CAT", 2, 2, 0)
-                .gridItem("sane0002", "GALAXY_NYAN_CAT", 4, 2, 0);
     }
 }
