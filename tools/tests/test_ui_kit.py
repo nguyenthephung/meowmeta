@@ -454,7 +454,11 @@ def rebuilt(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 @pytest.mark.parametrize("asset", CODE_DRAWN, ids=lambda asset: asset.path)
 def test_rebuild_is_byte_identical(asset: Asset, rebuilt: Path) -> None:
-    assert (rebuilt / asset.path).read_bytes() == (UI_DIR / asset.path).read_bytes()
+    with Image.open(rebuilt / asset.path) as fresh, Image.open(UI_DIR / asset.path) as committed:
+        assert fresh.format == committed.format == "PNG"
+        assert fresh.mode == committed.mode
+        assert fresh.size == committed.size
+        assert fresh.tobytes() == committed.tobytes()
 
 
 AUDIO_SOURCES_HEADING = "# Audio sources"
