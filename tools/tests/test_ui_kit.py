@@ -80,30 +80,30 @@ class Asset:
 CLASS_POCKETS = ("CHAOS", "RICH", "EMO", "TECH")
 
 T1_MANIFEST: tuple[Asset, ...] = (
-    Asset("shop-bg.png", (1280, 720), Fill.OPAQUE, None, Source.USER),
-    Asset("arena-bg.png", (1280, 720), Fill.OPAQUE, None, Source.USER),
-    Asset("page-bg-tile.png", (64, 64), Fill.OPAQUE, Seamless(), Source.CODE),
-    Asset("frame-wood.png", (48, 48), Fill.FRAMED, NineSlice(16), Source.CODE),
-    Asset("frame-parchment.png", (48, 48), Fill.FRAMED, NineSlice(16), Source.CODE),
-    Asset("frame-tooltip.png", (48, 48), Fill.FRAMED, NineSlice(16), Source.CODE),
-    Asset("frame-well.png", (24, 24), Fill.FRAMED, NineSlice(8), Source.CODE),
-    Asset("ribbon-banner.png", (160, 40), Fill.TRANSPARENT, ThreeSlice(48, 64, 48, range(10, 31)), Source.CODE),
-    Asset("pocket-tile.png", (64, 64), Fill.OPAQUE, None, Source.CODE),
-    *(Asset(f"pocket-tile-{code}.png", (64, 64), Fill.OPAQUE, None, Source.CODE) for code in CLASS_POCKETS),
-    Asset("bag-flap.png", (128, 22), Fill.TRANSPARENT, None, Source.CODE),
-    Asset("cell-locked.png", (64, 64), Fill.OPAQUE, Seamless(), Source.CODE),
+    Asset("shop-bg.webp", (1280, 720), Fill.OPAQUE, None, Source.USER),
+    Asset("arena-bg.webp", (1280, 720), Fill.OPAQUE, None, Source.USER),
+    Asset("page-bg-tile.webp", (64, 64), Fill.OPAQUE, Seamless(), Source.CODE),
+    Asset("frame-wood.webp", (48, 48), Fill.FRAMED, NineSlice(16), Source.CODE),
+    Asset("frame-parchment.webp", (48, 48), Fill.FRAMED, NineSlice(16), Source.CODE),
+    Asset("frame-tooltip.webp", (48, 48), Fill.FRAMED, NineSlice(16), Source.CODE),
+    Asset("frame-well.webp", (24, 24), Fill.FRAMED, NineSlice(8), Source.CODE),
+    Asset("ribbon-banner.webp", (160, 40), Fill.TRANSPARENT, ThreeSlice(48, 64, 48, range(10, 31)), Source.CODE),
+    Asset("pocket-tile.webp", (64, 64), Fill.OPAQUE, None, Source.CODE),
+    *(Asset(f"pocket-tile-{code}.webp", (64, 64), Fill.OPAQUE, None, Source.CODE) for code in CLASS_POCKETS),
+    Asset("bag-flap.webp", (128, 22), Fill.TRANSPARENT, None, Source.CODE),
+    Asset("cell-locked.webp", (64, 64), Fill.OPAQUE, Seamless(), Source.CODE),
 )
 
 BUTTON_SETS = ("fight", "gold", "wood", "blue")
 BUTTON_STATES = ("idle", "hover", "pressed")
 RARITIES = ("common", "rare", "epic", "legendary", "godly", "unique")
-SFX_ICONS = ("icon-sfx-on.png", "icon-sfx-off.png")
+SFX_ICONS = ("icon-sfx-on.webp", "icon-sfx-off.webp")
 HEART_FRAMES = ("heart-full", "heart-crack-1", "heart-crack-2", "heart-broken")
 TROPHIES = ("trophy-empty", "trophy-full")
 BANNERS = ("banner-win", "banner-lose", "banner-draw")
-ROUND_OUTLINED = tuple(f"round/{name}.png" for name in (*HEART_FRAMES, *TROPHIES))
-OUTLINED_ICONS = ("icon-gold.png", "icon-heart.png", "icon-trophy.png", "icon-craft.png", "icon-share.png", *SFX_ICONS)
-FX_SPRITES = ("fx-projectile.png", "fx-impact.png")
+ROUND_OUTLINED = tuple(f"round/{name}.webp" for name in (*HEART_FRAMES, *TROPHIES))
+OUTLINED_ICONS = ("icon-gold.webp", "icon-heart.webp", "icon-trophy.webp", "icon-craft.webp", "icon-share.webp", *SFX_ICONS)
+FX_SPRITES = ("fx-projectile.webp", "fx-impact.webp")
 
 
 def framed_48(path: str) -> Asset:
@@ -111,30 +111,30 @@ def framed_48(path: str) -> Asset:
 
 
 T2_MANIFEST: tuple[Asset, ...] = (
-    *(framed_48(f"btn-{button}-{state}.png") for button in BUTTON_SETS for state in BUTTON_STATES),
-    framed_48("btn-disabled.png"),
-    Asset("icon-gold.png", (16, 16), Fill.TRANSPARENT, None, Source.CODE),
-    Asset("icon-heart.png", (16, 16), Fill.TRANSPARENT, None, Source.CODE),
-    Asset("icon-trophy.png", (16, 16), Fill.TRANSPARENT, None, Source.CODE),
-    Asset("icon-craft.png", (32, 32), Fill.TRANSPARENT, None, Source.CODE),
+    *(framed_48(f"btn-{button}-{state}.webp") for button in BUTTON_SETS for state in BUTTON_STATES),
+    framed_48("btn-disabled.webp"),
+    Asset("icon-gold.webp", (16, 16), Fill.TRANSPARENT, None, Source.CODE),
+    Asset("icon-heart.webp", (16, 16), Fill.TRANSPARENT, None, Source.CODE),
+    Asset("icon-trophy.webp", (16, 16), Fill.TRANSPARENT, None, Source.CODE),
+    Asset("icon-craft.webp", (32, 32), Fill.TRANSPARENT, None, Source.CODE),
 )
 T3B_MANIFEST: tuple[Asset, ...] = (
     Asset(FX_SPRITES[0], (16, 16), Fill.TRANSPARENT, None, Source.CODE),
     Asset(FX_SPRITES[1], (32, 32), Fill.TRANSPARENT, None, Source.CODE),
 )
-CURSORS = ("cursor-default.png", "cursor-grab.png")
+CURSORS = ("cursor-default.webp", "cursor-grab.webp")
 POLISH_MANIFEST: tuple[Asset, ...] = tuple(
     Asset(path, (32, 32), Fill.TRANSPARENT, None, Source.CODE) for path in CURSORS
 )
-SHARE_MANIFEST: tuple[Asset, ...] = (Asset("icon-share.png", (32, 32), Fill.TRANSPARENT, None, Source.CODE),)
+SHARE_MANIFEST: tuple[Asset, ...] = (Asset("icon-share.webp", (32, 32), Fill.TRANSPARENT, None, Source.CODE),)
 SFX_MANIFEST: tuple[Asset, ...] = tuple(Asset(path, (16, 16), Fill.TRANSPARENT, None, Source.CODE) for path in SFX_ICONS)
 RARITY_SYMBOL_MANIFEST: tuple[Asset, ...] = tuple(
-    Asset(f"rarity-{rarity}.png", (16, 16), Fill.TRANSPARENT, None, Source.CODE) for rarity in RARITIES
+    Asset(f"rarity-{rarity}.webp", (16, 16), Fill.TRANSPARENT, None, Source.CODE) for rarity in RARITIES
 )
 
 
 def market(name: str, size: tuple[int, int], fill: Fill = Fill.TRANSPARENT, slicing: Slicing = None) -> Asset:
-    return Asset(f"market/{name}.png", size, fill, slicing, Source.CODE)
+    return Asset(f"market/{name}.webp", size, fill, slicing, Source.CODE)
 
 
 MARKET_T4_MANIFEST: tuple[Asset, ...] = (
@@ -172,64 +172,64 @@ MARKET_T4B_MANIFEST: tuple[Asset, ...] = (
 CRATE_RARITIES = ("epic", "legendary", "godly")
 MARKET_T5_MANIFEST: tuple[Asset, ...] = tuple(market(f"crate-lid-{rarity}", (128, 136)) for rarity in CRATE_RARITIES)
 SHOPKEEPER_MOODS = ("happy", "wow", "sweep", "whisper", "sad", "angry", "sleepy", "shrug")
-SHOPKEEPER_IDLE = "market/shopkeeper-idle.png"
+SHOPKEEPER_IDLE = "market/shopkeeper-idle.webp"
 MARKET_GEMINI_MANIFEST: tuple[Asset, ...] = (
-    Asset("market/market-bg-far.png", (1312, 736), Fill.OPAQUE, None, Source.GEMINI),
-    Asset("market/market-bg-mid.png", (1312, 736), Fill.TRANSPARENT, None, Source.GEMINI),
+    Asset("market/market-bg-far.webp", (1312, 736), Fill.OPAQUE, None, Source.GEMINI),
+    Asset("market/market-bg-mid.webp", (1312, 736), Fill.TRANSPARENT, None, Source.GEMINI),
     *(
-        Asset(f"market/shopkeeper-{mood}.png", (192, 192), Fill.TRANSPARENT, None, Source.GEMINI)
+        Asset(f"market/shopkeeper-{mood}.webp", (192, 192), Fill.TRANSPARENT, None, Source.GEMINI)
         for mood in ("idle", *SHOPKEEPER_MOODS)
     ),
 )
 ROUND_MANIFEST: tuple[Asset, ...] = (
     *(Asset(path, (48, 48), Fill.TRANSPARENT, None, Source.CODE) for path in ROUND_OUTLINED),
     *(
-        Asset(f"round/{name}.png", (240, 64), Fill.TRANSPARENT, ThreeSlice(64, 112, 64, range(10, 48)), Source.CODE)
+        Asset(f"round/{name}.webp", (240, 64), Fill.TRANSPARENT, ThreeSlice(64, 112, 64, range(10, 48)), Source.CODE)
         for name in BANNERS
     ),
 )
 MARKET_OUTLINED = (
-    "market/cage-sign.png",
-    "market/sale-sign.png",
-    "market/reserve-string.png",
-    "market/sold-out-sign.png",
-    *(f"market/cloth-{rarity}.png" for rarity in RARITIES),
-    "market/sell-basket.png",
-    "market/sell-basket-active.png",
-    "market/money-tin.png",
-    "market/roll-tassel.png",
-    "market/roll-flag.png",
-    "market/roll-flag-hover.png",
-    "market/roll-flag-pressed.png",
-    "market/cage-door.png",
-    "market/fish-bowl.png",
-    *(f"market/crate-lid-{rarity}.png" for rarity in CRATE_RARITIES),
+    "market/cage-sign.webp",
+    "market/sale-sign.webp",
+    "market/reserve-string.webp",
+    "market/sold-out-sign.webp",
+    *(f"market/cloth-{rarity}.webp" for rarity in RARITIES),
+    "market/sell-basket.webp",
+    "market/sell-basket-active.webp",
+    "market/money-tin.webp",
+    "market/roll-tassel.webp",
+    "market/roll-flag.webp",
+    "market/roll-flag-hover.webp",
+    "market/roll-flag-pressed.webp",
+    "market/cage-door.webp",
+    "market/fish-bowl.webp",
+    *(f"market/crate-lid-{rarity}.webp" for rarity in CRATE_RARITIES),
 )
 TITLE_MANIFEST: tuple[Asset, ...] = (
-    Asset("title-bg.png", (1280, 720), Fill.OPAQUE, None, Source.GEMINI),
-    *(Asset(f"title/banner-{code}.png", (132, 192), Fill.TRANSPARENT, None, Source.CODE) for code in CLASS_POCKETS),
-    Asset("title/sign-arrow.png", (144, 44), Fill.TRANSPARENT, None, Source.CODE),
-    Asset("title/sign-arrow-hover.png", (144, 44), Fill.TRANSPARENT, None, Source.CODE),
-    Asset("title/logo-crown.png", (160, 44), Fill.TRANSPARENT, None, Source.CODE),
+    Asset("title-bg.webp", (1280, 720), Fill.OPAQUE, None, Source.GEMINI),
+    *(Asset(f"title/banner-{code}.webp", (132, 192), Fill.TRANSPARENT, None, Source.CODE) for code in CLASS_POCKETS),
+    Asset("title/sign-arrow.webp", (144, 44), Fill.TRANSPARENT, None, Source.CODE),
+    Asset("title/sign-arrow-hover.webp", (144, 44), Fill.TRANSPARENT, None, Source.CODE),
+    Asset("title/logo-crown.webp", (160, 44), Fill.TRANSPARENT, None, Source.CODE),
 )
 TITLE_OUTLINED = (
-    *(f"title/banner-{code}.png" for code in CLASS_POCKETS),
-    "title/sign-arrow.png",
-    "title/sign-arrow-hover.png",
-    "title/logo-crown.png",
-    "bag-flap.png",
+    *(f"title/banner-{code}.webp" for code in CLASS_POCKETS),
+    "title/sign-arrow.webp",
+    "title/sign-arrow-hover.webp",
+    "title/logo-crown.webp",
+    "bag-flap.webp",
 )
-DARK_POCKETS = ("pocket-tile-dark.png", *(f"pocket-tile-dark-{code}.png" for code in CLASS_POCKETS))
+DARK_POCKETS = ("pocket-tile-dark.webp", *(f"pocket-tile-dark-{code}.webp" for code in CLASS_POCKETS))
 W3_MANIFEST: tuple[Asset, ...] = tuple(Asset(path, (64, 64), Fill.OPAQUE, None, Source.CODE) for path in DARK_POCKETS)
 W4_MANIFEST: tuple[Asset, ...] = (
-    *(Asset(f"rarity-{rarity}-24.png", (24, 24), Fill.TRANSPARENT, None, Source.CODE) for rarity in RARITIES),
+    *(Asset(f"rarity-{rarity}-24.webp", (24, 24), Fill.TRANSPARENT, None, Source.CODE) for rarity in RARITIES),
     market("price-tag-24", (48, 24), slicing=ThreeSlice(12, 24, 12, range(3, 21))),
 )
-SELECT_ARROW = "select-arrow.png"
+SELECT_ARROW = "select-arrow.webp"
 W5_MANIFEST: tuple[Asset, ...] = (Asset(SELECT_ARROW, (16, 16), Fill.TRANSPARENT, None, Source.CODE),)
 POCKET_PATCHES = tuple(build_ui_kit.POCKET_PATCH_TINTS)
 V9_MANIFEST: tuple[Asset, ...] = tuple(
-    Asset(f"{name}.png", (256, 256), Fill.OPAQUE, None, Source.CODE) for name in POCKET_PATCHES
+    Asset(f"{name}.webp", (256, 256), Fill.OPAQUE, None, Source.CODE) for name in POCKET_PATCHES
 )
 
 MANIFEST = (
@@ -317,7 +317,7 @@ def status_types() -> list[str]:
     return common["$defs"]["StatusType"]["enum"]
 
 
-@pytest.mark.parametrize("path", sorted(UI_DIR.rglob("*.png")), ids=lambda path: path.name)
+@pytest.mark.parametrize("path", sorted(UI_DIR.rglob("*.webp")), ids=lambda path: path.name)
 def test_every_ui_pixel_is_endesga_32(path: Path) -> None:
     with Image.open(path) as image:
         rgba = image.convert("RGBA")
@@ -327,7 +327,7 @@ def test_every_ui_pixel_is_endesga_32(path: Path) -> None:
 
 @pytest.mark.parametrize("status", status_types())
 def test_every_status_has_a_32px_icon(status: str) -> None:
-    path = UI_DIR / "status" / f"{status}.png"
+    path = UI_DIR / "status" / f"{status}.webp"
     assert path.is_file(), f"missing {path}"
     with Image.open(path) as image:
         assert image.size == (32, 32)
@@ -338,11 +338,11 @@ def test_build_maps_every_status() -> None:
 
 
 @pytest.mark.parametrize("asset", by_path(MANIFEST))
-def test_asset_is_rgba_png_of_manifest_size(asset: Asset) -> None:
+def test_asset_is_rgba_webp_of_manifest_size(asset: Asset) -> None:
     path = UI_DIR / asset.path
     assert path.is_file(), f"missing {path}"
     with Image.open(path) as image:
-        assert image.format == "PNG"
+        assert image.format == "WEBP"
         assert image.size == asset.size
 
 
@@ -428,7 +428,7 @@ def test_seam_check_rejects_a_gradient() -> None:
 
 @pytest.mark.parametrize("code", CLASS_POCKETS)
 def test_class_pocket_tint_survives_half_scale(code: str) -> None:
-    image = load(named(f"pocket-tile-{code}.png"))
+    image = load(named(f"pocket-tile-{code}.webp"))
     tint = build_ui_kit.POCKET_TINTS[f"pocket-tile-{code}"]
     for phase in (0, 1):
         sampled = {image.getpixel((x, y))[:3] for x in range(phase, 64, 2) for y in range(phase, 64, 2)}
@@ -442,7 +442,7 @@ def test_pocket_tints_are_distinct() -> None:
 
 
 def test_build_draws_exactly_the_code_drawn_files() -> None:
-    assert {f"{name}.png" for name in build_ui_kit.DRAWN} == {asset.path for asset in CODE_DRAWN}
+    assert {f"{name}.webp" for name in build_ui_kit.DRAWN} == {asset.path for asset in CODE_DRAWN}
 
 
 @pytest.fixture(scope="module")
@@ -454,11 +454,12 @@ def rebuilt(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 @pytest.mark.parametrize("asset", CODE_DRAWN, ids=lambda asset: asset.path)
 def test_rebuild_is_byte_identical(asset: Asset, rebuilt: Path) -> None:
-    with Image.open(rebuilt / asset.path) as fresh, Image.open(UI_DIR / asset.path) as committed:
-        assert fresh.format == committed.format == "PNG"
-        assert fresh.mode == committed.mode
+    fresh_path = rebuilt / Path(asset.path).with_suffix(".png")
+    with Image.open(fresh_path) as fresh, Image.open(UI_DIR / asset.path) as committed:
+        assert fresh.format == "PNG"
+        assert committed.format == "WEBP"
         assert fresh.size == committed.size
-        assert fresh.tobytes() == committed.tobytes()
+        assert fresh.convert("RGBA").tobytes() == committed.convert("RGBA").tobytes()
 
 
 AUDIO_SOURCES_HEADING = "# Audio sources"
@@ -468,7 +469,7 @@ def licence_lines() -> list[str]:
     return (UI_DIR / "LICENSES.md").read_text(encoding="utf-8").splitlines()
 
 
-@pytest.mark.parametrize("path", sorted(UI_DIR.rglob("*.png")), ids=lambda path: path.name)
+@pytest.mark.parametrize("path", sorted(UI_DIR.rglob("*.webp")), ids=lambda path: path.name)
 def test_every_ui_asset_is_licensed(path: Path) -> None:
     name = f"`{path.relative_to(UI_DIR).as_posix()}`"
     assert any(name in line for line in licence_lines()), f"{name} has no line in LICENSES.md"
@@ -511,8 +512,8 @@ def test_brightness_ramps_are_endesga_32_and_get_brighter() -> None:
 
 @pytest.mark.parametrize("button", BUTTON_SETS)
 def test_hover_is_one_palette_step_brighter_than_idle(button: str) -> None:
-    idle = load(named(f"btn-{button}-idle.png"))
-    hover = load(named(f"btn-{button}-hover.png"))
+    idle = load(named(f"btn-{button}-idle.webp"))
+    hover = load(named(f"btn-{button}-hover.webp"))
     steps = one_step_brighter()
     for y in range(idle.height):
         for x in range(idle.width):
@@ -545,7 +546,7 @@ def contrast_ratio(a: Rgb, b: Rgb) -> float:
 
 @pytest.mark.parametrize("state", BUTTON_STATES)
 def test_wood_button_label_meets_wcag_aa_on_the_nine_slice_middle(state: str) -> None:
-    face = face_colour(load(named(f"btn-wood-{state}.png")), NINE_SLICE_BORDER_PX)
+    face = face_colour(load(named(f"btn-wood-{state}.webp")), NINE_SLICE_BORDER_PX)
     ratio = contrast_ratio(BUTTON_LABEL, face)
     assert ratio >= WCAG_AA_TEXT_CONTRAST, f"#ead4aa on {face} is {ratio:.2f}:1"
 
@@ -569,8 +570,8 @@ def top_highlight_rows(image: Image.Image, x: int, face: Rgb) -> int:
 
 @pytest.mark.parametrize("button", BUTTON_SETS)
 def test_pressed_face_sits_2px_lower_with_a_thinner_top_highlight(button: str) -> None:
-    idle = load(named(f"btn-{button}-idle.png"))
-    pressed = load(named(f"btn-{button}-pressed.png"))
+    idle = load(named(f"btn-{button}-idle.webp"))
+    pressed = load(named(f"btn-{button}-pressed.webp"))
     edge_columns = range(16, 32)
     for x in edge_columns:
         idle_rows, pressed_rows = opaque_rows(idle, x), opaque_rows(pressed, x)
@@ -592,32 +593,32 @@ def rarity_tokens() -> dict[str, Rgb]:
 def test_market_cloth_is_its_rarity_token(rarity: str) -> None:
     token = rarity_tokens()[rarity]
     assert token in PALETTE, f"--color-rarity-{rarity} is not Endesga 32"
-    image = load(named(f"market/cloth-{rarity}.png"))
+    image = load(named(f"market/cloth-{rarity}.webp"))
     cloth = Counter(pixel[:3] for pixel in image.getdata() if pixel[3] == 255)
     assert cloth.most_common(1)[0][0] == token
 
 
 def test_market_cloths_differ_only_in_colour() -> None:
-    masks = {rarity: load(named(f"market/cloth-{rarity}.png")).getchannel("A").tobytes() for rarity in RARITIES}
+    masks = {rarity: load(named(f"market/cloth-{rarity}.webp")).getchannel("A").tobytes() for rarity in RARITIES}
     assert len(set(masks.values())) == 1
 
 
 @pytest.mark.parametrize("pair", (("sell-basket", "sell-basket-active"), ("string-lights-off", "string-lights-on")))
 def test_market_state_pairs_share_one_silhouette(pair: tuple[str, str]) -> None:
-    idle, active = (load(named(f"market/{name}.png")) for name in pair)
+    idle, active = (load(named(f"market/{name}.webp")) for name in pair)
     assert idle.getchannel("A").tobytes() == active.getchannel("A").tobytes()
     assert idle.tobytes() != active.tobytes()
 
 
 def test_string_lights_on_are_brighter_than_off() -> None:
     def total_luma(name: str) -> int:
-        return sum(luminance(p[:3]) for p in load(named(f"market/{name}.png")).getdata() if p[3] == 255)
+        return sum(luminance(p[:3]) for p in load(named(f"market/{name}.webp")).getdata() if p[3] == 255)
 
     assert total_luma("string-lights-on") > total_luma("string-lights-off")
 
 
 def crate_lid(rarity: str) -> Image.Image:
-    return load(named(f"market/crate-lid-{rarity}.png"))
+    return load(named(f"market/crate-lid-{rarity}.webp"))
 
 
 @pytest.mark.parametrize("rarity", CRATE_RARITIES)
@@ -644,7 +645,7 @@ def opaque_points(image: Image.Image, box: tuple[int, int, int, int]) -> list[tu
 
 
 def test_market_mid_layer_leaves_the_play_area_clear() -> None:
-    image = load(named("market/market-bg-mid.png"))
+    image = load(named("market/market-bg-mid.webp"))
     view_x, view_y = MARKET_VIEW_ORIGIN
     stray = [
         (x - view_x, y - view_y)
@@ -659,7 +660,7 @@ GEMINI_WATERMARK_RGB = (0x8B, 0x9B, 0xB4)
 GEMINI_WATERMARK_CORNER = (1152, 576, 1312, 736)
 
 
-@pytest.mark.parametrize("asset", by_path([named("market/market-bg-far.png"), named("market/market-bg-mid.png")]))
+@pytest.mark.parametrize("asset", by_path([named("market/market-bg-far.webp"), named("market/market-bg-mid.webp")]))
 def test_market_background_has_no_gemini_watermark(asset: Asset) -> None:
     corner = load(asset).crop(GEMINI_WATERMARK_CORNER)
     assert GEMINI_WATERMARK_RGB not in colours(corner)
@@ -670,8 +671,8 @@ def colours(image: Image.Image) -> set[Rgb]:
 
 
 def test_cage_door_is_drawn_from_the_cage_bamboo_and_lashing() -> None:
-    cage = colours(load(named("market/cage-frame.png"))) | colours(load(named("market/cage-bars.png")))
-    door = colours(load(named("market/cage-door.png")))
+    cage = colours(load(named("market/cage-frame.webp"))) | colours(load(named("market/cage-bars.webp")))
+    door = colours(load(named("market/cage-door.webp")))
     assert door <= cage, f"cage-door colours not in cage-frame/cage-bars: {sorted(door - cage)}"
 
 
@@ -710,7 +711,7 @@ def test_chair_checks_measure_the_stool_legs_not_the_body() -> None:
     assert chair_centre_x2(seated(73)) - chair_centre_x2(seated(70)) == 6
 
 
-@pytest.mark.parametrize("asset", by_path([named(f"market/shopkeeper-{mood}.png") for mood in SHOPKEEPER_MOODS]))
+@pytest.mark.parametrize("asset", by_path([named(f"market/shopkeeper-{mood}.webp") for mood in SHOPKEEPER_MOODS]))
 def test_shopkeeper_chair_stays_within_2px_of_idle(asset: Asset) -> None:
     shift_x2 = abs(chair_centre_x2(load(asset)) - chair_centre_x2(load(named(SHOPKEEPER_IDLE))))
     assert shift_x2 <= 2 * SHOPKEEPER_MAX_CHAIR_SHIFT_PX, f"chair centre moved {shift_x2 / 2}px from idle"
@@ -745,7 +746,7 @@ STITCH_MAX_LUMA_DELTA = 64_000
 
 
 def test_locked_cell_is_low_contrast_dark_wood() -> None:
-    colours = {pixel[:3] for pixel in load(named("cell-locked.png")).getdata()}
+    colours = {pixel[:3] for pixel in load(named("cell-locked.webp")).getdata()}
     assert colours <= TAVERN_DARK_BROWNS, f"not tavern dark browns: {sorted(colours - TAVERN_DARK_BROWNS)}"
     assert len(colours) >= 2, "flat fill, no wood grain"
     lumas = [luminance(colour) for colour in colours]
@@ -758,7 +759,7 @@ POCKET_PAD_BOX = (12, 12, 52, 52)
 @pytest.mark.parametrize("name", build_ui_kit.POCKET_TINTS)
 def test_pocket_pad_is_textured_leather_or_canvas_in_its_own_palette(name: str) -> None:
     tint = build_ui_kit.POCKET_TINTS[name]
-    image = load(named(f"{name}.png"))
+    image = load(named(f"{name}.webp"))
     pad_colours = {pixel[:3] for pixel in image.crop(POCKET_PAD_BOX).getdata()}
     expected_pad = {
         build_ui_kit.hex_rgb(tint.pad),
@@ -795,7 +796,7 @@ def changed_pixels(before: Image.Image, after: Image.Image) -> set[tuple[int, in
 
 
 def dark_pocket_pad() -> set[tuple[int, int]]:
-    return changed_pixels(load(named("pocket-tile.png")), load(named("pocket-tile-dark.png")))
+    return changed_pixels(load(named("pocket-tile.webp")), load(named("pocket-tile-dark.webp")))
 
 
 def mean_colour(image: Image.Image) -> Rgb:
@@ -813,7 +814,7 @@ def test_gdd71_w3_dark_pocket_repaints_exactly_the_pad_of_the_shop_pocket() -> N
 @pytest.mark.parametrize("path", DARK_POCKETS)
 def test_gdd71_w3_dark_pocket_face_uses_only_733e39_and_3e2731_in_one_weave(path: str) -> None:
     pad = dark_pocket_pad()
-    dark, base_dark = load(named(path)), load(named("pocket-tile-dark.png"))
+    dark, base_dark = load(named(path)), load(named("pocket-tile-dark.webp"))
     assert {dark.getpixel(p)[:3] for p in pad} == DARK_POCKET_FACE
     assert all(dark.getpixel(p) == base_dark.getpixel(p) for p in pad)
 
@@ -831,7 +832,7 @@ def test_gdd71_w3_dark_pocket_mean_colour_has_relative_luminance_at_most_0_08(pa
 
 
 def test_gdd71_w3_shop_pocket_is_brighter_than_the_battle_limit() -> None:
-    assert relative_luminance(mean_colour(load(named("pocket-tile.png")))) > BATTLE_POCKET_MAX_RELATIVE_LUMINANCE
+    assert relative_luminance(mean_colour(load(named("pocket-tile.webp")))) > BATTLE_POCKET_MAX_RELATIVE_LUMINANCE
 
 
 def test_cursor_hotspots() -> None:
@@ -839,13 +840,13 @@ def test_cursor_hotspots() -> None:
 
 
 def test_default_cursor_hotspot_is_the_arrow_tip() -> None:
-    image = load(named("cursor-default.png"))
+    image = load(named("cursor-default.webp"))
     tip = min((y, x) for y in range(image.height) for x in range(image.width) if image.getpixel((x, y))[3] == 255)
     assert (tip[1], tip[0]) == build_ui_kit.CURSOR_HOTSPOTS["cursor-default"]
 
 
 def test_grab_cursor_hotspot_is_inside_the_middle_of_the_paw() -> None:
-    image = load(named("cursor-grab.png"))
+    image = load(named("cursor-grab.webp"))
     x, y = build_ui_kit.CURSOR_HOTSPOTS["cursor-grab"]
     assert image.getpixel((x, y))[3] == 255
     left, top, right, bottom = image.getchannel("A").getbbox()
@@ -855,7 +856,7 @@ def test_grab_cursor_hotspot_is_inside_the_middle_of_the_paw() -> None:
 
 def test_rarity_symbols_differ_in_shape_not_only_colour() -> None:
     masks = {
-        rarity: tuple(pixel[3] > 0 for pixel in load(named(f"rarity-{rarity}.png")).getdata()) for rarity in RARITIES
+        rarity: tuple(pixel[3] > 0 for pixel in load(named(f"rarity-{rarity}.webp")).getdata()) for rarity in RARITIES
     }
     assert len(set(masks.values())) == len(RARITIES)
 
@@ -873,7 +874,7 @@ def test_gdd71_sfx_icons_share_one_speaker_and_only_off_carries_the_red_cross() 
 
 
 def round_image(name: str) -> Image.Image:
-    return load(named(f"round/{name}.png"))
+    return load(named(f"round/{name}.webp"))
 
 
 def opaque_components(image: Image.Image) -> int:
@@ -957,7 +958,7 @@ def rarity_fill(path: str) -> Image.Image:
 
 def test_gdd71_w4_24px_rarity_symbols_differ_in_shape_not_only_colour() -> None:
     masks = {
-        rarity: tuple(pixel[3] > 0 for pixel in load(named(f"rarity-{rarity}-24.png")).getdata())
+        rarity: tuple(pixel[3] > 0 for pixel in load(named(f"rarity-{rarity}-24.webp")).getdata())
         for rarity in RARITIES
     }
     assert len(set(masks.values())) == len(RARITIES)
@@ -965,21 +966,21 @@ def test_gdd71_w4_24px_rarity_symbols_differ_in_shape_not_only_colour() -> None:
 
 @pytest.mark.parametrize("rarity", RARITIES)
 def test_gdd71_w4_24px_rarity_symbol_is_the_16px_shape_at_twice_the_size_inside_a_1px_outline(rarity: str) -> None:
-    small, large = rarity_fill(f"rarity-{rarity}.png"), rarity_fill(f"rarity-{rarity}-24.png")
+    small, large = rarity_fill(f"rarity-{rarity}.webp"), rarity_fill(f"rarity-{rarity}-24.webp")
     doubled = small.resize((small.width * 2, small.height * 2), Image.Resampling.NEAREST)
     assert large.size == doubled.size
     assert large.tobytes() == doubled.tobytes()
 
 
 def test_gdd71_w4_24px_price_tag_is_the_same_carton_tag_4_rows_taller() -> None:
-    tag, tall = load(named("market/price-tag.png")), load(named("market/price-tag-24.png"))
+    tag, tall = load(named("market/price-tag.webp")), load(named("market/price-tag-24.webp"))
     assert (tall.width, tall.height - tag.height) == (tag.width, 4)
     assert colours(tall) == colours(tag)
     assert opaque_rows(tall, tall.width // 2) == list(range(1, 23))
 
 
 def test_gdd71_w4_24px_price_tag_keeps_its_string_hole_inside_the_12px_left_slice() -> None:
-    tall = load(named("market/price-tag-24.png"))
+    tall = load(named("market/price-tag-24.webp"))
     hole = [(x, y) for y in range(4, 20) for x in range(5, 46) if tall.getpixel((x, y))[:3] == OUTLINE]
     assert hole == [(5, 11), (6, 11), (5, 12), (6, 12)]
 
@@ -1012,7 +1013,7 @@ POCKET_LAST = build_ui_kit.POCKET_PX - 1
 
 
 def pocket_patch_tiles(name: str) -> list[Image.Image]:
-    atlas = load(named(f"{name}.png"))
+    atlas = load(named(f"{name}.webp"))
     origins = (build_ui_kit.pocket_patch_origin(mask) for mask in build_ui_kit.POCKET_PATCH_MASKS)
     return [atlas.crop((x, y, x + build_ui_kit.POCKET_PX, y + build_ui_kit.POCKET_PX)) for x, y in origins]
 
@@ -1074,4 +1075,4 @@ def test_v9_tile_with_all_neighbours_is_only_the_weave_of_its_pocket_tile(name: 
 
 @pytest.mark.parametrize(("patch", "pocket"), zip(build_ui_kit.POCKET_PATCH_TINTS, build_ui_kit.POCKET_TINTS, strict=True))
 def test_v9_tile_without_neighbours_is_the_single_pocket_tile(patch: str, pocket: str) -> None:
-    assert list(pocket_patch_tiles(patch)[0].getdata()) == list(load(named(f"{pocket}.png")).getdata())
+    assert list(pocket_patch_tiles(patch)[0].getdata()) == list(load(named(f"{pocket}.webp")).getdata())

@@ -36,7 +36,9 @@
         data-testid="round-result-income"
         [attr.data-gold]="result.incomeGold"
       >
-        <img loading="lazy" decoding="async"
+        <img
+          loading="lazy"
+          decoding="async"
           class="pixelated"
           src="assets/ui/icon-gold.webp"
           alt=""
@@ -54,7 +56,15 @@
         data-testid="round-result-log"
         (click)="logOpened.emit()"
       >
-        <img loading="lazy" decoding="async" class="pixelated" src="assets/ui/icon-log-book.webp" alt="" width="32" height="32" />
+        <img
+          loading="lazy"
+          decoding="async"
+          class="pixelated"
+          src="assets/ui/icon-log-book.webp"
+          alt=""
+          width="32"
+          height="32"
+        />
         {{ text.log }}
       </button>
       <button

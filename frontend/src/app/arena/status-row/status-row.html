@@ -13,7 +13,9 @@
         [attr.data-expiring]="status.expiring ? true : null"
         [attr.data-size-px]="status.sizePx"
       >
-        <img loading="lazy" decoding="async"
+        <img
+          loading="lazy"
+          decoding="async"
           class="pixelated"
           [src]="status.src"
           alt=""

@@ -17,7 +17,9 @@
     </span>
     <span class="flex gap-0.5">
       @for (slot of tally.trophySlots; track $index) {
-        <img loading="lazy" decoding="async"
+        <img
+          loading="lazy"
+          decoding="async"
           class="pixelated"
           [src]="trophySrc[slot]"
           alt=""

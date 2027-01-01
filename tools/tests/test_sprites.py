@@ -22,7 +22,7 @@ def footprint(cells: list[Json]) -> pixelize.SpriteSize:
 
 
 def check_sprite(sprite_dir: Path, code: str, expected: pixelize.SpriteSize) -> None:
-    path = sprite_dir / f"{code}.png"
+    path = sprite_dir / f"{code}.webp"
     assert path.is_file(), f"{code}: missing sprite {path}"
     with Image.open(path) as image:
         actual = image.size
@@ -53,7 +53,7 @@ def test_check_sprite_rejects_a_missing_sprite(tmp_path: Path) -> None:
 
 
 def test_check_sprite_rejects_a_sprite_of_the_wrong_size(tmp_path: Path) -> None:
-    Image.new("RGBA", (64, 64)).save(tmp_path / "POP_CAT.png")
+    Image.new("RGBA", (64, 64)).save(tmp_path / "POP_CAT.webp", "WEBP", lossless=True)
     with pytest.raises(AssertionError, match="POP_CAT: expected 64×128, got 64×64"):
         check_sprite(tmp_path, "POP_CAT", pixelize.SpriteSize(1, 2))
 
@@ -65,7 +65,7 @@ CLASS_CODES = [entry["code"] for entry in catalog("classes")]
 
 
 def load_hero(code: str) -> Image.Image:
-    path = HERO_DIR / f"{code}.png"
+    path = HERO_DIR / f"{code}.webp"
     assert path.is_file(), f"{code}: missing hero {path}"
     with Image.open(path) as image:
         return image.convert("RGBA")

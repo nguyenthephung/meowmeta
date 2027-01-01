@@ -29,7 +29,9 @@
             (blur)="onLeave()"
             (click)="chosen.emit(card.code)"
           >
-            <img loading="lazy" decoding="async"
+            <img
+              loading="lazy"
+              decoding="async"
               class="pixelated size-24 object-contain"
               [src]="card.sprite"
               alt=""

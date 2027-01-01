@@ -17,7 +17,9 @@
         <h2 id="victory-choice-title" class="ribbon-banner w-72 text-title tracking-wider">
           {{ text.choiceTitle(reason) }}
         </h2>
-        <img loading="lazy" decoding="async"
+        <img
+          loading="lazy"
+          decoding="async"
           class="pixelated"
           [src]="end.icon"
           alt=""
@@ -40,7 +42,15 @@
               </dt>
               <dd class="flex items-center gap-1 text-ui leading-none">
                 @if (stat.icon; as icon) {
-                  <img loading="lazy" decoding="async" class="pixelated" [src]="icon" alt="" width="16" height="16" />
+                  <img
+                    loading="lazy"
+                    decoding="async"
+                    class="pixelated"
+                    [src]="icon"
+                    alt=""
+                    width="16"
+                    height="16"
+                  />
                 }
                 {{ stat.text }}
               </dd>

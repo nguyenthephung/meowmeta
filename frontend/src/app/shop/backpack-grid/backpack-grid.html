@@ -34,7 +34,9 @@
   <div class="pointer-events-none absolute inset-0" data-layer="L1-bags">
     @for (bag of view().bags; track bag.id) {
       @if (bagMode()) {
-        <img loading="lazy" decoding="async"
+        <img
+          loading="lazy"
+          decoding="async"
           class="pixelated absolute max-w-none"
           [src]="bag.sprite.src"
           [alt]="bag.name"

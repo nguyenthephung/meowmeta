@@ -8,7 +8,9 @@
       ><span data-testid="shopkeeper-typed">{{ line.typed }}</span
       ><span class="invisible" data-testid="shopkeeper-untyped">{{ line.untyped }}</span></span
     >
-    <img loading="lazy" decoding="async"
+    <img
+      loading="lazy"
+      decoding="async"
       class="pixelated absolute top-full right-16 -mt-0.5 max-w-none"
       src="assets/ui/market/bubble-tail.webp"
       alt=""
@@ -23,7 +25,9 @@
 ></div>
 <div class="shopkeeper-breathe relative h-48 w-48 origin-bottom" data-testid="shopkeeper-breath">
   @for (sprite of sprites; track sprite.mood) {
-    <img loading="lazy" decoding="async"
+    <img
+      loading="lazy"
+      decoding="async"
       class="pixelated block max-w-none"
       [src]="sprite.src"
       [alt]="text.shopkeeper"

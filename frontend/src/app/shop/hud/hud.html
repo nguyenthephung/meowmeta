@@ -22,7 +22,15 @@
       data-testid="hud-hearts"
       [attr.aria-label]="common.hearts(run().hearts, maxHearts)"
     >
-      <img loading="lazy" decoding="async" class="pixelated" src="assets/ui/icon-heart.webp" alt="" width="16" height="16" />
+      <img
+        loading="lazy"
+        decoding="async"
+        class="pixelated"
+        src="assets/ui/icon-heart.webp"
+        alt=""
+        width="16"
+        height="16"
+      />
       {{ run().hearts }}/{{ maxHearts }}
     </span>
     <span
@@ -30,7 +38,15 @@
       data-testid="hud-trophies"
       [attr.aria-label]="trophies().label"
     >
-      <img loading="lazy" decoding="async" class="pixelated" src="assets/ui/icon-trophy.webp" alt="" width="16" height="16" />
+      <img
+        loading="lazy"
+        decoding="async"
+        class="pixelated"
+        src="assets/ui/icon-trophy.webp"
+        alt=""
+        width="16"
+        height="16"
+      />
       {{ trophies().text }}
     </span>
     <span class="pixel-well flex h-7 shrink-0 items-center px-2 text-ui" data-testid="hud-round">{{
@@ -44,7 +60,9 @@
       [attr.aria-label]="text.goldLabel(run().gold)"
       [attr.data-value]="run().gold"
     >
-      <img loading="lazy" decoding="async"
+      <img
+        loading="lazy"
+        decoding="async"
         class="pixelated"
         src="assets/ui/icon-gold.webp"
         alt=""

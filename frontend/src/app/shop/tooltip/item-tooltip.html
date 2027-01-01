@@ -18,9 +18,15 @@
     class="flex flex-wrap items-center justify-center gap-x-2.5 gap-y-0.5 bg-night/45 px-2 py-1 text-body leading-4 text-peach"
   >
     <span class="flex items-center gap-1 text-butter" data-testid="tooltip-price">
-      <img loading="lazy" decoding="async" class="pixelated block" src="assets/ui/icon-gold.webp" alt="" width="14" height="14" />{{
-        text.price(view().price)
-      }}
+      <img
+        loading="lazy"
+        decoding="async"
+        class="pixelated block"
+        src="assets/ui/icon-gold.webp"
+        alt=""
+        width="14"
+        height="14"
+      />{{ text.price(view().price) }}
     </span>
     <span data-testid="tooltip-footprint">{{ text.footprint(view().footprint) }}</span>
     @if (view().cooldown; as cooldown) {
@@ -94,7 +100,9 @@
     class="flex items-center justify-between gap-2 border-t-2 border-dotted border-sand/60 pt-1.5 text-ui leading-5"
   >
     <span class="flex items-center gap-1">
-      <img loading="lazy" decoding="async"
+      <img
+        loading="lazy"
+        decoding="async"
         class="pixelated"
         [src]="symbol().src"
         [alt]="symbol().label"

@@ -73,7 +73,9 @@
             data-testid="open-log"
             (click)="openLog()"
           >
-            <img loading="lazy" decoding="async"
+            <img
+              loading="lazy"
+              decoding="async"
               class="pixelated"
               src="assets/ui/icon-log-book.webp"
               alt=""
@@ -91,7 +93,9 @@
               data-testid="arena-trophies"
               [attr.aria-label]="strip.trophies.label"
             >
-              <img loading="lazy" decoding="async"
+              <img
+                loading="lazy"
+                decoding="async"
                 class="pixelated"
                 src="assets/ui/icon-trophy.webp"
                 alt=""
@@ -105,7 +109,15 @@
               data-testid="arena-hearts"
               [attr.aria-label]="common.hearts(strip.hearts, maxHearts)"
             >
-              <img loading="lazy" decoding="async" class="pixelated" src="assets/ui/icon-heart.webp" alt="" width="16" height="16" />
+              <img
+                loading="lazy"
+                decoding="async"
+                class="pixelated"
+                src="assets/ui/icon-heart.webp"
+                alt=""
+                width="16"
+                height="16"
+              />
               {{ strip.hearts }}/{{ maxHearts }}
             </span>
           }
@@ -225,7 +237,9 @@
       />
       <div class="pointer-events-none absolute inset-0" data-testid="strike-layer">
         @for (ghost of fxNodes().ghosts; track ghost.key) {
-          <img loading="lazy" decoding="async"
+          <img
+            loading="lazy"
+            decoding="async"
             class="pixelated pointer-events-none absolute max-w-none"
             [src]="ghost.src"
             alt=""
@@ -241,7 +255,9 @@
           />
         }
         @for (icon of fxNodes().statusIcons; track icon.key) {
-          <img loading="lazy" decoding="async"
+          <img
+            loading="lazy"
+            decoding="async"
             class="pixelated pointer-events-none absolute max-w-none"
             [src]="icon.src"
             alt=""

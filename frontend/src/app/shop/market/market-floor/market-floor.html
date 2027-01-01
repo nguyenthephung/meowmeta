@@ -62,7 +62,9 @@
       aria-hidden="true"
     >
       @if (slot.offer; as offer) {
-        <img loading="lazy" decoding="async"
+        <img
+          loading="lazy"
+          decoding="async"
           class="pixelated absolute top-[112px] left-0 max-w-none"
           [src]="offer.cloth"
           alt=""
@@ -116,7 +118,9 @@
           <span
             class="absolute top-0 left-0 flex items-center gap-0.5 text-body text-blush"
             data-testid="slot-reserved"
-            ><img loading="lazy" decoding="async"
+            ><img
+              loading="lazy"
+              decoding="async"
               class="pixelated"
               src="assets/ui/market/reserve-string.webp"
               alt=""
@@ -131,7 +135,9 @@
             data-testid="crate-lid"
             [attr.data-rarity]="lid.rarity"
           >
-            <img loading="lazy" decoding="async"
+            <img
+              loading="lazy"
+              decoding="async"
               class="crate-lid pixelated absolute top-0 left-0 max-w-none"
               [src]="lid.src"
               alt=""
@@ -161,7 +167,9 @@
     @if (slot.offer; as offer) {
       <span class="absolute top-[128px] left-0 flex h-8 w-[128px] items-end justify-between">
         <span class="price-tag flex h-6 items-center gap-0.5 text-ui leading-none text-plum">
-          <img loading="lazy" decoding="async"
+          <img
+            loading="lazy"
+            decoding="async"
             class="pixelated -ml-1.5 max-w-none shrink-0"
             [src]="offer.symbol.src"
             [alt]="offer.symbol.label"
@@ -186,7 +194,9 @@
           (pointerdown)="$event.stopPropagation()"
           (click)="reserve.emit({ slotIndex: slot.slotIndex, reserved: !slot.reserved })"
         >
-          <img loading="lazy" decoding="async"
+          <img
+            loading="lazy"
+            decoding="async"
             class="pixelated max-w-none"
             src="assets/ui/market/reserve-string.webp"
             alt=""

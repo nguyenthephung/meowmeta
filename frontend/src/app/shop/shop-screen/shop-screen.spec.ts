@@ -553,7 +553,9 @@ describe('ShopScreen', () => {
       '[data-testid="market-cage"] [data-testid="cage-empty"]',
     );
     expect(empty?.textContent.trim()).toBe('Mèo đi vắng');
-    expect(empty?.querySelector('img')?.getAttribute('src')).toBe('assets/ui/market/fish-bowl.webp');
+    expect(empty?.querySelector('img')?.getAttribute('src')).toBe(
+      'assets/ui/market/fish-bowl.webp',
+    );
     expect(root.querySelector('[data-testid="cage-door"]')?.getAttribute('data-door')).toBe('SHUT');
   });
   it('opens the cage door while a cat is held out of the cage', async () => {
