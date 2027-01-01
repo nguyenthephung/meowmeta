@@ -103,20 +103,20 @@ Phạm vi theo `docs/ROADMAP.md` `[ACTIVE] Phase 7`: Guest Mode & Rate Limit, Gh
 
 ---
 
-## [ ] `7-T2`: Ghost Quality Gate & Bot Army Seeder
+## [x] `7-T2`: Ghost Quality Gate & Bot Army Seeder
 - **Phụ thuộc:** `7-T1` *(nối số Flyway migration sau `V9`)*.
 - **Model đề xuất (`Main Agent`):** **Gemini Neon (`High`)** *(dự phòng: `Claude Sonnet 5.5 Medium`)*.
 - **Phạm vi triển khai:**
-  - [ ] Flyway `V10__ghost_balance_version.sql`:
+  - [x] Flyway `V10__ghost_balance_version.sql`:
     - Thêm cột `balance_version text NOT NULL DEFAULT '6.5'`, `source text NOT NULL DEFAULT 'PLAYER' CHECK (source IN ('PLAYER', 'SEED_BOT'))`, `seed_key text` vào bảng `ghosts`.
     - Cho phép `ghosts.run_id` nullable kèm ràng buộc `CHECK ((source = 'PLAYER' AND run_id IS NOT NULL AND seed_key IS NULL) OR (source = 'SEED_BOT' AND run_id IS NULL AND seed_key IS NOT NULL))`.
     - Đổi constraint `UNIQUE (run_id, round)` thành partial unique index `UNIQUE (run_id, round) WHERE run_id IS NOT NULL`, thêm `UNIQUE (seed_key) WHERE seed_key IS NOT NULL`, và index `ghosts_by_version_round (balance_version, round, trophies, ghost_id)`.
-  - [ ] `GhostSanityGate`:
+  - [x] `GhostSanityGate`:
     - Trước khi lưu Ghost người chơi trong `BattleService.fight(...)`, kiểm tra:
       1. Số lượng `OwnedPiece` loại `ITEM` nằm trên `GRID` `>= 2`.
       2. Tổng giá catalog (`item.price()`) của các `ITEM` trên `GRID` `>= Math.min(6 + 3 * (round - 1), 42)` (Round 1 `>= 6g`, Round 5 `>= 18g`, Round 10 `>= 33g`, Round 13–18 `>= 42g`).
     - Nếu không đạt, bỏ qua `ghosts.insert(...)` nhưng vẫn chạy trận đấu, lưu replay và enqueue `BattleRecorded` như bình thường.
-  - [ ] Cập nhật `GhostSnapshot`, `GhostRepository`, `GhostMatchmaker`:
+  - [x] Cập nhật `GhostSnapshot`, `GhostRepository`, `GhostMatchmaker`:
     - `GhostSnapshot.runId` thành `Optional<RunId>` (hoặc tách kiểu rõ cho `PLAYER` vs `SEED_BOT`), gắn `balance_version` lấy từ cấu hình `meowmeta.balance-version` (mặc định `"6.5"`).
     - **Bắt buộc xử lý đúng SQL `NULL` trong `GhostRepository.Candidates`:** dùng `(run_id IS NULL OR run_id <> ?)` thay vì `run_id <> ?` để **không** làm rớt toàn bộ `SEED_BOT` khi ghép trận.
     - Thứ tự ưu tiên pool trong `GhostMatchmaker` (mọi pool đều lọc `balance_version = ?`):
@@ -124,7 +124,7 @@ Phạm vi theo `docs/ROADMAP.md` `[ACTIVE] Phase 7`: Guest Mode & Rate Limit, Gh
       2. Cùng `round`, mọi mức `trophies`
       3. Cửa sổ trượt `round BETWEEN max(1, r - 1) AND min(18, r + 1)` (bỏ `round = r` đã kiểm ở bước 2)
       4. Fallback `BotGhostFactory`
-  - [ ] `BotArmyGenerator` & `BotArmySeeder` (dùng chính `battle-engine` trên catalog Phase 6.5 — 92 món / 30 công thức / 12 Subclass):
+  - [x] `BotArmyGenerator` & `BotArmySeeder` (dùng chính `battle-engine` trên catalog Phase 6.5 — 92 món / 30 công thức / 12 Subclass):
     - Sinh **72 Bot Ghost** (4 Class × Round `1..18`, deterministic bằng `SeededRng` cố định) bằng cách mô phỏng tiến trình mua/đặt/ghép đồ hợp lệ theo `StarterLayout`, `ShopRoller`, `PostBattleCraft`, chọn Subclass Relic từ Round `5+`, kiểm chứng qua `GhostSanityGate` và chạy thử `BattleSimulator.simulate(...)` để chắc chắn mọi loadout hợp lệ `100%`.
     - `BotArmySeeder` chạy khi bật `--meowmeta.seed-bots.enabled=true` (có thêm `--meowmeta.seed-bots.exit-after=true` để chạy dạng one-shot CLI trên VPS/local), upsert/bỏ qua theo `seed_key` (idempotent tuyệt đối, không chèn dòng vào `runs` hay `analytics_outbox`).
 - **Danh sách file đích danh:**
@@ -151,13 +151,13 @@ Phạm vi theo `docs/ROADMAP.md` `[ACTIVE] Phase 7`: Guest Mode & Rate Limit, Gh
     --tests "*BattleIntegrationTest*")
   ```
 - **Tiêu chí Pass/Fail đo được:**
-  - [ ] `GhostSanityGateTest`: bàn cờ `< 2` món `ITEM` hoặc tổng giá catalog `< min(6 + 3 * (round - 1), 42)` bị từ chối ở mọi Round mẫu (`1, 5, 10, 13, 18`); bàn cờ đủ ngưỡng được chấp nhận và lưu với `balance_version = '6.5'`, `source = 'PLAYER'`.
-  - [ ] `MatchmakingIntegrationTest`:
+  - [x] `GhostSanityGateTest`: bàn cờ `< 2` món `ITEM` hoặc tổng giá catalog `< min(6 + 3 * (round - 1), 42)` bị từ chối ở mọi Round mẫu (`1, 5, 10, 13, 18`); bàn cờ đủ ngưỡng được chấp nhận và lưu với `balance_version = '6.5'`, `source = 'PLAYER'`.
+  - [x] `MatchmakingIntegrationTest`:
     - Ghost có `balance_version = '6.0'` bị bỏ qua.
     - Ghost `source = 'SEED_BOT'` (`run_id IS NULL`, `balance_version = '6.5'`) được match thành công bởi người chơi (xác minh SQL `NULL` đúng).
     - Khi Round `r` rỗng nhưng `r - 1` hoặc `r + 1` có Ghost `'6.5'`, matchmaker ghép được trong cửa sổ trượt `r ± 1`.
-  - [ ] `BotArmySeederIntegrationTest`: chạy seeder 2 lần liên tiếp tạo đúng `72` bản ghi `source = 'SEED_BOT'`, `balance_version = '6.5'` (không nhân đôi), phủ đủ `4 Class × Round 1..18`, `100%` qua `GhostSanityGate`, `100%` chạy được qua `BattleSimulator` kết thúc `<= 600` ticks, `0` dòng mới trong `runs` và `analytics_outbox`.
-  - [ ] `git diff --stat backend/battle-engine catalog` rỗng.
+  - [x] `BotArmySeederIntegrationTest`: chạy seeder 2 lần liên tiếp tạo đúng `72` bản ghi `source = 'SEED_BOT'`, `balance_version = '6.5'` (không nhân đôi), phủ đủ `4 Class × Round 1..18`, `100%` qua `GhostSanityGate`, `100%` chạy được qua `BattleSimulator` kết thúc `<= 600` ticks, `0` dòng mới trong `runs` và `analytics_outbox`.
+  - [x] `git diff --stat backend/battle-engine catalog` rỗng.
 - **Commit đề xuất:** `feat(game-server): add ghost sanity gate, balance version matchmaking, and bot army seeder`
 
 ---

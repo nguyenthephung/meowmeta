@@ -45,6 +45,10 @@ management:
       show-components: always
 meowmeta:
   catalog-dir: ${MEOWMETA_CATALOG_DIR:../../catalog}
+  balance-version: "${MEOWMETA_BALANCE_VERSION:6.5}"
+  seed-bots:
+    enabled: ${MEOWMETA_SEED_BOTS_ENABLED:false}
+    exit-after: ${MEOWMETA_SEED_BOTS_EXIT_AFTER:false}
   analytics:
     topic: ${MEOWMETA_ANALYTICS_TOPIC:meowmeta.battle-recorded.v1}
     relay-delay-ms: ${MEOWMETA_ANALYTICS_RELAY_DELAY_MS:500}
