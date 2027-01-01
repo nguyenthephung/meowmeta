@@ -134,15 +134,15 @@ export function initAudioAndMerchant(reducedMotion: boolean): SoundController {
   };
 
   const toggleBtn = document.getElementById('sound-toggle-btn');
-  const toggleLabel = document.getElementById('sound-toggle-label');
+  const toggleState = document.getElementById('sound-toggle-state');
   const toggleDot = document.getElementById('sound-toggle-dot');
 
   const syncToggleUi = (): void => {
-    if (!toggleBtn || !toggleLabel || !toggleDot) {
+    if (!toggleBtn || !toggleState || !toggleDot) {
       return;
     }
     toggleBtn.setAttribute('aria-pressed', enabled ? 'true' : 'false');
-    toggleLabel.textContent = enabled ? 'Âm thanh: BẬT' : 'Âm thanh: TẮT';
+    toggleState.textContent = enabled ? 'BẬT' : 'TẮT';
     toggleBtn.classList.toggle('border-gold-400', enabled);
     toggleBtn.classList.toggle('text-gold-400', enabled);
     toggleBtn.classList.toggle('border-wood-600', !enabled);

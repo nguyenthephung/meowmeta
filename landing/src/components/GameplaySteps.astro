@@ -84,11 +84,11 @@ const MINI_CELLS = Array.from({ length: 35 }, (_, index) => {
 <section
   id="gameplay"
   data-dive-section
-  class="relative scroll-mt-20 overflow-hidden border-y-2 border-wood-700/80 bg-wood-950"
+  class="relative scroll-mt-14 overflow-hidden border-y-2 border-wood-700/80 bg-wood-950 lg:scroll-mt-20"
 >
   <div
     data-dive-stage
-    class="relative flex min-h-[100svh] items-center pt-[76px] pb-8 lg:h-[100svh] lg:min-h-[660px] lg:pt-[68px] lg:pb-4"
+    class="relative flex min-h-[100svh] items-center pt-[72px] pb-10 lg:h-[100svh] lg:min-h-[660px] lg:pt-[68px] lg:pb-4"
   >
     <div class="pointer-events-none absolute inset-0 overflow-hidden">
       <img
@@ -147,15 +147,15 @@ const MINI_CELLS = Array.from({ length: 35 }, (_, index) => {
 
         <div
           data-dive-board
-          class="backpack-board-3d mm-frame-wood relative w-full overflow-hidden rounded-xl p-2.5 sm:p-3.5"
+          class="backpack-board-3d mm-frame-wood relative w-full overflow-hidden rounded-xl p-2 sm:p-3.5"
         >
           <div data-dive-view>
-            <div class="mb-2 flex items-center justify-between border-b border-wood-700/80 pb-1.5 font-mono text-[11px] text-parchment-300">
-              <span class="flex items-center gap-2">
-                <span class="h-2 w-2 rounded-full bg-gold-400"></span>
-                <span>BALO CHỢ CÓC (9×7) · TÚI THẬT TRONG GAME</span>
+            <div class="mb-2 flex items-center justify-between gap-2 border-b border-wood-700/80 pb-1.5 font-mono text-[10px] text-parchment-300 sm:text-[11px]">
+              <span class="flex min-w-0 items-center gap-1.5 truncate">
+                <span class="h-2 w-2 shrink-0 rounded-full bg-gold-400"></span>
+                <span class="truncate">BALO CHỢ CÓC (9×7)</span>
               </span>
-              <span class="text-gold-400">NHẤN [R] XOAY 90°</span>
+              <span class="shrink-0 text-gold-400">[R] XOAY 90°</span>
             </div>
 
             <div class="mm-well-hollow relative mx-auto aspect-[9/7] w-full max-w-[590px]">
@@ -217,7 +217,7 @@ const MINI_CELLS = Array.from({ length: 35 }, (_, index) => {
                 }
               </div>
 
-              <div data-dive-stars class="pointer-events-none absolute inset-0">
+              <div data-dive-stars class="pointer-events-none absolute inset-0 z-10">
                 <svg
                   class="h-full w-full"
                   viewBox="0 0 576 448"
@@ -277,54 +277,89 @@ const MINI_CELLS = Array.from({ length: 35 }, (_, index) => {
 
               <div
                 data-dive-combat
-                class="pointer-events-none absolute inset-0 flex flex-col justify-between bg-gradient-to-t from-wood-950/85 via-transparent to-wood-950/80 p-2.5 sm:p-4"
+                class="pointer-events-none absolute inset-0 z-20 flex flex-col justify-between bg-gradient-to-t from-wood-950/90 via-wood-950/20 to-wood-950/85 p-2 sm:p-3.5"
               >
-                <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-400/60 bg-wood-950/92 px-3 py-1.5 font-mono text-[10px] sm:text-xs">
-                  <span class="font-pixel text-emerald-400">AUTO-BATTLE · 100MS TICK</span>
-                  <span class="text-gold-400">TICK 042 · SPEED 2X · ASYNC PVP</span>
+                <div class="flex items-center justify-between gap-2 rounded-lg border border-emerald-400/60 bg-wood-950/94 px-2.5 py-1 font-mono text-[9px] sm:px-3 sm:py-1.5 sm:text-xs">
+                  <span class="font-pixel text-emerald-400">100MS TICK</span>
+                  <span class="truncate text-gold-400">TICK 042 · 2X · ASYNC PVP</span>
                 </div>
 
-                <div class="flex items-center justify-around gap-2">
-                  <span class="rounded-md border border-crimson-400 bg-wood-950/95 px-2.5 py-1 font-pixel text-xs text-crimson-400 shadow-[0_0_20px_rgba(228,59,68,0.5)] sm:text-sm">
+                <div class="flex items-center justify-around gap-1.5 sm:gap-2">
+                  <span class="rounded-md border border-crimson-400 bg-wood-950/95 px-2 py-0.5 font-pixel text-[10px] text-crimson-400 shadow-[0_0_18px_rgba(228,59,68,0.5)] sm:px-2.5 sm:py-1 sm:text-sm">
                     -38 BURN!
                   </span>
-                  <span class="rounded-md border border-cyan-400 bg-wood-950/95 px-2.5 py-1 font-pixel text-xs text-cyan-400 shadow-[0_0_20px_rgba(44,232,245,0.45)] sm:text-sm">
+                  <span class="rounded-md border border-cyan-400 bg-wood-950/95 px-2 py-0.5 font-pixel text-[10px] text-cyan-400 shadow-[0_0_18px_rgba(44,232,245,0.45)] sm:px-2.5 sm:py-1 sm:text-sm">
                     +24 SHIELD
                   </span>
-                  <span class="rounded-md border border-gold-400 bg-wood-950/95 px-2.5 py-1 font-pixel text-xs text-gold-400 shadow-[0_0_20px_rgba(254,174,52,0.5)] sm:text-sm">
+                  <span class="rounded-md border border-gold-400 bg-wood-950/95 px-2 py-0.5 font-pixel text-[10px] text-gold-400 shadow-[0_0_18px_rgba(254,174,52,0.5)] sm:px-2.5 sm:py-1 sm:text-sm">
                     CRIT ★
                   </span>
                 </div>
 
-                <div class="grid grid-cols-2 gap-3 rounded-lg border border-wood-600 bg-wood-950/92 p-2.5">
-                  <div>
-                    <div class="flex justify-between font-mono text-[10px] text-emerald-400">
-                      <span>YOU · CHAOS</span>
-                      <span>HP 84/100</span>
+                <div class="grid grid-cols-2 gap-2 rounded-lg border border-wood-600 bg-wood-950/95 p-2 sm:gap-3 sm:p-2.5">
+                  <div class="min-w-0">
+                    <div class="flex justify-between gap-1 font-mono text-[9px] text-emerald-400 sm:text-[10px]">
+                      <span class="truncate">YOU · CHAOS</span>
+                      <span class="shrink-0">84/100</span>
                     </div>
-                    <div class="mt-1 h-2 overflow-hidden rounded-full bg-wood-800">
+                    <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-wood-800 sm:h-2">
                       <div class="h-full w-[84%] rounded-full bg-emerald-400"></div>
                     </div>
                   </div>
-                  <div>
-                    <div class="flex justify-between font-mono text-[10px] text-crimson-400">
-                      <span>GHOST · TECH</span>
-                      <span>HP 31/100</span>
+                  <div class="min-w-0">
+                    <div class="flex justify-between gap-1 font-mono text-[9px] text-crimson-400 sm:text-[10px]">
+                      <span class="truncate">GHOST · TECH</span>
+                      <span class="shrink-0">31/100</span>
                     </div>
-                    <div class="mt-1 h-2 overflow-hidden rounded-full bg-wood-800">
+                    <div class="mt-1 h-1.5 overflow-hidden rounded-full bg-wood-800 sm:h-2">
                       <div class="h-full w-[31%] rounded-full bg-crimson-400"></div>
                     </div>
                   </div>
                 </div>
               </div>
             </div>
+
+            <div
+              data-mobile-beat-bar
+              class="mt-2.5 grid grid-cols-3 gap-1.5 lg:hidden"
+              role="tablist"
+              aria-label="Chọn nhịp Camera Dive"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected="true"
+                data-mobile-beat-btn="0"
+                class="cursor-pointer rounded-md border border-gold-400 bg-gold-400/20 px-2 py-1.5 font-mono text-[10px] font-bold text-gold-300 transition-colors"
+              >
+                01 Xếp &amp; Xoay
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected="false"
+                data-mobile-beat-btn="1"
+                class="cursor-pointer rounded-md border border-wood-600 bg-wood-950/90 px-2 py-1.5 font-mono text-[10px] font-bold text-parchment-300 transition-colors"
+              >
+                02 Sao ★ Ghép
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected="false"
+                data-mobile-beat-btn="2"
+                class="cursor-pointer rounded-md border border-wood-600 bg-wood-950/90 px-2 py-1.5 font-mono text-[10px] font-bold text-parchment-300 transition-colors"
+              >
+                03 Giao Tranh
+              </button>
+            </div>
           </div>
 
           <div data-sandbox-view class="hidden select-none">
             <div class="mb-2 flex flex-wrap items-center justify-between gap-2 border-b border-wood-700/80 pb-2">
-              <div class="flex items-center gap-2 font-mono text-[11px] text-parchment-300">
-                <span class="h-2 w-2 rounded-full bg-cyan-400"></span>
-                <span>Kéo thả món (nhấn R hoặc chuột phải khi đang cầm để xoay 90°)</span>
+              <div class="flex min-w-0 items-center gap-1.5 font-mono text-[10px] text-parchment-300 sm:text-[11px]">
+                <span class="h-2 w-2 shrink-0 rounded-full bg-cyan-400"></span>
+                <span class="truncate">Kéo thả hoặc chạm ô · [R] xoay 90°</span>
               </div>
 
               <div class="flex items-center gap-1.5">
@@ -436,7 +471,7 @@ const MINI_CELLS = Array.from({ length: 35 }, (_, index) => {
                   alt="Pop Cat Flamethrower"
                   width="28"
                   height="28"
-                  class="pixelated mm-item-outline h-7 w-7 shrink-0 opacity-0 transition-opacity duration-150"
+                  class="pixelated mm-item-outline h-7 w-0 shrink-0 opacity-0 transition-all duration-150"
                 />
                 <span data-mini-recipe-state class="min-w-0 truncate font-mono text-[11px] font-bold text-parchment-300">
                   Đặt Ớt Chỉ Thiên cạnh Pop Cat

@@ -44,6 +44,7 @@ interface HeldItem {
   readonly code: RealItemDef['code'];
   readonly fromAnchor: GridPoint;
   readonly fromRotation: Rotation;
+  readonly touchLiftY: number;
   rotation: Rotation;
   clientX: number;
   clientY: number;
@@ -335,7 +336,7 @@ export function initMiniBackpack(
     const h = rows * cellPx;
 
     floatingEl.classList.remove('hidden');
-    floatingEl.style.transform = `translate3d(${held.clientX - w / 2}px, ${held.clientY - h / 2}px, 0)`;
+    floatingEl.style.transform = `translate3d(${held.clientX - w / 2}px, ${held.clientY - h / 2 - held.touchLiftY}px, 0)`;
     floatingEl.innerHTML = `<img src="${item.def.src}" alt="" width="${w}" height="${h}" class="pixelated mm-held-lift block" style="width:${w}px;height:${h}px;transform:rotate(${held.rotation}deg);" />`;
   };
 
@@ -427,28 +428,45 @@ export function initMiniBackpack(
       const stars = placedStarsOf(popCat.def, popCatActiveAnchor, popCatActiveRot);
       const holdingFood = Boolean(heldDef && heldDef.tags.includes('FOOD'));
       const ghostCellSet = new Set(heldGhostCells.map((c) => `${c.x},${c.y}`));
+      const matchedItems = new Set<RealItemDef['code']>();
 
       for (const star of stars) {
         const occupant = cellOccupant.get(`${star.x},${star.y}`);
-        const matchedOnBoard = Boolean(
-          occupant && occupant.def.tags.some((t) => star.accepts.includes(t)),
-        );
-        const matchedByGhost = Boolean(
-          holdingFood && heldGhostValid && ghostCellSet.has(`${star.x},${star.y}`),
-        );
-        const isLit = matchedOnBoard || matchedByGhost;
-        if (isLit) {
-          litStars += 1;
+        const matchingBoardCode =
+          occupant && occupant.def.tags.some((t) => star.accepts.includes(t))
+            ? occupant.def.code
+            : null;
+        const matchingGhostCode =
+          holdingFood && heldGhostValid && ghostCellSet.has(`${star.x},${star.y}`) && heldDef
+            ? heldDef.code
+            : null;
+        const matchCode = matchingBoardCode ?? matchingGhostCode;
+
+        let state: 'lit' | 'deduped' | 'incoming' | 'idle' = 'idle';
+        if (matchCode) {
+          if (matchedItems.has(matchCode)) {
+            state = 'deduped';
+          } else {
+            matchedItems.add(matchCode);
+            state = 'lit';
+            litStars += 1;
+          }
+        } else if (holdingFood) {
+          state = 'incoming';
         }
-        const isIncoming = holdingFood && !isLit;
+
         const cx = star.x * SVG_CELL + SVG_CELL / 2;
         const cy = star.y * SVG_CELL + SVG_CELL / 2;
 
-        if (isLit) {
+        if (state === 'lit') {
           svgParts.push(
             `<g transform="translate(${cx},${cy})" class="mm-star-lit-glow"><polygon points="${STAR_POINTS}" class="mm-star-outline" /></g>`,
           );
-        } else if (isIncoming) {
+        } else if (state === 'deduped') {
+          svgParts.push(
+            `<g transform="translate(${cx},${cy})"><polygon points="${STAR_POINTS}" class="mm-star-deduped" /></g>`,
+          );
+        } else if (state === 'incoming') {
           svgParts.push(
             `<g transform="translate(${cx},${cy})" class="mm-star-incoming-glow"><polygon points="${STAR_POINTS}" class="mm-star-incoming" /></g>`,
           );
@@ -546,22 +564,25 @@ export function initMiniBackpack(
     if (recipeStateEl && statusBox && craftIcon) {
       if (isCraftedNow && !recipeLocked) {
         recipeStateEl.textContent = '★ Ghép: Pop Cat Flamethrower!';
-        recipeStateEl.className = 'truncate font-mono text-[11px] font-bold text-gold-400';
+        recipeStateEl.className = 'min-w-0 truncate font-mono text-[11px] font-bold text-gold-400';
         statusBox.classList.add('border-gold-400', 'animate-craft-glow');
         statusBox.classList.remove('border-wood-700');
-        craftIcon.classList.remove('hidden');
+        craftIcon.classList.remove('opacity-0', 'w-0');
+        craftIcon.classList.add('opacity-100', 'w-7');
       } else if (isCraftedNow && recipeLocked) {
         recipeStateEl.textContent = '🔒 Đã khóa công thức (giữ nguyên món)';
-        recipeStateEl.className = 'truncate font-mono text-[11px] font-bold text-parchment-300';
+        recipeStateEl.className = 'min-w-0 truncate font-mono text-[11px] font-bold text-parchment-300';
         statusBox.classList.remove('border-gold-400', 'animate-craft-glow');
         statusBox.classList.add('border-wood-700');
-        craftIcon.classList.add('hidden');
+        craftIcon.classList.add('opacity-0', 'w-0');
+        craftIcon.classList.remove('opacity-100', 'w-7');
       } else {
         recipeStateEl.textContent = 'Đặt Ớt Chỉ Thiên cạnh Pop Cat';
-        recipeStateEl.className = 'truncate font-mono text-[11px] font-bold text-parchment-300';
+        recipeStateEl.className = 'min-w-0 truncate font-mono text-[11px] font-bold text-parchment-300';
         statusBox.classList.remove('border-gold-400', 'animate-craft-glow');
         statusBox.classList.add('border-wood-700');
-        craftIcon.classList.add('hidden');
+        craftIcon.classList.add('opacity-0', 'w-0');
+        craftIcon.classList.remove('opacity-100', 'w-7');
       }
     }
 
@@ -634,6 +655,7 @@ export function initMiniBackpack(
         code: hit.def.code,
         fromAnchor: { ...hit.anchor },
         fromRotation: hit.rotation,
+        touchLiftY: event.pointerType === 'touch' ? 28 : 0,
         rotation: hit.rotation,
         clientX: event.clientX,
         clientY: event.clientY,

@@ -4,7 +4,7 @@ import { KINETIC_COUNTERS, SITE_URLS } from '../data/showcase';
 
 <section
   id="engineering"
-  class="relative scroll-mt-20 overflow-hidden bg-wood-950 pt-24 pb-16 md:pt-28 md:pb-24"
+  class="relative scroll-mt-14 overflow-hidden bg-wood-950 pt-16 pb-16 sm:pt-24 md:pt-28 md:pb-24 lg:scroll-mt-20"
 >
   <div class="relative z-10 mx-auto max-w-7xl px-4 sm:px-6">
     <div
@@ -20,7 +20,7 @@ import { KINETIC_COUNTERS, SITE_URLS } from '../data/showcase';
         ></span>
         <span
           data-ticker-status
-          class="rounded bg-gold-400/15 px-2 py-0.5 font-pixel text-[10px] text-gold-400 uppercase"
+          class="shrink-0 whitespace-nowrap rounded bg-gold-400/15 px-2 py-0.5 font-pixel text-[10px] text-gold-400 uppercase"
         >
           META SNAPSHOT
         </span>
@@ -79,15 +79,20 @@ import { KINETIC_COUNTERS, SITE_URLS } from '../data/showcase';
       </div>
     </div>
 
-    <div data-bento-grid class="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+    <div data-bento-grid class="mt-8 grid grid-cols-2 gap-3 sm:mt-10 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
       {
-        KINETIC_COUNTERS.map((metric) => (
-          <div class="bento-card rounded-2xl p-5">
-            <p class="font-mono text-[11px] font-bold tracking-wider text-parchment-500 uppercase">
+        KINETIC_COUNTERS.map((metric, idx) => (
+          <div
+            class:list={[
+              'bento-card rounded-2xl p-4 sm:p-5',
+              idx === KINETIC_COUNTERS.length - 1 && 'col-span-2 sm:col-span-1',
+            ]}
+          >
+            <p class="font-mono text-[10px] font-bold tracking-wider text-parchment-500 uppercase sm:text-[11px]">
               {metric.label}
             </p>
             <p
-              class="font-pixel mt-2.5 text-3xl font-bold sm:text-4xl"
+              class="mt-2 font-mono text-3xl font-black tracking-tight sm:mt-2.5 sm:text-4xl"
               style={`color: ${metric.accent};`}
             >
               <span
@@ -98,7 +103,9 @@ import { KINETIC_COUNTERS, SITE_URLS } from '../data/showcase';
                 {metric.suffix}
               </span>
             </p>
-            <p class="mt-2 text-xs leading-relaxed text-parchment-300">{metric.sub}</p>
+            <p class="mt-1.5 text-[11px] leading-relaxed text-parchment-300 sm:mt-2 sm:text-xs">
+              {metric.sub}
+            </p>
           </div>
         ))
       }

@@ -99,6 +99,18 @@ export function initMetaTicker(): void {
     return;
   }
 
+  try {
+    const pageHost = window.location.hostname;
+    const apiHost = new URL(apiUrl).hostname;
+    const isLocalPreview = pageHost === 'localhost' || pageHost === '127.0.0.1';
+    const isLocalApi = apiHost === 'localhost' || apiHost === '127.0.0.1';
+    if (isLocalPreview && !isLocalApi) {
+      return;
+    }
+  } catch {
+    return;
+  }
+
   const dot = ticker.querySelector<HTMLElement>('[data-ticker-dot]');
   const statusEl = ticker.querySelector<HTMLElement>('[data-ticker-status]');
   const leadEl = ticker.querySelector<HTMLElement>('[data-ticker-lead]');

@@ -199,6 +199,9 @@ function initBackpackCameraDive(
 
   const pieces = Array.from(section.querySelectorAll<HTMLElement>('[data-dive-piece]'));
   const beatCards = Array.from(section.querySelectorAll<HTMLElement>('[data-beat-card]'));
+  const mobileBeatBtns = Array.from(
+    section.querySelectorAll<HTMLButtonElement>('[data-mobile-beat-btn]'),
+  );
 
   const setActiveBeat = (activeIndex: number): void => {
     if (sandboxActive) {
@@ -219,8 +222,16 @@ function initBackpackCameraDive(
         card.style.opacity = '1';
       } else {
         card.style.borderColor = '#5a4232';
-        card.style.opacity = '0.52';
+        card.style.opacity = '0.58';
       }
+    });
+
+    mobileBeatBtns.forEach((btn, idx) => {
+      const selected = idx === activeIndex;
+      btn.setAttribute('aria-selected', selected ? 'true' : 'false');
+      btn.className = selected
+        ? 'cursor-pointer rounded-md border border-gold-400 bg-gold-400/20 px-2 py-1.5 font-mono text-[10px] font-bold text-gold-300 transition-colors'
+        : 'cursor-pointer rounded-md border border-wood-600 bg-wood-950/90 px-2 py-1.5 font-mono text-[10px] font-bold text-parchment-300 transition-colors';
     });
   };
 
@@ -374,6 +385,16 @@ function initBackpackCameraDive(
       0.62,
     )
       .to(
+        recipeToast,
+        {
+          y: 12,
+          opacity: 0,
+          duration: 0.16,
+          ease: 'power2.in',
+        },
+        0.84,
+      )
+      .to(
         arenaBg,
         {
           opacity: 0.46,
@@ -414,14 +435,154 @@ function initBackpackCameraDive(
   });
 
   mm.add('(max-width: 1023px)', () => {
+    let mobileBeat = -1;
+    let manualBeatLock = false;
+    const beamLength = recipeBeam ? recipeBeam.getTotalLength() : 0;
+
     gsap.set(board, { clearProps: 'transform' });
-    gsap.set(pieces, { x: 0, y: 0, rotation: 0, opacity: 1, scale: 1 });
-    gsap.set([stars, recipeToast], { opacity: 1, y: 0 });
-    gsap.set(combat, { opacity: 0.92, scale: 1 });
-    beatCards.forEach((card) => {
-      card.style.opacity = '1';
-      card.style.borderColor = '';
+
+    const playMobileBeat = (beatIndex: number, animatePieces = false): void => {
+      if (sandboxActive || (beatIndex === mobileBeat && !animatePieces)) {
+        return;
+      }
+      mobileBeat = beatIndex;
+      setActiveBeat(beatIndex);
+
+      if (beatIndex === 0) {
+        gsap.to(shopBg, { scale: 1.08, duration: 0.5, ease: 'power2.out', overwrite: 'auto' });
+        gsap.to(arenaBg, { opacity: 0, duration: 0.35, overwrite: 'auto' });
+        gsap.to(stars, { opacity: 0, duration: 0.25, overwrite: 'auto' });
+        gsap.to(recipeToast, { opacity: 0, y: 12, duration: 0.25, overwrite: 'auto' });
+        gsap.to(combat, { opacity: 0, scale: 0.96, duration: 0.25, overwrite: 'auto' });
+        if (recipeBeam) {
+          gsap.set(recipeBeam, { strokeDasharray: beamLength, strokeDashoffset: beamLength });
+        }
+
+        if (animatePieces) {
+          pieces.forEach((piece, idx) => {
+            gsap.fromTo(
+              piece,
+              {
+                x: Number(piece.dataset.fromX ?? '0') * 0.45,
+                y: Number(piece.dataset.fromY ?? '0') * 0.45,
+                rotation: Number(piece.dataset.fromRotate ?? '0'),
+                opacity: 0,
+                scale: 0.78,
+              },
+              {
+                x: 0,
+                y: 0,
+                rotation: 0,
+                opacity: 1,
+                scale: 1,
+                delay: idx * 0.06,
+                duration: 0.45,
+                ease: 'back.out(1.2)',
+                overwrite: 'auto',
+              },
+            );
+          });
+        } else {
+          gsap.to(pieces, { x: 0, y: 0, rotation: 0, opacity: 1, scale: 1, duration: 0.3 });
+        }
+      } else if (beatIndex === 1) {
+        gsap.to(shopBg, { scale: 1.15, duration: 0.55, ease: 'power2.out', overwrite: 'auto' });
+        gsap.to(arenaBg, { opacity: 0, duration: 0.3, overwrite: 'auto' });
+        gsap.to(pieces, { x: 0, y: 0, rotation: 0, opacity: 1, scale: 1, duration: 0.25 });
+        gsap.to(combat, { opacity: 0, scale: 0.96, duration: 0.25, overwrite: 'auto' });
+        gsap.to(stars, { opacity: 1, duration: 0.35, ease: 'power2.out', overwrite: 'auto' });
+        if (recipeBeam) {
+          gsap.fromTo(
+            recipeBeam,
+            { strokeDasharray: beamLength, strokeDashoffset: beamLength },
+            { strokeDashoffset: 0, duration: 0.45, ease: 'power2.out', overwrite: 'auto' },
+          );
+        }
+        gsap.fromTo(
+          recipeToast,
+          { y: 12, opacity: 0 },
+          { y: 0, opacity: 1, duration: 0.35, delay: 0.1, ease: 'power2.out', overwrite: 'auto' },
+        );
+      } else {
+        gsap.to(pieces, { x: 0, y: 0, rotation: 0, opacity: 1, scale: 1, duration: 0.25 });
+        gsap.to(stars, { opacity: 0.65, duration: 0.25, overwrite: 'auto' });
+        gsap.to(recipeToast, { opacity: 0, y: 10, duration: 0.2, overwrite: 'auto' });
+        gsap.to(arenaBg, {
+          opacity: 0.45,
+          scale: 1.12,
+          duration: 0.45,
+          ease: 'power2.out',
+          overwrite: 'auto',
+        });
+        gsap.fromTo(
+          combat,
+          { opacity: 0, scale: 0.96 },
+          { opacity: 1, scale: 1, duration: 0.38, ease: 'power2.out', overwrite: 'auto' },
+        );
+      }
+    };
+
+    playMobileBeat(0, false);
+
+    const onBtnClick = (idx: number) => () => {
+      manualBeatLock = true;
+      sound.playFoley('tab');
+      playMobileBeat(idx, idx === 0);
+    };
+
+    const btnHandlers = mobileBeatBtns.map((btn, idx) => {
+      const handler = onBtnClick(idx);
+      btn.addEventListener('click', handler);
+      return { btn, handler };
     });
+
+    const cardHandlers = beatCards.map((card, idx) => {
+      const handler = () => {
+        manualBeatLock = true;
+        sound.playFoley('tab');
+        playMobileBeat(idx, idx === 0);
+      };
+      card.style.cursor = 'pointer';
+      card.addEventListener('click', handler);
+      return { card, handler };
+    });
+
+    ScrollTrigger.create({
+      trigger: section,
+      start: 'top 70%',
+      once: true,
+      onEnter: () => {
+        if (!manualBeatLock) {
+          playMobileBeat(0, true);
+        }
+      },
+    });
+
+    beatCards.forEach((card, idx) => {
+      ScrollTrigger.create({
+        trigger: card,
+        start: 'top 72%',
+        end: 'bottom 35%',
+        onEnter: () => {
+          if (!manualBeatLock) {
+            playMobileBeat(idx, false);
+          }
+        },
+        onEnterBack: () => {
+          if (!manualBeatLock) {
+            playMobileBeat(idx, false);
+          }
+        },
+      });
+    });
+
+    return () => {
+      btnHandlers.forEach(({ btn, handler }) => btn.removeEventListener('click', handler));
+      cardHandlers.forEach(({ card, handler }) => {
+        card.style.cursor = '';
+        card.removeEventListener('click', handler);
+      });
+    };
   });
 }
 
