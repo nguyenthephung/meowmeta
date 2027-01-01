@@ -1,6 +1,6 @@
 ---
 import '../styles/global.css';
-import { OG_IMAGE_PATH, SITE_META, SITE_URLS } from '../data/showcase';
+import { HERO_MEDIA, SITE_META, SITE_URLS } from '../data/showcase';
 
 interface Props {
   title?: string;
@@ -9,7 +9,7 @@ interface Props {
 
 const { title = SITE_META.title, description = SITE_META.description } = Astro.props;
 const canonicalUrl = `${SITE_URLS.site}/`;
-const ogImageUrl = `${SITE_URLS.site}${OG_IMAGE_PATH}`;
+const ogImageUrl = `${SITE_URLS.site}${HERO_MEDIA.ogImage}`;
 ---
 
 <!doctype html>
@@ -38,35 +38,43 @@ const ogImageUrl = `${SITE_URLS.site}${OG_IMAGE_PATH}`;
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800;900&family=JetBrains+Mono:wght@500;700&family=Silkscreen:wght@400;700&display=swap"
       rel="stylesheet"
     />
   </head>
-  <body class="text-parchment-100 antialiased selection:bg-gold-400 selection:text-wood-950">
-    <header class="sticky top-0 z-40 border-b-2 border-wood-700/90 bg-wood-900/92 backdrop-blur-md">
-      <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
-        <a href="#top" class="flex items-center gap-3 focus:outline-none">
-          <img
-            src="/assets/CHAOS.png"
-            alt="MeowMeta emblem"
-            width="36"
-            height="36"
-            class="pixelated h-9 w-9 rounded-md border border-wood-600 bg-wood-800 p-0.5"
-          />
-          <div class="leading-tight">
-            <span class="block text-base font-extrabold tracking-wide text-gold-400 sm:text-lg">
+  <body class="relative bg-wood-950 text-parchment-100 antialiased selection:bg-gold-400 selection:text-wood-950">
+    <canvas
+      id="ember-canvas"
+      class="pointer-events-none fixed inset-0 z-10 h-full w-full opacity-75"
+      aria-hidden="true"
+    ></canvas>
+
+    <header class="fixed inset-x-0 top-0 z-50 border-b border-gold-400/15 bg-wood-950/70 backdrop-blur-md">
+      <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6">
+        <a href="#hero" class="group flex items-center gap-3 focus:outline-none">
+          <div class="relative flex h-9 w-9 items-center justify-center rounded-md border-2 border-gold-400/60 bg-wood-800 shadow-[0_0_16px_rgba(254,174,52,0.25)] transition-transform group-hover:scale-105">
+            <img
+              src="/assets/CHAOS.png"
+              alt="MeowMeta emblem"
+              width="32"
+              height="32"
+              class="pixelated h-7 w-7 object-contain"
+            />
+          </div>
+          <div class="leading-none">
+            <span class="font-pixel block text-sm font-bold tracking-wider text-gold-400 sm:text-base">
               MEOWMETA
             </span>
-            <span class="hidden font-mono text-[11px] text-parchment-500 sm:block">
-              BACKPACK AUTO-BATTLER
+            <span class="mt-1 hidden font-mono text-[10px] tracking-widest text-parchment-500 uppercase sm:block">
+              2.5D BACKPACK BATTLER
             </span>
           </div>
         </a>
 
-        <nav class="hidden items-center gap-6 text-sm font-semibold text-parchment-300 md:flex">
-          <a href="#gameplay" class="transition-colors hover:text-gold-400">Gameplay</a>
-          <a href="#classes" class="transition-colors hover:text-gold-400">4 Class &amp; 12 Subclass</a>
-          <a href="#engineering" class="transition-colors hover:text-cyan-400">Engineering</a>
+        <nav class="hidden items-center gap-7 text-xs font-bold tracking-wider text-parchment-300 uppercase md:flex">
+          <a href="#gameplay" class="transition-colors hover:text-gold-400">Chợ Cóc &amp; Balo</a>
+          <a href="#classes" class="transition-colors hover:text-gold-400">4 Mèo Class</a>
+          <a href="#engineering" class="transition-colors hover:text-cyan-400">Kiến Trúc</a>
         </nav>
 
         <div class="flex items-center gap-2 sm:gap-3">
@@ -74,7 +82,7 @@ const ogImageUrl = `${SITE_URLS.site}${OG_IMAGE_PATH}`;
             href={SITE_URLS.grafana}
             target="_blank"
             rel="noopener noreferrer"
-            class="hidden rounded-md border border-wood-600 bg-wood-800 px-3 py-1.5 font-mono text-xs font-bold text-cyan-400 transition-colors hover:border-cyan-400 sm:inline-flex"
+            class="hidden rounded-md border border-cyan-400/40 bg-wood-900/90 px-3 py-1.5 font-mono text-xs font-bold text-cyan-400 transition-colors hover:border-cyan-400 hover:bg-cyan-400/10 sm:inline-flex"
           >
             Live Meta
           </a>
@@ -82,24 +90,24 @@ const ogImageUrl = `${SITE_URLS.site}${OG_IMAGE_PATH}`;
             href={SITE_URLS.play}
             target="_blank"
             rel="noopener noreferrer"
-            class="pixel-btn-primary rounded-md px-3.5 py-1.5 text-xs font-extrabold tracking-wide uppercase sm:px-4 sm:py-2 sm:text-sm"
+            class="pixel-btn-primary rounded-md px-3.5 py-1.5 font-pixel text-xs font-bold tracking-wide uppercase sm:px-4 sm:py-2"
           >
-            Play Online
+            Play Now
           </a>
         </div>
       </div>
     </header>
 
-    <main id="top">
+    <main class="relative z-20">
       <slot />
     </main>
 
-    <footer class="border-t-2 border-wood-700/80 bg-wood-950/90">
-      <div class="mx-auto flex max-w-6xl flex-col items-start justify-between gap-4 px-4 py-8 text-xs text-parchment-500 sm:flex-row sm:items-center sm:px-6">
+    <footer class="relative z-20 border-t-2 border-wood-700/80 bg-wood-950">
+      <div class="mx-auto flex max-w-7xl flex-col items-start justify-between gap-4 px-4 py-8 text-xs text-parchment-500 sm:flex-row sm:items-center sm:px-6">
         <div>
-          <p class="font-bold text-parchment-300">MeowMeta · Async PvP 2D Backpack Auto-Battler</p>
-          <p class="mt-1 font-mono text-[11px]">
-            Endesga 32 Pixel Art · Pure Java 21 · Spring Boot 4 · Angular 21
+          <p class="font-pixel text-xs text-gold-400">MEOWMETA</p>
+          <p class="mt-1 font-mono text-[11px] text-parchment-300">
+            Async PvP 2D Backpack Auto-Battler · Endesga 32 · Pure Java 21 · Spring Boot 4 · Angular 21
           </p>
         </div>
         <div class="flex flex-wrap items-center gap-4 font-mono text-xs">
@@ -117,7 +125,7 @@ const ogImageUrl = `${SITE_URLS.site}${OG_IMAGE_PATH}`;
             rel="noopener noreferrer"
             class="text-parchment-300 transition-colors hover:text-gold-400"
           >
-            Desktop Releases
+            Desktop (.dmg/.exe)
           </a>
           <a
             href={SITE_URLS.grafana}

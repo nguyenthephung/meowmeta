@@ -1,6 +1,6 @@
 # MeowMeta Landing Page (`landing/`)
 
-Standalone static showcase site built with **Astro + Tailwind CSS** for the root domain `https://meowmeta.thephung.io.vn`.
+Standalone **2.5D Cinematic Scrollytelling** showcase site built with **Astro + Tailwind CSS + GSAP ScrollTrigger + Lenis** for `https://meowmeta.thephung.io.vn`.
 
 ## Local Development
 
@@ -30,15 +30,10 @@ All external URLs have production defaults and can be overridden at build time:
 | `PUBLIC_RELEASES_URL` | `https://github.com/nguyenthephung/meowmeta/releases/latest` |
 | `PUBLIC_REPO_URL` | `https://github.com/nguyenthephung/meowmeta` |
 
-## Demo Preview GIF
+## Hero Video & Poster Assets
 
-When `docs/assets/demo-preview.gif` is generated (Ticket `8A-T2`), copy it into `landing/public/assets/demo-preview.gif` and rebuild:
-
-```bash
-cp docs/assets/demo-preview.gif landing/public/assets/demo-preview.gif
-```
-
-The Hero section and `og:image` meta tag automatically switch from the fallback preview frame to `/assets/demo-preview.gif` on the next build.
+- `landing/public/assets/demo-hero.webm` powers the full-bleed Hero video and trailer modal.
+- Drop an optional `landing/public/assets/demo-hero.mp4` or `landing/public/assets/demo-preview.gif` (poster / `og:image`) and rebuild; Astro picks them up automatically.
 
 ## Deployment
 
@@ -46,7 +41,7 @@ The Hero section and `og:image` meta tag automatically switch from the fallback 
 1. Import the `nguyenthephung/meowmeta` repository.
 2. Set **Root Directory** to `landing`.
 3. Framework Preset: **Astro** (Build Command: `npm run build`, Output Directory: `dist`).
-4. Attach custom domain `meowmeta.thephung.io.vn` (and optionally set `PUBLIC_*` env vars).
+4. Attach custom domain `meowmeta.thephung.io.vn`.
 
 ### Cloudflare Pages
 1. Connect the `nguyenthephung/meowmeta` repository.
