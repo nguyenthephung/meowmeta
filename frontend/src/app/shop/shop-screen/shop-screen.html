@@ -219,6 +219,9 @@
             }
           </div>
         }
+        @if (ftueStep(); as step) {
+          <mm-ftue-coach [step]="step" (next)="ftue.next()" (skip)="ftue.skip()" />
+        }
         @if (subclassPick(); as pick) {
           <mm-subclass-select
             [offer]="pick.offer"

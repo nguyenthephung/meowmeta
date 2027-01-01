@@ -1,4 +1,5 @@
 package dev.meowmeta.server.battle;
+
 import dev.meowmeta.engine.battle.BattleRules;
 import dev.meowmeta.engine.battle.BattleSimulator;
 import dev.meowmeta.engine.battle.Loadout;
@@ -20,40 +21,62 @@ import dev.meowmeta.server.run.RunSnapshot;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.json.JsonMapper;
+
 @Service
 class BattleService {
     private final GameCatalog catalog;
     private final RunService runs;
     private final LoadoutMapper loadouts;
     private final GhostRepository ghosts;
+    private final GhostSanityGate sanityGate;
     private final GhostMatchmaker matchmaker;
     private final PostBattleCraft craft;
     private final ReplayRepository replays;
     private final AnalyticsOutbox outbox;
     private final Clock clock;
     private final JsonMapper json;
-    BattleService(GameCatalog catalog, RunService runs, LoadoutMapper loadouts, GhostRepository ghosts, GhostMatchmaker matchmaker,
-            PostBattleCraft craft, ReplayRepository replays, AnalyticsOutbox outbox, Clock clock, JsonMapper json) {
+    private final String balanceVersion;
+
+    BattleService(
+            GameCatalog catalog,
+            RunService runs,
+            LoadoutMapper loadouts,
+            GhostRepository ghosts,
+            GhostSanityGate sanityGate,
+            GhostMatchmaker matchmaker,
+            PostBattleCraft craft,
+            ReplayRepository replays,
+            AnalyticsOutbox outbox,
+            Clock clock,
+            JsonMapper json,
+            @Value("${meowmeta.balance-version:6.5}") String balanceVersion) {
         this.catalog = catalog;
         this.runs = runs;
         this.loadouts = loadouts;
         this.ghosts = ghosts;
+        this.sanityGate = sanityGate;
         this.matchmaker = matchmaker;
         this.craft = craft;
         this.replays = replays;
         this.outbox = outbox;
         this.clock = clock;
         this.json = json;
+        this.balanceVersion = balanceVersion;
     }
+
     String fight(RunId runId) {
         RunSnapshot atFight = runs.inShopPhase(runId);
         Run run = atFight.run();
         Run afterShopEnd = run.withGold(run.gold() + ShopGoldEffects.shopEnd(loadouts.player(atFight)));
         RunSnapshot fighting = atFight.with(afterShopEnd);
         Loadout player = loadouts.player(fighting);
-        ghosts.insert(GhostSnapshot.of(fighting));
+        GhostSnapshot ghost = GhostSnapshot.of(fighting, balanceVersion);
+        if (sanityGate.accepts(ghost)) {
+            ghosts.insert(ghost);
+        }
         GhostMatchmaker.Opponent opponent = matchmaker.match(run);
         long battleSeed = run.seed().subSeed(RunSeed.Domain.BATTLE, run.round(), 0);
         List<BattleEvent> events = BattleSimulator.simulate(BattleRules.of(catalog.catalog()), battleSeed, player, opponent.loadout());
@@ -88,6 +111,7 @@ class BattleService {
         outbox.enqueue(BattleRecorded.fromPreCraftLoadout(battleId, fighting, outcome, opponent.kind(), catalog.catalog(), Instant.now(clock)));
         return replayJson;
     }
+
     private static BattleEnded battleEnded(List<BattleEvent> events) {
         if (events.getLast() instanceof BattleEnded ended) {
             return ended;

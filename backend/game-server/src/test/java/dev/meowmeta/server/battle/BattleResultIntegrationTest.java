@@ -59,8 +59,7 @@ class BattleResultIntegrationTest extends BattleIntegrationTest {
     @Test
     void t3_gdd1_1_stm1_tenTrophiesBeforeRound18OpenTheVictoryChoiceWithoutAdvancingTheRound() {
         int round = 6;
-        noGhostsInRound(round);
-        ghostFightsIn(round, "CHAOS", RunRows::withoutItems);
+        ghostWithoutItemsIn(round);
         String runId = createRun("CHAOS");
         rows(runId).round(round).trophies(9);
         JsonNode before = run(runId);
@@ -158,13 +157,13 @@ class BattleResultIntegrationTest extends BattleIntegrationTest {
         assertThat(after.get("round").asInt()).isEqualTo(LAST_ROUND);
     }
     private void ghostWithoutItemsIn(int round) {
-        noGhostsInRound(round);
-        ghostFightsIn(round, "CHAOS", RunRows::withoutItems);
+        noGhostsNear(round);
+        seedEmptyGhostIn(round, "CHAOS");
     }
     private JsonNode fightToGameOver() {
         int round = 7;
-        noGhostsInRound(round);
-        ghostFightsIn(round, "CHAOS", rows -> { });
+        noGhostsNear(round);
+        saneGhostFightsIn(round, "CHAOS", rows -> { });
         String runId = createRun("CHAOS");
         rows(runId).round(round).hearts(1).withoutItems().storedItem("fish0001", "DRIED_FISH");
         return fightOk(runId);

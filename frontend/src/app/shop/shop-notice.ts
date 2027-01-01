@@ -8,7 +8,10 @@ export function dragNoticeText(notice: DragNotice): string {
 }
 export const HALTED_TEXT = MUTATION_TEXT.halted;
 export function failureText(failure: MutationFailure): string {
-  return failure.kind === 'REJECTED'
-    ? MUTATION_TEXT.rejected(failure.status, failure.code)
-    : MUTATION_TEXT.unsent(failure.message);
+  if (failure.kind !== 'REJECTED') {
+    return MUTATION_TEXT.unsent(failure.message);
+  }
+  if (failure.code === 'RATE_LIMITED') return MUTATION_TEXT.rateLimited;
+  if (failure.code === 'FORBIDDEN') return MUTATION_TEXT.forbidden;
+  return MUTATION_TEXT.rejected(failure.status, failure.code);
 }

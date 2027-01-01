@@ -55,6 +55,7 @@ export const CLASS_SELECT_TEXT = {
   catalogFailed: 'Không tải được catalog.',
   switchHero: 'Đổi Mèo',
   playNow: 'VÀO CHỢ NGAY!',
+  openMeta: 'Bảng Meta',
   authorTag: 'Tác giả',
   authorName: 'Thế Phụng',
   authorRole: 'Creator of MeowMeta',
@@ -62,6 +63,8 @@ export const CLASS_SELECT_TEXT = {
   authorDomain: 'thephung.io.vn',
   creating: (classCode: string) => `Đang tạo ván ${classCode}…`,
   failed: (reason: string) => `Không tạo được ván (${reason}).`,
+  rateLimited: 'Bạn thao tác quá nhanh, vui lòng chờ vài giây rồi thử lại.',
+  forbidden: 'Ván này thuộc phiên khách khác.',
 } as const;
 export const HUD_TEXT = {
   label: 'HUD',
@@ -203,6 +206,8 @@ export const DRAG_NOTICE_TEXT = {
 } as const;
 export const MUTATION_TEXT = {
   halted: 'Máy chủ trả dữ liệu sai hợp đồng, đã ngừng gửi thao tác. Hãy tải lại trang (F5).',
+  rateLimited: 'Bạn thao tác quá nhanh (429), vui lòng chờ vài giây rồi thử lại.',
+  forbidden: 'Không có quyền thao tác ván này (403), ván thuộc phiên khách khác.',
   rejected: (status: number, code: string) =>
     `Máy chủ từ chối (${status} ${code}), đã quay về trạng thái của máy chủ.`,
   unsent: (reason: string) =>
@@ -299,4 +304,58 @@ export const FX_PREVIEW_TEXT = {
     `${name} · ${preset} · ${size} · ${voice}`,
   voice: (wave: string, pitchHz: number, durationMs: number) =>
     `${wave} ${pitchHz}Hz ${durationMs}ms`,
+} as const;
+export const META_TEXT = {
+  title: 'Bảng Meta',
+  subtitle: 'Thống kê tỉ lệ thắng thực tế từ các trận đã đấu',
+  back: 'Về chọn Mèo',
+  openGrafana: 'Mở Grafana',
+  totalBattles: (count: number) => `${count} trận đã ghi nhận`,
+  minSamplesHint: (minSamples: number) => `Cần ít nhất ${minSamples} trận để xếp hạng ổn định`,
+  filterLabel: 'Lọc đối thủ',
+  filters: {
+    ALL: 'Tất cả',
+    GHOST: 'Ghost',
+    BOT: 'Bot',
+  },
+  sections: {
+    classes: 'Tỉ lệ thắng theo Class',
+    subclasses: 'Tỉ lệ thắng theo Chuyển Chức',
+    craftedItems: 'Tỉ lệ thắng theo Món Ghép',
+  },
+  columns: {
+    name: 'Tên',
+    winrate: 'Tỉ lệ thắng',
+    record: 'Thắng / Thua / Hòa',
+    battles: 'Trận',
+  },
+  lowSample: (minSamples: number) => `Chưa đủ ${minSamples} trận`,
+  empty: 'Chưa có dữ liệu trận đấu cho bộ lọc này.',
+  loading: 'Đang tải thống kê Meta…',
+  rateLimited: 'Đang tải quá nhanh (429), vui lòng chờ vài giây rồi thử lại.',
+  loadFailed: 'Không tải được dữ liệu Meta.',
+  retry: 'Thử lại',
+  percent: (permille: number) => `${(permille / 10).toFixed(1)}%`,
+  record: (wins: number, losses: number, draws: number) => `${wins}W · ${losses}L · ${draws}D`,
+} as const;
+export const FTUE_TEXT = {
+  regionLabel: 'Hướng dẫn Round 1',
+  stepBadge: (step: number, total: number) => `Bước ${step}/${total}`,
+  next: 'Tiếp',
+  finish: 'Xong',
+  skip: 'Bỏ qua',
+  steps: {
+    1: {
+      title: 'Mua & xoay món vào Balo',
+      body: 'Kéo món từ sạp xuống Balo 7×9. Nhấn R hoặc chuột phải khi đang cầm để xoay 90°.',
+    },
+    2: {
+      title: 'Kích hoạt Ô Sao ★ & Công Thức',
+      body: 'Đặt món đúng Ô Sao ★ để tăng sức mạnh, hoặc xếp cạnh nhau để nối tia dung hợp sau trận.',
+    },
+    3: {
+      title: 'Sẵn sàng ra trận!',
+      body: 'Xếp xong đội hình thì bấm nút ĐÁNH! ở góc dưới phải để bắt đầu trận đấu.',
+    },
+  },
 } as const;

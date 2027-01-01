@@ -9,10 +9,12 @@ export type Brand<T, Name extends string> = T & { readonly [brand]: Name };
 export type ItemCode = Brand<Schemas['ItemCode'], 'ItemCode'>;
 export type InstanceId = Brand<Schemas['InstanceId'], 'InstanceId'>;
 export type RunId = Brand<Schemas['RunId'], 'RunId'>;
+export type GuestId = Brand<Schemas['GuestId'], 'GuestId'>;
 export type SubclassCode = Brand<Schemas['SubclassCode'], 'SubclassCode'>;
 export type Tick = Brand<Schemas['Tick'], 'Tick'>;
 
 export type ClassCode = Schemas['ClassCode'];
+export type MetaOpponentKind = Schemas['MetaOpponentKind'];
 export type ClassPool = Schemas['ClassPool'];
 export type Rarity = Schemas['Rarity'];
 export type Tag = Schemas['Tag'];
@@ -68,6 +70,9 @@ export function isUuid(value: string): value is string {
 export function isRunId(value: string): value is RunId {
   return UUID.test(value);
 }
+export function isGuestId(value: string): value is GuestId {
+  return UUID.test(value);
+}
 export function isTick(value: number): value is Tick {
   return Number.isInteger(value) && value >= 0 && value <= MAX_TICK;
 }
@@ -87,6 +92,7 @@ export const allOf =
     members;
 
 export const CLASS_CODES = allOf<ClassCode>()(['CHAOS', 'RICH', 'EMO', 'TECH']);
+export const META_OPPONENT_KINDS = allOf<MetaOpponentKind>()(['ALL', 'GHOST', 'BOT']);
 export const CLASS_POOLS = allOf<ClassPool>()(['ALL', ...CLASS_CODES]);
 export const RARITIES = allOf<Rarity>()(['COMMON', 'RARE', 'EPIC', 'LEGENDARY', 'GODLY', 'UNIQUE']);
 export const TAGS = allOf<Tag>()(['CAT', 'WEAPON', 'FOOD', 'ARMOR', 'GEM', 'ACCESSORY', 'BAG']);
@@ -154,6 +160,7 @@ export const FX_WAVES = allOf<Schemas['FxVoice']['wave']>()([
 export const LINK_COLORS = allOf<Schemas['RecipeLink']['color']>()(['GOLD', 'BLUE']);
 export const ERROR_CODES = allOf<ErrorCode>()([
   'VALIDATION_FAILED',
+  'FORBIDDEN',
   'NOT_FOUND',
   'RUN_LOCKED',
   'IDEMPOTENCY_KEY_REUSED',
@@ -170,4 +177,5 @@ export const ERROR_CODES = allOf<ErrorCode>()([
   'NOT_MOVABLE',
   'RECIPE_LINK_NOT_FOUND',
   'SUBCLASS_NOT_OFFERED',
+  'RATE_LIMITED',
 ]);

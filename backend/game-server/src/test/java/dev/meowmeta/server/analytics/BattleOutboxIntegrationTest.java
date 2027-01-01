@@ -41,7 +41,7 @@ class BattleOutboxIntegrationTest extends GameServerIntegrationTest {
 
     @Test
     void fightWritesPendingBattleRecordedOutboxRowMatchingContractFixture() throws Exception {
-        jdbc.sql("DELETE FROM ghosts WHERE round = 1").update();
+        jdbc.sql("DELETE FROM ghosts WHERE round BETWEEN 1 AND 2").update();
         String runId = createRun("CHAOS");
 
         HttpResponse<String> response = post("/api/runs/" + runId + "/battles", newKey(), "");
@@ -80,9 +80,11 @@ class BattleOutboxIntegrationTest extends GameServerIntegrationTest {
 
     @Test
     void fightExtractsDistinctSortedCraftedGridItemsBeforeAutoCraftAndExcludesStorage() {
-        jdbc.sql("DELETE FROM ghosts WHERE round = 5").update();
+        jdbc.sql("DELETE FROM ghosts WHERE round BETWEEN 4 AND 6").update();
         String ghostRun = createRun("RICH");
-        rows(ghostRun).round(5);
+        rows(ghostRun).round(5)
+                .gridItem("sane0001", "SUPREME_GIGACHAD_CAT", 2, 2, 0)
+                .gridItem("sane0002", "GALAXY_NYAN_CAT", 4, 2, 0);
         assertThat(post("/api/runs/" + ghostRun + "/battles", newKey(), "").statusCode()).isEqualTo(201);
 
         String runId = createRun("EMO");

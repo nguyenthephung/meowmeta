@@ -8,18 +8,24 @@ import {
   type BattleReplay,
   type PublicReplay,
 } from './battle-replay';
+import { GuestIdStore } from './guest-id';
 import { parseProblem } from './problem';
 import { COMMAND_PATHS, type RunCommand } from './run-command';
 import { parseRunState, type RunState } from './run-state';
 
+const FORBIDDEN = 403;
 const CONFLICT = 409;
 const UNPROCESSABLE = 422;
+const TOO_MANY_REQUESTS = 429;
+
+export type RejectedStatus =
+  typeof FORBIDDEN | typeof CONFLICT | typeof UNPROCESSABLE | typeof TOO_MANY_REQUESTS;
 
 export type VictoryPath = Schemas['VictoryChoiceRequest']['choice'];
 
 export class RunRejected extends Error {
   constructor(
-    readonly status: typeof CONFLICT | typeof UNPROCESSABLE,
+    readonly status: RejectedStatus,
     readonly code: ErrorCode,
   ) {
     super(`HTTP ${status} ${code}`);
@@ -27,32 +33,41 @@ export class RunRejected extends Error {
   }
 }
 
-function rejectionOf(error: unknown): unknown {
+function isRejectedStatus(status: number): status is RejectedStatus {
+  return (
+    status === FORBIDDEN ||
+    status === CONFLICT ||
+    status === UNPROCESSABLE ||
+    status === TOO_MANY_REQUESTS
+  );
+}
+
+export function rejectionOf(error: unknown): unknown {
   if (!(error instanceof HttpErrorResponse)) return error;
   const { status } = error;
-  return status === CONFLICT || status === UNPROCESSABLE
-    ? new RunRejected(status, parseProblem(error.error).code)
-    : error;
+  return isRejectedStatus(status) ? new RunRejected(status, parseProblem(error.error).code) : error;
 }
 
 function runPath(runId: RunId, action?: string): string {
   const run = `/api/runs/${encodeURIComponent(runId)}`;
   return action === undefined ? run : `${run}/${action}`;
 }
-function idempotencyHeaders() {
-  return { 'Idempotency-Key': crypto.randomUUID() };
-}
 
 @Injectable({ providedIn: 'root' })
 export class RunApi {
   private readonly http = inject(HttpClient);
+  private readonly guestId = inject(GuestIdStore);
+
+  private mutationHeaders(): Record<string, string> {
+    return {
+      'Idempotency-Key': crypto.randomUUID(),
+      'X-Guest-Id': this.guestId.id(),
+    };
+  }
 
   async createRun(classCode: ClassCode): Promise<RunState> {
     const body: Schemas['CreateRunRequest'] = { classCode };
-    const response = await firstValueFrom(
-      this.http.post<unknown>('/api/runs', body, { headers: idempotencyHeaders() }),
-    );
-    return parseRunState(response);
+    return this.post('/api/runs', body, parseRunState);
   }
 
   mutate(runId: RunId, command: RunCommand): Promise<RunState> {
@@ -71,16 +86,26 @@ export class RunApi {
     return this.post(runPath(runId, 'battles'), null, parseBattleReplay);
   }
   async getRun(runId: RunId): Promise<RunState> {
-    return parseRunState(await firstValueFrom(this.http.get<unknown>(runPath(runId))));
+    return parseRunState(
+      await firstValueFrom(
+        this.http.get<unknown>(runPath(runId), {
+          headers: { 'X-Guest-Id': this.guestId.id() },
+        }),
+      ),
+    );
   }
   async getPublicReplay(battleId: string): Promise<PublicReplay> {
     const url = `/api/battles/${encodeURIComponent(battleId)}/replay`;
-    return parsePublicReplay(await firstValueFrom(this.http.get<unknown>(url)));
+    try {
+      return parsePublicReplay(await firstValueFrom(this.http.get<unknown>(url)));
+    } catch (error) {
+      throw rejectionOf(error);
+    }
   }
   private async post<T>(url: string, body: unknown, parse: (value: unknown) => T): Promise<T> {
     try {
       const response = await firstValueFrom(
-        this.http.post<unknown>(url, body, { headers: idempotencyHeaders() }),
+        this.http.post<unknown>(url, body, { headers: this.mutationHeaders() }),
       );
       return parse(response);
     } catch (error) {

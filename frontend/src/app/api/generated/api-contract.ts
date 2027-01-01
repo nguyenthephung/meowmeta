@@ -299,6 +299,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/meta/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Public aggregated winrate statistics for classes, subclasses and crafted items.
+         * @description Aggregates recorded battles from analytics_outbox by opponentKind (ALL, GHOST, BOT) and caches results in Redis for 60 seconds per opponentKind.
+         */
+        get: operations["getMetaStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/test-fixtures/runs": {
         parameters: {
             query?: never;
@@ -347,6 +367,8 @@ export interface components {
         /** Format: uuid */
         RunId: string;
         /** Format: uuid */
+        GuestId: string;
+        /** Format: uuid */
         BattleId: string;
         /** @description Server-assigned id of one owned item or bag, stable across rounds. */
         InstanceId: string;
@@ -391,7 +413,7 @@ export interface components {
             code: components["schemas"]["ErrorCode"];
         };
         /** @enum {string} */
-        ErrorCode: "VALIDATION_FAILED" | "NOT_FOUND" | "RUN_LOCKED" | "IDEMPOTENCY_KEY_REUSED" | "WRONG_PHASE" | "NOT_ENOUGH_GOLD" | "SHOP_SLOT_EMPTY" | "PLACEMENT_OUT_OF_BOUNDS" | "PLACEMENT_ON_LOCKED_CELL" | "PLACEMENT_OVERLAPS_MULTIPLE" | "PLACEMENT_OVERLAPS_BAG" | "STORAGE_FULL" | "BAG_NOT_EMPTY" | "NOT_SELLABLE" | "NOT_MOVABLE" | "RECIPE_LINK_NOT_FOUND" | "SUBCLASS_NOT_OFFERED";
+        ErrorCode: "VALIDATION_FAILED" | "FORBIDDEN" | "NOT_FOUND" | "RUN_LOCKED" | "IDEMPOTENCY_KEY_REUSED" | "WRONG_PHASE" | "NOT_ENOUGH_GOLD" | "SHOP_SLOT_EMPTY" | "PLACEMENT_OUT_OF_BOUNDS" | "PLACEMENT_ON_LOCKED_CELL" | "PLACEMENT_OVERLAPS_MULTIPLE" | "PLACEMENT_OVERLAPS_BAG" | "STORAGE_FULL" | "BAG_NOT_EMPTY" | "NOT_SELLABLE" | "NOT_MOVABLE" | "RECIPE_LINK_NOT_FOUND" | "SUBCLASS_NOT_OFFERED" | "RATE_LIMITED";
         /** @description Catalog data as loaded by game-server from catalog/*.json. Each property has the shape of the matching file in catalog/schema. */
         Catalog: {
             items: components["schemas"]["item.schema"];
@@ -869,6 +891,45 @@ export interface components {
             side: components["schemas"]["Side"];
             /** @description The hero regenerates no stamina on ticks t < untilTick. */
             untilTick: number;
+        };
+        /** @enum {string} */
+        MetaOpponentKind: "ALL" | "GHOST" | "BOT";
+        /** @description Winrate in thousandths, floor(wins * 1000 / battles), or 0 when battles is 0. */
+        WinratePermille: number;
+        ClassMetaStat: {
+            classCode: components["schemas"]["ClassCode"];
+            wins: components["schemas"]["NonNegative"];
+            losses: components["schemas"]["NonNegative"];
+            draws: components["schemas"]["NonNegative"];
+            battles: components["schemas"]["NonNegative"];
+            winratePermille: components["schemas"]["WinratePermille"];
+        };
+        SubclassMetaStat: {
+            subclassCode: components["schemas"]["SubclassCode"];
+            classCode: components["schemas"]["ClassCode"];
+            wins: components["schemas"]["NonNegative"];
+            losses: components["schemas"]["NonNegative"];
+            draws: components["schemas"]["NonNegative"];
+            battles: components["schemas"]["NonNegative"];
+            winratePermille: components["schemas"]["WinratePermille"];
+        };
+        CraftedItemMetaStat: {
+            itemCode: components["schemas"]["ItemCode"];
+            wins: components["schemas"]["NonNegative"];
+            losses: components["schemas"]["NonNegative"];
+            draws: components["schemas"]["NonNegative"];
+            battles: components["schemas"]["NonNegative"];
+            winratePermille: components["schemas"]["WinratePermille"];
+        };
+        MetaStatsResponse: {
+            totalBattles: components["schemas"]["NonNegative"];
+            minSamples: number;
+            opponentKind: components["schemas"]["MetaOpponentKind"];
+            /** Format: date-time */
+            cachedAt: string;
+            classes: components["schemas"]["ClassMetaStat"][];
+            subclasses: components["schemas"]["SubclassMetaStat"][];
+            craftedItems: components["schemas"]["CraftedItemMetaStat"][];
         };
         LocalizedName: {
             vi: string;
@@ -1585,6 +1646,15 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
+        /** @description The run belongs to a different X-Guest-Id than the one sent on this request. */
+        Forbidden: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
         /** @description Run, item instance or battle does not exist. */
         NotFound: {
             headers: {
@@ -1612,11 +1682,24 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
+        /** @description Rate limit exceeded for this client; wait Retry-After seconds before retrying. */
+        TooManyRequests: {
+            headers: {
+                /** @description Minimum seconds until the next request is allowed. */
+                "Retry-After": number;
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
     };
     parameters: {
         RunIdPath: components["schemas"]["RunId"];
         /** @description Client-generated unique key per logical mutation (UUID recommended). */
         IdempotencyKey: string;
+        /** @description Optional client-generated guest UUID for soft ownership of a run and per-guest rate limiting. */
+        GuestIdHeader: components["schemas"]["GuestId"];
     };
     requestBodies: never;
     headers: never;
@@ -1651,6 +1734,8 @@ export interface operations {
             header: {
                 /** @description Client-generated unique key per logical mutation (UUID recommended). */
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Optional client-generated guest UUID for soft ownership of a run and per-guest rate limiting. */
+                "X-Guest-Id"?: components["parameters"]["GuestIdHeader"];
             };
             path?: never;
             cookie?: never;
@@ -1672,6 +1757,7 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     getRun: {
@@ -1703,6 +1789,8 @@ export interface operations {
             header: {
                 /** @description Client-generated unique key per logical mutation (UUID recommended). */
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Optional client-generated guest UUID for soft ownership of a run and per-guest rate limiting. */
+                "X-Guest-Id"?: components["parameters"]["GuestIdHeader"];
             };
             path: {
                 runId: components["parameters"]["RunIdPath"];
@@ -1717,9 +1805,11 @@ export interface operations {
         responses: {
             200: components["responses"]["RunStateOk"];
             400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["RuleViolation"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     sellItem: {
@@ -1728,6 +1818,8 @@ export interface operations {
             header: {
                 /** @description Client-generated unique key per logical mutation (UUID recommended). */
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Optional client-generated guest UUID for soft ownership of a run and per-guest rate limiting. */
+                "X-Guest-Id"?: components["parameters"]["GuestIdHeader"];
             };
             path: {
                 runId: components["parameters"]["RunIdPath"];
@@ -1742,9 +1834,11 @@ export interface operations {
         responses: {
             200: components["responses"]["RunStateOk"];
             400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["RuleViolation"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     rollShop: {
@@ -1753,6 +1847,8 @@ export interface operations {
             header: {
                 /** @description Client-generated unique key per logical mutation (UUID recommended). */
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Optional client-generated guest UUID for soft ownership of a run and per-guest rate limiting. */
+                "X-Guest-Id"?: components["parameters"]["GuestIdHeader"];
             };
             path: {
                 runId: components["parameters"]["RunIdPath"];
@@ -1762,9 +1858,11 @@ export interface operations {
         requestBody?: never;
         responses: {
             200: components["responses"]["RunStateOk"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["RuleViolation"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     reserveShopSlot: {
@@ -1773,6 +1871,8 @@ export interface operations {
             header: {
                 /** @description Client-generated unique key per logical mutation (UUID recommended). */
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Optional client-generated guest UUID for soft ownership of a run and per-guest rate limiting. */
+                "X-Guest-Id"?: components["parameters"]["GuestIdHeader"];
             };
             path: {
                 runId: components["parameters"]["RunIdPath"];
@@ -1787,9 +1887,11 @@ export interface operations {
         responses: {
             200: components["responses"]["RunStateOk"];
             400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["RuleViolation"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     placeItem: {
@@ -1798,6 +1900,8 @@ export interface operations {
             header: {
                 /** @description Client-generated unique key per logical mutation (UUID recommended). */
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Optional client-generated guest UUID for soft ownership of a run and per-guest rate limiting. */
+                "X-Guest-Id"?: components["parameters"]["GuestIdHeader"];
             };
             path: {
                 runId: components["parameters"]["RunIdPath"];
@@ -1812,9 +1916,11 @@ export interface operations {
         responses: {
             200: components["responses"]["RunStateOk"];
             400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["RuleViolation"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     rotateItem: {
@@ -1823,6 +1929,8 @@ export interface operations {
             header: {
                 /** @description Client-generated unique key per logical mutation (UUID recommended). */
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Optional client-generated guest UUID for soft ownership of a run and per-guest rate limiting. */
+                "X-Guest-Id"?: components["parameters"]["GuestIdHeader"];
             };
             path: {
                 runId: components["parameters"]["RunIdPath"];
@@ -1837,9 +1945,11 @@ export interface operations {
         responses: {
             200: components["responses"]["RunStateOk"];
             400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["RuleViolation"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     storeItem: {
@@ -1848,6 +1958,8 @@ export interface operations {
             header: {
                 /** @description Client-generated unique key per logical mutation (UUID recommended). */
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Optional client-generated guest UUID for soft ownership of a run and per-guest rate limiting. */
+                "X-Guest-Id"?: components["parameters"]["GuestIdHeader"];
             };
             path: {
                 runId: components["parameters"]["RunIdPath"];
@@ -1862,9 +1974,11 @@ export interface operations {
         responses: {
             200: components["responses"]["RunStateOk"];
             400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["RuleViolation"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     placeBag: {
@@ -1873,6 +1987,8 @@ export interface operations {
             header: {
                 /** @description Client-generated unique key per logical mutation (UUID recommended). */
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Optional client-generated guest UUID for soft ownership of a run and per-guest rate limiting. */
+                "X-Guest-Id"?: components["parameters"]["GuestIdHeader"];
             };
             path: {
                 runId: components["parameters"]["RunIdPath"];
@@ -1887,9 +2003,11 @@ export interface operations {
         responses: {
             200: components["responses"]["RunStateOk"];
             400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["RuleViolation"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     setCraftingLock: {
@@ -1898,6 +2016,8 @@ export interface operations {
             header: {
                 /** @description Client-generated unique key per logical mutation (UUID recommended). */
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Optional client-generated guest UUID for soft ownership of a run and per-guest rate limiting. */
+                "X-Guest-Id"?: components["parameters"]["GuestIdHeader"];
             };
             path: {
                 runId: components["parameters"]["RunIdPath"];
@@ -1912,9 +2032,11 @@ export interface operations {
         responses: {
             200: components["responses"]["RunStateOk"];
             400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["RuleViolation"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     chooseSubclass: {
@@ -1923,6 +2045,8 @@ export interface operations {
             header: {
                 /** @description Client-generated unique key per logical mutation (UUID recommended). */
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Optional client-generated guest UUID for soft ownership of a run and per-guest rate limiting. */
+                "X-Guest-Id"?: components["parameters"]["GuestIdHeader"];
             };
             path: {
                 runId: components["parameters"]["RunIdPath"];
@@ -1937,9 +2061,11 @@ export interface operations {
         responses: {
             200: components["responses"]["RunStateOk"];
             400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["RuleViolation"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     chooseVictoryPath: {
@@ -1948,6 +2074,8 @@ export interface operations {
             header: {
                 /** @description Client-generated unique key per logical mutation (UUID recommended). */
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Optional client-generated guest UUID for soft ownership of a run and per-guest rate limiting. */
+                "X-Guest-Id"?: components["parameters"]["GuestIdHeader"];
             };
             path: {
                 runId: components["parameters"]["RunIdPath"];
@@ -1962,9 +2090,11 @@ export interface operations {
         responses: {
             200: components["responses"]["RunStateOk"];
             400: components["responses"]["BadRequest"];
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["RuleViolation"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     startBattle: {
@@ -1973,6 +2103,8 @@ export interface operations {
             header: {
                 /** @description Client-generated unique key per logical mutation (UUID recommended). */
                 "Idempotency-Key": components["parameters"]["IdempotencyKey"];
+                /** @description Optional client-generated guest UUID for soft ownership of a run and per-guest rate limiting. */
+                "X-Guest-Id"?: components["parameters"]["GuestIdHeader"];
             };
             path: {
                 runId: components["parameters"]["RunIdPath"];
@@ -1990,9 +2122,11 @@ export interface operations {
                     "application/json": components["schemas"]["BattleReplay"];
                 };
             };
+            403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["RuleViolation"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     getBattleReplay: {
@@ -2017,6 +2151,32 @@ export interface operations {
             };
             400: components["responses"]["BadRequest"];
             404: components["responses"]["NotFound"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    getMetaStats: {
+        parameters: {
+            query?: {
+                /** @description Opponent kind filter; defaults to ALL. */
+                opponentKind?: components["schemas"]["MetaOpponentKind"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Aggregated meta winrate statistics. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MetaStatsResponse"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            429: components["responses"]["TooManyRequests"];
         };
     };
     createFixtureRun: {

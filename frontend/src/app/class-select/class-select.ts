@@ -1,8 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { CLASS_CODES, type ClassCode } from '../api/contract';
-import { RunApi } from '../api/run-api';
+import { RunApi, RunRejected } from '../api/run-api';
 import { AudioScreenDirective } from '../audio/audio-screen';
 import { CatalogStore } from '../catalog/catalog-store';
 import { CLASS_SELECT_TEXT } from '../i18n/strings.vi';
@@ -32,7 +32,7 @@ type CreateRunState =
 
 @Component({
   selector: 'mm-class-select',
-  imports: [AudioScreenDirective],
+  imports: [AudioScreenDirective, RouterLink],
   templateUrl: './class-select.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: {
@@ -91,6 +91,14 @@ export class ClassSelect {
       const run = await this.runApi.createRun(classCode);
       await this.router.navigate(['/runs', run.runId]);
     } catch (error) {
+      if (error instanceof RunRejected && error.code === 'RATE_LIMITED') {
+        this.state.set({ kind: 'FAILED', message: CLASS_SELECT_TEXT.rateLimited });
+        return;
+      }
+      if (error instanceof RunRejected && error.code === 'FORBIDDEN') {
+        this.state.set({ kind: 'FAILED', message: CLASS_SELECT_TEXT.forbidden });
+        return;
+      }
       const message =
         error instanceof HttpErrorResponse
           ? `HTTP ${error.status}`

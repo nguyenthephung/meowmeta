@@ -5,14 +5,17 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 
-COPY angular.json tsconfig.json tsconfig.app.json .postcssrc.json ./
+COPY angular.json ngsw-config.json tsconfig.json tsconfig.app.json .postcssrc.json ./
 COPY public ./public
 COPY src ./src
 RUN npm run build
 
 FROM nginxinc/nginx-unprivileged:1.27-alpine AS runtime
 
-COPY --chown=101:101 nginx.conf /etc/nginx/conf.d/default.conf
+ENV MEOWMETA_GRAFANA_URL=http://localhost:3000
+ENV NGINX_ENVSUBST_FILTER=^MEOWMETA_GRAFANA_URL$
+
+COPY --chown=101:101 nginx.conf /etc/nginx/templates/default.conf.template
 COPY --chown=101:101 --from=build /app/dist/frontend/browser/ /usr/share/nginx/html/
 
 USER 101

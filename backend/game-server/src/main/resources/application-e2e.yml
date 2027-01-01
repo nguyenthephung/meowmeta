@@ -1,0 +1,3 @@
+meowmeta:
+  rate-limit:
+    enabled: false

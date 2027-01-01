@@ -172,6 +172,8 @@ verify_compose() {
   echo "docker-compose.yml valid"
   docker compose -f docker-compose.yml -f compose.deploy.yml config -q
   echo "compose.deploy.yml overlay valid"
+  docker compose -f docker-compose.yml -f compose.deploy.yml -f compose.prod.yml config -q
+  echo "compose.prod.yml overlay valid"
 }
 
 preflight

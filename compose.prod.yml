@@ -1,0 +1,44 @@
+services:
+  game-server:
+    environment:
+      MEOWMETA_CORS_ORIGIN: ${MEOWMETA_CORS_ORIGIN:-${MEOWMETA_SCHEME:-https}://play.${MEOWMETA_DOMAIN:-meowmeta.local}}
+
+  web:
+    ports: !reset []
+    environment:
+      MEOWMETA_GRAFANA_URL: ${MEOWMETA_SCHEME:-https}://grafana.${MEOWMETA_DOMAIN:-meowmeta.local}
+
+  grafana:
+    ports: !reset []
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_USERS_ALLOW_ORG_CREATE: "false"
+      GF_SERVER_ROOT_URL: ${MEOWMETA_SCHEME:-https}://grafana.${MEOWMETA_DOMAIN:-meowmeta.local}
+
+  proxy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "${MEOWMETA_HTTP_PORT:-80}:80"
+      - "${MEOWMETA_HTTPS_PORT:-443}:443"
+    environment:
+      MEOWMETA_DOMAIN: ${MEOWMETA_DOMAIN:-meowmeta.local}
+      MEOWMETA_SCHEME: ${MEOWMETA_SCHEME:-https}
+      MEOWMETA_ACME_EMAIL: ${MEOWMETA_ACME_EMAIL:-ops@meowmeta.local}
+    volumes:
+      - ./ops/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      web:
+        condition: service_healthy
+      game-server:
+        condition: service_healthy
+      grafana:
+        condition: service_healthy
+
+volumes:
+  caddy-data:
+  caddy-config:

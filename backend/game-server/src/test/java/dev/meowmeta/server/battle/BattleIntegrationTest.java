@@ -28,11 +28,42 @@ abstract class BattleIntegrationTest extends GameServerIntegrationTest {
     void noGhostsInRound(int round) {
         jdbc.sql("DELETE FROM ghosts WHERE round = ?").param(round).update();
     }
+    void noGhostsNear(int round) {
+        jdbc.sql("DELETE FROM ghosts WHERE round BETWEEN ? AND ?")
+                .params(Math.max(1, round - 1), Math.min(18, round + 1))
+                .update();
+    }
     JsonNode ghostFightsIn(int round, String classCode, Consumer<RunRows> arrange) {
         String ghostRun = createRun(classCode);
         RunRows rows = rows(ghostRun).round(round);
         arrange.accept(rows);
         return fightOk(ghostRun);
+    }
+    JsonNode saneGhostFightsIn(int round, String classCode, Consumer<RunRows> arrange) {
+        return ghostFightsIn(round, classCode, rows -> {
+            saneBoard(rows);
+            arrange.accept(rows);
+        });
+    }
+    void seedEmptyGhostIn(int round, String classCode) {
+        String ghostRun = createRun(classCode);
+        long ghostId = jdbc.sql("""
+                        INSERT INTO ghosts (run_id, round, class_code, trophies, gold, balance_version, source, seed_key)
+                        VALUES (?::uuid, ?, ?, 0, 0, '6.5', 'PLAYER', NULL)
+                        RETURNING ghost_id""")
+                .params(ghostRun, round, classCode)
+                .query(Long.class)
+                .single();
+        jdbc.sql("""
+                        INSERT INTO ghost_pieces (ghost_id, piece_order, instance_id, kind, code, anchor_x, anchor_y, rotation)
+                        VALUES (?, 0, 'emptybag1', 'BAG', 'STARTER_BACKPACK', 2, 2, 0)""")
+                .param(ghostId)
+                .update();
+    }
+    static RunRows saneBoard(RunRows rows) {
+        return rows
+                .gridItem("sane0001", "SUPREME_GIGACHAD_CAT", 2, 2, 0)
+                .gridItem("sane0002", "GALAXY_NYAN_CAT", 4, 2, 0);
     }
     long countFor(String table, String runId) {
         return jdbc.sql("SELECT count(*) FROM " + table + " WHERE run_id = ?::uuid").param(runId).query(Long.class).single();

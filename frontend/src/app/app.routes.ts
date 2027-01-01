@@ -1,6 +1,7 @@
 import type { Routes } from '@angular/router';
 import { SharedReplay } from './arena/shared-replay/shared-replay';
 import { ClassSelect } from './class-select/class-select';
+import { MetaPage } from './meta/meta-page';
 import { ShopScreen } from './shop/shop-screen/shop-screen';
 
 const DEV_ROUTES: Routes =
@@ -22,6 +23,7 @@ const DEV_ROUTES: Routes =
 
 export const routes: Routes = [
   { path: '', component: ClassSelect, title: 'MeowMeta' },
+  { path: 'meta', component: MetaPage, title: 'MeowMeta · Meta' },
   { path: 'runs/:runId', component: ShopScreen, title: 'MeowMeta · Shop' },
   { path: 'replays/:battleId', component: SharedReplay, title: 'MeowMeta · Replay' },
   ...DEV_ROUTES,
