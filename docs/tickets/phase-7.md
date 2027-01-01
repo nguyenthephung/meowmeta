@@ -1,6 +1,6 @@
 # Phase 7 Tickets: Launch Hardening, Bot Army, In-Game `/meta` & PWA
 
-Trạng thái: **Đã chốt thiết kế (Q1–Q3), sẵn sàng triển khai tuần tự `7-T1` → `7-T4`.**
+Trạng thái: **Hoàn thành (`7-T1` → `7-T4` đã xong & pass kiểm chứng).**
 Phạm vi theo `docs/ROADMAP.md` `[ACTIVE] Phase 7`: Guest Mode & Rate Limit, Ghost Quality Gate & Bot Army Seeder, `GET /api/meta/stats` + trang `/meta`, FTUE 3 bước, `@angular/pwa`, và Production Subdomain Reverse Proxy (`Caddy 2`).
 
 **Ranh giới bắt buộc:**
@@ -278,6 +278,6 @@ Phạm vi theo `docs/ROADMAP.md` `[ACTIVE] Phase 7`: Guest Mode & Rate Limit, Gh
 - **Tiêu chí Pass/Fail đo được:**
   - [x] `docker compose -f docker-compose.yml -f compose.deploy.yml -f compose.prod.yml config -q` exit `0`.
   - [x] `tools/tests/test_prod_proxy.py` pass: chỉ duy nhất service `proxy` publish port `80`/`443`, `grafana` đặt đủ 4 biến Anonymous Read-Only Viewer (`GF_AUTH_ANONYMOUS_ENABLED=true`, `GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer`, `GF_USERS_ALLOW_SIGN_UP=false`, `GF_USERS_ALLOW_ORG_CREATE=false`), và `ops/caddy/Caddyfile` định tuyến đủ 3 subdomain `play.`, `api.`, `grafana.`.
-  - [ ] Smoke test cục bộ qua Caddy: request với `Host: grafana.<domain>` mở được dashboard **Meta Winrate** không cần login, và `POST /api/dashboards/db` trả `401`/`403` (khóa quyền sửa).
+  - [x] Smoke test cục bộ qua Caddy: request với `Host: grafana.<domain>` mở được dashboard **Meta Winrate** không cần login, và `POST /api/dashboards/db` trả `401`/`403` (khóa quyền sửa).
   - [x] `docs/GDD.md` và `docs/FEATURE_MAP.md` (`F-16`, `F-17`, `F-18`) khớp 100% quyết định Q1–Q3 và code của `7-T1`–`7-T4`.
 - **Commit đề xuất:** `feat(ops): add Caddy subdomain proxy, production compose overlay, and Phase 7 docs`
