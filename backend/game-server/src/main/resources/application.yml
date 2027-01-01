@@ -50,3 +50,10 @@ meowmeta:
     relay-delay-ms: ${MEOWMETA_ANALYTICS_RELAY_DELAY_MS:500}
     relay-batch-size: ${MEOWMETA_ANALYTICS_RELAY_BATCH_SIZE:50}
     send-timeout-ms: ${MEOWMETA_ANALYTICS_SEND_TIMEOUT_MS:3000}
+  rate-limit:
+    enabled: ${MEOWMETA_RATE_LIMIT_ENABLED:true}
+    create-run-per-minute: ${MEOWMETA_RATE_LIMIT_CREATE_RUN:10}
+    mutations-per-minute: ${MEOWMETA_RATE_LIMIT_MUTATIONS:180}
+    public-read-per-minute: ${MEOWMETA_RATE_LIMIT_PUBLIC_READ:60}
+    trust-forwarded-for: ${MEOWMETA_RATE_LIMIT_TRUST_FORWARDED_FOR:true}
+    key-ttl-minutes: ${MEOWMETA_RATE_LIMIT_KEY_TTL_MINUTES:5}

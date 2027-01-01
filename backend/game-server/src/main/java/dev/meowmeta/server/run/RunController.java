@@ -3,10 +3,12 @@ import dev.meowmeta.server.api.ChooseSubclassRequest;
 import dev.meowmeta.server.api.CreateRunRequest;
 import dev.meowmeta.server.api.RunState;
 import dev.meowmeta.server.api.VictoryChoiceRequest;
+import dev.meowmeta.server.web.GuestId;
 import dev.meowmeta.server.web.IdempotencyKey;
 import dev.meowmeta.server.web.IdempotencyStore;
 import dev.meowmeta.server.web.RunMutations;
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.Optional;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,9 +32,11 @@ class RunController {
     @PostMapping("/api/runs")
     ResponseEntity<String> create(
             @RequestHeader("Idempotency-Key") IdempotencyKey key,
+            @RequestHeader(value = GuestId.HEADER, required = false) GuestId guestId,
             @RequestBody CreateRunRequest body,
             HttpServletRequest request) {
-        return idempotency.execute(key, request, body, HttpStatus.CREATED, () -> runs.create(body.classCode()));
+        return idempotency.execute(key, request, body, HttpStatus.CREATED,
+                () -> runs.create(body.classCode(), Optional.ofNullable(guestId)));
     }
     @GetMapping("/api/runs/{runId}")
     RunState get(@PathVariable RunId runId) {

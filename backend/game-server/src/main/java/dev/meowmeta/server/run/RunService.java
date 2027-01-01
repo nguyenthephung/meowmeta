@@ -10,9 +10,11 @@ import dev.meowmeta.server.shop.ShopRoller;
 import dev.meowmeta.server.shop.ShopSlot;
 import dev.meowmeta.server.web.ApiProblem;
 import dev.meowmeta.server.web.ErrorCode;
+import dev.meowmeta.server.web.GuestId;
 import java.security.SecureRandom;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.function.UnaryOperator;
 import org.springframework.stereotype.Service;
@@ -30,7 +32,17 @@ public class RunService {
         this.mapper = mapper;
     }
     public RunState create(ClassCode classCode) {
-        return begin(Run.start(RunId.random(), new RunSeed(seeds.nextLong()), classCode, catalog.catalog().rules().economy()));
+        return create(classCode, Optional.empty());
+    }
+    public RunState create(ClassCode classCode, Optional<GuestId> guestId) {
+        return begin(Run.start(RunId.random(), new RunSeed(seeds.nextLong()), classCode, catalog.catalog().rules().economy(), guestId));
+    }
+    public void requireOwner(RunId runId, Optional<GuestId> caller) {
+        runs.findGuestId(runId).ifPresent(owner -> {
+            if (!caller.equals(Optional.of(owner))) {
+                throw new ApiProblem(ErrorCode.FORBIDDEN, "run " + runId + " belongs to a different guest");
+            }
+        });
     }
     public RunState begin(Run fresh) {
         StarterLayout.Starter starter = StarterLayout.of(catalog, catalog.heroClass(fresh.classCode()), OwnedPiece::newInstanceId);

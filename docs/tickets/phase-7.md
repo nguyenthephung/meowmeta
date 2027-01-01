@@ -38,25 +38,25 @@ Phạm vi theo `docs/ROADMAP.md` `[ACTIVE] Phase 7`: Guest Mode & Rate Limit, Gh
 
 ---
 
-## [ ] `7-T1`: Backend Security & Meta API
+## [x] `7-T1`: Backend Security & Meta API
 - **Phụ thuộc:** Không.
 - **Model đề xuất (`Main Agent`):** **Gemini Neon (`High`)** *(dự phòng: `Claude Sonnet 5.5 Medium`)*.
 - **Phạm vi triển khai:**
-  - [ ] Cập nhật `docs/API_CONTRACT.yaml`:
+  - [x] Cập nhật `docs/API_CONTRACT.yaml`:
     - Thêm optional header parameter `X-Guest-Id` (UUID) trên `POST /api/runs` và các mutation `/api/runs/{runId}/**`.
     - Thêm `ErrorCode`: `FORBIDDEN` (`403`) và `RATE_LIMITED` (`429`), kèm response `Forbidden` và `TooManyRequests` (`application/problem+json`, header `Retry-After`).
     - Thêm endpoint công khai `GET /api/meta/stats` (query `opponentKind` mặc định `ALL` trong `ALL | GHOST | BOT`) và schema `MetaStatsResponse` (`totalBattles`, `minSamples`, `opponentKind`, `cachedAt`, `classes[]`, `subclasses[]`, `craftedItems[]`).
     - Chạy `(cd frontend && npm run gen:api)` để đồng bộ `frontend/src/app/api/generated/api-contract.ts` khớp OpenAPI.
-  - [ ] Flyway `V9__run_guest_id.sql`: thêm cột `guest_id uuid` (nullable) vào bảng `runs`.
-  - [ ] Guest Soft Ownership: thêm branded type `GuestId`, cập nhật `Run`, `RunRepository`, `RunService`, `RunController`, `RunMutations` và `ErrorCode`/`ProblemDetailsAdvice`. Run tạo có `X-Guest-Id` thì lưu `guest_id`; mọi mutation trên Run đó kiểm tra khớp `X-Guest-Id` (sai hoặc thiếu trả `403 FORBIDDEN` RFC 9457); Run không gắn `guest_id` vẫn chạy bình thường.
-  - [ ] Redis Rate Limiting bằng **`Redisson RRateLimiter`** (tuyệt đối không thêm dependency Bucket4j hay Redis client thứ hai):
+  - [x] Flyway `V9__run_guest_id.sql`: thêm cột `guest_id uuid` (nullable) vào bảng `runs`.
+  - [x] Guest Soft Ownership: thêm branded type `GuestId`, cập nhật `Run`, `RunRepository`, `RunService`, `RunController`, `RunMutations` và `ErrorCode`/`ProblemDetailsAdvice`. Run tạo có `X-Guest-Id` thì lưu `guest_id`; mọi mutation trên Run đó kiểm tra khớp `X-Guest-Id` (sai hoặc thiếu trả `403 FORBIDDEN` RFC 9457); Run không gắn `guest_id` vẫn chạy bình thường.
+  - [x] Redis Rate Limiting bằng **`Redisson RRateLimiter`** (tuyệt đối không thêm dependency Bucket4j hay Redis client thứ hai):
     - `RateLimitProperties` cấu hình `enabled`, 3 nhóm hạn mức (`createRunPerMinute=10`, `mutationsPerMinute=180`, `publicReadPerMinute=60`), tắt ở profile `e2e` (`application-e2e.yml` hoặc profile doc trong `application.yml`).
     - `RateLimitFilter` (`OncePerRequestFilter`) lấy key ưu tiên `X-Guest-Id` (nếu hợp lệ) fallback client IP (`X-Forwarded-For` tin cậy), dùng `RRateLimiter` (`RateType.OVERALL`, TTL key tránh rò rỉ bộ nhớ Redis). Khi hết token trả `429` `application/problem+json` với `type: "about:blank"`, `status: 429`, `code: "RATE_LIMITED"`, `Retry-After`.
-  - [ ] `GET /api/meta/stats`:
+  - [x] `GET /api/meta/stats`:
     - `MetaStatsRepository` tổng hợp trực tiếp từ Postgres bảng `analytics_outbox` (`payload::jsonb`, tái dùng đúng payload `BattleRecorded` đã chuẩn hóa ở Phase 6) theo `classCode`, `subclassCode`, và `craftedItemCodes` với bộ lọc `opponentKind` (`ALL`/`GHOST`/`BOT`).
     - `MetaStatsService` cache kết quả trên Redis (`RBucket` từ Redisson) với TTL `60s` theo key `meta:stats:<opponentKind>`.
     - `MetaStatsController` expose `GET /api/meta/stats` trả `MetaStatsResponse`.
-  - [ ] Testcontainers integration tests cho cả 3 luồng: `RateLimitIntegrationTest`, `GuestOwnershipIntegrationTest`, `MetaStatsIntegrationTest`.
+  - [x] Testcontainers integration tests cho cả 3 luồng: `RateLimitIntegrationTest`, `GuestOwnershipIntegrationTest`, `MetaStatsIntegrationTest`.
 - **Danh sách file đích danh:**
   - *Sửa:*
     - `docs/API_CONTRACT.yaml`
@@ -93,12 +93,12 @@ Phạm vi theo `docs/ROADMAP.md` `[ACTIVE] Phase 7`: Guest Mode & Rate Limit, Gh
       --tests "*ProblemDetailsIntegrationTest*")
   ```
 - **Tiêu chí Pass/Fail đo được:**
-  - [ ] Redocly lint `docs/API_CONTRACT.yaml` exit `0`; `git diff --exit-code frontend/src/app/api/generated` sạch sau khi chạy `npm run gen:api`.
-  - [ ] Không có dependency Bucket4j trong `backend/gradle/libs.versions.toml` và `backend/game-server/build.gradle.kts`; rate limiter chạy hoàn toàn trên `RedissonClient.getRateLimiter(...)`.
-  - [ ] `RateLimitIntegrationTest`: vượt ngưỡng `POST /api/runs` (`10/phút`), mutations (`180/phút` — test với cấu hình override nhỏ hoặc chạy chạm ngưỡng), và `GET /api/meta/stats` (`60/phút`) đều trả HTTP `429`, `Content-Type` là `application/problem+json`, JSON có `code == "RATE_LIMITED"`, `status == 429`, và header `Retry-After >= 1`.
-  - [ ] `GuestOwnershipIntegrationTest`: Run tạo kèm `X-Guest-Id: A` cho phép mutation khi gửi `A`, trả `403 FORBIDDEN` (`application/problem+json`) khi gửi `B` hoặc thiếu header; Run tạo không có header giữ tương thích ngược 100%.
-  - [ ] `MetaStatsIntegrationTest`: số liệu `totalBattles` và winrate Class / Subclass / Crafted Item khớp `100%` bảng `analytics_outbox` cho cả `ALL`, `GHOST`, `BOT`; lần gọi thứ 2 trong vòng `60s` đọc từ Redis cache `meta:stats:*` (chứng minh bằng kiểm tra cache hit / không thay đổi khi chèn thêm dòng DB trước khi hết TTL).
-  - [ ] `git diff --stat backend/battle-engine backend/meta-analytics catalog` rỗng.
+  - [x] Redocly lint `docs/API_CONTRACT.yaml` exit `0`; `git diff --exit-code frontend/src/app/api/generated` sạch sau khi chạy `npm run gen:api`.
+  - [x] Không có dependency Bucket4j trong `backend/gradle/libs.versions.toml` và `backend/game-server/build.gradle.kts`; rate limiter chạy hoàn toàn trên `RedissonClient.getRateLimiter(...)`.
+  - [x] `RateLimitIntegrationTest`: vượt ngưỡng `POST /api/runs` (`10/phút`), mutations (`180/phút` — test với cấu hình override nhỏ hoặc chạy chạm ngưỡng), và `GET /api/meta/stats` (`60/phút`) đều trả HTTP `429`, `Content-Type` là `application/problem+json`, JSON có `code == "RATE_LIMITED"`, `status == 429`, và header `Retry-After >= 1`.
+  - [x] `GuestOwnershipIntegrationTest`: Run tạo kèm `X-Guest-Id: A` cho phép mutation khi gửi `A`, trả `403 FORBIDDEN` (`application/problem+json`) khi gửi `B` hoặc thiếu header; Run tạo không có header giữ tương thích ngược 100%.
+  - [x] `MetaStatsIntegrationTest`: số liệu `totalBattles` và winrate Class / Subclass / Crafted Item khớp `100%` bảng `analytics_outbox` cho cả `ALL`, `GHOST`, `BOT`; lần gọi thứ 2 trong vòng `60s` đọc từ Redis cache `meta:stats:*` (chứng minh bằng kiểm tra cache hit / không thay đổi khi chèn thêm dòng DB trước khi hết TTL).
+  - [x] `git diff --stat backend/battle-engine backend/meta-analytics catalog` rỗng.
 - **Commit đề xuất:** `feat(game-server): add guest ownership, Redisson rate limiting, and meta stats API`
 
 ---

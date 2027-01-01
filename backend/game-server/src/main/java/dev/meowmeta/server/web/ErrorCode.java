@@ -4,6 +4,7 @@ import org.springframework.http.HttpStatusCode;
 /** {@code ErrorCode} in {@code docs/API_CONTRACT.yaml}, each with the response status the contract gives it. */
 public enum ErrorCode {
     VALIDATION_FAILED(HttpStatus.BAD_REQUEST),
+    FORBIDDEN(HttpStatus.FORBIDDEN),
     NOT_FOUND(HttpStatus.NOT_FOUND),
     RUN_LOCKED(HttpStatus.CONFLICT),
     IDEMPOTENCY_KEY_REUSED(HttpStatus.CONFLICT),
@@ -19,7 +20,8 @@ public enum ErrorCode {
     NOT_SELLABLE(HttpStatus.UNPROCESSABLE_CONTENT),
     NOT_MOVABLE(HttpStatus.UNPROCESSABLE_CONTENT),
     RECIPE_LINK_NOT_FOUND(HttpStatus.UNPROCESSABLE_CONTENT),
-    SUBCLASS_NOT_OFFERED(HttpStatus.UNPROCESSABLE_CONTENT);
+    SUBCLASS_NOT_OFFERED(HttpStatus.UNPROCESSABLE_CONTENT),
+    RATE_LIMITED(HttpStatus.TOO_MANY_REQUESTS);
     private final HttpStatus status;
     ErrorCode(HttpStatus status) {
         this.status = status;
@@ -27,8 +29,18 @@ public enum ErrorCode {
     public HttpStatus status() {
         return status;
     }
-    /** Spring MVC rejects requests before our handlers run: a missing route is {@code NOT_FOUND}, any other 4xx is malformed input. */
+    /** Spring MVC rejects requests before our handlers run: map 403/404/429 to their contract codes, any other 4xx to malformed input. */
     static ErrorCode ofFrameworkRejection(HttpStatusCode status) {
-        return status.value() == HttpStatus.NOT_FOUND.value() ? NOT_FOUND : VALIDATION_FAILED;
+        int value = status.value();
+        if (value == HttpStatus.NOT_FOUND.value()) {
+            return NOT_FOUND;
+        }
+        if (value == HttpStatus.FORBIDDEN.value()) {
+            return FORBIDDEN;
+        }
+        if (value == HttpStatus.TOO_MANY_REQUESTS.value()) {
+            return RATE_LIMITED;
+        }
+        return VALIDATION_FAILED;
     }
 }

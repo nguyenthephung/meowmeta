@@ -7,6 +7,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -15,7 +16,9 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(
+        webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT,
+        properties = "meowmeta.rate-limit.enabled=false")
 @Import({TestContainersConfiguration.class, RunMutationProbe.class})
 public abstract class GameServerIntegrationTest {
     protected static final String IDEMPOTENCY_KEY = "Idempotency-Key";
@@ -35,16 +38,25 @@ public abstract class GameServerIntegrationTest {
         return "{\"classCode\":\"" + classCode + "\"}";
     }
     protected HttpResponse<String> post(String path, String idempotencyKey, String body) {
+        return post(path, idempotencyKey, body, Map.of());
+    }
+    protected HttpResponse<String> post(String path, String idempotencyKey, String body, Map<String, String> headers) {
         HttpRequest.Builder request = request(path)
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(body));
         if (idempotencyKey != null) {
             request.header(IDEMPOTENCY_KEY, idempotencyKey);
         }
+        headers.forEach(request::header);
         return send(request.build());
     }
     protected HttpResponse<String> get(String path) {
-        return send(request(path).GET().build());
+        return get(path, Map.of());
+    }
+    protected HttpResponse<String> get(String path, Map<String, String> headers) {
+        HttpRequest.Builder request = request(path).GET();
+        headers.forEach(request::header);
+        return send(request.build());
     }
     protected String createRun(String classCode) {
         HttpResponse<String> created = post("/api/runs", newKey(), createRunBody(classCode));

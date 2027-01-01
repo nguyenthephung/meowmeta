@@ -10,6 +10,7 @@ import dev.meowmeta.engine.layout.InstanceId;
 import dev.meowmeta.server.shop.ShopOffer;
 import dev.meowmeta.server.shop.ShopRoller;
 import dev.meowmeta.server.shop.ShopSlot;
+import dev.meowmeta.server.web.GuestId;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.List;
@@ -33,13 +34,13 @@ class RunRepository {
         jdbc.sql("""
                         INSERT INTO runs (run_id, run_seed, class_code, round, hearts, trophies, gold, status, phase, shop_rolls,
                             paid_shop_rolls, free_rolls, win_streak, loss_streak, income_base, income_interest, income_streak,
-                            last_bot_code, subclass_code)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
+                            last_bot_code, subclass_code, guest_id)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""")
                 .params(run.runId().value(), run.seed().value(), run.classCode().name(), run.round().value(),
                         run.hearts(), run.trophies(), run.gold(), run.status().name(), run.phase().name(), run.shopRolls(),
                         run.paidShopRolls(), run.freeRolls(), run.economy().winStreak(), run.economy().lossStreak(),
                         run.economy().lastIncome().base(), run.economy().lastIncome().interest(), run.economy().lastIncome().streak(),
-                        lastBotCode(run), subclassCode(run))
+                        lastBotCode(run), subclassCode(run), guestId(run))
                 .update();
         for (OwnedPiece piece : snapshot.inventory()) {
             insertPiece(run.runId(), piece);
@@ -55,12 +56,21 @@ class RunRepository {
     Optional<RunSnapshot> find(RunId runId) {
         return jdbc.sql("""
                         SELECT run_id, run_seed, class_code, round, hearts, trophies, gold, status, phase, shop_rolls, paid_shop_rolls,
-                            free_rolls, win_streak, loss_streak, income_base, income_interest, income_streak, last_bot_code, subclass_code
+                            free_rolls, win_streak, loss_streak, income_base, income_interest, income_streak, last_bot_code, subclass_code,
+                            guest_id
                         FROM runs WHERE run_id = ?""")
                 .param(runId.value())
                 .query((row, index) -> run(row))
                 .optional()
                 .map(run -> new RunSnapshot(run, inventory(runId), shop(runId), locks(runId)));
+    }
+
+    Optional<GuestId> findGuestId(RunId runId) {
+        return jdbc.sql("SELECT guest_id FROM runs WHERE run_id = ?")
+                .param(runId.value())
+                .query((row, index) -> Optional.ofNullable(row.getObject("guest_id", UUID.class)).map(GuestId::new))
+                .optional()
+                .flatMap(owner -> owner);
     }
 
     /** Writes {@code snapshot} over the stored run; pieces keep their acquisition order and pieces no longer owned are deleted. */
@@ -101,6 +111,9 @@ class RunRepository {
     }
     private static String subclassCode(Run run) {
         return run.subclass().map(SubclassCode::value).orElse(null);
+    }
+    private static UUID guestId(Run run) {
+        return run.guestId().map(GuestId::value).orElse(null);
     }
     private static String offerCode(ShopSlot slot) {
         return slot.offer().map(offer -> offer.itemCode().value()).orElse(null);
@@ -174,7 +187,8 @@ class RunRepository {
                 row.getInt("paid_shop_rolls"),
                 row.getInt("free_rolls"),
                 Optional.ofNullable(row.getString("last_bot_code")).map(BotTemplate.Code::new),
-                Optional.ofNullable(row.getString("subclass_code")).map(SubclassCode::new));
+                Optional.ofNullable(row.getString("subclass_code")).map(SubclassCode::new),
+                Optional.ofNullable(row.getObject("guest_id", UUID.class)).map(GuestId::new));
     }
     private static OwnedPiece piece(ResultSet row) throws SQLException {
         OwnedPiece.Location location = switch (row.getString("location")) {
